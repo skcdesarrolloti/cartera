@@ -1,0 +1,4 @@
+Biblioteca SimpleXLS, Sergey Shuchkin. Licencia MIT.
+https://github.com/shuchkin/simplexls
+Commit: e3ca5b4aec36b23e76b0c481606c53369c43ab10
+Se incluye para leer XLS localmente, sin Office ni servicios externos.

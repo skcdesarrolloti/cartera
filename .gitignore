@@ -1,0 +1,23 @@
+# Credenciales (se suben a mano al servidor, nunca al repo)
+db.md
+.env
+.env.*
+
+# Archivos generados en ejecucion
+public/logs/
+*.log
+
+# Scripts de diagnostico y temporales
+public/tmp/
+
+# Respaldos
+*.bak
+*.zip
+*.sql
+
+# Sistema / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.claude/

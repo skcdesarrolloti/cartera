@@ -1,0 +1,8 @@
+# Bloquea archivos sensibles que quedan dentro de la carpeta desplegada.
+# No toca rutas ni reescrituras (la API y public/ siguen igual).
+<FilesMatch "\.(md|example|log|bak|sql|gitignore|gitattributes)$">
+  Require all denied
+</FilesMatch>
+
+# Oculta el directorio .git que crea el despliegue de Hostinger.
+RedirectMatch 404 /\.git(/|$)

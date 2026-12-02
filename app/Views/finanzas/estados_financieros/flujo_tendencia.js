@@ -1,0 +1,54 @@
+document.addEventListener('DOMContentLoaded',function(){
+  'use strict';
+  const dataNode=document.getElementById('fc-trend-data');if(!dataNode)return;
+  const data=JSON.parse(dataNode.textContent),year=data.year,cut=data.cut;
+  const labels=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+  const method=document.getElementById('fc-trend-method'),metric=document.getElementById('fc-trend-metric'),mode=document.getElementById('fc-trend-mode');
+  const annualBasis=document.getElementById('fc-trend-annual-basis');
+  const money=v=>v===null?'Sin información':new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',minimumFractionDigits:2,maximumFractionDigits:2}).format(Math.abs(v)<.005?0:v);
+  const pointValue=(p,k)=>p&&p.available&&typeof p[k]==='number'&&Number.isFinite(p[k])?p[k]:null;
+  const keys=()=>({operation:'flujo_operacion_'+method.value,net:'flujo_neto_'+method.value,investment:'flujo_inversion',financing:'flujo_financiacion',cash:'variacion_efectivo',gap:'conciliacion_'+(method.value==='directo'?'directa':'indirecta')});
+  const descriptions={operation:'Operación: sigue la generación o el consumo estimado. Positivo no prueba caja propia libre; negativo exige revisar cobros, pagos y financiación. La utilidad contable puede ser positiva aunque se consuma efectivo.',net:'Flujo neto: suma operación, inversión y financiación. Negativo puede responder a inversiones o reducción de deuda, incluso con operación positiva. No es el saldo final de caja.',investment:'Inversión: negativo representa uso estimado en activos y no es malo por sí solo. Verifica pagos, propósito, retorno y financiación; cambios sin efectivo no son desembolsos.',financing:'Financiación: positivo estima aporte neto de deuda/aportes; negativo estima reducción neta o distribuciones. No equivale a ganancia o pérdida y debe contrastarse con desembolsos y amortizaciones.',cash:'Cambio del efectivo: cierre menos apertura. Más saldo bancario puede incluir recursos de terceros; no demuestra por sí solo mejor rentabilidad ni capacidad de reparto.',gap:'Conciliación: control de las fuentes, no una actividad. Negativo significa que el flujo calculado supera el cambio observado del efectivo. No es una salida adicional ni pérdida demostrada. No se rellena con un ajuste.'};
+  const colors={operation:'#1d4ed8',investment:'#7e22ce',financing:'#0f766e',net:'#334155',cash:'#b45309',gap:'#b91c1c'};
+  let monthlyChart=null,annualChart=null;
+  function addRow(body,values){const tr=document.createElement('tr');values.forEach((v,i)=>{const cell=document.createElement(i===0?'th':'td');cell.textContent=v;tr.appendChild(cell);});body.appendChild(tr);}
+  function update(){
+    const key=keys()[metric.value],series=data[mode.value]||{},current=series[year]||{},previous=series[year-1]||{};
+    const a=labels.map((_,i)=>pointValue(current[i+1],key)),p=labels.map((_,i)=>pointValue(previous[i+1],key));
+    const annualPoints=data[annualBasis.value]||{},years=Object.keys(annualPoints),annual=years.map(y=>pointValue(annualPoints[y],key));
+    const title=metric.options[metric.selectedIndex].text;
+    document.querySelectorAll('[data-fc-reading]').forEach(el=>{el.hidden=el.dataset.fcReading!==method.value;});
+    document.getElementById('fc-trend-explanation').textContent=descriptions[metric.value];
+    document.getElementById('fc-trend-monthly-title').textContent=(mode.value==='monthly'?'Evolución mensual':'Acumulado enero–mes')+' · '+title+' · '+year+' frente a '+(year-1);
+    const monthlyBody=document.getElementById('fc-trend-monthly-rows');monthlyBody.replaceChildren();
+    for(let i=0;i<cut;i++)addRow(monthlyBody,[labels[i],money(p[i]),money(a[i]),money(a[i]!==null&&p[i]!==null?a[i]-p[i]:null),(a[i]===null?year+': '+(current[i+1]?.reason||'Sin datos'):'Actual: dato estimado')+' / '+(p[i]===null?(year-1)+': '+(previous[i+1]?.reason||'Sin datos'):'Anterior: dato estimado')]);
+    const annualBody=document.getElementById('fc-trend-annual-rows');annualBody.replaceChildren();
+    years.forEach((y,i)=>addRow(annualBody,[y,money(annual[i]),annualPoints[y].reason||'Sin datos']));
+    const annualEnd=annualBasis.value==='annual_full'?'Dic':labels[cut-1];
+    document.getElementById('fc-trend-annual-title').textContent='Acumulado por año · enero–'+annualEnd;
+    document.getElementById('fc-trend-annual-note').textContent=annualBasis.value==='annual_full'?'Cada barra corresponde a un ejercicio enero–diciembre con sus bases disponibles. Un año todavía incompleto queda sin dato: no se proyecta el cierre ni se compara octubre como si fueran doce meses. Los cierres anuales registrados se identifican en la tabla y deben contrastarse con el cierre aprobado.':'Cada barra corresponde a enero–'+labels[cut-1]+' del año indicado. Si falta ese cierre mensual, el PYG completo o la apertura, queda sin dato; no se reemplaza octubre por diciembre. La tabla identifica las bases anuales que se usan exclusivamente como diciembre.';
+    const lastA=a[cut-1]??null,lastP=p[cut-1]??null;
+    document.getElementById('fc-trend-comparison').textContent=lastA!==null&&lastP!==null?'Al corte '+labels[cut-1]+': '+year+' '+money(lastA)+'; '+(year-1)+' '+money(lastP)+'. Diferencia en COP: '+money(lastA-lastP)+'. La diferencia entre años no determina por sí sola si la evolución es favorable.':'No hay dos valores comparables en el mes seleccionado. Revisa los motivos en la tabla; no se calculan variaciones contra un dato ausente.';
+    const opKey=keys().operation,gapKey=keys().gap;
+    const months=Object.values(data.monthly?.[year]||{}).filter(p=>p.available);
+    const negative=months.filter(p=>pointValue(p,opKey)<0).length;
+    const accumulatedA=data.accumulated?.[year]?.[cut],accumulatedP=data.accumulated?.[year-1]?.[cut];
+    const operatingA=pointValue(accumulatedA,opKey),operatingP=pointValue(accumulatedP,opKey);
+    let reading='De '+months.length+' meses calculables hasta '+labels[cut-1]+', '+negative+' muestran consumo operativo estimado. ';
+    if(operatingA!==null)reading+='Operación acumulada enero–'+labels[cut-1]+' de '+year+': '+money(operatingA)+'. Diferencia de conciliación acumulada: '+money(pointValue(accumulatedA,gapKey))+'. ';
+    else reading+='No hay una base completa para calcular la operación acumulada del año actual. ';
+    if(operatingA!==null&&operatingP!==null)reading+='El mismo período de '+(year-1)+' muestra '+money(operatingP)+'; cambio en COP: '+money(operatingA-operatingP)+'. ';
+    if(negative>0)reading+='Conviene identificar en qué meses la cartera, anticipos y vencimientos presionan la caja, y preparar el calendario de cobros y pagos. ';
+    reading+='Estos resultados siguen pendientes de verificar; el movimiento de recursos de terceros impide equipararlos automáticamente con capacidad de pago propia.';
+    document.getElementById('fc-trend-business-reading').textContent=reading;
+    document.getElementById('fc-trend-quality').textContent='Años con base comparable al mismo mes: '+annual.filter(v=>v!==null).length+' de '+years.length+'. Los años ausentes quedan sin dato. Las gráficas conservan las diferencias de conciliación y no certifican cobros/pagos ni disponibilidad propia.';
+    if(typeof Chart==='undefined')return;
+    const options={responsive:true,maintainAspectRatio:false,animation:false,spanGaps:false,plugins:{tooltip:{callbacks:{label:ctx=>ctx.dataset.label+': '+money(ctx.parsed.y)}}},scales:{y:{title:{display:true,text:'COP'},ticks:{callback:v=>new Intl.NumberFormat('es-CO',{notation:'compact'}).format(v)}}}};
+    const datasets=[{label:String(year),data:a,borderColor:colors[metric.value],backgroundColor:colors[metric.value],pointRadius:3,tension:0,spanGaps:false},{label:String(year-1),data:p,borderColor:'#64748b',backgroundColor:'#64748b',borderDash:[5,4],pointRadius:3,tension:0,spanGaps:false}];
+    if(monthlyChart)monthlyChart.destroy();
+    monthlyChart=new Chart(document.getElementById('fc-trend-monthly'),{type:'line',data:{labels,datasets},options});
+    if(annualChart)annualChart.destroy();
+    annualChart=new Chart(document.getElementById('fc-trend-annual'),{type:'bar',data:{labels:years.map(y=>y+' · Ene–'+annualEnd),datasets:[{label:title,data:annual,backgroundColor:years.map(y=>Number(y)===year?colors[metric.value]:'#94a3b8')}]},options});
+  }
+  [method,metric,mode,annualBasis].forEach(el=>el.addEventListener('change',update));update();
+});

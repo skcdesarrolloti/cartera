@@ -1,0 +1,20 @@
+<?php
+$equityComposition=(new \App\Services\EquityCompositionService())->build($balanceAccountRows,$totalActivoActualBase,$totalActivoCompareBase,
+ isset($esfActual['patrimonio'])?(float)$esfActual['patrimonio']:null,isset($esfComparar['patrimonio'])?(float)$esfComparar['patrimonio']:null);
+$equityMoney=static fn($v):string=>$v===null?'Sin dato':number_format((float)$v,2,',','.');
+$equityPercent=static fn($v):string=>$v===null?'N/A':number_format((float)$v,2,',','.').'%';
+?>
+<section class="card shadow-sm mb-3 screen-only" aria-label="Composición del patrimonio">
+ <div class="card-body"><h3 class="h6">Composición del patrimonio · <?php echo $h($profileLabelDynamic); ?></h3>
+ <p class="small">El análisis vertical divide cada componente por el activo total de su propio corte. La columna «Dentro del patrimonio» usa como base el patrimonio del corte actual. Este desglose explica el total anterior y no se vuelve a sumar a él.</p>
+ <div class="table-responsive"><table class="table table-sm table-striped align-middle"><thead><tr><th>Grupo y cuentas</th><th>Base: <?php echo $h((string)($monthLabels[$balanceSourceMonthCompareYear]??'')); ?> <?php echo (int)$selectedCompareYear; ?></th><th>Actual: <?php echo $h((string)($monthLabels[$balanceSourceMonthYear]??'')); ?> <?php echo (int)$selectedYear; ?></th><th>% activo base</th><th>% activo actual</th><th>Dentro del patrimonio actual</th><th>Variación $</th></tr></thead><tbody>
+ <?php foreach($equityComposition['rows']as$line): ?><tr><td><strong><?php echo $h($line['name']); ?></strong> <small class="text-muted"><?php echo $h((string)$line['code']); ?></small>
+ <details class="small mt-1"><summary>Ver cuentas y saldos</summary><table class="table table-sm mb-0"><thead><tr><th>Cuenta</th><th>Descripción</th><th>Base</th><th>Actual</th></tr></thead><tbody><?php foreach($line['accounts']as$account): ?><tr><td><?php echo $h($account['code']); ?></td><td><?php echo $h($account['name']); ?></td><td><?php echo $equityMoney($account['previous']); ?></td><td><?php echo $equityMoney($account['actual']); ?></td></tr><?php endforeach; ?></tbody></table></details></td>
+ <td><?php echo $equityMoney($line['previous']); ?></td><td><?php echo $equityMoney($line['actual']); ?></td><td><?php echo $equityPercent($line['vertical_previous']); ?></td><td><?php echo $equityPercent($line['vertical_actual']); ?></td><td><?php echo $equityPercent($line['within_equity']); ?></td><td><?php echo $equityMoney($line['variation']); ?></td></tr><?php endforeach; ?>
+ <?php if($equityComposition['rows']===[]): ?><tr><td colspan="7">No hay cuentas de patrimonio disponibles en los cortes consultados.</td></tr><?php endif; ?>
+ <tr class="table-light fw-bold"><td>Total del patrimonio desglosado</td><td><?php echo $equityMoney($equityComposition['previous']); ?></td><td><?php echo $equityMoney($equityComposition['actual']); ?></td><td><?php echo $equityPercent($equityComposition['previous_vertical']); ?></td><td><?php echo $equityPercent($equityComposition['actual_vertical']); ?></td><td colspan="2">Sin ajustar saldos</td></tr>
+ </tbody></table></div>
+ <p class="small mb-1">Control detalle menos total del Balance: base <strong><?php echo $equityMoney($equityComposition['previous_difference']); ?></strong>; actual <strong><?php echo $equityMoney($equityComposition['actual_difference']); ?></strong>.</p>
+ <details class="small"><summary>Cómo interpretar capital, reservas y resultados</summary><p>El capital corresponde a aportes registrados; las reservas son apropiaciones dentro del patrimonio. El resultado del ejercicio y los resultados anteriores son componentes distintos. La reserva voluntaria no es un ingreso nuevo ni dinero adicional en caja. Los demás ajustes se muestran con sus cuentas y signos originales.</p><p>Una participación mayor sobre el activo no demuestra por sí sola una mejora. Revisa origen, pérdidas, aportes, reservas y restricciones. Sin dato no equivale a cero. La distribución de utilidades necesita además utilidad distribuible y capacidad de caja.</p></details>
+ </div>
+</section>

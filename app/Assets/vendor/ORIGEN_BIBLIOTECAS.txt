@@ -1,0 +1,9 @@
+Bibliotecas de presentacion locales - 25/11/2026
+Bootstrap 5.3.3: bootstrap.min.css y bootstrap.bundle.min.js.
+Chart.js 4.4.3: chart.umd.min.js. Se conserva la version de los estados financieros.
+Chart.js 4.4.1 y 4.4.4: copias separadas para conservar las versiones de Matriz Maestra y Capital Optimo.
+SweetAlert2 11.26.26: sweetalert2.all.min.js; copia de la dependencia @11 que usaba Estructura de Capital.
+Origen: distribuciones oficiales de los paquetes npm, obtenidas de cdn.jsdelivr.net/npm durante la preparacion.
+Las paginas usan archivos locales y no requieren ese CDN durante la consulta.
+Licencias MIT incluidas en esta carpeta.
+Los hashes de entrega estan en verificacion_archivos.json, en la carpeta de publicacion.

@@ -1,0 +1,5 @@
+host = localhost
+user = USUARIO_BD
+pass = CLAVE_BD
+db = NOMBRE_BD
+port = 3306
