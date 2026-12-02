@@ -188,3 +188,8 @@ Integraciones/fuentes:
 
 ## 10) Resumen corto para abrir cualquier chat futuro
 "Proyecto `cartera` es una plataforma financiera PHP+MySQL con arquitectura por capas (Controller/Service/Repository/View), orientada a analitica financiera, proyecciones, WACC/CAPM y recaudos de copropiedades. Opera por area/anio, soporta cargas CSV/XLSX, calcula KPIs/reportes y persiste configuraciones de perfil e informe en tablas propias finanzas_* y proyecciones_* ."
+
+## 11) Despliegue
+- Repositorio: `skcdesarrolloti/cartera`, rama `main`.
+- Cada push a `main` se despliega solo en Hostinger (Git + webhook).
+- `db.md` no esta en el repo: se sube a mano a la raiz de la carpeta desplegada (ver `db.md.example`).
