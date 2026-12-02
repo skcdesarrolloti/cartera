@@ -149,7 +149,7 @@ Backend:
 - `ZipArchive` + `SimpleXMLElement` para lectura XLSX
 
 Frontend:
-- Bootstrap 5.3.3 (CDN)
+- Bootstrap 5.3.3 (copias locales y referencias CDN en algunas pantallas)
 - Chart.js (graficas)
 - SweetAlert2 (en modulos admin)
 - Vistas PHP server-rendered + JS vanilla
@@ -193,3 +193,99 @@ Integraciones/fuentes:
 - Repositorio: `skcdesarrolloti/cartera`, rama `main`.
 - Cada push a `main` se despliega solo en Hostinger (Git + webhook).
 - `db.md` no esta en el repo: se sube a mano a la raiz de la carpeta desplegada (ver `db.md.example`).
+
+## 12) Contexto ampliado de la revision del 2 de diciembre de 2026
+
+### Alcance y limites
+
+- Inventario de la version revisada: 361 archivos versionados, incluidos 327 PHP y 18 JavaScript. Hay 45 controladores, 76 servicios, 35 repositorios y 114 vistas.
+- No hay `composer.json`, `package.json`, suite de pruebas ni pipeline de GitHub Actions versionados. El autoload es propio; las bibliotecas distribuidas estan dentro del repositorio.
+- La revision cubre estructura, rutas, dependencias entre capas, configuracion, persistencia, flujos principales y sintaxis. No equivale a probar todos los calculos financieros ni a una auditoria de seguridad exhaustiva.
+- En este checkout no hay `db.md` ni una configuracion local de BD proporcionada para pruebas funcionales. No ejecutar importaciones, `ensureSchema()` ni el cron para comprobar una instalacion real sin delimitar antes sus efectos.
+- Se encontro y corrigio un punto y coma ausente en `public/proyecciones.php`; afectaba al acceso directo legacy, aunque la ruta del router usa el controlador directamente.
+
+### Entrada, rutas y navegacion
+
+- `Request::fromGlobals()` captura query, POST, servidor, archivos y cookies. `input()` da prioridad al POST. `path()` elimina el directorio base de `SCRIPT_NAME` para soportar instalaciones en subcarpetas.
+- `app/bootstrap.php` registra rutas GET/POST y sus alias `.php`. `ControllerFactory` admite controladores sin parametros o con un unico `Request`; Areas tiene una fabrica explicita con repositorio y servicio.
+- `Router` normaliza barras finales. Si no encuentra una ruta y existe `/` para ese metodo, ejecuta el handler de inicio; una ruta GET desconocida puede redirigir al dashboard en lugar de responder 404.
+- `.htaccess` de la raiz protege determinadas extensiones y `.git`, pero no define reescrituras. La configuracion de rutas limpias del servidor no esta descrita completamente en el repositorio.
+- `DashboardSidebarMenuBuilder` y `DashboardNavigationContext` concentran la navegacion. Al editar enlaces, conservar area, anio, mes y perfil cuando el flujo lo requiera.
+- No confundir el endpoint directo `public/macro_contexto.php` (implementacion extensa) con `/finanzas/macro/contexto` (controlador, servicio, repositorio y vista propios).
+- `LegacyPageRunner` y `LegacyBridgeController` existen para compatibilidad; el directorio por defecto `public/legacy` no esta versionado.
+
+### Autenticacion y configuracion
+
+- El control de acceso de la mayoria de pantallas con BD vive en `public/includes/db.php`, antes de abrir la conexion, y se alcanza desde `Database::connection()`. El bootstrap HTTP inicia sesion, pero por si solo no exige autenticacion.
+- `public/auth_login.php` delega las credenciales al backend Reportes Gerenciales y guarda `$_SESSION['cartera_auth']`. `login.php` y `logout.php` completan el flujo.
+- Variables de integracion: `REPORTES_GERENCIALES_LOGIN_ENDPOINT`, `REPORTES_GERENCIALES_API_URL`, `REPORTES_GERENCIALES_SHARED_KEY` y `REPORTES_GERENCIALES_INSECURE_SSL`.
+- Variables de acceso/diagnostico: `CARTERA_LOGIN_URL`, `CARTERA_AUTH_DISABLED`, `CARTERA_AUTH_DEBUG`, `APP_DEBUG`. El acceso desde CLI omite la barrera de sesion; esto no impide escribir datos si se ejecuta codigo que lo haga.
+- Conexion: `DB_HOST`, `DB_USER`, `DB_PASS`, `DB_NAME`, `DB_PORT` tienen prioridad sobre `db.md`; tambien existen candidatos `DB_*_LOCAL`. La conexion usa `utf8mb4`. Los errores pueden registrarse en `public/logs/db_connect.log`.
+- La API WACC tiene una comprobacion adicional de token desde `WACC_SUPUESTOS_API_TOKEN` o `public/includes/wacc_api.php`; acepta parametro `token` o Bearer. Si no se configura token, esa comprobacion adicional permite continuar, y la conexion posterior pasa por el control de sesion habitual.
+- Nunca guardar credenciales reales en este documento ni en archivos versionados. `.env` esta ignorado, pero no se encontro un cargador dotenv: la configuracion usa `getenv()`.
+
+### Reglas transversales para futuras ediciones
+
+- `RequestContextService` normaliza area, anio, perfil, modo, prefijos y codigos. Los perfiles contables admitidos son `niif` y `gerencial`; no se deben mezclar sus clasificaciones.
+- `FinancialAreaScopeService` restringe varios informes y editores a Gestion Financiera: busca el nombre, luego area 1 y finalmente la primera disponible. `assertDestination()` rechaza formularios enviados para otra area.
+- El area de recaudos puede ser distinta del area financiera, especialmente en dashboard, presupuesto y proyeccion integral. Revisar `recaudos_area_id` antes de unificar filtros.
+- Estados financieros fuerza comparacion con anio anterior. El corte ordinario es mensual; las notas usan cierre trimestral y conservan `mes_contexto` para volver al informe.
+- `BalanceMatrixService`, `AccountMatrixReadRepository`, `CuentaPerfilConfigRepository` y la matriz maestra determinan clasificaciones y detalle contable; revisar estas reglas antes de sumar mayores y auxiliares.
+- `IndicatorPeriodSourceRepository` y `IndicatorPeriodService` separan resultados acumulados, saldos de corte y promedios. La falta de fuentes se conserva como dato ausente; no sustituirla automaticamente por cero, presupuesto o un cierre de diciembre.
+- En el dashboard, un cierre anual puede aportar diciembre; no completa enero a noviembre.
+- Varios editores nuevos usan CSRF, versiones esperadas y guardado de historial. Mantener estas validaciones al cambiar formularios o llamadas JavaScript. No todos los modulos antiguos siguen el mismo patron.
+- Muchos repositorios hacen DDL con `ensureSchema()`. Algunos flujos limitan ese paso al POST o usan lecturas sin cambios; revisar el llamador antes de introducir inicializacion de tablas en consultas.
+
+### Mapa de edicion por funcionalidad
+
+| Funcionalidad | Entradas y piezas principales |
+| --- | --- |
+| Dashboard ejecutivo | `DashboardController`, `DashboardExecutiveRepository`, `DashboardExecutiveService`, `Views/finanzas/dashboard/` |
+| Estados financieros | `EstadosFinancierosController`, `Views/finanzas/estados_financieros/`; coordina balance, resultado, patrimonio, flujo, dividendos, notas e indicadores |
+| Balance y patrimonio | `BalanceIndicadoresRepository`, `BalanceMatrixService`, `BalanceDiagnosticService`, `EquityCompositionService`, `PatrimonioReportService`, `RoePeriodService` |
+| Flujo y dividendos | Servicios `CashFlow*`, `CashAvailableSourceService` y parciales/scripts `flujo_*`, `dividendos_*` de estados financieros |
+| Indicadores y metas | `IndicadoresFinancierosController/Service/Repository`, `IndicatorPeriodService`, `IndicatorConfigurationService`, `IndicatorGoal*`, `ReceivablesReviewService` |
+| Matriz, perfiles y catalogo | `CuentaPerfilConfigController`, `MatrizMaestraPerfilController`, `CuentasCatalogoAdminController`, servicios y repositorios correspondientes; `AccountMatrixAudit*` y `AccountAnalytics*` para auditoria/analisis |
+| Proyeccion de ingresos existente | `/finanzas/proyecciones`, `ProyeccionesController/Service/Repository`, `Views/finanzas/proyecciones/index.php` |
+| Proyeccion integral | `/finanzas/presupuesto-metas` delega normalmente desde `BudgetPlanningController` a `FinancialProjectionController`; `FinancialProjectionService/Repository`, `ProjectedStatementService`, `proyeccion_integral.php`, `financial-projection.js` |
+| Presupuesto de gestion | `/finanzas/presupuesto-gestion` o editor anterior con `plan_view=legacy`; `BudgetPlanningController/Service/Repository`, `presupuesto_metas.php`, `budget-planning.js` |
+| Planeacion de metas | Mismo controlador de presupuesto con `tipo=metas`; planes de indicadores tienen guardado e historial propios |
+| Presupuesto parametrico | `/finanzas/presupuesto-parametrico`, `PresupuestoParametricoController/Service/Repository`; es un flujo separado del presupuesto de gestion |
+| Nomina | `/finanzas/ayudas/nomina`, `PayrollPlanningController/Service/Repository`, `PayrollBudgetService`, `ayudas_nomina.php`, `payroll-planning.js` |
+| GRI economico y preparacion | `/finanzas/gri-economico`, `GriEconomicoController`, servicios `Gri*`, `GriReportDraftRepository`, vistas `gri_*`; los borradores no aprueban el informe ni modifican cifras contables |
+| Excel y SIMI | `/finanzas/sync/4142-excel`, `Sync4142ExcelController/Service/Repository`, `SimiPendingBalanceController`, servicios/repositorios `Simi*`, `Views/finanzas/sync_4142_excel/` |
+| Sustitucion de fuentes | `MonthlyBalancePreviewService`, `MonthlyBalanceReplacementService`, `ResultadoYearReplacementService`, `ResultadoYearImportRepository`; vista previa, confirmacion y hashes de la fuente anterior |
+| WACC, financiacion y capital | `WaccCapmController/Repository`, `WaccSupuestosApiService`, `FinancingAnalysisService/Repository`, `FinancingFactorService`, `CapitalOptimoController/Repository`; vistas `modulos/financiacion*`, `wacc_capm.php`, `capital_optimo*` |
+| Copropiedades | `CopropiedadPagosController/Repository`, vistas `modulos/copropiedad_pagos*`; cola SMTP y cron independiente |
+| Auditoria de facturacion | `/finanzas/servicios-arrendatario/auditoria-facturacion`, `AuditoriaFacturacionController/Repository`, vistas `modulos/auditoria_facturacion*` |
+| Reportes de recaudo | Varias rutas `/finanzas/recaudos/*` usan `ModuloPlaceholderController`, que contiene reportes y calculos reales ademas de pantallas reservadas; no asumir que todo el controlador es un placeholder |
+| Macro y nuevos negocios | `MacroContextoController`, `MacroIndicadoresService/Repository`, paginas directas `macro_contexto.php`, `gestion_nuevos_negocios.php`, `gestion_nuevos_negocios_insumos.php` |
+
+### Persistencia adicional que no aparecia en el mapa inicial
+
+- Planeacion: `finanzas_presupuesto_versiones`, `finanzas_proyeccion_escenarios`, `finanzas_nomina_planes`.
+- Metas/configuracion: `finanzas_indicadores_planes_meta`, `finanzas_indicadores_umbral_matriz`.
+- Recepcion y trazabilidad: `finanzas_balance_cargas_historial`, `finanzas_resultado_cargas_historial`, `finanzas_resultado_ausencias`, `finanzas_balance_simi_pendientes`, `finanzas_simi_aplicaciones`, `finanzas_simi_criterios_revision`, `cuentas_acumulado_aceptado`.
+- GRI: `finanzas_gri_borradores`.
+- Capital: `finanzas_capital_optimo_inputs`, `finanzas_capital_optimo_escenarios`.
+- Facturacion: `finanzas_auditoria_facturacion_uploads`, `finanzas_auditoria_facturacion_detalle`, `finanzas_auditoria_facturacion_rechazados`.
+- Macro/negocios: `macro_indicadores`, `macro_indicadores_valores`, `macro_sync_log`, tablas de construccion, accesibilidad, licencias y estancias cortas; `nuevos_negocios_insumos`.
+- Esta lista recoge nombres presentes en el codigo, no confirma el esquema ni los datos del servidor desplegado.
+
+### Archivos, recursos y efectos externos
+
+- `UploadValidationService` valida la subida y extension. `XlsxReaderService` tiene lectura ZIP/XML propia y una ruta compatible que busca scripts legacy fuera del modulo; la lectura `readUploadedSheets()` evita esa busqueda. XLS usa la biblioteca incluida `SimpleXLS`; revisar `ExcelLegacyConversionService` cuando cambie el formato.
+- Hay plantillas en `public/templates/` y `public/plantillas/`. Las respuestas CSV/Excel tienen servicios especificos; algunas salidas para PDF son vistas de impresion. Comprobar cada exportacion antes de asumir un motor PDF comun.
+- `LocalFinancialAssets::url()` genera URLs a `/finanzas/estados-financieros?recurso=...`. `EstadosFinancierosController` sirve una lista cerrada de archivos de `app/Assets/vendor` antes de conectar a BD, con ETag y cache inmutable. Al cambiar un recurso, revisar tambien su version de URL.
+- Coexisten tres archivos Chart.js y referencias CDN en paginas antiguas; elegir la biblioteca que ya usa la pantalla al hacer una edicion puntual.
+- `public/copropiedad_pagos_cron.php` procesa correos pendientes, envia por `SmtpMailerService` y actualiza la cola y el calendario. Ejecutarlo tiene efectos externos; no usarlo como prueba de lectura.
+- `public/ping.php` y `/ping` comprueban respuesta PHP, sin validar MySQL, login, correo o fuentes externas.
+- No hay configuracion versionada del webhook de Hostinger ni comprobacion automatica del estado de despliegue. Un push confirmado demuestra publicacion en Git; el despliegue debe verificarse por separado si se necesita confirmar su resultado.
+
+### Validacion realizada en esta revision
+
+- Sintaxis de los 327 archivos PHP comprobada con PHP 8.2.12; el unico error encontrado fue el acceso directo de proyecciones, vuelto a validar despues de corregirlo.
+- Sintaxis de los 18 archivos JavaScript comprobada con `node --check`.
+- Autoload comprobado para 163 clases de las capas principales, sin instanciar controladores ni repositorios.
+- Ruta GET `/ping` comprobada a traves de `app/bootstrap.php` y `Router`: respuesta JSON valida y estado 200. Tambien se ejecuto el endpoint directo `public/ping.php`.
+- `git diff --check` sin errores. No se validaron operaciones con BD: un intento de conexion durante una comprobacion inicial del autoload fallo al no haber una base configurada y accesible.
