@@ -32,10 +32,15 @@
       if(warning)warning.textContent=line?.annual===null?(row.base_source==='income_budget'?'Base de ingresos pendiente o cálculo incompleto.':'Completa los datos requeridos del cálculo.'):'';
       const explanation=document.getElementById(`account-line-explanation-${i}`);
       if(explanation){
+        const frequency=({monthly:'mensual',quarterly:'trimestral',semiannual:'semestral',annual:'anual',other:'otra, descrita en observaciones'})[row.payment_frequency];
+        const schedule=`Periodicidad de pago: ${frequency} (informativa). Meses del presupuesto: ${row.months.map(m=>names[m-1]).join(', ')||'ninguno'}. La periodicidad no multiplica el importe ni cambia los meses seleccionados.`;
         if(row.method==='annual'&&line?.annual!==null&&line?.annual!==undefined){
           const increase=Number(row.prior_amount)*Number(row.increase_pct)/100,count=row.months.length;
           explanation.textContent=`Referencia anual: $ ${money(row.prior_amount)}. Incremento ${money(row.increase_pct)} %: $ ${money(increase)}. Total con incremento: $ ${money(Number(row.prior_amount)+increase)}. Participación ${money(row.participation_pct)} %: total presupuestado $ ${money(line.annual)}. Distribuido entre ${count} meses seleccionados: $ ${money(line.monthly)} por mes activo. La periodicidad de pago ${({monthly:'mensual',quarterly:'trimestral',semiannual:'semestral',annual:'anual',other:'indicada'})[row.payment_frequency]} es informativa y no multiplica ni cambia los meses. Seleccionar doce meses distribuye el gasto entre doce; seleccionar marzo, junio, septiembre y diciembre lo distribuye entre cuatro.`;
-        }else explanation.textContent='';
+        }else if(line?.annual!==null&&line?.annual!==undefined){
+          const annual=['quantity_annual','percentage_annual'].includes(row.method);
+          explanation.textContent=`${schedule} Total del año: $ ${money(line.annual)}. ${annual?`El total anual se distribuye entre ${row.months.length} meses; promedio $ ${money(line.monthly)} por mes activo. El último mes ajusta los centavos.`:row.method==='depreciation'?'Las cuotas respetan inicio, saldo y vida restante. Los meses excluidos no se redistribuyen en los demás.':'Cada mes seleccionado calcula su propia cuota, con el incremento desde el mes indicado. Quitar meses reduce el total; no redistribuye esas cuotas.'}`;
+        }else explanation.textContent=schedule;
       }
     }
     payload();
