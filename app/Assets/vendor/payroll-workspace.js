@@ -1,4 +1,9 @@
 (() => {
+  const cleanUrl = new URL(window.location.href);
+  if (cleanUrl.searchParams.has('revision_nomina')) {
+    cleanUrl.searchParams.delete('revision_nomina');
+    window.history.replaceState(null, '', cleanUrl);
+  }
   const nav = document.getElementById('payroll-workspace-nav');
   const tabs = [...nav.querySelectorAll('[data-workspace-tab]')];
   function activate(key) {

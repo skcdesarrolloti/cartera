@@ -384,6 +384,9 @@
   });
   document.getElementById('payroll-period').addEventListener('submit', event => { if ((dirty || monthlyDirty) && !confirm('Hay una propuesta sin guardar. ¿Cambiar de período y descartar estos cambios?')) event.preventDefault(); else { dirty = false; monthlyDirty = false; } });
   window.addEventListener('beforeunload', event => { if (dirty || monthlyDirty) { event.preventDefault(); event.returnValue = ''; } });
+  window.addEventListener('pageshow', event => {
+    if (event.persisted && !dirty && !monthlyDirty && !readOnly) window.location.reload();
+  });
   document.getElementById('copy-payroll-form')?.addEventListener('input', () => {
     const review = document.getElementById('copy-review'); if (review) review.hidden = true;
   });

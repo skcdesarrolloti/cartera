@@ -7,6 +7,7 @@ let cookie = '', checks = 0;
 async function request(url = path, body) {
   const response = await fetch(base + url, { method: body ? 'POST' : 'GET', body, redirect: 'manual', headers: cookie ? { Cookie: cookie } : {} });
   const session = response.headers.get('set-cookie'); if (session) cookie = session.split(';')[0];
+  if (response.status === 303 && response.headers.get('location')?.includes('revision_nomina=')) return request(response.headers.get('location'));
   return { response, body: await response.text() };
 }
 const check = (ok, message) => { assert.ok(ok, message); checks++; };

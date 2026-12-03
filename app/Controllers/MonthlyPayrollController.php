@@ -17,6 +17,9 @@ final class MonthlyPayrollController
 
     public function handle(): void
     {
+        header('Cache-Control: no-store, no-cache, must-revalidate');
+        header('Pragma: no-cache');
+        header('Expires: 0');
         $db = Database::connection();
         $area = FinancialAreaScopeService::forcedAreaId((new AreaRepository($db))->allReadOnly());
         $year = RequestContextService::resolveYear($this->request, [], 1900, 2199);
@@ -35,7 +38,7 @@ final class MonthlyPayrollController
         $versions = $repository->versions($area, $year, $month);
         $plan = MonthlyPayrollService::forBudget($versions[0]['plan'] ?? MonthlyPayrollService::defaults($year, $catalog), $catalog, $year);
         $expected = (int)($versions[0]['id'] ?? 0);
-        $readOnly = false; $versionLabel = ''; $errors = []; $message = '';
+        $readOnly = false; $versionLabel = ''; $errors = []; $message = ''; $reviewInput = [];
         $version = (string)$this->request->query('version', '');
         if ($version !== '') {
             foreach ($versions as $row) if ((string)$row['id'] === $version) {
@@ -101,9 +104,46 @@ final class MonthlyPayrollController
                 // El navegador conserva el payload enviado para corregir errores de validacion.
                 if (isset($decoded) && is_array($decoded)) $rejectedPayload = $decoded;
                 $errors[] = $error->getMessage();
+                $latestVersions=$repository->versions($area,$year,$month);
+                if (!$readOnly && isset($rejectedPayload) && (int)($latestVersions[0]['id']??0)>$expected) {
+                    $conflictProposal=$rejectedPayload; unset($rejectedPayload);
+                    $versions=$latestVersions;
+                    $plan=MonthlyPayrollService::forBudget($versions[0]['plan'],$catalog,$year);
+                    $expected=(int)$versions[0]['id'];
+                }
             }
+            // Toda respuesta HTML a un formulario pasa a GET. F5 consulta el servidor
+            // y no vuelve a enviar una propuesta anterior a la de otro equipo.
+            $reviewToken = bin2hex(random_bytes(16));
+            $reviews = $_SESSION['monthly_payroll_reviews'] ?? [];
+            foreach ($reviews as $key=>$review) if (($review['time']??0)<time()-900) unset($reviews[$key]);
+            $reviews = array_slice($reviews,-4,null,true);
+            foreach (['action','reason','copy_months','copy_novelties','copy_reason'] as $field) $reviewInput[$field]=$this->request->post($field);
+            $reviews[$reviewToken] = ['area'=>$area,'year'=>$year,'month'=>$month,'time'=>time(),'plan'=>$plan,'expected'=>$expected,'errors'=>$errors,'message'=>$message,'input'=>$reviewInput,
+                'rejected'=>$rejectedPayload??null,'conflictProposal'=>$conflictProposal??null,'copyPreview'=>$copyPreview??null,'monthlyChanges'=>$monthlyChanges??null,'monthlyExpected'=>$monthlyExpected??null];
+            $_SESSION['monthly_payroll_reviews'] = $reviews;
+            header('Location: ' . $link(['revision_nomina'=>$reviewToken]), true, 303); return;
         } elseif ($this->request->method() !== 'GET') {
             http_response_code(405); header('Allow: GET, POST'); return;
+        }
+        $reviewToken=$this->request->query('revision_nomina');
+        if (is_string($reviewToken) && preg_match('/^[a-f0-9]{32}$/D',$reviewToken)) {
+            $review=$_SESSION['monthly_payroll_reviews'][$reviewToken]??null;
+            if (!$readOnly && is_array($review) && $review['area']===$area && $review['year']===$year && $review['month']===$month && $review['time']>=time()-900) {
+                unset($_SESSION['monthly_payroll_reviews'][$reviewToken]);
+                if ((int)($versions[0]['id']??0)>$review['expected']) {
+                    $conflictProposal=$review['rejected']??$review['plan'];
+                    if ($review['monthlyChanges']!==null) $conflictProposal['monthly_changes']=$review['monthlyChanges'];
+                    $errors[]='Otro equipo guardó una versión más reciente mientras revisabas. Se muestran los valores vigentes; compara tu propuesta antes de modificarla.';
+                } else {
+                $plan=$review['plan']; $expected=$review['expected']; $errors=$review['errors']; $message=$review['message']; $reviewInput=$review['input'];
+                if ($review['rejected']!==null) $rejectedPayload=$review['rejected'];
+                if ($review['conflictProposal']!==null) $conflictProposal=$review['conflictProposal'];
+                if ($review['copyPreview']!==null) $copyPreview=$review['copyPreview'];
+                if ($review['monthlyChanges']!==null) $monthlyChanges=$review['monthlyChanges'];
+                if ($review['monthlyExpected']!==null) $monthlyExpected=$review['monthlyExpected'];
+                }
+            }
         }
         if ((int)$this->request->query('saved', 0) === (int)($versions[0]['id'] ?? -1)) $message = 'Nómina del mes guardada con historial.';
         $copyCompleted = false;

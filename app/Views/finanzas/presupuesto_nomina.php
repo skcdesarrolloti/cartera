@@ -12,11 +12,11 @@ $flags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNES
 $back = $base . BudgetWorkspace::PATH . '/costos-gastos?' . http_build_query($context, '', '&', PHP_QUERY_RFC3986);
 $populatedMonths = array_filter($copyDestinations, static fn(array $snapshot): bool => !empty($snapshot['plan']['people']));
 $annualSummary = $base . BudgetWorkspace::PATH . '/costos-gastos?' . http_build_query(array_replace($context, ['vista'=>'resumen']), '', '&', PHP_QUERY_RFC3986);
-$workspace = isset($copyPreview) || $copyCompleted || in_array($this->request->post('action'), ['preview_copy','confirm_copy'], true) ? 'copy' : ($monthlyInputsSaved || $this->request->post('action') === 'save_monthly_inputs' ? 'monthly' : 'people');
+$workspace = isset($copyPreview) || $copyCompleted || in_array(($reviewInput['action'] ?? $this->request->post('action')), ['preview_copy','confirm_copy'], true) ? 'copy' : ($monthlyInputsSaved || ($reviewInput['action'] ?? $this->request->post('action')) === 'save_monthly_inputs' ? 'monthly' : 'people');
 $savedSnapshot = $versions[0] ?? null;
 $savedPeople = $savedSnapshot['plan']['people'] ?? [];
 $savedArlCount = count(array_filter($savedPeople, static fn(array $person): bool => isset($person['arl']) && is_numeric($person['arl'])));
-$latestSavedUrl = $link(['actualizar_guardado'=>1]);
+$latestSavedUrl = $link();
 ?>
 <!doctype html>
 <html lang="es">
@@ -56,9 +56,15 @@ $latestSavedUrl = $link(['actualizar_guardado'=>1]);
   <?php if ($savedSnapshot): ?><div class="alert <?php echo isset($rejectedPayload) ? 'alert-warning' : 'alert-light border'; ?>" id="payroll-saved-state" role="status">
     <strong>Último guardado consultado en el servidor: <?php echo $h($months[$month] . ' ' . $year); ?> · versión <?php echo (int)$savedSnapshot['id']; ?>.</strong>
     <span class="help">Fecha del servidor: <?php echo $h($savedSnapshot['created_at']); ?> · ARL diligenciadas: <?php echo $savedArlCount; ?>/<?php echo count($savedPeople); ?>.</span>
-    <?php if (isset($rejectedPayload)): ?><p class="mb-2 mt-2"><strong>La propuesta visible fue rechazada y no está guardada.</strong> Puede contener datos anteriores a los del analista. Actualizar el navegador puede reenviar esa misma propuesta. Para consultar lo guardado, usa el botón siguiente; conserva antes cualquier cambio que quieras comparar.</p><?php endif; ?>
+    <?php if (isset($rejectedPayload)): ?><p class="mb-2 mt-2"><strong>La propuesta visible fue rechazada y no está guardada.</strong> Puede contener datos anteriores a los del analista. Esta propuesta se conserva para corregirla. Al actualizar normalmente se consultará la última nómina guardada. Conserva antes cualquier cambio que quieras comparar.</p><?php endif; ?>
+    <?php if (isset($conflictProposal)): ?><p class="mb-2 mt-2"><strong>Se cargó la última nómina guardada por el equipo.</strong> Tu propuesta anterior no sobrescribió esos datos. Puedes compararla o descargarla abajo; la tabla de nómina muestra los valores vigentes.</p><?php endif; ?>
     <a class="btn btn-sm btn-outline-primary ms-2" id="load-latest-payroll" href="<?php echo $h($latestSavedUrl); ?>">Cargar última nómina guardada</a>
   </div><?php endif; ?>
+  <?php if (isset($conflictProposal)): ?><details class="panel" id="payroll-conflict-proposal"><summary>Mi propuesta anterior · no guardada · comparar con el servidor</summary>
+    <p class="help mt-3">Este detalle conserva tu propuesta rechazada para revisarla. Sus valores no alimentan el presupuesto.</p>
+    <div class="scroll-table"><table class="table"><thead><tr><th>Funcionario</th><th>ARL propuesta · %</th><th>Salario base propuesto</th><th>Aumento propuesto · %</th></tr></thead><tbody><?php foreach (($conflictProposal['people']??[]) as $person): if (!is_array($person)) continue; ?><tr><td><?php echo $h(is_scalar($person['name']??null)?$person['name']:''); ?></td><?php foreach (['arl','base_salary','increase_pct'] as $field): ?><td><?php echo $h(is_scalar($person[$field]??null)?$person[$field]:'Sin diligenciar'); ?></td><?php endforeach; ?></tr><?php endforeach; ?></tbody></table></div>
+    <a class="btn btn-outline-primary" download="propuesta-nomina-<?php echo $year . '-' . $month; ?>.json" href="data:application/json;base64,<?php echo base64_encode(json_encode($conflictProposal,$flags)); ?>">Descargar propuesta completa para comparar</a>
+  </details><?php endif; ?>
   <nav class="tabs panel screen-only" style="position:sticky;top:0;z-index:6;padding:12px" aria-label="Apartados de nómina" role="tablist" id="payroll-workspace-nav">
     <?php foreach (['people'=>'1. Nómina del mes','monthly'=>'2. Comisiones y dotación','copy'=>'3. Copiar a otros meses','settings'=>'4. Configuración y detalle'] as $key=>$label): ?>
       <button type="button" class="btn btn-outline-primary" role="tab" id="workspace-tab-<?php echo $key; ?>" aria-controls="workspace-<?php echo $key; ?>" aria-selected="<?php echo $workspace === $key ? 'true' : 'false'; ?>" data-workspace-tab="<?php echo $key; ?>" <?php if ($readOnly && in_array($key,['monthly','copy'],true)) echo 'disabled'; ?>><?php echo $label; ?></button>
@@ -153,7 +159,7 @@ $latestSavedUrl = $link(['actualizar_guardado'=>1]);
       <label for="detail-person" class="form-label mt-3">Detalle de componentes y cuentas por funcionario</label><select class="form-select mb-3" id="detail-person"></select><div id="person-components"></div>
     </details>
     </div>
-    <?php if (!$readOnly): ?><section class="panel savebar screen-only" data-workspace="people settings" <?php if (!in_array($workspace,['people','settings'],true)) echo 'hidden'; ?>><label for="payroll-reason" class="form-label">Nota del guardado</label><input id="payroll-reason" class="form-control mb-3" name="reason" maxlength="2000" value="<?php echo $h(is_string($this->request->post('reason')) ? $this->request->post('reason') : 'Actualización de nómina · ' . $months[$month] . ' ' . $year); ?>"><button type="submit" name="action" value="save" class="btn btn-primary">Guardar nómina de <?php echo $h($months[$month]); ?></button> <button type="submit" name="action" value="calculate" class="btn btn-outline-primary" formnovalidate>Recalcular sin guardar</button><div class="help mt-2">Cada guardado conserva el historial del mes.</div></section><?php endif; ?>
+    <?php if (!$readOnly): ?><section class="panel savebar screen-only" data-workspace="people settings" <?php if (!in_array($workspace,['people','settings'],true)) echo 'hidden'; ?>><label for="payroll-reason" class="form-label">Nota del guardado</label><input id="payroll-reason" class="form-control mb-3" name="reason" maxlength="2000" value="<?php echo $h(is_string($reviewInput['reason'] ?? $this->request->post('reason')) ? ($reviewInput['reason'] ?? $this->request->post('reason')) : 'Actualización de nómina · ' . $months[$month] . ' ' . $year); ?>"><button type="submit" name="action" value="save" class="btn btn-primary">Guardar nómina de <?php echo $h($months[$month]); ?></button> <button type="submit" name="action" value="calculate" class="btn btn-outline-primary" formnovalidate>Recalcular sin guardar</button><div class="help mt-2">Cada guardado conserva el historial del mes.</div></section><?php endif; ?>
   </form>
   <div id="workspace-monthly" data-workspace="monthly" role="tabpanel" aria-labelledby="workspace-tab-monthly" <?php if ($workspace !== 'monthly') echo 'hidden'; ?>>
   <?php require __DIR__ . '/partials/nomina_valores_mensuales.php'; ?>

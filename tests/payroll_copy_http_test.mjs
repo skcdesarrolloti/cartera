@@ -9,6 +9,7 @@ let checks = 0;
 async function request(url, options = {}) {
   const response = await fetch(base + url, { redirect: 'manual', ...options, headers: { ...(cookie ? { Cookie: cookie } : {}), ...options.headers } });
   const session = response.headers.get('set-cookie'); if (session) cookie = session.split(';')[0];
+  if (response.status === 303 && response.headers.get('location')?.includes('revision_nomina=')) return request(response.headers.get('location'));
   return { response, body: await response.text() };
 }
 function check(condition, message) { assert.ok(condition, message); checks++; }
@@ -33,7 +34,7 @@ function post(action, extras = {}, plan = source.plan) {
 }
 const staleArl = structuredClone(source.plan); staleArl.people[0].arl = 6.96;
 const rejectedArl = await request(path + '?anio=2027&mes=1', {method:'POST', body:post('save',{expected:'0',reason:'Prueba de propuesta antigua de otro equipo'},staleArl)});
-check(rejectedArl.body.includes('La propuesta visible fue rechazada y no está guardada.') && data(rejectedArl.body).rejected && data(rejectedArl.body).plan.people[0].arl === 6.96, 'Conflicto conserva propuesta y la distingue de lo guardado');
+check(rejectedArl.body.includes('id="payroll-conflict-proposal"') && !data(rejectedArl.body).rejected && data(rejectedArl.body).plan.people[0].arl === source.plan.people[0].arl, 'Conflicto muestra guardado vigente y conserva propuesta aparte');
 const latestArl = await request(path + '?anio=2027&mes=1&actualizar_guardado=1');
 check(!data(latestArl.body).rejected && data(latestArl.body).plan.people[0].arl === source.plan.people[0].arl && hidden(latestArl.body,'expected') === expected, 'GET nuevo recupera ARL persistida y propuesta obsoleta no sobreescribe al analista');
 let result = await request(path + '?anio=2027&mes=1', { method: 'POST', headers: { Accept: 'application/json' }, body: post('calculate', { csrf: 'incorrecto' }) });
