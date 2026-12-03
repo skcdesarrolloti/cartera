@@ -1,0 +1,86 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services;
+
+/** Guía del motor presupuestal ordinario; las tasas efectivas pertenecen a cada versión. */
+final class PayrollComponentAcademy
+{
+    public const REVIEWED = '2026-12-03';
+
+    public static function all(): array
+    {
+        $cst = 'https://cancilleria.gov.co/normograma/compilacion/docs/codigo_sustantivo_trabajo.htm';
+        $sps = 'https://www.vue.gov.co/tramites-y-consultas/orientacion-empleadores-liquidacion-aportes-al-sps';
+        $et = 'https://normograma.dian.gov.co/dian/compilacion/docs/estatuto_tributario.htm';
+        $dian = 'https://normograma.dian.gov.co/dian/compilacion/docs/oficio_dian_7196_2025.htm';
+        $ley50 = 'https://jurinfo.jep.gov.co/Normograma/Compilacion/docs/ley_0050_1990.htm';
+        $aux = 'https://jurinfo.jep.gov.co/Normograma/Compilacion/docs/ley_0001_1963.htm';
+        $row = static fn(string $base, string $formula, string $conditions, string $timing, array $sources): array => compact('base', 'formula', 'conditions', 'timing', 'sources');
+        $exemption = 'La exoneración se configura por funcionario tras verificar al empleador (ET 114-1). Solo salud patronal, SENA e ICBF pueden quedar en cero por esta condición. Se compara la remuneración salarial del mes con menos de 10 SMMLV; no se incluye el pago genuinamente no salarial (DIAN 7196/2025). Si la condición está pendiente, el aporte queda pendiente. Las comisiones futuras obligan a revisar el umbral.';
+        $contributionTiming = 'Se presupuesta en el mes de trabajo. El pago por PILA tiene su propio vencimiento; esta tabla no genera la planilla ni traslada el gasto al mes del pago.';
+        return [
+            'salario' => $row('Asignación mensual ordinaria y días presupuestados de vínculo, con máximo de 30 días.',
+                'Asignación = salario del año anterior × (1 + aumento individual / 100), o salario directo. Salario del mes = asignación × días / 30. El aumento se aplica una sola vez al copiar meses.',
+                'El porcentaje de aumento es individual; la ley no fija un mismo aumento para todos los salarios superiores al mínimo. Verifica contrato y SMMLV del año. Un salario inferior al mínimo genera revisión de jornada y modalidad. Sin asignación o aumento definido no se inventa un importe.',
+                'Gasto del mes; pagar por quincenas no duplica el salario mensual.', ['CST, arts. 127, 132, 134 y 148' => $cst]),
+            'extras' => $row('Importe salarial adicional del mes, informado por funcionario.',
+                'Se suma al salario causado; integra IBC y base de parafiscales y prestaciones del escenario.',
+                'Aquí se pueden presupuestar sobresueldos y retroactivos salariales del mes. No se calculan horas extras automáticamente. El nombre del pago no elimina su naturaleza salarial. Si incluye horas extras o trabajo en descanso obligatorio, ajusta la base de vacaciones para excluirlos. Los retroactivos de períodos anteriores requieren revisar sus aportes por período.',
+                'Registrar solo el adicional previsto en este mes; al copiar, las novedades se limpian por defecto.', ['CST, arts. 127 y 192' => $cst]),
+            'transporte' => $row('Auxilio mensual del año y días con derecho al auxilio.',
+                'Automático: auxilio × días / 30 si asignación + adicionales salariales no supera 2 SMMLV. Opciones: no aplica o valor manual del mes.',
+                'Verifica desplazamiento y condiciones de trabajo; el modo automático supone días con derecho. No se suma al IBC ni a parafiscales o vacaciones; sí a la base de prima y cesantías. Conectividad solo cuando proceda por la modalidad y norma aplicable, sin duplicar transporte. No extrapolar el valor de 2026 a 2027.',
+                'Presupuesto mensual proporcional. Vacaciones, ausencias o transporte suministrado por el empleador requieren revisar el derecho antes de usar automático.', ['Ley 1/1963, art. 7' => $aux, 'Decreto de auxilio de 2026, referencia histórica' => 'https://cancilleria.gov.co/normograma/compilacion/docs/decreto_1470_2025.htm']),
+            'no_salarial' => $row('Pagos del mes que cumplen las condiciones para no constituir salario.',
+                'Se suman al devengado y al costo. Exceso para IBC = máximo(0, no salarial − 40 % × (salarial + no salarial)). IBC incluye ese exceso.',
+                'No basta denominar un pago como no salarial: documenta su naturaleza y, cuando corresponda, el acuerdo. El 40 % limita la exclusión del IBC; no convierte automáticamente el exceso en salario para prestaciones. No registres aquí dotación, provisiones o auxilio legal de transporte, que tienen componentes separados.',
+                'Importe del mes; por defecto no se replica como novedad al copiar.', ['CST, art. 128' => $cst, 'UGPP, orientación del IBC' => $sps]),
+            'comisiones' => $row('Remuneración variable que se conectará con el presupuesto de ingresos.',
+                'Si marcas comisión pendiente, su importe y el costo completo quedan pendientes; solo se calcula la base fija. Sin marca, este componente es cero.',
+                'Las comisiones retributivas son salariales e inciden en aportes, prestaciones y umbrales. Todavía no se presupuestan desde ingresos: no asumas que el costo fijo es el costo definitivo. Al conectar ingresos habrá que incorporar bases y promedios legales.',
+                'Se reconocerán en el mes de causación definido al construir ingresos.', ['CST, arts. 127, 192 y 253' => $cst]),
+            'salud_empresa' => $row('IBC de seguridad social calculado o ajustado para el funcionario.', 'IBC × tasa patronal / 100; referencia general 8,5 %. Cero si procede exoneración.', $exemption, $contributionTiming, ['Aportes SPS' => $sps, 'ET, art. 114-1' => $et, 'DIAN, concepto 7196/2025' => $dian]),
+            'pension_empresa' => $row('IBC de seguridad social.', 'IBC × tasa patronal / 100; referencia general 12 %.',
+                'No se elimina por la exoneración de salud/SENA/ICBF. Revisar tipo de cotizante, pensionados y régimen aplicable; no hay tratamiento automático de modalidades especiales. Una modificación legal debe reflejarse en los parámetros del período.', $contributionTiming, ['Aportes SPS' => $sps]),
+            'arl' => $row('IBC y tarifa de riesgo individual validada con la ARL.', 'IBC × tarifa individual / 100. Referencias de clases I a V: 0,522; 1,044; 2,436; 4,350; 6,960 %.',
+                'Es costo del empleador. No todos los funcionarios tienen igual tarifa; valida actividad, centro de trabajo y clasificación con la administradora. Las opciones sugeridas no sustituyen esa validación. Una tarifa vacía deja el costo pendiente.', $contributionTiming, ['Clases y tarifas de referencia SPS' => $sps]),
+            'caja' => $row('Salario causado + adicionales salariales del mes; sin auxilio de transporte.', 'Base salarial × tasa / 100; referencia 4 %.',
+                'La exoneración del ET 114-1 no cubre caja de compensación. El motor cubre nómina ordinaria; vacaciones disfrutadas y otras novedades requieren revisar su base parafiscal.', $contributionTiming, ['Aportes SPS' => $sps, 'ET, art. 114-1' => $et]),
+            'sena' => $row('Base salarial del mes.', 'Base salarial × tasa / 100; referencia 2 %, salvo exoneración.', $exemption, $contributionTiming, ['Aportes SPS' => $sps, 'ET, art. 114-1' => $et, 'DIAN, concepto 7196/2025' => $dian]),
+            'icbf' => $row('Base salarial del mes.', 'Base salarial × tasa / 100; referencia 3 %, salvo exoneración.', $exemption, $contributionTiming, ['Aportes SPS' => $sps, 'ET, art. 114-1' => $et, 'DIAN, concepto 7196/2025' => $dian]),
+            'prima' => $row('Salario causado + adicionales salariales + auxilio con derecho; puede ajustarse con la base manual mensual.',
+                'Provisión del mes = base mensual causada × (100 / 12) %. Referencia de liquidación: base mensual de liquidación × días del semestre / 360.',
+                'La provisión distribuye el costo; no se paga como salario cada mes. Para salario variable se debe revisar el promedio correspondiente. La base manual es el importe causado del mes, ya proporcional a días: el motor no vuelve a prorratearlo.',
+                'Costo presupuestado cada mes. Pago: primera mitad máximo el 30 de junio; segunda, dentro de los primeros 20 días de diciembre; proporcional al tiempo trabajado.', ['CST, art. 306' => $cst, 'Auxilio en prestaciones, Ley 1/1963 art. 7' => $aux]),
+            'cesantias' => $row('La misma base presupuestal de prima; revisar base legal de liquidación y promedios cuando cambia el salario.',
+                'Provisión del mes = base mensual causada × (100 / 12) %. Liquidación: base de liquidación × días del año / 360.',
+                'CST 253 regula el salario base y sus promedios; el presupuesto de un mes no sustituye esa liquidación. Se presupuestan por causación y no como un pago adicional mensual al trabajador.',
+                'En régimen anualizado, liquidar a 31 de diciembre y consignar antes del 15 de febrero siguiente; al retiro, revisar el saldo por pagar.', ['CST, arts. 249 y 253' => $cst, 'Ley 50/1990, art. 99' => $ley50]),
+            'intereses' => $row('Base mensual causada de prestaciones para la provisión presupuestal.',
+                'Presupuesto: base × 1 % mensual. Liquidación legal de referencia: cesantías liquidadas × 12 % × días del período / 360.',
+                'El 1 % es una reserva presupuestal que aproxima el año completo con base estable. No es la fórmula definitiva de un retiro o una fracción de año: allí se debe aplicar el tiempo y el saldo legal; la reserva puede diferir del valor a pagar.',
+                'Reserva mensual; intereses del año se pagan en enero siguiente y al retiro se revisan en la liquidación.', ['Ley 50/1990, art. 99.2' => $ley50, 'MinCIT, Ley 52/1975 y Decreto 116/1976' => 'https://www.mincit.gov.co/ministerio/normograma-sig/procesos-de-apoyo/gestion-documental/subsistemas/subsistema-de-seguridad-y-salud-en-el-trabajo/concepto-juridico/concepto-juridico-no-154784-de-2016.aspx']),
+            'vacaciones' => $row('Base salarial ordinaria causada del mes, sin auxilio de transporte; base manual cuando corresponda.',
+                'Reserva del mes = base × (100 / 24) % ≈ 4,1667 %. Compensación proporcional de referencia: base mensual × días de servicio / 720.',
+                'Derecho general: 15 días hábiles por año. Excluir horas extras y trabajo en descanso obligatorio; salario variable exige promedio del año anterior. El motor no calcula disfrute, reemplazos, saldos históricos ni compensación definitiva. Revisar el calendario de vacaciones para no sumar dos veces remuneración ya presupuestada al construir caja.',
+                'Provisión mensual del costo; el disfrute y su pago se programan aparte.', ['CST, arts. 186 y 192' => $cst]),
+            'dotacion' => $row('Un vestido y un par de zapatos por entrega. Costo configurable por referencia hombre, mujer o valor individual; la ley no fija precios distintos por sexo.',
+                'Importe completo por entrega en abril, agosto y diciembre. Otros meses: cero. No se divide entre doce ni se traslada por una entrega real anticipada o tardía.',
+                'Regla legal: vínculo en la fecha de corte, remuneración mensual hasta 2 SMMLV y más de tres meses de servicio. La evaluación usa asignación + adicionales salariales conocidos; revisar comisiones pendientes. Fechas de ingreso, SMMLV o precio faltantes dejan pendiente lo que corresponda. La política empresa permite un beneficio voluntario. Suministro en especie: no sustituir por dinero; no confundir con elementos de protección personal.',
+                'Presupuesto fijo: abril (30/04), agosto (31/08), diciembre (20/12). La entrega efectiva no mueve estos meses ni acredita por sí sola cumplimiento oportuno. El administrador debe organizar compra y suministro para esos cortes.', ['CST, arts. 230, 232 y 234' => $cst, 'MinJusticia, dotación' => 'https://www.minjusticia.gov.co/programas-co/LegalApp/Paginas/Que-es-la-dotacion-y-qu%C3%A9-hacer-si-no-se-la-reconocen-o-pagan.aspx']),
+            'salud_trabajador' => $row('IBC; no incluye auxilio legal de transporte ni provisiones o dotación.', 'IBC × tasa del trabajador / 100; referencia general 4 %. Una escala activa aplica únicamente el escenario y su vigencia documentada.',
+                'Es descuento del trabajador; no se vuelve a sumar al costo empresarial. La exoneración patronal no elimina este descuento. La escala futura está desactivada por defecto; un proyecto de ley no se trata como tarifa vigente.', $contributionTiming, ['Aportes SPS' => $sps]),
+            'pension_trabajador' => $row('IBC según el régimen y condición del cotizante.', 'IBC × tasa del trabajador / 100; referencia general 4 %.',
+                'Se descuenta del devengado y se recauda para el sistema; no es gasto empresarial adicional. No incluye solidaridad, que tiene renglón propio. Revisar regímenes y novedades especiales antes de definir el parámetro.', $contributionTiming, ['Aportes SPS' => $sps]),
+            'solidaridad' => $row('IBC / SMMLV para ubicar la escala, o tarifa individual documentada.', 'IBC × tarifa de solidaridad / 100. Escala de referencia Ley 100/797: desde 4 SMMLV, con incrementos de subsistencia desde 16 SMMLV.',
+                'Descuento adicional del trabajador. El motor usa la escala de referencia antes de abril de 2027. A partir de ese mes exige tarifa individual por revisión del régimen y la vigencia de la reforma; no asigna cero automáticamente. La sentencia C-264/2026 diferencia disposiciones con vigencia diferida y otras sujetas a subsanación. Documenta el régimen en las observaciones del funcionario.', $contributionTiming, ['Vigencia de reforma, Corte C-264/2026' => 'https://www.corteconstitucional.gov.co/relatoria/2026/C-264-26.htm']),
+            'retencion' => $row('Valor del mes informado por el responsable tributario.', 'Se descuenta el importe diligenciado; esta tabla no depura renta ni calcula UVT o procedimientos de retención.',
+                'La retención requiere procedimiento, bases, deducciones y condiciones tributarias personales. Un cero informado no certifica que no exista obligación. Se registra en pasivo, separada del gasto de nómina.', 'Descuento del mes y giro tributario según calendario aplicable.', ['ET, arts. 383, 385, 386 y 388' => $et]),
+            'deducciones' => $row('Importe del mes autorizado o exigible: préstamos, libranzas u otros conceptos revisados.', 'Se resta del devengado, junto con los otros descuentos, para obtener el neto en dinero.',
+                'Verifica autorización, orden judicial, límites y protección del salario aplicables a cada descuento. Esta tabla no valida cuotas, embargos o límites de libranza. Si descuentos superan el devengado genera advertencia; un neto positivo no prueba por sí solo la legalidad del descuento.',
+                'Novedad mensual; se limpia al copiar salvo que se elija conservar novedades. No aumenta el costo de empresa.', ['CST, arts. 149 a 156' => $cst]),
+        ];
+    }
+}

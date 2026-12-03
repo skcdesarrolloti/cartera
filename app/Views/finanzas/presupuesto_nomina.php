@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Services\MonthlyPayrollService;
+use App\Services\PayrollComponentAcademy;
 use App\Support\BudgetWorkspace;
 
 $h = static fn(mixed $value): string => htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
@@ -61,6 +62,7 @@ $back = $base . BudgetWorkspace::PATH . '/costos-gastos?' . http_build_query($co
     </section>
     <section class="panel tab-panel" id="panel-accounts" role="tabpanel" aria-labelledby="tab-accounts" hidden>
       <h2 class="h5">Tabla de componentes y cuentas contables</h2><p class="help">Selecciona cuentas de detalle creadas en la matriz. Costos y gastos usan clases 5, 6 o 7; los descuentos usan pasivos de clase 2. Los descuentos del trabajador se muestran aparte del costo empresarial.</p>
+      <div class="alert alert-light border"><strong>Academia de cada componente</strong><p class="mb-1">Abre “Base, fórmula y norma” junto a cada concepto, también en el detalle por funcionario. Encontrarás el cálculo que usa esta tabla, condiciones, fechas y fuentes oficiales. Revisión documental: <?php echo $h(PayrollComponentAcademy::REVIEWED); ?>.</p><div class="help">Los porcentajes de referencia explican la regla general; el cálculo usa los parámetros guardados del período. Un ajuste manual no certifica cumplimiento legal. Valores pendientes se muestran como pendientes, no como cero. Esta guía cubre presupuesto de salario ordinario; las novedades especiales requieren bases revisadas.</div></div>
       <div class="scroll-table"><table class="table align-middle"><thead><tr><th>Componente</th><th>Tratamiento</th><th style="min-width:300px">Cuenta que afecta</th><th class="num">Valor del mes · COP</th><th>Estado</th></tr></thead><tbody id="payroll-accounts"></tbody></table></div>
       <h3 class="h6 mt-4">Cuentas de nómina del catálogo que aún no tienen componente asociado</h3><p class="help">Se identifican por los grupos de personal y por su nombre. Revisa cuáles corresponden a esta nómina; una cuenta sin relación no significa que necesariamente deba tener valor.</p><div id="unlinked-accounts"></div>
     </section>
@@ -70,7 +72,8 @@ $back = $base . BudgetWorkspace::PATH . '/costos-gastos?' . http_build_query($co
       <h3 class="h6">Costo por entrega de dotación · vestido y calzado</h3><div class="rate-grid mb-3">
         <div class="field"><label for="uniform-man">Referencia hombre · COP por entrega</label><input class="form-control" type="number" min="0" max="1000000000" step="0.01" id="uniform-man" data-path="parameters.uniform.hombre"></div>
         <div class="field"><label for="uniform-woman">Referencia mujer · COP por entrega</label><input class="form-control" type="number" min="0" max="1000000000" step="0.01" id="uniform-woman" data-path="parameters.uniform.mujer"></div>
-      </div><p class="help">Se presupuesta el suministro en abril, agosto y diciembre, según salario, antigüedad y vínculo en la fecha de entrega. Puedes configurar dotación como beneficio voluntario de empresa y un costo individual. El costo no se suma al neto en dinero ni al IBC. Los precios vacíos quedan pendientes. <a href="https://apps.procuraduria.gov.co/normograma/compilacion/docs/codigo_sustantivo_trabajo.htm" target="_blank" rel="noopener">CST, artículos 230 a 234</a>.</p>
+      </div><p class="help">Se presupuesta el suministro en abril, agosto y diciembre, según salario, antigüedad y vínculo en el corte legal. Puedes configurar dotación como beneficio voluntario de empresa y un costo individual. El costo no se suma al neto en dinero ni al IBC. Los precios vacíos quedan pendientes. <a href="https://apps.procuraduria.gov.co/normograma/compilacion/docs/codigo_sustantivo_trabajo.htm" target="_blank" rel="noopener">CST, artículos 230 a 234</a>.</p>
+      <div class="border rounded p-3 mb-4"><h3 class="h6">Calendario presupuestal de dotación · <?php echo $year; ?></h3><div class="rate-grid"><div><strong>Abril</strong><div>Corte: 30 de abril</div></div><div><strong>Agosto</strong><div>Corte: 31 de agosto</div></div><div><strong>Diciembre</strong><div>Corte: 20 de diciembre</div></div></div><p class="help mt-3 mb-0">El importe completo queda en estos tres meses. Una entrega efectiva en otra fecha no mueve el presupuesto. Este calendario permite al administrador prever compra y entrega; no registra ni certifica que los elementos ya se hayan suministrado. No se provisiona una doceava parte cada mes.</p></div>
       <h3 class="h6 mt-4">Bases y tasas de cálculo</h3><div class="rate-grid">
         <div class="field"><label for="parameter-minimum">Salario mínimo mensual · COP</label><input class="form-control" id="parameter-minimum" type="number" min="1" step="0.01" data-path="parameters.minimum"></div>
         <div class="field"><label for="parameter-transport">Auxilio mensual de transporte · COP</label><input class="form-control" id="parameter-transport" type="number" min="0" step="0.01" data-path="parameters.transport"></div>
@@ -107,6 +110,6 @@ $back = $base . BudgetWorkspace::PATH . '/costos-gastos?' . http_build_query($co
   </form>
   <?php require __DIR__ . '/partials/nomina_copiar_meses.php'; ?>
   <noscript><div class="alert alert-warning">Activa JavaScript para ingresar funcionarios y calcular la nómina.</div></noscript>
-  <script type="application/json" id="monthly-payroll-data"><?php echo json_encode(['plan' => $rejectedPayload ?? $plan, 'calculation' => $calculation, 'catalog' => $catalog, 'components' => MonthlyPayrollService::COMPONENTS, 'readOnly' => $readOnly, 'rejected' => isset($rejectedPayload), 'year' => $year], $flags); ?></script>
+  <script type="application/json" id="monthly-payroll-data"><?php echo json_encode(['plan' => $rejectedPayload ?? $plan, 'calculation' => $calculation, 'catalog' => $catalog, 'components' => MonthlyPayrollService::COMPONENTS, 'academy' => PayrollComponentAcademy::all(), 'readOnly' => $readOnly, 'rejected' => isset($rejectedPayload), 'year' => $year], $flags); ?></script>
   <script><?php readfile(dirname(__DIR__, 2) . '/Assets/vendor/monthly-payroll.js'); ?></script>
 </main></div></body></html>

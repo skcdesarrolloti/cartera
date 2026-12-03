@@ -54,7 +54,8 @@ final class PayrollUniformService
     public static function calculate(array $person, array $parameters, ?float $salary, int $year, int $month): array
     {
         if ($person['days'] === 0.) return ['amount' => 0., 'status' => 'Funcionario sin actividad este mes'];
-        if (!isset(self::DELIVERIES[$month])) return ['amount' => 0., 'status' => 'Sin entrega programada este mes'];
+        // Calendario de presupuesto fijo, independiente de la fecha efectiva de suministro.
+        if (!isset(self::DELIVERIES[$month])) return ['amount' => 0., 'status' => 'Sin dotación presupuestada este mes; cortes en abril, agosto y diciembre'];
         $cutoff = new \DateTimeImmutable($year . '-' . self::DELIVERIES[$month]);
         $date = $cutoff->format('Y-m-d');
         if (($person['employment_start'] !== '' && $person['employment_start'] > $date) || ($person['employment_end'] !== '' && $person['employment_end'] < $date)) return ['amount' => 0., 'status' => 'Sin vínculo en la fecha de entrega'];
@@ -65,6 +66,6 @@ final class PayrollUniformService
             if ($person['employment_start'] >= $cutoff->modify('-3 months')->format('Y-m-d')) return ['amount' => 0., 'status' => 'No cumple más de tres meses en la fecha de entrega'];
         }
         $cost = $person['uniform_override'] ?? ($parameters['uniform'][$person['uniform_type']] ?? null);
-        return ['amount' => $cost, 'status' => $cost === null ? 'Falta costo por entrega de la referencia de dotación' : 'Suministro previsto para ' . $date . ($person['uniform_policy'] === 'empresa' ? ' · beneficio de empresa' : '')];
+        return ['amount' => $cost, 'status' => $cost === null ? 'Falta costo por entrega de la referencia de dotación' : 'Dotación presupuestada · corte ' . $date . ' · entrega efectiva por gestionar' . ($person['uniform_policy'] === 'empresa' ? ' · beneficio de empresa' : '')];
     }
 }

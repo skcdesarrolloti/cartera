@@ -212,7 +212,9 @@ final class MonthlyPayrollService
             if ($ibc === null && $salarial !== null && $minimum !== null) $ibc = round(min(25 * $minimum * $days / 30, max($minimum * $days / 30, $salarial + $nonSalaryExcess)), 2);
             $benefits = $person['benefits_override'] ?? self::sum([$salarial, $transport]);
             $vacations = $person['vacations_override'] ?? $salarial;
-            $eligible = $minimum === null || $grossWithoutTransport === null ? null : $grossWithoutTransport < 10 * $minimum;
+            // DIAN 7196/2025: el umbral del art. 114-1 compara pagos salariales,
+            // sin pagos genuinamente no salariales ni el exceso incorporado solo al IBC.
+            $eligible = $minimum === null || $salarial === null ? null : $salarial < 10 * $minimum;
             $exempt = $person['exemption'] === 'no' ? false : ($person['exemption'] === 'si' && $eligible !== null ? $eligible : null);
             if ($person['exemption'] === 'si' && $eligible === false) $issues[] = 'Supera o iguala 10 SMMLV: se presupuestan salud patronal, SENA e ICBF.';
             $components['salario'] = $basic; $components['extras'] = $person['extras'];

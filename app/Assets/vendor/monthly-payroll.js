@@ -79,10 +79,25 @@
     });
     if (!plan.people.length) { const row = el('tr'); const cell = el('td', 'Agrega el primer funcionario para estructurar la nómina de este mes.', 'py-4 muted'); cell.colSpan = 9; row.append(cell); body.append(row); }
   }
+  function componentCell(key, label) {
+    const cell = el('td', label); const guide = data.academy?.[key];
+    if (!guide) return cell;
+    const details = el('details', undefined, 'help mt-2'); details.style.minWidth = '240px'; details.style.maxWidth = '480px';
+    details.append(el('summary', 'Base, fórmula y norma'));
+    const content = el('div', undefined, 'mt-3');
+    for (const [field, title] of [['base', 'Base'], ['formula', 'Cálculo'], ['conditions', 'Condiciones y revisión'], ['timing', 'Presupuesto y pago']]) {
+      const paragraph = el('p'); paragraph.append(el('strong', `${title}: `), document.createTextNode(guide[field])); content.append(paragraph);
+    }
+    const sources = el('div'); sources.append(el('strong', 'Fuentes oficiales: '));
+    for (const [title, url] of Object.entries(guide.sources)) {
+      const link = el('a', title, 'd-block mb-1'); link.href = url; link.target = '_blank'; link.rel = 'noopener noreferrer'; sources.append(link);
+    }
+    content.append(sources); details.append(content); cell.append(details); return cell;
+  }
   function renderMappings() {
     const body = document.getElementById('payroll-accounts'); body.replaceChildren();
     for (const [key, [label, kind]] of Object.entries(data.components)) {
-      const row = el('tr'); row.append(el('td', label), el('td', kind === 'gasto' ? 'Costo empresa' : 'Descuento trabajador', 'help'));
+      const row = el('tr'); row.append(componentCell(key, label), el('td', kind === 'gasto' ? 'Costo empresa' : 'Descuento trabajador', 'help'));
       const options = [['', 'Seleccionar cuenta existente…']];
       for (const [code, account] of Object.entries(data.catalog)) if ((kind === 'gasto' ? ['5', '6', '7'] : ['2']).includes(code[0])) options.push([code, `${code} · ${account.name}`]);
       const existing = plan.accounts[key];
@@ -112,7 +127,7 @@
     box.append(el('p', `Dotación: ${line.uniform_status}`, 'help'));
     const table = el('table', undefined, 'table'); const head = el('thead'); const headRow = el('tr');
     ['Componente', 'Cuenta contable', 'Valor · COP'].forEach(label => headRow.append(el('th', label))); head.append(headRow); table.append(head); const body = el('tbody');
-    for (const [key, amount] of Object.entries(line.components)) { const component = calculation.components[key]; const row = el('tr'); row.append(el('td', component.label), el('td', component.code ? `${component.code} · ${component.account_name || 'Revisar cuenta'}` : 'Falta asociar cuenta'), el('td', money(amount), 'num')); body.append(row); }
+    for (const [key, amount] of Object.entries(line.components)) { const component = calculation.components[key]; const row = el('tr'); row.append(componentCell(key, component.label), el('td', component.code ? `${component.code} · ${component.account_name || 'Revisar cuenta'}` : 'Falta asociar cuenta'), el('td', money(amount), 'num')); body.append(row); }
     table.append(body); const wrap = el('div', undefined, 'scroll-table'); wrap.append(table); box.append(wrap);
   }
   function renderCalculation() {
