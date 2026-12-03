@@ -4,8 +4,8 @@ namespace App\Controllers;
 
 use App\Http\Request;
 use App\Infrastructure\Database;
-use App\Repositories\{AreaRepository,BillingForecastRepository,BillingAccountHistoryRepository};
-use App\Services\{BillingForecastService as Forecast,BillingAccountHistoryService,FinancialAreaScopeService,RequestContextService};
+use App\Repositories\{AreaRepository,BillingForecastRepository,BillingAccountHistoryRepository,BillingMonthlyHistoryRepository};
+use App\Services\{BillingForecastService as Forecast,BillingAccountHistoryService,BillingMonthlyHistoryService,FinancialAreaScopeService,RequestContextService};
 use App\Navigation\DashboardSidebarMenuBuilder;
 
 final class BillingForecastController
@@ -19,7 +19,7 @@ final class BillingForecastController
         $profile=RequestContextService::resolveIncomeProfile($this->request);$repo=new BillingForecastRepository($db);$versions=$repo->versions($area,$baseYear);
         $expected=(int)($versions[0]['id']??0);$plan=$versions[0]['plan']??Forecast::defaults($baseYear);$calculation=$versions[0]['calculation']??Forecast::calculate($plan);$readOnly=false;$error='';
         if(!$versions&&$this->request->method()==='GET'){
-            $import=BillingAccountHistoryService::fill($plan,(new BillingAccountHistoryRepository($db))->read($area,$baseYear,$profile));$plan=$import['plan'];$calculation=Forecast::calculate($plan);
+            $import=BillingMonthlyHistoryService::propose($plan,(new BillingMonthlyHistoryRepository($db))->read($area,$baseYear));$plan=$import['plan'];$calculation=Forecast::calculate($plan);
         }
         $version=$this->request->query('version','');if($version!==''){
             foreach($versions as$v)if((string)$v['id']===(string)$version){$plan=$v['plan'];$calculation=$v['calculation'];$readOnly=true;break;}
@@ -37,6 +37,10 @@ final class BillingForecastController
                 $raw=$this->request->post('payload','');if(!is_string($raw)||strlen($raw)>500000)throw new \InvalidArgumentException('Propuesta demasiado extensa.');
                 $decoded=json_decode($raw,true,512,JSON_THROW_ON_ERROR);if(!is_array($decoded))throw new \InvalidArgumentException('Propuesta inválida.');
                 $plan=Forecast::validate($decoded,$baseYear);$action=$this->request->post('action');
+                if($action==='import_billing'){
+                    if(!$json)throw new \InvalidArgumentException('Importación inválida.');
+                    $import=BillingMonthlyHistoryService::propose($plan,(new BillingMonthlyHistoryRepository($db))->read($area,$baseYear));header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');echo json_encode($import,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);return;
+                }
                 if($action==='import_account'){
                     if(!$json)throw new \InvalidArgumentException('Importación inválida.');
                     $import=BillingAccountHistoryService::fill($plan,(new BillingAccountHistoryRepository($db))->read($area,$baseYear,$profile));header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');echo json_encode($import,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);return;

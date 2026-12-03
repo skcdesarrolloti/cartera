@@ -544,3 +544,11 @@ La propuesta importada declara basis=balance: muestra cierre de diciembre en vez
 Validación: billing_account_history_test.php (opcional CARTERA_TEST_DB_CONFIG aislada para fuente SQL y persistencia), billing_forecast_test.php y billing_forecast_http_test.mjs.
 
 La fuente BillingAccountHistoryRepository añade cierres de finanzas_balance_detalle (MVC o legacy, sin duplicados legacy), solo en diciembre de años anteriores y sin pisar dato mensual. Respeta corte MAX(mes) de reemplazos confirmados para dejar pendientes ceros posteriores al corte; no convierte un cierre anual en doce datos mensuales.
+
+### Históricos operativos de facturación mensual para pronósticos
+
+BillingMonthlyHistoryRepository utiliza IndicadoresFinancierosRepository::monthlyCollectionBase, la fuente existente de Valor facturado en el mes, tomando exclusivamente facturacion_arrendatarios_resultado con presencia confirmada en el área financiera. Consulta los cuatro años completos; conserva ceros registrados, ausencias y procedencia por mes. Evita sumar presupuesto, saldo de cartera, total alternativo y nuevos negocios; la consulta canónica prioriza fila general sobre funcionarios y última revisión por indicador/funcionario.
+
+Una propuesta nueva se precarga con esta serie de facturación, sin saldos contables. El botón Traer facturación mensual de los cuatro años prepara una vista previa: en propuestas billing completa solo vacíos; al cambiar desde balance reconstruye la propuesta con datos de facturación, conservando la versión anterior de saldos en el historial. Aplicar todavía no guarda. Guardar históricos y supuestos persiste la nueva versión, con protección de concurrencia. Se conserva la consulta de saldos como referencia separada en acordeón. La academia describe fuente, prioridades, exclusiones y alcance.
+
+Validación: billing_monthly_history_test.php (fórmulas/cobertura y migración; con CARTERA_TEST_DB_CONFIG, fuente SQL aislada), billing_forecast_test.php y billing_forecast_http_test.mjs (consulta sin escritura y guardado persistente).

@@ -10,6 +10,8 @@ plan.alpha=.3;plan.growth_pct=10;plan.close_method='trend';plan.selected='analys
 const post=(action,extra={})=>new URLSearchParams({action,area_id:'1',base_year:'2055',csrf:hidden(page.body,'csrf'),expected:hidden(page.body,'expected'),payload:JSON.stringify(plan),...extra});
 let r=await req(path,{method:'POST',headers:{Accept:'application/json'},body:post('calculate')});check(r.r.status===200&&JSON.parse(r.body).december.value===148000000,'Calcula cierre sin convertirlo en dato real');
 check(hidden((await req()).body,'expected')===hidden(page.body,'expected'),'Recalculo no guarda versiones');
+r=await req(path,{method:'POST',headers:{Accept:'application/json'},body:post('import_billing')});check(r.r.status===200&&JSON.parse(r.body).changes.length===0,'Fuente mensual sin datos no inventa históricos ni borra la propuesta');
+check(hidden((await req()).body,'expected')===hidden(page.body,'expected'),'Consultar fuente mensual no crea guardados');
 r=await req(path,{method:'POST',body:post('save')});check(r.r.status===303,'Guarda historicos y supuestos');page=await req(r.r.headers.get('location'));let stored=data(page.body);const firstId=hidden(page.body,'expected');
 check(page.body.includes('Históricos y supuestos guardados')&&stored.plan.records['2055-12'].value===null,'Confirmacion leida y diciembre sigue pendiente en historicos');
 check(stored.plan.observations===plan.observations&&stored.plan.growth_pct===10,'Conserva observaciones y porcentaje');
