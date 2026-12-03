@@ -142,9 +142,11 @@
     if (request) request.abort(); request = new AbortController();
     payload(); const body = new URLSearchParams(new FormData(form)); body.set('action', 'calculate');
     try {
-      const response = await fetch(form.action, { method: 'POST', headers: { Accept: 'application/json' }, body, signal: request.signal });
+      // Los botones name="action" ocultan la propiedad form.action del DOM.
+      const response = await fetch(form.getAttribute('action'), { method: 'POST', headers: { Accept: 'application/json' }, body, signal: request.signal });
       if (response.redirected) throw Error('La sesión puede haber vencido. Conserva tu propuesta y vuelve a iniciar sesión.');
       if (response.status === 401) throw Error('La sesión venció. Conserva tu propuesta y vuelve a iniciar sesión.');
+      if (!(response.headers.get('content-type') || '').includes('application/json')) throw Error('No se pudo abrir el cálculo. Conserva la propuesta y vuelve a cargar la página.');
       const result = await response.json(); if (!response.ok) throw Error(result.error || result.message || 'No se pudo actualizar el cálculo.');
       if (version !== generation) return;
       calculation = result; renderCalculation(); status.textContent = 'Cálculo actualizado · cambios pendientes de guardar.'; status.className = 'alert alert-info';
