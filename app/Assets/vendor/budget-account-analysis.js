@@ -3,7 +3,7 @@
   const data=JSON.parse(document.getElementById('account-analysis-data').textContent),plan=data.plan;
   if(!Array.isArray(plan.rows))plan.rows=[];
   const form=document.getElementById('account-analysis-form'),foundation=document.getElementById('account-foundation'),observations=document.getElementById('account-observations'),noBudget=document.getElementById('account-no-budget');
-  let dirty=false,timer,request,generation=0,calculation=data.calculation;
+  let dirty=false,saving=false,timer,request,generation=0,calculation=data.calculation;
   const money=v=>v===null||v===undefined?'Pendiente':new Intl.NumberFormat('es-CO',{maximumFractionDigits:2}).format(v);
   const el=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
   const names=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
@@ -41,6 +41,7 @@
     }catch(error){if(error.name!=='AbortError'&&version===generation)document.getElementById('account-analysis-status').textContent=error.message;}
   }
   function changed(){
+    const confirmed=document.getElementById('account-saved-confirmation');if(confirmed)confirmed.hidden=true;
     dirty=true;generation++;calculation=null;showCalculation();clearTimeout(timer);
     document.getElementById('account-analysis-status').textContent='Actualizando cálculo… Cambios sin guardar.';
     const current=generation;timer=setTimeout(()=>recalculate(current),650);
@@ -102,7 +103,14 @@
   }
   document.getElementById('add-account-line')?.addEventListener('click',()=>{if(plan.rows.length>=100)return;plan.rows.push({name:'',description:'',observations:'',method:'monthly',prior_amount:null,increase_pct:0,months:Array.from({length:12},(_,i)=>i+1)});render(plan.rows.length-1);changed();});
   foundation.addEventListener('input',changed);observations.addEventListener('input',changed);noBudget?.addEventListener('change',()=>{render();changed();});
-  form.addEventListener('submit',event=>{const invalid=form.querySelector(':invalid');if(invalid){const card=invalid.closest('details');if(card)card.open=true;event.preventDefault();invalid.reportValidity();return;}payload();dirty=false;request?.abort();clearTimeout(timer);});
+  form.addEventListener('submit',event=>{
+    if(saving||data.readOnly){event.preventDefault();return;}
+    const invalid=form.querySelector(':invalid');if(invalid){const card=invalid.closest('details');if(card)card.open=true;event.preventDefault();invalid.reportValidity();return;}
+    payload();dirty=false;saving=true;generation++;request?.abort();clearTimeout(timer);
+    document.querySelectorAll('[data-save-account]').forEach(button=>{button.disabled=true;button.textContent='Guardando cuenta…';});
+    document.getElementById('account-analysis-status').textContent='Guardando en el servidor…';
+  });
+  window.addEventListener('pageshow',()=>{saving=false;document.querySelectorAll('[data-save-account]').forEach(button=>{button.disabled=false;button.textContent='Guardar cuenta';});});
   window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue='';}});
   document.getElementById('copy-board-minutes')?.addEventListener('click',async()=>{
     const model=document.getElementById('board-minutes-model'),status=document.getElementById('board-model-status');

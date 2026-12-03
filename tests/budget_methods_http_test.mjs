@@ -27,5 +27,12 @@ r=await req(path,{method:'POST',headers:{Accept:'application/json'},body:post(dr
 draft.rows[0].quantity=0;r=await req(path,{method:'POST',headers:{Accept:'application/json'},body:post(draft)});check(JSON.parse(r.body).annual===0,'Cantidad cero valida se conserva');
 r=await req(path,{method:'POST',headers:{Accept:'application/json'},body:post(plan,{csrf:'wrong'})});check(r.response.status===422&&JSON.parse(r.body).error,'CSRF en recalculo');
 r=await req(path,{method:'POST',body:post(plan,{action:'save_account_analysis'})});check(r.response.status===303,'Guarda metodo anual completo');
+const savedLocation=r.response.headers.get('location');
+const confirmed=await req(savedLocation);check(confirmed.response.status===200&&confirmed.body.includes('id="account-saved-confirmation"')&&confirmed.body.includes('Presupuesto guardado'),'Confirma guardado solo tras redirigir a version leida del servidor');
+check((confirmed.body.match(/data-save-account/g)||[]).length>=2&&confirmed.body.includes('>Guardar cuenta</button>'),'Guardar cuenta disponible arriba y al final');
+const confirmedVersion=hidden(confirmed.body,'expected');
+const reload=await req(savedLocation);check(hidden(reload.body,'expected')===confirmedVersion&&parse(reload.body).plan.observations===plan.observations,'Recarga conserva valores y observaciones sin crear otra version');
+const invalidSave=await req(savedLocation,{method:'POST',body:post({...plan,foundation:''},{action:'save_account_analysis',expected:confirmedVersion})});check(invalidSave.response.status===422&&invalidSave.body.includes('No se guardó la cuenta.')&&!invalidSave.body.includes('id="account-saved-confirmation"'),'Fallo de validacion no muestra confirmacion antigua aunque conserve URL de exito');
+check(hidden((await req()).body,'expected')===confirmedVersion,'Guardado rechazado no altera la version persistida');
 page=await req();const saved=parse(page.body);check(saved.plan.rows[0].method==='annual'&&saved.plan.rows[0].variable==='Serv_Host'&&saved.plan.rows[0].observations==='Observacion del concepto','Lectura conserva metodo variable y observaciones');check(saved.total.value===383000&&saved.calculation.annual===383000,'Matriz y detalle comparten resultado guardado');
 console.log(`OK: ${checks} comprobaciones HTTP de metodos y pestanas.`);
