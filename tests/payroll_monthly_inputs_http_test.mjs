@@ -49,12 +49,12 @@ check(hidden((await request()).body,'expected') !== expected, 'Guardado genera h
 const matrix = await request('/public/finanzas/presupuesto-gestion/variables/costos-gastos?presupuesto_anio=2027');
 check(matrix.body.includes('760.000,00'), 'Cuenta de dotacion incorpora valor mensual guardado');
 const mixedPage = await request(), mixedSource = data(mixedPage.body), mixedPlan = structuredClone(mixedSource.plan);
-mixedPlan.people[0].training += 1;
+mixedPlan.training_courses = 'Servicio al cliente · abril · equipo comercial · agenda informativa';
 const mixedPost = new URLSearchParams({ action:'save_monthly_inputs', csrf, expected:hidden(mixedPage.body,'expected'), anio:'2027',mes:'1',area_id:'1',payload:JSON.stringify(mixedPlan),monthly_changes:JSON.stringify({6:{[id]:{commission:250000}}}),monthly_expected:hidden(mixedPage.body,'monthly_expected') });
 result = await request(path,mixedPost);
 check(result.response.status===303,'Guarda captura del mes y cuadro anual en la misma operacion');
 const mixedSaved = data((await request()).body);
-check(mixedSaved.plan.people[0].training===mixedPlan.people[0].training,'No pierde cambios de la tabla principal al guardar cuadro');
+check(mixedSaved.plan.training_courses===mixedPlan.training_courses,'No pierde agenda informativa al guardar cuadro anual');
 const june = data((await request(path.replace('mes=1','mes=6'))).body);
 check(june.plan.people[0].commission_amount===250000,'Tambien guarda la comision del mes destino');
 console.log(`OK: ${checks} comprobaciones HTTP de comisiones y dotacion por mes.`);

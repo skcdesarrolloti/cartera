@@ -33,7 +33,7 @@ final class MonthlyPayrollController
         $catalog = array_filter(array_intersect_key($catalog, $detail), static fn($code) => in_array(substr((string)$code, 0, 1), ['2', '5', '6', '7'], true), ARRAY_FILTER_USE_KEY);
         $repository = new MonthlyPayrollRepository($db);
         $versions = $repository->versions($area, $year, $month);
-        $plan = PayrollUniformService::upgrade($versions[0]['plan'] ?? MonthlyPayrollService::defaults($year, $catalog));
+        $plan = MonthlyPayrollService::forBudget($versions[0]['plan'] ?? MonthlyPayrollService::defaults($year, $catalog), $catalog);
         $expected = (int)($versions[0]['id'] ?? 0);
         $readOnly = false; $versionLabel = ''; $errors = []; $message = '';
         $version = (string)$this->request->query('version', '');

@@ -37,7 +37,7 @@
   function field(label, node) {
     const wrap = el('label', label, 'field'); wrap.append(node); return wrap;
   }
-  const gridResults = ['salary', 'transporte', 'salud_empresa', 'pension_empresa', 'arl', 'cesantias', 'intereses', 'prima', 'vacaciones', 'parafiscales', 'dotacion', 'cost'];
+  const gridResults = ['salary', 'transporte', 'salud_empresa', 'pension_empresa', 'arl', 'cesantias', 'intereses', 'prima', 'vacaciones', 'parafiscales', 'capacitacion', 'dotacion', 'cost'];
   const gridMoney = value => value === null || value === undefined ? 'Pendiente' : new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 }).format(value);
   function resultNode(person, key) {
     const node = el('div', 'Por calcular'); node.id = `grid-${person.id}-${key}`; return node;
@@ -61,7 +61,7 @@
       const arl = input(`${prefix}.arl`, 'Tarifa ARL individual en porcentaje', 'number', 100); arl.setAttribute('list', 'payroll-arl-rates');
       const arlCell = append(arl, 'grid-input'); arlCell.append(resultNode(person, 'arl'));
       for (const key of ['cesantias', 'intereses', 'prima', 'vacaciones', 'parafiscales']) output(key);
-      append(input(`${prefix}.training`, 'Presupuesto mensual de capacitación en COP'), 'grid-input'); output('dotacion'); output('cost');
+      output('capacitacion'); output('dotacion'); output('cost');
       const actions = el('div');
       const more = el('button', 'Datos', 'btn btn-sm btn-outline-primary'); more.type = 'button';
       more.setAttribute('aria-expanded', 'false'); more.setAttribute('aria-controls', `person-details-${index}`);
@@ -270,7 +270,7 @@
   document.getElementById('detail-person').addEventListener('change', renderDetail);
   document.getElementById('add-person')?.addEventListener('click', () => {
     if (plan.people.length >= 200) { status.textContent = 'Máximo 200 funcionarios por período.'; return; }
-    plan.people.push({ id: crypto.randomUUID(), name: '', role: '', salary: null, salary_mode: 'incremento', base_salary: null, increase_pct: null, increase_reason: 'empresa', days: 30, transport_mode: 'auto', exemption: 'pendiente', arl: null, commission_pending: true, commission_amount: null, training: 0, extras: 0, non_salary: 0, transport_override: null, ibc_override: null, benefits_override: null, vacations_override: null, solidarity_override: null, withholding: 0, deductions: 0, employment_start: '', employment_end: '', uniform_type: 'pendiente', uniform_policy: 'legal', uniform_override: null, notes: '' });
+    plan.people.push({ id: crypto.randomUUID(), name: '', role: '', salary: null, salary_mode: 'incremento', base_salary: null, increase_pct: null, increase_reason: 'empresa', days: 30, transport_mode: 'auto', exemption: 'pendiente', arl: null, commission_pending: true, commission_amount: null, extras: 0, non_salary: 0, transport_override: null, ibc_override: null, benefits_override: null, vacations_override: null, solidarity_override: null, withholding: 0, deductions: 0, employment_start: '', employment_end: '', uniform_type: 'pendiente', uniform_policy: 'legal', uniform_override: null, notes: '' });
     renderPeople(); changed(); document.querySelector('#payroll-people tr:nth-last-child(2) input')?.focus();
   });
   document.getElementById('add-health-band')?.addEventListener('click', () => {

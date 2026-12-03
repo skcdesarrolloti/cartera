@@ -9,7 +9,7 @@ final class PayrollComponentAcademy
 {
     public const REVIEWED = '2026-12-03';
 
-    public static function all(): array
+    public static function all(array $plan = []): array
     {
         $cst = 'https://cancilleria.gov.co/normograma/compilacion/docs/codigo_sustantivo_trabajo.htm';
         $sps = 'https://www.vue.gov.co/tramites-y-consultas/orientacion-empleadores-liquidacion-aportes-al-sps';
@@ -70,10 +70,10 @@ final class PayrollComponentAcademy
                 'Importe completo por entrega en abril, agosto y diciembre. El cuadro anual permite un precio por funcionario y mes; ese valor prevalece sobre la referencia general. Un precio mensual dejado pendiente no toma automáticamente el de otra entrega. Otros meses: cero. No se divide entre doce ni se traslada por una entrega real anticipada o tardía.',
                 'Regla legal: vínculo en la fecha de corte, remuneración mensual hasta 2 SMMLV y más de tres meses de servicio. La evaluación usa asignación + adicionales salariales conocidos; revisar comisiones pendientes. Fechas de ingreso, SMMLV o precio faltantes dejan pendiente lo que corresponda. La política empresa permite un beneficio voluntario. Suministro en especie: no sustituir por dinero; no confundir con elementos de protección personal.',
                 'Presupuesto fijo: abril (30/04), agosto (31/08), diciembre (20/12). La entrega efectiva no mueve estos meses ni acredita por sí sola cumplimiento oportuno. El administrador debe organizar compra y suministro para esos cortes.', ['CST, arts. 230, 232 y 234' => $cst, 'MinJusticia, dotación' => 'https://www.minjusticia.gov.co/programas-co/LegalApp/Paginas/Que-es-la-dotacion-y-qu%C3%A9-hacer-si-no-se-la-reconocen-o-pagan.aspx']),
-            'capacitacion' => $row('Importe de formación presupuestado por funcionario para este mes, diferente de la remuneración.',
-                'Valor en COP diligenciado en la fila. Se suma al costo empresarial y se lleva a su cuenta; no aumenta el neto, el IBC ni las prestaciones.',
-                'Es una decisión presupuestal de la empresa, no una tarifa legal general del 1 %. Si es remuneración directa del servicio, se debe clasificar como salarial; este campo está destinado al costo de formación. El cero inicial significa que no se ha asignado presupuesto de capacitación.',
-                'Importe del mes, conservado como presupuesto recurrente al copiar. Para un curso puntual, ajusta los meses que no correspondan.', ['Naturaleza de los pagos, CST arts. 127 y 128' => $cst]),
+            'capacitacion' => $row('Salario básico causado del mes: asignación proyectada × días / 30. Excluye comisiones, recargos, auxilio de transporte y otros pagos.',
+                'Capacitación = salario básico causado × 1 / 100. Es automática: sin un importe manual ni una tarifa individual. Si falta salario, queda pendiente; sin actividad, es cero.',
+                'El 1 % es la política presupuestal adoptada por la empresa, no una tarifa legal obligatoria. Aumenta el costo empresarial, sin aumentar neto, IBC ni bases de prima, cesantías, intereses o vacaciones. Los cursos se anotan en la agenda informativa, sin agregar otro valor al rubro.',
+                'Reserva de cada mes, proporcional a sus días. Al copiar se recalcula con el salario del destino. La agenda se guarda con la nómina consultada y se conserva al copiar.', ['Naturaleza de los pagos, CST arts. 127 y 128' => $cst]),
             'salud_trabajador' => $row('IBC; no incluye auxilio legal de transporte ni provisiones o dotación.', 'IBC × tasa del trabajador / 100; referencia general 4 %. Una escala activa aplica únicamente el escenario y su vigencia documentada.',
                 'Es descuento del trabajador; no se vuelve a sumar al costo empresarial. La exoneración patronal no elimina este descuento. La escala futura está desactivada por defecto; un proyecto de ley no se trata como tarifa vigente.', $contributionTiming, ['Aportes SPS' => $sps]),
             'pension_trabajador' => $row('IBC según el régimen y condición del cotizante.', 'IBC × tasa del trabajador / 100; referencia general 4 %.',
@@ -86,7 +86,33 @@ final class PayrollComponentAcademy
                 'Verifica autorización, orden judicial, límites y protección del salario aplicables a cada descuento. Esta tabla no valida cuotas, embargos o límites de libranza. Si descuentos superan el devengado genera advertencia; un neto positivo no prueba por sí solo la legalidad del descuento.',
                 'Novedad mensual; se limpia al copiar salvo que se elija conservar novedades. No aumenta el costo de empresa.', ['CST, arts. 149 a 156' => $cst]),
         ];
-        foreach ($guides as $key => &$guide) $guide['legal'] = PayrollLegalAcademy::forComponent($key);
+        $rates = $plan['parameters']['rates'] ?? array_map(static fn(array $row): float => (float)$row[1], MonthlyPayrollService::RATES);
+        $percent = static fn(?float $value): string => $value === null ? 'Pendiente de definir' : rtrim(rtrim(number_format($value, 6, ',', ''), '0'), ',') . ' %';
+        $specialRates = [
+            'salario'=>'100 % de la asignación en mes completo; proporcional a días',
+            'extras'=>'Sin porcentaje fijo: novedad salarial prevista',
+            'transporte'=>'Sin porcentaje sobre salario: auxilio legal del año, proporcional a días con derecho',
+            'no_salarial'=>'Sin porcentaje fijo; límite de exclusión del IBC del 40 % de la remuneración',
+            'comisiones'=>'Sin porcentaje único: importe mensual previsto a partir del presupuesto de ingresos',
+            'arl'=>'Tarifa individual: referencias de 0,522 %, 1,044 %, 2,436 %, 4,350 % o 6,960 % según riesgo confirmado',
+            'dotacion'=>'Sin porcentaje sobre salario: costo por entrega en abril, agosto y diciembre',
+            'capacitacion'=>$percent(MonthlyPayrollService::TRAINING_RATE) . ' · política presupuestal de empresa',
+            'solidaridad'=>'Escala de referencia de 0 %, 1 %, 1,2 %, 1,4 %, 1,6 %, 1,8 % o 2 %; revisar régimen y vigencia',
+            'retencion'=>'Sin porcentaje único: retención tributaria depurada según el procedimiento aplicable',
+            'deducciones'=>'Sin porcentaje único: importe autorizado y límites legales de cada concepto',
+        ];
+        foreach ($guides as $key => &$guide) {
+            $rate = $specialRates[$key] ?? $percent(isset($rates[$key]) ? (float)$rates[$key] : null);
+            if (in_array($key, ['salud_empresa','sena','icbf'], true)) $rate .= '; cero si procede exoneración, pendiente si no está definida';
+            if ($key === 'salud_trabajador') $rate .= ' general; una escala simulada puede cambiarla dentro de su vigencia';
+            if ($key === 'capacitacion' && $plan !== [] && (int)($plan['schema'] ?? 1) < 5) {
+                $rate = 'Versión histórica: importe registrado manualmente';
+                $guide['base'] = 'Valor de capacitación informado en esta versión anterior. La regla actual del 1 % se aplica al presupuesto vigente; no reescribe este historial.';
+                $guide['formula'] = 'Se conserva el importe manual histórico de cada funcionario.';
+            }
+            $guide['base'] = 'Tasa o criterio: ' . $rate . '. Base: ' . $guide['base'];
+            $guide['legal'] = PayrollLegalAcademy::forComponent($key);
+        }
         unset($guide);
         return $guides;
     }

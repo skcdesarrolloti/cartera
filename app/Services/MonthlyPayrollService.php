@@ -7,6 +7,7 @@ namespace App\Services;
 /** Variables mensuales de presupuesto: nunca liquida PILA ni contabiliza movimientos. */
 final class MonthlyPayrollService
 {
+    public const TRAINING_RATE = 1.;
     public const COMPONENTS = [
         'salario' => ['Salario básico', 'gasto', '51050605'],
         'extras' => ['Otros pagos salariales / recargos', 'gasto', ''],
@@ -24,7 +25,7 @@ final class MonthlyPayrollService
         'intereses' => ['Provisión intereses de cesantías', 'gasto', '51053305'],
         'vacaciones' => ['Provisión vacaciones', 'gasto', '51053905'],
         'dotacion' => ['Dotación · vestido y calzado', 'gasto', '51055105'],
-        'capacitacion' => ['Capacitación · presupuesto de empresa', 'gasto', ''],
+        'capacitacion' => ['Capacitación', 'gasto', '51056305'],
         'salud_trabajador' => ['Descuento salud trabajador', 'descuento', ''],
         'pension_trabajador' => ['Descuento pensión trabajador', 'descuento', ''],
         'solidaridad' => ['Fondo de solidaridad y subsistencia', 'descuento', ''],
@@ -51,7 +52,7 @@ final class MonthlyPayrollService
         foreach (self::COMPONENTS as $key => $definition) {
             $accounts[$key] = $definition[2] !== '' && isset($catalog[$definition[2]]) ? $definition[2] : '';
         }
-        return ['schema' => 4, 'people' => [], 'accounts' => $accounts,
+        return ['schema' => 5, 'people' => [], 'accounts' => $accounts, 'training_courses' => '',
             'parameters' => ['minimum' => $year === 2026 ? 1750905 : null,
                 'transport' => $year === 2026 ? 249095 : null,
                 'rates' => array_map(static fn(array $rate): float => (float)$rate[1], self::RATES),
@@ -136,7 +137,7 @@ final class MonthlyPayrollService
             if (!in_array($person['salary_mode'], ['directo', 'incremento'], true) || !in_array($person['increase_reason'], ['gobierno', 'empresa', 'mixto'], true)) throw new \InvalidArgumentException('Forma de salario o criterio de aumento inválido.');
             foreach (['salary' => [1e10, true], 'days' => [30, false], 'extras' => [1e10, false], 'non_salary' => [1e10, false],
                 'transport_override' => [1e9, true], 'ibc_override' => [1e12, true], 'benefits_override' => [1e12, true], 'vacations_override' => [1e12, true],
-                'commission_amount' => [1e10, true], 'training' => [1e10, false],
+                'commission_amount' => [1e10, true],
                 'arl' => [100, true], 'solidarity_override' => [100, true], 'withholding' => [1e10, false], 'deductions' => [1e10, false]] as $key => [$max, $nullable]) {
                 $person[$key] = self::number($row[$key] ?? ($nullable ? null : ($key === 'days' ? 30 : 0)), $max, $key . ' de ' . $person['name'], $nullable);
                 if ($person[$key] !== null && !in_array($key, ['days', 'arl', 'solidarity_override'], true)) $person[$key] = round($person[$key], 2);
@@ -149,7 +150,17 @@ final class MonthlyPayrollService
             $person += PayrollUniformService::person($row);
             $people[] = $person;
         }
-        return ['schema' => 4, 'parameters' => $parameters, 'accounts' => $accounts, 'people' => $people];
+        return ['schema' => 5, 'parameters' => $parameters, 'accounts' => $accounts, 'people' => $people,
+            'training_courses' => self::text($raw['training_courses'] ?? '', 10000, 'Agenda de cursos')];
+    }
+
+    /** Regla actual para presupuesto vigente; no reescribe snapshots del historial. */
+    public static function forBudget(array $plan, array $catalog = []): array
+    {
+        $plan = PayrollUniformService::upgrade($plan);
+        $plan['schema'] = 5;
+        if (($plan['accounts']['capacitacion'] ?? '') === '' && isset($catalog['51056305'])) $plan['accounts']['capacitacion'] = '51056305';
+        return $plan;
     }
 
     public static function salary(array $person): ?float
@@ -223,7 +234,7 @@ final class MonthlyPayrollService
             $components['salario'] = $basic; $components['extras'] = $person['extras'];
             $components['transporte'] = $transport; $components['no_salarial'] = $person['non_salary'];
             $components['comisiones'] = $commission;
-            $components['capacitacion'] = $person['training'];
+            $components['capacitacion'] = (int)($plan['schema'] ?? 1) >= 5 ? $apply($basic, self::TRAINING_RATE) : (float)($person['training'] ?? 0.);
             if ($commission !== null && $commission > 0 && ($person['ibc_override'] !== null || $person['benefits_override'] !== null || $person['vacations_override'] !== null)) $issues[] = 'Hay bases manuales: revisa que incluyan las comisiones del mes.';
             foreach (['salud_empresa', 'pension_empresa', 'caja', 'sena', 'icbf'] as $key) {
                 $hasExemption = in_array($key, ['salud_empresa', 'sena', 'icbf'], true);

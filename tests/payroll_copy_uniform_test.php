@@ -16,7 +16,7 @@ $uniformPlan = MonthlyPayrollService::validate($uniformPlan, $catalog);
 $uniformCalc = static fn(array $value, int $month): array => MonthlyPayrollService::calculate(MonthlyPayrollService::validate($value, $catalog), 2026, $month, $catalog);
 $april = $uniformCalc($uniformPlan, 4)['lines'][0];
 near($april['components']['dotacion'], 300000, 'Dotacion hombre por entrega de abril');
-near($april['cost_fixed'], 5148761.79, 'Costo empresa incluye dotacion');
+near($april['cost_fixed'], 5178761.79, 'Costo empresa incluye dotacion y capacitacion al 1 %');
 near($april['net_fixed'], 3009095, 'Dotacion no aumenta neto en dinero');
 near($april['ibc'], 3000000, 'Dotacion no aumenta IBC');
 near($april['payments_base']+$april['provisions'],$april['cost_fixed'],'Pagos base y provisiones concilian costo');

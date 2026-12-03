@@ -13,6 +13,7 @@ final class PayrollUniformService
         $plan['accounts']['dotacion'] ??= '';
         $plan['accounts']['capacitacion'] ??= '';
         $plan['parameters']['uniform'] ??= ['hombre' => null, 'mujer' => null];
+        $plan['training_courses'] ??= '';
         foreach ($plan['people'] as &$person) if (is_array($person)) {
             $person += ['employment_start' => '', 'employment_end' => '', 'uniform_type' => 'pendiente', 'uniform_policy' => 'legal', 'uniform_override' => null, 'training' => 0., 'uniform_budget_enabled' => false, 'uniform_budget_amount' => null];
             if (($person['commission_pending'] ?? false) === true) $person['commission_amount'] = null;

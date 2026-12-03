@@ -44,7 +44,7 @@ near($line['components']['arl'], 15660, 'ARL clase I');
 near($line['components']['prima'], 270757.92, 'Prima incluye auxilio');
 near($line['components']['vacaciones'], 125000, 'Vacaciones excluyen auxilio');
 near($line['net_fixed'], 3009095, 'Neto separado del costo');
-near($line['cost_fixed'], 4848761.79, 'Costo empresa sin duplicar descuentos');
+near($line['cost_fixed'], 4878761.79, 'Costo empresa incluye capacitacion al 1 % sin duplicar descuentos');
 near($result['totals']['cost_total'], $line['cost_fixed'], 'Costo completo sin comisiones pendientes');
 check(in_array('51050699',array_column($result['unlinked_accounts'],'code'),true),'Cuenta de personal sin componente visible');
 check($result['missing_accounts'] > 0, 'Cuentas faltantes visibles');

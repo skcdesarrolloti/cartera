@@ -25,7 +25,7 @@ check($row($matrix,'costos-gastos','51050605')['months'][2]['value']===null,'Feb
 check($row($matrix,'costos-gastos','51050605')['total']['value']===null,'Total anual incompleto no se presenta como completo');
 near($row($matrix,'costos-gastos','51050605')['total']['known'],3000000,'Avance anual conserva suma disponible');
 check($row($matrix,'costos-gastos','5105')['parent'],'Cuenta agrupadora visible');
-near($matrix['groups']['costos-gastos']['months'][1]['known'],4848761.79,'Subtotales no duplican gastos');
+near($matrix['groups']['costos-gastos']['months'][1]['known'],4878761.79,'Subtotales incluyen capacitacion sin duplicar gastos');
 check(count($row($matrix,'costos-gastos','51050605')['months'])===12,'Doce columnas mensuales');
 check($row($matrix,'ingresos','41350501')['months'][1]['status']==='sin_fuente','Ingresos no heredan presupuesto legacy');
 check($row($matrix,'ingresos','42100501')['code']==='42100501','Ingresos financieros conservan naturaleza de ingreso');
@@ -46,7 +46,7 @@ $newPlan=$savedPlan;$newPlan['accounts']['salario']='';
 $matrix=$service->build($matrixCatalog,[],[1=>['id'=>3,'plan'=>$newPlan]],2027);check($matrix['warnings']!==[],'Gasto sin cuenta genera advertencia');
 
 $newPlan=$savedPlan;$newPlan['accounts']['salario']='5105';
-$matrix=$service->build($matrixCatalog,[],[1=>['id'=>3,'plan'=>$newPlan]],2027);check($matrix['warnings']!==[],'Cuenta padre no se alimenta como detalle');near($matrix['groups']['costos-gastos']['months'][1]['known'],1848761.79,'Cuenta padre mal asociada no duplica salarios');
+$matrix=$service->build($matrixCatalog,[],[1=>['id'=>3,'plan'=>$newPlan]],2027);check($matrix['warnings']!==[],'Cuenta padre no se alimenta como detalle');near($matrix['groups']['costos-gastos']['months'][1]['known'],1878761.79,'Cuenta padre mal asociada no duplica salarios');
 $newPlan=$savedPlan;$newPlan['accounts']['salario']='51050688';
 $matrix=$service->build($matrixCatalog,[],[1=>['id'=>4,'plan'=>$newPlan]],2027);near($row($matrix,'costos-gastos','51050688')['months'][1]['value'],3000000,'Cuenta retirada mantiene monto y trazabilidad');check($matrix['warnings']!==[],'Cuenta retirada avisa revisar catalogo');
 
