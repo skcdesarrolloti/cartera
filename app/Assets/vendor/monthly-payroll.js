@@ -7,7 +7,7 @@
   const status = document.getElementById('calculation-status');
   const money = value => value === null || value === undefined ? 'Pendiente' : new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 2 }).format(value);
   let calculation = data.calculation;
-  let dirty = false, generation = 0, timer, request;
+  let dirty = false, monthlyDirty = false, generation = 0, timer, request;
   const get = path => path.split('.').reduce((value, key) => value?.[key], plan);
   const set = (path, value) => {
     const keys = path.split('.'); let target = plan;
@@ -80,7 +80,7 @@
       ];
       for (const [key, label, choices] of options) grid.append(field(label, select(`${prefix}.${key}`, label, choices)));
       grid.append(field('Días del mes', input(`${prefix}.days`, 'Días del mes', 'number', 30)), field('Fecha de ingreso', input(`${prefix}.employment_start`, 'Fecha de ingreso', 'date')),
-        field('Fecha de retiro, si aplica', input(`${prefix}.employment_end`, 'Fecha de retiro', 'date')), field('Dotación: COP por entrega individual', input(`${prefix}.uniform_override`, 'Costo individual por entrega de dotación')));
+        field('Fecha de retiro, si aplica', input(`${prefix}.employment_end`, 'Fecha de retiro', 'date')), field(person.uniform_budget_enabled ? 'Dotación presupuestada de este mes' : 'Dotación: COP por entrega individual', input(`${prefix}.${person.uniform_budget_enabled ? 'uniform_budget_amount' : 'uniform_override'}`, 'Costo individual por entrega de dotación')));
       const fields = [['extras', 'Otros pagos salariales'], ['non_salary', 'Otros pagos no salariales'], ['transport_override', 'Auxilio manual del mes'], ['ibc_override', 'IBC manual, vacío = automático'], ['benefits_override', 'Base mensual de prestaciones, vacío = automática'], ['vacations_override', 'Base mensual de vacaciones, vacío = automática'], ['solidarity_override', 'Solidaridad %, vacío = escala'], ['withholding', 'Retención del mes'], ['deductions', 'Otras deducciones del mes']];
       for (const [key, label] of fields) grid.append(field(label, input(`${prefix}.${key}`, label, 'number', key === 'solidarity_override' ? 100 : undefined)));
       const notes = el('textarea'); notes.className = 'form-control'; notes.dataset.path = `${prefix}.notes`; notes.value = person.notes ?? ''; notes.maxLength = 2000; notes.disabled = readOnly;
@@ -239,6 +239,7 @@
   });
   form.addEventListener('submit', event => {
     if (readOnly) { event.preventDefault(); return; }
+    if (monthlyDirty) { event.preventDefault(); document.getElementById('payroll-monthly-inputs-form').requestSubmit(); return; }
     const invalid = form.querySelector('input:invalid,textarea:invalid,select:invalid');
     if (invalid) { event.preventDefault(); const panel = invalid.closest('.tab-panel'); if (panel) { document.getElementById('payroll-settings').open = true; activateTab(panel.id.replace('panel-', '')); } invalid.closest('details')?.setAttribute('open', ''); invalid.reportValidity(); return; }
     if (event.submitter?.value === 'save' && document.getElementById('payroll-reason').value.trim().length < 8) {
@@ -267,18 +268,60 @@
     if (last?.limit === null) last.limit = preceding + 2;
     bands.push({ limit: null, rate: null }); renderBands(); changed();
   });
-  document.getElementById('payroll-period').addEventListener('submit', event => { if (dirty && !confirm('Hay una propuesta sin guardar. ¿Cambiar de período y descartar estos cambios?')) event.preventDefault(); else dirty = false; });
-  window.addEventListener('beforeunload', event => { if (dirty) { event.preventDefault(); event.returnValue = ''; } });
+  document.getElementById('payroll-period').addEventListener('submit', event => { if ((dirty || monthlyDirty) && !confirm('Hay una propuesta sin guardar. ¿Cambiar de período y descartar estos cambios?')) event.preventDefault(); else { dirty = false; monthlyDirty = false; } });
+  window.addEventListener('beforeunload', event => { if (dirty || monthlyDirty) { event.preventDefault(); event.returnValue = ''; } });
   document.getElementById('copy-payroll-form')?.addEventListener('input', () => {
     const review = document.getElementById('copy-review'); if (review) review.hidden = true;
   });
   document.getElementById('copy-payroll-form')?.addEventListener('submit', event => {
-    if (dirty) { event.preventDefault(); status.textContent = 'Guarda primero los cambios del mes origen antes de copiar.'; status.className = 'alert alert-warning'; status.scrollIntoView({ block: 'center' }); return; }
+    if (dirty || monthlyDirty) { event.preventDefault(); status.textContent = 'Guarda primero los cambios de nómina y del cuadro mensual antes de copiar.'; status.className = 'alert alert-warning'; status.scrollIntoView({ block: 'center' }); return; }
     event.currentTarget.querySelector('input[name="payload"]').value = JSON.stringify(plan);
   });
   document.getElementById('confirm-payroll-copy')?.addEventListener('submit', event => {
-    if (dirty) { event.preventDefault(); status.textContent = 'La nómina cambió después de revisar la copia. Guarda y revisa nuevamente.'; status.scrollIntoView({ block: 'center' }); }
+    if (dirty || monthlyDirty) { event.preventDefault(); status.textContent = 'La nómina cambió después de revisar la copia. Guarda y revisa nuevamente.'; status.scrollIntoView({ block: 'center' }); }
   });
+  const monthlyForm = document.getElementById('payroll-monthly-inputs-form');
+  function monthlyChanges() {
+    const changes = Object.create(null);
+    monthlyForm?.querySelectorAll('[data-monthly-person]').forEach(node => {
+      if (node.matches(':disabled')) return;
+      const value = node.value === '' ? null : Number(node.value);
+      const initial = node.dataset.initial === '' ? null : Number(node.dataset.initial);
+      if (value === initial) return;
+      const month = node.dataset.monthlyMonth, id = node.dataset.monthlyPerson;
+      changes[month] ??= Object.create(null); changes[month][id] ??= Object.create(null); changes[month][id][node.dataset.monthlyField] = value;
+    });
+    return changes;
+  }
+  function monthlyTotals() {
+    monthlyForm?.querySelectorAll('[data-monthly-row]').forEach(row => {
+      const nodes = [...row.querySelectorAll('[data-monthly-person]')]; let total = 0, pending = 0;
+      nodes.forEach(node => { if (node.value === '') pending++; else if (Number.isFinite(Number(node.value))) total += Number(node.value); });
+      row.querySelector('[data-monthly-total]').textContent = nodes.length ? `${money(total)}${pending ? ` · ${pending} pendientes` : ''}` : '—';
+    });
+    monthlyDirty = Object.keys(monthlyChanges()).length > 0;
+    const note = document.getElementById('monthly-inputs-status');
+    if (note && monthlyDirty) note.textContent = 'Valores mensuales pendientes de guardar. El botón guarda los meses modificados y recalcula sus cargas.';
+  }
+  monthlyForm?.addEventListener('input', monthlyTotals);
+  monthlyForm?.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' || !event.target.matches('[data-monthly-person]')) return;
+    event.preventDefault(); const nodes = [...monthlyForm.querySelectorAll('[data-monthly-person]:not(:disabled)')]; nodes[nodes.indexOf(event.target) + 1]?.focus();
+  });
+  monthlyForm?.addEventListener('submit', event => {
+    const changes = monthlyChanges();
+    if (!Object.keys(changes).length) { event.preventDefault(); document.getElementById('monthly-inputs-status').textContent = 'No hay valores mensuales nuevos para guardar.'; return; }
+    const invalid = form.querySelector('input:invalid,textarea:invalid,select:invalid');
+    if (invalid) { event.preventDefault(); const panel = invalid.closest('.tab-panel'); if (panel) { document.getElementById('payroll-settings').open = true; activateTab(panel.id.replace('panel-', '')); } invalid.closest('details')?.setAttribute('open', ''); invalid.reportValidity(); return; }
+    monthlyForm.querySelector('[name="payload"]').value = JSON.stringify(plan);
+    monthlyForm.querySelector('[name="monthly_changes"]').value = JSON.stringify(changes);
+    clearTimeout(timer); request?.abort(); dirty = false; monthlyDirty = false;
+  });
+  document.getElementById('reset-monthly-inputs')?.addEventListener('click', () => {
+    monthlyForm.querySelectorAll('[data-monthly-person]').forEach(node => { node.value = node.dataset.initial; }); monthlyTotals();
+    document.getElementById('monthly-inputs-status').textContent = 'Se restauraron los valores guardados. No se modificó ninguna nómina.';
+  });
+  monthlyTotals();
   renderPeople(); renderMappings(); renderBands();
   document.querySelectorAll('[data-path]').forEach(node => {
     if (node.type === 'checkbox') node.checked = get(node.dataset.path) === true;

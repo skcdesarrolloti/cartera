@@ -39,6 +39,7 @@ final class PayrollCopyService
                 if ($person['commission_amount'] !== null && $person['commission_amount'] > 0) {
                     $person['commission_amount'] = null; $person['commission_pending'] = true;
                 }
+                if ($person['uniform_budget_enabled']) $person['uniform_budget_amount'] = null;
                 foreach (['ibc_override', 'benefits_override', 'vacations_override', 'transport_override'] as $key) $person[$key] = null;
                 if ($person['transport_mode'] === 'manual') $person['transport_mode'] = 'auto';
                 $person['days'] = 30.;

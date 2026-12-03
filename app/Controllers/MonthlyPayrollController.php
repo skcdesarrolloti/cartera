@@ -8,7 +8,7 @@ use App\Http\Request;
 use App\Infrastructure\Database;
 use App\Navigation\DashboardSidebarMenuBuilder;
 use App\Repositories\{AreaRepository, FinancialProjectionRepository, AccountMatrixReadRepository, MonthlyPayrollRepository};
-use App\Services\{FinancialAreaScopeService, BalanceMatrixService, MonthlyPayrollService, RequestContextService, PayrollUniformService, PayrollCopyService};
+use App\Services\{FinancialAreaScopeService, BalanceMatrixService, MonthlyPayrollService, RequestContextService, PayrollUniformService, PayrollCopyService, PayrollMonthlyInputsService};
 use App\Support\BudgetWorkspace;
 
 final class MonthlyPayrollController
@@ -52,7 +52,7 @@ final class MonthlyPayrollController
                 if (!is_string($this->request->post('csrf')) || !hash_equals($csrf, $this->request->post('csrf'))) throw new \InvalidArgumentException('La sesión venció. Recarga antes de guardar.');
                 FinancialAreaScopeService::assertDestination($this->request->post('area_id'), $area);
                 $action = (string)$this->request->post('action', '');
-                if (!in_array($action, ['calculate', 'save', 'preview_copy', 'confirm_copy'], true) || ($jsonRequest && $action !== 'calculate')) throw new \InvalidArgumentException('Acción no permitida.');
+                if (!in_array($action, ['calculate', 'save', 'preview_copy', 'confirm_copy', 'save_monthly_inputs'], true) || ($jsonRequest && $action !== 'calculate')) throw new \InvalidArgumentException('Acción no permitida.');
                 if ($action === 'confirm_copy') {
                     $ids = $this->confirmCopy($repository, $catalog, $area, $year, $month);
                     $_SESSION['monthly_payroll_copy_result'] = ['area' => $area, 'year' => $year, 'month' => $month, 'months' => array_keys($ids)];
@@ -62,11 +62,24 @@ final class MonthlyPayrollController
                 if (!is_string($raw) || strlen($raw) > 2000000) throw new \InvalidArgumentException('La nómina excede el tamaño permitido.');
                 $decoded = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
                 if (!is_array($decoded)) throw new \InvalidArgumentException('Contenido de nómina inválido.');
+                if ($action === 'save_monthly_inputs') {
+                    $changesJson = $this->request->post('monthly_changes'); $expectedJson = $this->request->post('monthly_expected');
+                    if (!is_string($changesJson) || strlen($changesJson) > 2000000 || !is_string($expectedJson) || strlen($expectedJson) > 1000) throw new \InvalidArgumentException('Cuadro anual inválido.');
+                    $monthlyChanges = json_decode($changesJson, true, 512, JSON_THROW_ON_ERROR);
+                    $monthlyExpected = json_decode($expectedJson, true, 512, JSON_THROW_ON_ERROR);
+                    if (!is_array($monthlyChanges) || !is_array($monthlyExpected)) throw new \InvalidArgumentException('Valores del cuadro anual inválidos.');
+                }
                 $submitted = MonthlyPayrollService::validate($decoded, $catalog);
                 // Mantiene el expected del formulario, incluso tras un conflicto o recalculo.
                 $expectedRaw = $this->request->post('expected');
                 if (!is_scalar($expectedRaw) || filter_var($expectedRaw, FILTER_VALIDATE_INT) === false || (int)$expectedRaw < 0) throw new \InvalidArgumentException('Versión esperada inválida.');
                 $expected = (int)$expectedRaw; $plan = $submitted;
+                if ($action === 'save_monthly_inputs') {
+                    $targets = PayrollMonthlyInputsService::prepare($repository->latestByYear($area, $year), $month, $expected, $plan, $monthlyChanges, $monthlyExpected, $year, $catalog);
+                    $ids = $repository->updateMonthlyInputs($area, $year, $month, $expected, $targets, 'Cuadro anual de comisiones y dotación · ' . $year);
+                    $_SESSION['monthly_payroll_inputs_result'] = ['area' => $area, 'year' => $year, 'month' => $month, 'months' => array_keys($ids)];
+                    header('Location: ' . $link(['monthly_saved' => 1]) . '#monthly-inputs-panel', true, 303); return;
+                }
                 $calculation = MonthlyPayrollService::calculate($plan, $year, $month, $catalog);
                 if ($action === 'preview_copy') $copyPreview = $this->previewCopy($repository, $catalog, $area, $year, $month, $expected, $plan);
                 if ($jsonRequest) {
@@ -99,6 +112,14 @@ final class MonthlyPayrollController
             unset($_SESSION['monthly_payroll_copy_result']);
         }
         $copyDestinations = !$readOnly ? $repository->latestByYear($area, $year) : [];
+        $monthlyInputs = PayrollMonthlyInputsService::table($copyDestinations, $month);
+        $monthlyInputsSaved = false;
+        $inputsResult = $_SESSION['monthly_payroll_inputs_result'] ?? null;
+        if ($this->request->query('monthly_saved') === '1' && is_array($inputsResult) && $inputsResult['area'] === $area && $inputsResult['year'] === $year && $inputsResult['month'] === $month) {
+            $message = 'Comisiones y dotación guardadas en los meses: ' . implode(', ', $inputsResult['months']) . '. Sus cargas y cuentas se recalculan con esos valores.';
+            $monthlyInputsSaved = true;
+            unset($_SESSION['monthly_payroll_inputs_result']);
+        }
         $calculation = MonthlyPayrollService::calculate($plan, $year, $month, $catalog);
         $sidebarSections = (new DashboardSidebarMenuBuilder())->build($year, $month, $context['recaudos_area_id'], 0, '', 'informe_anio', '', '', '', $profile, $area, $year);
         header('Cache-Control: no-store');

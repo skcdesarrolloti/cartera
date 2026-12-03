@@ -90,6 +90,45 @@ final class MonthlyPayrollRepository
         }
     }
 
+    /** Actualiza variables de varios meses atomicamente, incluso el mes origen. */
+    public function updateMonthlyInputs(int $area, int $year, int $originMonth, int $originVersion, array $targets, string $reason): array
+    {
+        if ($area <= 0 || $year < 1900 || $year > 2199 || $originMonth < 1 || $originMonth > 12 || $originVersion <= 0 || !$targets || count($targets) > 12 || trim($reason) === '') throw new \InvalidArgumentException('Cuadro mensual inválido.');
+        foreach ($targets as $month => $target) if (!ctype_digit((string)$month) || (int)$month < 1 || (int)$month > 12 || !is_array($target) || !is_int($target['expected'] ?? null) || $target['expected'] < 0 || !is_array($target['plan'] ?? null)) throw new \InvalidArgumentException('Destino mensual inválido.');
+        $months = array_values(array_unique([$originMonth, ...array_map('intval', array_keys($targets))])); sort($months, SORT_NUMERIC);
+        $locks = []; $transaction = false; $ids = [];
+        try {
+            foreach ($months as $month) {
+                $lock = 'budget-payroll-month-' . $area . '-' . $year . '-' . $month;
+                $statement = $this->db->prepare('SELECT GET_LOCK(?,5) ok'); $statement->bind_param('s', $lock); $statement->execute();
+                $ok = (int)$statement->get_result()->fetch_assoc()['ok']; $statement->close();
+                if ($ok !== 1) throw new \RuntimeException('Otro analista está guardando uno de los meses. Intenta nuevamente.');
+                $locks[] = $lock;
+            }
+            $this->db->begin_transaction(); $transaction = true;
+            $source = $this->versions($area, $year, $originMonth, 1);
+            if ((int)($source[0]['id'] ?? 0) !== $originVersion) throw new \RuntimeException('Cambió la nómina origen. No se guardó el cuadro anual; recarga antes de reintentar.');
+            foreach ($targets as $month => $target) {
+                $latest = $this->versions($area, $year, (int)$month, 1);
+                if ((int)($latest[0]['id'] ?? 0) !== $target['expected']) throw new \RuntimeException('Cambió el mes ' . $month . '. No se guardó ningún mes; recarga el cuadro anual.');
+            }
+            foreach ($targets as $month => $target) {
+                $json = json_encode($target['plan'], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+                $statement = $this->db->prepare('INSERT INTO finanzas_presupuesto_nomina_mensual(area_id,anio,mes,motivo,contenido) VALUES(?,?,?,?,?)');
+                $statement->bind_param('iiiss', $area, $year, $month, $reason, $json); $statement->execute(); $ids[(int)$month] = (int)$statement->insert_id; $statement->close();
+            }
+            $this->db->commit(); $transaction = false;
+            return $ids;
+        } catch (\Throwable $error) {
+            if ($transaction) $this->db->rollback();
+            throw $error;
+        } finally {
+            foreach (array_reverse($locks) as $lock) {
+                $statement = $this->db->prepare('SELECT RELEASE_LOCK(?)'); $statement->bind_param('s', $lock); $statement->execute(); $statement->close();
+            }
+        }
+    }
+
     /** Una sola version, la mas reciente, de cada mes; nunca suma revisiones. */
     public function latestByYear(int $area, int $year): array
     {

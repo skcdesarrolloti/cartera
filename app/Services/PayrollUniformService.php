@@ -14,7 +14,7 @@ final class PayrollUniformService
         $plan['accounts']['capacitacion'] ??= '';
         $plan['parameters']['uniform'] ??= ['hombre' => null, 'mujer' => null];
         foreach ($plan['people'] as &$person) if (is_array($person)) {
-            $person += ['employment_start' => '', 'employment_end' => '', 'uniform_type' => 'pendiente', 'uniform_policy' => 'legal', 'uniform_override' => null, 'training' => 0.];
+            $person += ['employment_start' => '', 'employment_end' => '', 'uniform_type' => 'pendiente', 'uniform_policy' => 'legal', 'uniform_override' => null, 'training' => 0., 'uniform_budget_enabled' => false, 'uniform_budget_amount' => null];
             if (($person['commission_pending'] ?? false) === true) $person['commission_amount'] = null;
             elseif (!array_key_exists('commission_amount', $person)) $person['commission_amount'] = 0.;
         }
@@ -53,6 +53,8 @@ final class PayrollUniformService
         $out['uniform_policy'] = $raw['uniform_policy'] ?? 'legal';
         if (!in_array($out['uniform_type'], ['pendiente', 'hombre', 'mujer', 'personalizada'], true) || !in_array($out['uniform_policy'], ['legal', 'empresa'], true)) throw new \InvalidArgumentException('Referencia o política de dotación inválida.');
         $out['uniform_override'] = self::cost($raw['uniform_override'] ?? null);
+        $out['uniform_budget_enabled'] = ($raw['uniform_budget_enabled'] ?? false) === true;
+        $out['uniform_budget_amount'] = self::cost($raw['uniform_budget_amount'] ?? null);
         return $out;
     }
 
@@ -70,7 +72,7 @@ final class PayrollUniformService
             if ($person['employment_start'] === '') return ['amount' => null, 'status' => 'Falta fecha de ingreso para revisar antigüedad'];
             if ($person['employment_start'] >= $cutoff->modify('-3 months')->format('Y-m-d')) return ['amount' => 0., 'status' => 'No cumple más de tres meses en la fecha de entrega'];
         }
-        $cost = $person['uniform_override'] ?? ($parameters['uniform'][$person['uniform_type']] ?? null);
+        $cost = ($person['uniform_budget_enabled'] ?? false) ? ($person['uniform_budget_amount'] ?? null) : ($person['uniform_override'] ?? ($parameters['uniform'][$person['uniform_type']] ?? null));
         return ['amount' => $cost, 'status' => $cost === null ? 'Falta costo por entrega de la referencia de dotación' : 'Dotación presupuestada · corte ' . $date . ' · entrega efectiva por gestionar' . ($person['uniform_policy'] === 'empresa' ? ' · beneficio de empresa' : '')];
     }
 }
