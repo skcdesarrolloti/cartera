@@ -1,0 +1,260 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services;
+
+/** Variables mensuales de presupuesto: nunca liquida PILA ni contabiliza movimientos. */
+final class MonthlyPayrollService
+{
+    public const COMPONENTS = [
+        'salario' => ['Salario básico', 'gasto', '51050605'],
+        'extras' => ['Otros pagos salariales / recargos', 'gasto', ''],
+        'transporte' => ['Auxilio de transporte / conectividad', 'gasto', '51052701'],
+        'no_salarial' => ['Otros pagos no salariales', 'gasto', ''],
+        'comisiones' => ['Comisiones · pendiente de ingresos', 'gasto', '51051805'],
+        'salud_empresa' => ['Salud empresa', 'gasto', '51056905'],
+        'pension_empresa' => ['Pensión empresa', 'gasto', '51057005'],
+        'arl' => ['Riesgos laborales', 'gasto', '51056805'],
+        'caja' => ['Caja de compensación', 'gasto', '51057205'],
+        'sena' => ['SENA', 'gasto', '51057805'],
+        'icbf' => ['ICBF', 'gasto', '51057505'],
+        'prima' => ['Provisión prima de servicios', 'gasto', '51053605'],
+        'cesantias' => ['Provisión cesantías', 'gasto', '51053005'],
+        'intereses' => ['Provisión intereses de cesantías', 'gasto', '51053305'],
+        'vacaciones' => ['Provisión vacaciones', 'gasto', '51053905'],
+        'salud_trabajador' => ['Descuento salud trabajador', 'descuento', ''],
+        'pension_trabajador' => ['Descuento pensión trabajador', 'descuento', ''],
+        'solidaridad' => ['Fondo de solidaridad y subsistencia', 'descuento', ''],
+        'retencion' => ['Retención en la fuente · valor informado', 'descuento', ''],
+        'deducciones' => ['Otras deducciones · valor informado', 'descuento', ''],
+    ];
+
+    public const RATES = [
+        'salud_trabajador' => ['Salud trabajador', 4],
+        'pension_trabajador' => ['Pensión trabajador', 4],
+        'salud_empresa' => ['Salud empresa', 8.5],
+        'pension_empresa' => ['Pensión empresa', 12],
+        'caja' => ['Caja de compensación', 4],
+        'sena' => ['SENA', 2], 'icbf' => ['ICBF', 3],
+        'prima' => ['Provisión prima', 100 / 12],
+        'cesantias' => ['Provisión cesantías', 100 / 12],
+        'intereses' => ['Provisión presupuestal intereses de cesantías', 1],
+        'vacaciones' => ['Provisión vacaciones', 100 / 24],
+    ];
+
+    public static function defaults(int $year, array $catalog): array
+    {
+        $accounts = [];
+        foreach (self::COMPONENTS as $key => $definition) {
+            $accounts[$key] = $definition[2] !== '' && isset($catalog[$definition[2]]) ? $definition[2] : '';
+        }
+        return ['schema' => 1, 'people' => [], 'accounts' => $accounts,
+            'parameters' => ['minimum' => $year === 2026 ? 1750905 : null,
+                'transport' => $year === 2026 ? 249095 : null,
+                'rates' => array_map(static fn(array $rate): float => (float)$rate[1], self::RATES),
+                'source' => $year === 2026 ? 'SMMLV: Decreto 0159 de 2026. Auxilio: Decreto 1470 de 2025. Revisar parámetros para el mes presupuestado.' : '',
+                'health' => ['enabled' => false, 'from' => '', 'to' => '', 'mode' => 'marginal', 'source' => '',
+                    'bands' => [['limit' => null, 'rate' => 4]]]],
+        ];
+    }
+
+    private static function text(mixed $value, int $max, string $label): string
+    {
+        if (!is_scalar($value) && $value !== null) throw new \InvalidArgumentException($label . ' inválido.');
+        $value = trim((string)$value);
+        if (mb_strlen($value) > $max) throw new \InvalidArgumentException($label . ' demasiado largo.');
+        return $value;
+    }
+
+    private static function number(mixed $value, float $max, string $label, bool $nullable = true): ?float
+    {
+        if ($value === '' || $value === null) {
+            if ($nullable) return null;
+            throw new \InvalidArgumentException('Falta ' . $label . '.');
+        }
+        if (!is_scalar($value) || !is_numeric($value) || !is_finite((float)$value) || (float)$value < 0 || (float)$value > $max) {
+            throw new \InvalidArgumentException($label . ' debe estar entre 0 y ' . $max . '.');
+        }
+        return (float)$value;
+    }
+
+    public static function validate(array $raw, array $catalog): array
+    {
+        foreach (['parameters', 'people', 'accounts'] as $section) {
+            if (!isset($raw[$section]) || !is_array($raw[$section])) throw new \InvalidArgumentException('Estructura de nómina inválida: ' . $section . '.');
+        }
+        if (count($raw['people']) > 200) throw new \InvalidArgumentException('Máximo 200 funcionarios por período.');
+        $p = $raw['parameters'];
+        if (!is_array($p['rates'] ?? null) || !is_array($p['health'] ?? null)) throw new \InvalidArgumentException('Parámetros inválidos.');
+        $parameters = ['minimum' => self::number($p['minimum'] ?? null, 1e9, 'salario mínimo'),
+            'transport' => self::number($p['transport'] ?? null, 1e9, 'auxilio de transporte'),
+            'source' => self::text($p['source'] ?? '', 2000, 'Soporte de parámetros'), 'rates' => []];
+        if ($parameters['minimum'] === 0.) throw new \InvalidArgumentException('El salario mínimo debe ser mayor a cero.');
+        foreach (self::RATES as $key => $definition) $parameters['rates'][$key] = self::number($p['rates'][$key] ?? null, 100, $definition[0]);
+        $health = $p['health'];
+        $health = ['enabled' => ($health['enabled'] ?? false) === true,
+            'from' => self::text($health['from'] ?? '', 7, 'Vigencia inicial'), 'to' => self::text($health['to'] ?? '', 7, 'Vigencia final'),
+            'mode' => self::text($health['mode'] ?? '', 16, 'Modalidad de escala'),
+            'source' => self::text($health['source'] ?? '', 2000, 'Soporte de escala'), 'bands' => $health['bands'] ?? []];
+        if (!in_array($health['mode'], ['marginal', 'total'], true) || !is_array($health['bands']) || count($health['bands']) < 1 || count($health['bands']) > 30) throw new \InvalidArgumentException('Escala de salud inválida.');
+        foreach (['from', 'to'] as $key) if ($health[$key] !== '' && !preg_match('/^(19|20|21)\d{2}-(0[1-9]|1[0-2])$/D', $health[$key])) throw new \InvalidArgumentException('Vigencia de salud inválida.');
+        if ($health['to'] !== '' && ($health['from'] === '' || $health['to'] < $health['from'])) throw new \InvalidArgumentException('La vigencia final debe ser posterior o igual a la inicial.');
+        $bands = []; $previous = 0.; $unlimited = false;
+        foreach ($health['bands'] as $row) {
+            if (!is_array($row) || $unlimited) throw new \InvalidArgumentException('El tramo sin límite debe ser el último.');
+            $limit = self::number($row['limit'] ?? null, 1000, 'límite en SMMLV');
+            $rate = self::number($row['rate'] ?? null, 100, 'tarifa de salud');
+            if ($limit !== null && $limit <= $previous) throw new \InvalidArgumentException('Los límites de salud deben ser crecientes.');
+            if ($limit === null) $unlimited = true; else $previous = $limit;
+            $bands[] = ['limit' => $limit, 'rate' => $rate];
+        }
+        if ($health['enabled'] && (!$unlimited || $health['from'] === '' || $health['source'] === '' || in_array(null, array_column($bands, 'rate'), true))) throw new \InvalidArgumentException('Para simular la escala, completa vigencia, soporte, tarifas y un último tramo sin límite.');
+        $health['bands'] = $bands; $parameters['health'] = $health;
+        $accounts = [];
+        foreach (self::COMPONENTS as $key => $definition) {
+            $code = self::text($raw['accounts'][$key] ?? '', 24, 'Cuenta de ' . $definition[0]);
+            if ($code !== '' && (!isset($catalog[$code]) || !self::accountAllowed($code, $definition[1]))) throw new \InvalidArgumentException('Selecciona una cuenta de detalle existente para ' . $definition[0] . '.');
+            $accounts[$key] = $code;
+        }
+        $people = []; $ids = [];
+        foreach ($raw['people'] as $row) {
+            if (!is_array($row)) throw new \InvalidArgumentException('Funcionario inválido.');
+            $id = self::text($row['id'] ?? '', 64, 'Código interno');
+            if (!preg_match('/^[a-zA-Z0-9_-]{1,64}$/D', $id) || isset($ids[$id])) throw new \InvalidArgumentException('Código interno vacío o duplicado.');
+            $ids[$id] = true;
+            $person = ['id' => $id, 'name' => self::text($row['name'] ?? '', 160, 'Nombre'), 'role' => self::text($row['role'] ?? '', 160, 'Cargo')];
+            if ($person['name'] === '' || $person['role'] === '') throw new \InvalidArgumentException('Completa nombre y cargo de cada funcionario.');
+            foreach (['salary' => [1e10, true], 'days' => [30, false], 'extras' => [1e10, false], 'non_salary' => [1e10, false],
+                'transport_override' => [1e9, true], 'ibc_override' => [1e12, true], 'benefits_override' => [1e12, true], 'vacations_override' => [1e12, true],
+                'arl' => [100, true], 'solidarity_override' => [100, true], 'withholding' => [1e10, false], 'deductions' => [1e10, false]] as $key => [$max, $nullable]) {
+                $person[$key] = self::number($row[$key] ?? ($nullable ? null : ($key === 'days' ? 30 : 0)), $max, $key . ' de ' . $person['name'], $nullable);
+                if ($person[$key] !== null && !in_array($key, ['days', 'arl', 'solidarity_override'], true)) $person[$key] = round($person[$key], 2);
+            }
+            $person['exemption'] = self::text($row['exemption'] ?? 'pendiente', 16, 'Exoneración');
+            $person['transport_mode'] = self::text($row['transport_mode'] ?? 'auto', 16, 'Auxilio');
+            if (!in_array($person['exemption'], ['pendiente', 'si', 'no'], true) || !in_array($person['transport_mode'], ['auto', 'no', 'manual'], true)) throw new \InvalidArgumentException('Revisa exoneración y auxilio.');
+            $person['commission_pending'] = ($row['commission_pending'] ?? false) === true;
+            $person['notes'] = self::text($row['notes'] ?? '', 2000, 'Observaciones');
+            $people[] = $person;
+        }
+        return ['schema' => 1, 'parameters' => $parameters, 'accounts' => $accounts, 'people' => $people];
+    }
+
+    public static function accountAllowed(string $code, string $kind): bool
+    {
+        return ctype_digit($code) && in_array(substr($code, 0, 1), $kind === 'gasto' ? ['5', '6', '7'] : ['2'], true);
+    }
+
+    /** Los límites son superiores inclusivos. En modo marginal cada tramo grava solo su porción. */
+    public static function healthCharge(float $ibc, float $minimum, array $health): ?float
+    {
+        if ($minimum <= 0) return null;
+        $low = 0.; $amount = 0.;
+        foreach ($health['bands'] as $band) {
+            if ($band['rate'] === null) return null;
+            $high = $band['limit'] === null ? INF : $band['limit'] * $minimum;
+            if ($health['mode'] === 'total') {
+                if ($ibc <= $high) return round($ibc * $band['rate'] / 100, 2);
+            } else {
+                $amount += max(0, min($ibc, $high) - $low) * $band['rate'] / 100;
+                if ($ibc <= $high) return round($amount, 2);
+            }
+            $low = $high;
+        }
+        return null;
+    }
+
+    private static function sum(array $values): ?float
+    {
+        return in_array(null, $values, true) ? null : round(array_sum($values), 2);
+    }
+
+    public static function calculate(array $plan, int $year, int $month, array $catalog): array
+    {
+        $p = $plan['parameters']; $rates = $p['rates']; $minimum = $p['minimum'];
+        $period = sprintf('%04d-%02d', $year, $month); $health = $p['health'];
+        $simulation = $health['enabled'] && $period >= $health['from'] && ($health['to'] === '' || $period <= $health['to']);
+        $lines = []; $componentValues = array_fill_keys(array_keys(self::COMPONENTS), []);
+        foreach ($plan['people'] as $person) {
+            $issues = []; $components = []; $days = $person['days'];
+            $apply = static fn(?float $base, ?float $rate): ?float => $base === null || $rate === null ? null : round($base * $rate / 100, 2);
+            $basic = $person['salary'] === null ? null : round($person['salary'] * $days / 30, 2);
+            $salarial = self::sum([$basic, $person['extras']]);
+            $grossWithoutTransport = self::sum([$salarial, $person['non_salary']]);
+            $transportSalary = self::sum([$person['salary'], $person['extras']]);
+            $transport = match ($person['transport_mode']) {
+                'no' => 0., 'manual' => $person['transport_override'],
+                default => $minimum === null || $transportSalary === null ? null : ($transportSalary <= 2 * $minimum ? ($p['transport'] === null ? null : round($p['transport'] * $days / 30, 2)) : 0.),
+            };
+            $gross = self::sum([$grossWithoutTransport, $transport]);
+            // Ley 1393: el exceso de pagos no salariales sobre el 40% entra al IBC.
+            $nonSalaryExcess = $grossWithoutTransport === null ? null : max(0, $person['non_salary'] - .4 * $grossWithoutTransport);
+            $ibc = $person['ibc_override'];
+            if ($ibc === null && $salarial !== null && $minimum !== null) $ibc = round(min(25 * $minimum * $days / 30, max($minimum * $days / 30, $salarial + $nonSalaryExcess)), 2);
+            $benefits = $person['benefits_override'] ?? self::sum([$salarial, $transport]);
+            $vacations = $person['vacations_override'] ?? $salarial;
+            $eligible = $minimum === null || $grossWithoutTransport === null ? null : $grossWithoutTransport < 10 * $minimum;
+            $exempt = $person['exemption'] === 'no' ? false : ($person['exemption'] === 'si' && $eligible !== null ? $eligible : null);
+            if ($person['exemption'] === 'si' && $eligible === false) $issues[] = 'Supera o iguala 10 SMMLV: se presupuestan salud patronal, SENA e ICBF.';
+            $components['salario'] = $basic; $components['extras'] = $person['extras'];
+            $components['transporte'] = $transport; $components['no_salarial'] = $person['non_salary'];
+            $components['comisiones'] = $person['commission_pending'] ? null : 0.;
+            foreach (['salud_empresa', 'pension_empresa', 'caja', 'sena', 'icbf'] as $key) {
+                $hasExemption = in_array($key, ['salud_empresa', 'sena', 'icbf'], true);
+                $base = $key === 'salud_empresa' || $key === 'pension_empresa' ? $ibc : $salarial;
+                $components[$key] = $hasExemption && $exempt === null ? null : ($hasExemption && $exempt ? 0. : $apply($base, $rates[$key]));
+            }
+            $components['arl'] = $apply($ibc, $person['arl']);
+            foreach (['prima', 'cesantias', 'intereses', 'vacaciones'] as $key) $components[$key] = $apply($key === 'vacaciones' ? $vacations : $benefits, $rates[$key]);
+            $components['salud_trabajador'] = $simulation ? ($ibc === null || $minimum === null ? null : self::healthCharge($ibc, $minimum, $health)) : $apply($ibc, $rates['salud_trabajador']);
+            $components['pension_trabajador'] = $apply($ibc, $rates['pension_trabajador']);
+            $solidarityRate = $person['solidarity_override'];
+            if ($solidarityRate === null && $period >= '2027-04') $issues[] = 'Revisar régimen pensional y definir tarifa individual de solidaridad para este período.';
+            if ($solidarityRate === null && $period < '2027-04' && $ibc !== null && $minimum !== null) {
+                $multiple = $ibc / $minimum;
+                $solidarityRate = $multiple < 4 ? 0. : ($multiple < 16 ? 1. : ($multiple <= 17 ? 1.2 : ($multiple <= 18 ? 1.4 : ($multiple <= 19 ? 1.6 : ($multiple <= 20 ? 1.8 : 2.)))));
+            }
+            $components['solidaridad'] = $apply($ibc, $solidarityRate);
+            $components['retencion'] = $person['withholding']; $components['deducciones'] = $person['deductions'];
+            if ($days === 0.) {
+                $components = array_fill_keys(array_keys(self::COMPONENTS), 0.);
+                $gross = $ibc = $benefits = $vacations = 0.; $issues = [];
+            }
+            foreach ($components as $key => $value) {
+                $componentValues[$key][] = $value;
+                if ($value === null && $key !== 'comisiones') $issues[] = 'Falta definir ' . self::COMPONENTS[$key][0] . '.';
+            }
+            $costFixed = self::sum(array_filter($components, static fn($key) => self::COMPONENTS[$key][1] === 'gasto' && $key !== 'comisiones', ARRAY_FILTER_USE_KEY));
+            $deductions = self::sum(array_filter($components, static fn($key) => self::COMPONENTS[$key][1] === 'descuento', ARRAY_FILTER_USE_KEY));
+            $net = $gross === null || $deductions === null ? null : round($gross - $deductions, 2);
+            if ($net !== null && $net < 0) $issues[] = 'Los descuentos superan el devengado.';
+            if ($person['salary'] !== null && $minimum !== null && $person['salary'] < $minimum && $days > 0) $issues[] = 'Asignación inferior al SMMLV: revisar jornada y modalidad; esta base usa salario ordinario.';
+            $commissionPending = $person['commission_pending'] && $days > 0;
+            if ($commissionPending) $issues[] = 'Comisión pendiente de ingresos; se muestran solo salario y cargas de la base fija.';
+            $lines[] = ['id' => $person['id'], 'name' => $person['name'], 'role' => $person['role'], 'components' => $components,
+                'ibc' => $ibc, 'benefits_base' => $benefits, 'vacations_base' => $vacations, 'gross_fixed' => $gross,
+                'deductions' => $deductions, 'net_fixed' => $net, 'cost_fixed' => $costFixed,
+                'cost_total' => $commissionPending ? null : $costFixed, 'commission_pending' => $commissionPending, 'issues' => array_values(array_unique($issues))];
+        }
+        $rows = []; $linked = []; $missing = 0;
+        foreach (self::COMPONENTS as $key => [$label, $kind]) {
+            $code = $plan['accounts'][$key]; $valid = $code !== '' && isset($catalog[$code]) && self::accountAllowed($code, $kind);
+            $value = self::sum($componentValues[$key]);
+            $status = !$valid ? 'Falta asociar cuenta' : (!$lines ? 'Sin funcionarios' : ($value === null ? ($key === 'comisiones' ? 'Pendiente de ingresos' : 'Falta parámetro') : ($value === 0. ? 'Cero calculado' : 'Calculado')));
+            if (!$valid) $missing++;
+            if ($valid) $linked[$code][] = $key;
+            $rows[$key] = ['label' => $label, 'kind' => $kind, 'code' => $code, 'account_name' => $valid ? $catalog[$code]['name'] : '', 'amount' => $value, 'status' => $status];
+        }
+        $unlinked = [];
+        foreach ($catalog as $code => $account) {
+            $code = (string)$code;
+            if (isset($linked[$code]) || !self::accountAllowed($code, 'gasto')) continue;
+            if (preg_match('/^(5105|5205|7205)/', $code) || preg_match('/n[oó]mina|salario|sueldos|cesant[ií]as|prima de servicio|vacaciones|aportes.*(salud|pensi[oó]n)/iu', $account['name'])) $unlinked[] = ['code' => $code, 'name' => $account['name']];
+        }
+        return ['lines' => $lines, 'components' => $rows, 'unlinked_accounts' => $unlinked, 'missing_accounts' => $missing, 'simulation' => $simulation,
+            'totals' => ['cost_fixed' => self::sum(array_column($lines, 'cost_fixed')), 'cost_total' => self::sum(array_column($lines, 'cost_total')),
+                'net_fixed' => self::sum(array_column($lines, 'net_fixed')), 'people' => count($lines),
+                'commission_pending' => count(array_filter($lines, static fn($line) => $line['commission_pending']))]];
+    }
+}

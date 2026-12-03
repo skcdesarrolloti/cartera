@@ -57,6 +57,7 @@ $router->get('/finanzas/', static function (): void {
 });
 
 $controllerRouteMap = [
+  \App\Controllers\MonthlyPayrollController::class => ['/finanzas/presupuesto-gestion/variables/costos-gastos/nomina'],
   \App\Controllers\BudgetVariablesController::class => [
     '/finanzas/presupuesto-gestion/variables',
     '/finanzas/presupuesto-gestion/variables/ingresos',

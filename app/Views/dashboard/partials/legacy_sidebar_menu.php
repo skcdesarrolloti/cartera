@@ -21,7 +21,7 @@ $menuHref = static function (string $href) use ($basePath): string {
   .budget-menu-group>.menu-link{font-size:13px;font-weight:700}
   .budget-menu-group .budget-menu-children{margin-left:10px}
   .budget-menu-group .budget-menu-children .menu-link{font-size:12px;line-height:1.5;font-weight:500}
-  .budget-menu-group .menu-link[aria-current="page"]{background:#ffffff25;box-shadow:inset 3px 0 #86d8ca}
+  .budget-menu-group .menu-link[aria-current]{background:#ffffff25;box-shadow:inset 3px 0 #86d8ca}
 </style>
 <a class="menu-link main" href="<?php echo htmlspecialchars($menuHref('/logout.php'), ENT_QUOTES, 'UTF-8'); ?>" style="border:1px solid #bad5ef;background:#ffffff18;margin:14px 0 18px;text-align:center" title="Finalizar la sesión y volver al ingreso">Cerrar sesión</a>
 <?php foreach ($sidebarSections as $section): ?>
@@ -35,7 +35,8 @@ $menuHref = static function (string $href) use ($basePath): string {
           <a class="menu-link sub" href="<?php echo htmlspecialchars($groupHref, ENT_QUOTES, 'UTF-8'); ?>" <?php if ($currentMenuPath === parse_url($groupHref, PHP_URL_PATH)) echo 'aria-current="page"'; ?>><?php echo htmlspecialchars((string)$entry['label'], ENT_QUOTES, 'UTF-8'); ?></a>
           <div class="budget-menu-children">
             <?php foreach ($entry['entries'] as $child): $childHref = $menuHref((string)$child['href']); ?>
-              <a class="menu-link sub" href="<?php echo htmlspecialchars($childHref, ENT_QUOTES, 'UTF-8'); ?>" <?php if ($currentMenuPath === parse_url($childHref, PHP_URL_PATH)) echo 'aria-current="page"'; ?>><?php echo htmlspecialchars((string)$child['label'], ENT_QUOTES, 'UTF-8'); ?></a>
+              <?php $childPath = (string)parse_url($childHref, PHP_URL_PATH); ?>
+              <a class="menu-link sub" href="<?php echo htmlspecialchars($childHref, ENT_QUOTES, 'UTF-8'); ?>" <?php if ($currentMenuPath === $childPath) echo 'aria-current="page"'; elseif (is_string($currentMenuPath) && str_starts_with($currentMenuPath, $childPath . '/')) echo 'aria-current="location"'; ?>><?php echo htmlspecialchars((string)$child['label'], ENT_QUOTES, 'UTF-8'); ?></a>
             <?php endforeach; ?>
           </div>
         </div>

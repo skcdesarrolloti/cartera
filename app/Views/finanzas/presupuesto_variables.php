@@ -56,7 +56,11 @@ $link = static fn(string $path): string => $base . $path . '?' . http_build_quer
     <?php else: ?>
       <section class="panel" aria-labelledby="variables-heading">
         <h2 class="h5 mb-3" id="variables-heading">Variables del presupuesto</h2>
-        <div class="empty-state"><h3 class="h6">Este apartado está listo para comenzar</h3><p class="mb-0">El siguiente paso es definir las variables de <?php echo $selectedCategory === 'ingresos' ? 'ingresos' : ($selectedCategory === 'costos-gastos' ? 'costos y gastos' : 'presupuesto financiero'); ?>, una a una.</p></div>
+        <?php if ($selectedCategory === 'costos-gastos'): ?>
+          <a class="category" href="<?php echo $h($link(BudgetWorkspace::PATH . '/costos-gastos/nomina')); ?>"><h3 class="h5">Nómina por mes y año</h3><p>Funcionarios, cargos, salarios, aportes, provisiones y sus cuentas contables.</p><span class="category-open">Configurar nómina →</span></a>
+        <?php else: ?>
+          <div class="empty-state"><h3 class="h6">Este apartado está listo para comenzar</h3><p class="mb-0">El siguiente paso es definir las variables de <?php echo $selectedCategory === 'ingresos' ? 'ingresos' : 'presupuesto financiero'; ?>, una a una.</p></div>
+        <?php endif; ?>
         <a class="btn btn-outline-primary mt-4" href="<?php echo $h($link(BudgetWorkspace::PATH)); ?>">Ver los tres apartados</a>
       </section>
     <?php endif; ?>
