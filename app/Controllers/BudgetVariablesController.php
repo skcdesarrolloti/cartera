@@ -27,7 +27,7 @@ final class BudgetVariablesController
         // Mantiene el control de acceso existente y consulta solo el catalogo de areas.
         $db = Database::connection();
         $areas = (new AreaRepository($db))->allReadOnly();
-        if ($this->request->method() !== 'GET' && !($this->request->method() === 'POST' && $this->request->post('action') === 'save_account_analysis')) {
+        if ($this->request->method() !== 'GET' && !($this->request->method() === 'POST' && in_array($this->request->post('action'),['save_account_analysis','calculate_account_analysis'],true))) {
             http_response_code(409);
             header('Content-Type: text/plain; charset=utf-8');
             echo 'La planeación anterior está en pausa. Recarga Presupuesto y gestión para comenzar con las variables del presupuesto. No se guardaron cambios.';
@@ -68,6 +68,7 @@ final class BudgetVariablesController
                 if (!$analysisReadOnly) { http_response_code(404); echo 'Versión de análisis no encontrada.'; return; }
             }
         }
+        $analysisJson=str_contains((string)$this->request->server('HTTP_ACCEPT',''),'application/json');
         if ($this->request->method()==='POST') {
             try {
                 if (!$accountAnalysis||$analysisReadOnly) throw new \InvalidArgumentException('Selecciona la cuenta vigente antes de guardar.');
@@ -80,11 +81,21 @@ final class BudgetVariablesController
                 if (!is_array($decoded)) throw new \InvalidArgumentException('Análisis inválido.');
                 $expected=$this->request->post('expected');
                 if (!is_scalar($expected)||filter_var($expected,FILTER_VALIDATE_INT)===false||(int)$expected<0) throw new \InvalidArgumentException('Versión esperada inválida.');
-                $normalized=BudgetAccountAnalysisService::validate($decoded,$payrollAccount);
+                $calculate=$this->request->post('action')==='calculate_account_analysis';
+                if ($analysisJson&&!$calculate) throw new \InvalidArgumentException('Acción JSON inválida.');
+                $detailCatalog=[];
+                foreach ($matrix['groups'] as $group) foreach ($group['rows'] as $row) if (!$row['parent']) $detailCatalog[$row['code']]=$row;
+                $normalized=BudgetAccountAnalysisService::validate($decoded,$payrollAccount,$calculate,$accountCode,$detailCatalog);
+                if ($calculate) {
+                    header('Content-Type: application/json; charset=utf-8'); header('Cache-Control: no-store');
+                    echo json_encode(BudgetAccountAnalysisService::calculate($normalized,BudgetAccountMatrixService::basesFromMatrix($matrix)),JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE); return;
+                }
+                BudgetAccountAnalysisService::calculate($normalized,BudgetAccountMatrixService::basesFromMatrix($matrix));
                 $id=$analysisRepository->append($area,$budgetYear,$accountCode,$normalized,(int)$expected);
                 $base=rtrim(str_replace('\\','/',dirname((string)($_SERVER['SCRIPT_NAME']??'/index.php'))),'/'); if ($base==='.') $base='';
                 header('Location: '.$base.$this->request->path().'?'.http_build_query($context+['cuenta'=>$accountCode,'analisis_guardado'=>$id]).'#account-analysis',true,303); return;
             } catch (\Throwable $error) {
+                if ($analysisJson) { http_response_code(422); header('Content-Type: application/json; charset=utf-8'); echo json_encode(['error'=>$error->getMessage()],JSON_UNESCAPED_UNICODE); return; }
                 http_response_code(422); $analysisError=$error->getMessage();
                 if (isset($decoded)&&is_array($decoded)) $analysisPlan=$decoded;
                 if (isset($expected)&&is_scalar($expected)&&filter_var($expected,FILTER_VALIDATE_INT)!==false&&(int)$expected>=0) $analysisExpected=(int)$expected;

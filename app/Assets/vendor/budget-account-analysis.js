@@ -1,54 +1,94 @@
 (() => {
   'use strict';
-  const data=JSON.parse(document.getElementById('account-analysis-data').textContent), plan=data.plan;
-  const form=document.getElementById('account-analysis-form'); let dirty=false;
-  const money=v=>v===null?'Pendiente':new Intl.NumberFormat('es-CO',{maximumFractionDigits:2}).format(v);
+  const data=JSON.parse(document.getElementById('account-analysis-data').textContent),plan=data.plan;
+  if(!Array.isArray(plan.rows))plan.rows=[];
+  const form=document.getElementById('account-analysis-form'),foundation=document.getElementById('account-foundation'),observations=document.getElementById('account-observations'),noBudget=document.getElementById('account-no-budget');
+  let dirty=false,timer,request,generation=0,calculation=data.calculation;
+  const money=v=>v===null||v===undefined?'Pendiente':new Intl.NumberFormat('es-CO',{maximumFractionDigits:2}).format(v);
   const el=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
-  const foundation=document.getElementById('account-foundation'), observations=document.getElementById('account-observations');
-  foundation.value=plan.foundation||''; observations.value=plan.observations||'';
-  const noBudget=document.getElementById('account-no-budget'); if(noBudget)noBudget.checked=plan.no_budget===true;
+  const names=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+  foundation.value=plan.foundation||'';observations.value=plan.observations||'';if(noBudget)noBudget.checked=plan.no_budget===true;
   function snapshot(){return {...plan,foundation:foundation.value,observations:observations.value,no_budget:noBudget?.checked===true,rows:data.payroll||noBudget?.checked?[]:plan.rows};}
-  function calculate(){
+  function payload(){document.getElementById('account-analysis-payload').value=JSON.stringify(snapshot());}
+  function showCalculation(){
     const cells=document.getElementById('account-analysis-months');cells.replaceChildren();
-    const values=Array(12).fill(0);let complete=true;
-    if(!data.payroll){
-      if(!noBudget.checked)for(const [i,row]of plan.rows.entries()){
-        const valid=row.prior_amount!==null&&row.increase_pct!==null&&Number.isFinite(row.prior_amount)&&Number.isFinite(row.increase_pct);
-        const amount=valid?Math.round(row.prior_amount*(1+row.increase_pct/100)*100)/100:null;
-        complete=complete&&amount!==null&&row.months.length>0;
-        document.getElementById(`account-monthly-${i}`).textContent=money(amount);
-        document.getElementById(`account-annual-${i}`).textContent=money(amount===null?null:amount*row.months.length);
-        for(const month of row.months) values[month-1]=values[month-1]===null||amount===null?null:Math.round((values[month-1]+amount)*100)/100;
-      }
-      document.getElementById('account-analysis-detail').hidden=noBudget.checked;
-      if(!noBudget.checked&&!plan.rows.length)complete=false;
+    const values=data.payroll?Object.values(data.months).map(c=>c.value):calculation?Object.values(calculation.months):Array(12).fill(null);
+    values.forEach(v=>cells.append(el('td',money(v))));cells.append(el('th',money(data.payroll?data.total.value:calculation?.annual)));
+    for(const [i,row]of plan.rows.entries()){
+      const line=calculation?.lines[i];
+      const monthly=document.getElementById(`account-monthly-${i}`),annual=document.getElementById(`account-annual-${i}`),summary=document.getElementById(`account-line-value-${i}`),title=document.getElementById(`account-line-name-${i}`),warning=document.getElementById(`account-line-warning-${i}`);
+      if(monthly)monthly.textContent=money(line?.monthly);if(annual)annual.textContent=money(line?.annual);
+      if(title)title.textContent=row.name||`Concepto ${i+1}`;
+      if(summary)summary.textContent=`Total año: ${money(line?.annual)}`;
+      if(warning)warning.textContent=line?.annual===null?(row.base_source==='income_budget'?'Base de ingresos pendiente o cálculo incompleto.':'Completa los datos requeridos del cálculo.'):'';
     }
-    const display=data.payroll?Object.values(data.months).map(cell=>cell.value):values;
-    display.forEach(v=>cells.append(el('td',money(v))));
-    cells.append(el('th',money(data.payroll?data.total.value:complete?values.reduce((a,b)=>a+b,0):null)));
-    document.getElementById('account-analysis-payload').value=JSON.stringify(snapshot());
+    payload();
   }
-  function changed(){dirty=true;calculate();const status=document.getElementById('account-analysis-status');if(status)status.textContent='Cambios sin guardar.';}
-  function render(){
+  async function recalculate(version){
+    request?.abort();request=new AbortController();payload();const body=new URLSearchParams(new FormData(form));body.set('action','calculate_account_analysis');
+    try{
+      const response=await fetch(form.getAttribute('action')||window.location.href,{method:'POST',headers:{Accept:'application/json'},body,signal:request.signal});
+      if(response.redirected||!(response.headers.get('content-type')||'').includes('application/json'))throw Error('No se pudo consultar el cálculo. Conserva la propuesta y revisa la sesión.');
+      const result=await response.json();if(!response.ok)throw Error(result.error||'No se pudo calcular.');if(version!==generation)return;
+      calculation=result;showCalculation();document.getElementById('account-analysis-status').textContent='Cálculo actualizado. Cambios sin guardar.';
+    }catch(error){if(error.name!=='AbortError'&&version===generation)document.getElementById('account-analysis-status').textContent=error.message;}
+  }
+  function changed(){
+    dirty=true;generation++;calculation=null;showCalculation();clearTimeout(timer);
+    document.getElementById('account-analysis-status').textContent='Actualizando cálculo… Cambios sin guardar.';
+    const current=generation;timer=setTimeout(()=>recalculate(current),650);
+  }
+  function inputField(row,key,label,type='number',options={}){
+    const wrap=el('label',label),node=el(options.choices?'select':type==='textarea'?'textarea':'input');wrap.className='form-label';node.className=options.choices?'form-select':'form-control';
+    node.setAttribute('aria-label',label);node.disabled=data.readOnly||noBudget?.checked===true;
+    if(options.choices){for(const [value,text]of options.choices){const option=el('option',text);option.value=value;node.append(option);}}
+    else if(type==='textarea'){node.rows=2;node.maxLength=4000;}
+    else {node.type=type;if(type==='number'){node.min=String(options.min??0);node.max=String(options.max??1e10);node.step=options.integer?'1':'any';}else node.maxLength=options.maxLength??200;}
+    node.required=options.required??false;node.value=row[key]??'';
+    node.addEventListener(options.choices?'change':'input',()=>{row[key]=type==='number'&&!options.choices?(node.value===''?null:Number(node.value)):node.value;if(options.rerender)render(options.index);changed();});
+    wrap.append(node);return wrap;
+  }
+  function render(openIndex){
     if(data.payroll)return;
-    const body=document.getElementById('account-analysis-lines');body.replaceChildren();
+    const body=document.getElementById('account-analysis-lines');const opened=openIndex??[...body.querySelectorAll('details.account-line')].findIndex(n=>n.open);body.replaceChildren();
+    document.getElementById('account-analysis-detail').hidden=noBudget.checked;
     plan.rows.forEach((row,i)=>{
-      const tr=el('tr');
-      for(const [key,type,label,max]of [['name','text','Nombre / accionista / tercero',200],['description','text','Concepto y soporte',2000],['prior_amount','number','Valor mensual del año anterior'],['increase_pct','number','Incremento porcentual']]){
-        const td=el('td'),input=el('input');input.type=type;input.className='form-control';input.required=true;input.value=row[key]??'';input.setAttribute('aria-label',label);input.disabled=data.readOnly||noBudget.checked;
-        if(type==='number'){input.min=key==='increase_pct'?'-100':'0';input.max=key==='increase_pct'?'300':'1000000000000';input.step='any';}else input.maxLength=max;
-        input.addEventListener('input',()=>{row[key]=type==='number'?(input.value===''?null:Number(input.value)):input.value;changed();});td.append(input);tr.append(td);
+      row.method??='monthly';row.months??=Array.from({length:12},(_,i)=>i+1);row.increase_pct??=0;row.participation_pct??=100;row.adjust_from??=1;row.base_source??='manual';row.base_account??='all';row.payment_frequency??='monthly';
+      const card=el('details');card.className='account-line';card.open=i===opened;
+      const header=el('summary');const title=el('span',row.name||`Concepto ${i+1}`);title.id=`account-line-name-${i}`;const value=el('span','');value.id=`account-line-value-${i}`;value.className='account-result ms-3';header.append(title,value);card.append(header);
+      card.addEventListener('toggle',()=>{if(card.open)for(const other of body.children)if(other!==card)other.open=false;});
+      const fields=el('div');fields.className='account-fields mt-3';
+      fields.append(inputField(row,'name','Nombre / accionista / tercero','text',{required:true}),inputField(row,'variable','Nombre de variable (opcional)','text',{maxLength:100}),inputField(row,'description','Concepto y soporte','textarea',{required:true}),inputField(row,'method','Método de cálculo','text',{choices:Object.entries(data.methods),rerender:true,index:i}));
+      const method=row.method;
+      if(['monthly','annual'].includes(method))fields.append(inputField(row,'prior_amount',method==='annual'?'Valor anual de referencia':'Valor mensual de referencia','number',{required:true}));
+      if(method.startsWith('quantity'))fields.append(inputField(row,'quantity',method==='quantity_annual'?'Cantidad total del año':'Cantidad por mes','number',{required:true}),inputField(row,'unit_price','Precio por unidad','number',{required:true}));
+      if(method.startsWith('percentage')){
+        fields.append(inputField(row,'base_source','Origen de la base','text',{choices:[['manual','Base definida en este concepto'],['income_budget','Presupuesto de ingresos guardado']],rerender:true,index:i}),inputField(row,'rate_pct','Porcentaje sobre la base','number',{max:100,required:true}));
+        if(row.base_source==='income_budget')fields.append(inputField(row,'base_account','Cuenta de ingresos base','text',{choices:[['all','Todos los ingresos'],...data.incomeAccounts.map(a=>[a.code,`${a.code} - ${a.name}`])]}));
+        else fields.append(inputField(row,'base_amount',method==='percentage_annual'?'Base anual':'Base de cada mes','number',{required:true}));
       }
-      const monthly=el('td');monthly.id=`account-monthly-${i}`;tr.append(monthly);
-      const monthCell=el('td'),details=el('details');details.append(el('summary','Seleccionar meses'));
-      ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'].forEach((name,index)=>{const label=el('label'),check=el('input');label.className='d-block';check.type='checkbox';check.disabled=data.readOnly;check.checked=row.months.includes(index+1);check.addEventListener('change',()=>{row.months=check.checked?[...row.months,index+1].sort((a,b)=>a-b):row.months.filter(m=>m!==index+1);changed();});label.append(check,document.createTextNode(' '+name));details.append(label);});monthCell.append(details);tr.append(monthCell);
-      const annual=el('td');annual.id=`account-annual-${i}`;tr.append(annual);
-      const action=el('td');if(!data.readOnly){const remove=el('button','Quitar');remove.type='button';remove.className='btn btn-sm btn-outline-danger';remove.addEventListener('click',()=>{plan.rows.splice(i,1);render();changed();});action.append(remove);}tr.append(action);body.append(tr);
+      if(method==='depreciation'){
+        row.accumulated_depreciation??=0;row.residual_value??=0;row.asset_start_month??=1;
+        fields.append(inputField(row,'asset_cost','Costo del activo sin terrenos','number',{required:true}),inputField(row,'accumulated_depreciation','Depreciación acumulada al inicio','number',{required:true}),inputField(row,'residual_value','Valor residual','number',{required:true}),inputField(row,'remaining_months','Vida restante (meses)','number',{min:1,max:1200,integer:true,required:true}),inputField(row,'asset_start_month','Primer mes a depreciar en el año','number',{min:1,max:12,integer:true,required:true}));
+        const help=el('p','Saldo a depreciar = costo − depreciación acumulada − residual. Se distribuye por la vida restante, por meses completos, hasta agotar el saldo.');help.className='small text-secondary';fields.append(help);
+      }else{
+        fields.append(inputField(row,'increase_pct','Incremento %','number',{min:-100,max:300,required:true}));
+        if(['monthly','quantity_monthly','percentage_monthly'].includes(method))fields.append(inputField(row,'adjust_from','Aplicar incremento desde el mes','text',{choices:names.map((n,m)=>[String(m+1),`${m+1} - ${n}`])}));
+      }
+      fields.append(inputField(row,'participation_pct','Participación % (100 si es todo el costo)','number',{max:100,required:true}),inputField(row,'payment_frequency','Periodicidad de pago (informativa)','text',{choices:[['monthly','Mensual'],['quarterly','Trimestral'],['semiannual','Semestral'],['annual','Anual'],['other','Otra: describir en observaciones']]}));
+      card.append(fields);
+      const months=el('div');months.className='d-flex gap-3 flex-wrap my-3';months.append(el('strong',['annual','quantity_annual','percentage_annual'].includes(method)?'Distribuir el total en:':'Meses presupuestados:'));
+      names.forEach((name,index)=>{const label=el('label'),check=el('input');check.type='checkbox';check.disabled=data.readOnly||noBudget.checked;check.checked=row.months.includes(index+1);check.addEventListener('change',()=>{row.months=check.checked?[...row.months,index+1].sort((a,b)=>a-b):row.months.filter(m=>m!==index+1);changed();});label.append(check,document.createTextNode(' '+name));months.append(label);});card.append(months);
+      card.append(inputField(row,'observations','Observaciones del concepto','textarea'));
+      const results=el('div');results.className='d-flex gap-4 flex-wrap mt-3';const monthly=el('strong'),annual=el('strong');monthly.id=`account-monthly-${i}`;annual.id=`account-annual-${i}`;const m=el('span','Promedio por mes activo: '),a=el('span','Total año: ');m.append(monthly);a.append(annual);results.append(m,a);card.append(results);
+      const warning=el('p','');warning.id=`account-line-warning-${i}`;warning.className='small text-warning mt-2';card.append(warning);
+      if(!data.readOnly){const remove=el('button','Quitar concepto');remove.type='button';remove.className='btn btn-sm btn-outline-danger mt-2';remove.disabled=noBudget.checked;remove.addEventListener('click',()=>{plan.rows.splice(i,1);render();changed();});card.append(remove);}
+      body.append(card);
     });
   }
-  document.getElementById('add-account-line')?.addEventListener('click',()=>{if(plan.rows.length>=100)return;plan.rows.push({name:'',description:'',prior_amount:null,increase_pct:0,months:Array.from({length:12},(_,i)=>i+1)});render();changed();});
-  foundation.addEventListener('input',changed);observations.addEventListener('input',changed);noBudget?.addEventListener('change',()=>{document.getElementById('account-analysis-lines').querySelectorAll('input').forEach(n=>n.disabled=noBudget.checked||data.readOnly);changed();});
-  form.addEventListener('submit',()=>{document.getElementById('account-analysis-payload').value=JSON.stringify(snapshot());dirty=false;});
+  document.getElementById('add-account-line')?.addEventListener('click',()=>{if(plan.rows.length>=100)return;plan.rows.push({name:'',description:'',observations:'',method:'monthly',prior_amount:null,increase_pct:0,months:Array.from({length:12},(_,i)=>i+1)});render(plan.rows.length-1);changed();});
+  foundation.addEventListener('input',changed);observations.addEventListener('input',changed);noBudget?.addEventListener('change',()=>{render();changed();});
+  form.addEventListener('submit',event=>{const invalid=form.querySelector(':invalid');if(invalid){const card=invalid.closest('details');if(card)card.open=true;event.preventDefault();invalid.reportValidity();return;}payload();dirty=false;request?.abort();clearTimeout(timer);});
   window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue='';}});
-  render();calculate();
+  render(plan.rows.length===1?0:undefined);showCalculation();
 })();

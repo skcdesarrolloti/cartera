@@ -66,7 +66,7 @@ result = await request(path, { method: 'POST', body: confirm });
 check(result.body.includes('revisión de copia venció'), 'Token no permite repetir copia');
 check(hidden((await request(path + '?anio=2027&mes=4')).body, 'expected') === oldAprilVersion, 'Reenvío no duplica versiones');
 check(hidden((await request(path + '?anio=2027&mes=1')).body, 'expected') === expected, 'Mes origen permanece intacto');
-const matrix = await request('/public/finanzas/presupuesto-gestion/variables/costos-gastos?presupuesto_anio=2027');
+const matrix = await request('/public/finanzas/presupuesto-gestion/variables/costos-gastos?presupuesto_anio=2027&vista=resumen');
 check(matrix.response.status === 200 && matrix.body.includes('750.000,00'), 'Matriz anual se alimenta desde los destinos guardados');
 const withCommission = structuredClone(source.plan);
 withCommission.people[0].commission_pending = false;

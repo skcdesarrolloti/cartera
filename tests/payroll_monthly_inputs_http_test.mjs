@@ -46,7 +46,7 @@ check(december.plan.people[0].uniform_budget_enabled && december.calculation.lin
 result = await request(path,post());
 check(result.body.includes('Guarda primero la nómina') || result.body.includes('Cambió'), 'Reenvio obsoleto no crea nuevas versiones');
 check(hidden((await request()).body,'expected') !== expected, 'Guardado genera historial nuevo');
-const matrix = await request('/public/finanzas/presupuesto-gestion/variables/costos-gastos?presupuesto_anio=2027');
+const matrix = await request('/public/finanzas/presupuesto-gestion/variables/costos-gastos?presupuesto_anio=2027&vista=resumen');
 check(matrix.body.includes('760.000,00'), 'Cuenta de dotacion incorpora valor mensual guardado');
 const mixedPage = await request(), mixedSource = data(mixedPage.body), mixedPlan = structuredClone(mixedSource.plan);
 mixedPlan.training_courses = 'Servicio al cliente · abril · equipo comercial · agenda informativa';

@@ -7,6 +7,9 @@ use App\Support\BudgetWorkspace;
 $h = static fn(mixed $value): string => htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
 $base = rtrim(str_replace('\\', '/', dirname((string)($_SERVER['SCRIPT_NAME'] ?? '/index.php'))), '/');
 if ($base === '.') $base = '';
+$budgetView = $this->request->query('vista') === 'resumen' ? 'resumen' : 'componentes';
+$budgetPath = BudgetWorkspace::PATH . ($selectedCategory ? '/' . $selectedCategory : '');
+$componentRows=[]; foreach ($matrix['groups'] as $key=>$group) if ($selectedCategory===null || $selectedCategory===$key) foreach ($group['rows'] as $row) if (!$row['parent']) $componentRows[]=$row;
 $link = static fn(string $path, array $extra = []): string => $base . $path . '?' . http_build_query(array_replace($context, $extra), '', '&', PHP_QUERY_RFC3986);
 ?>
 <!doctype html>
@@ -25,7 +28,7 @@ $link = static fn(string $path, array $extra = []): string => $base . $path . '?
     .eyebrow{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#566c82}.budget-categories{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
     .category{display:flex;flex-direction:column;gap:16px;color:#143454;text-decoration:none;background:white;border:1px solid #dbe4ed;border-radius:14px;padding:24px}.category:hover,.category:focus-visible{border-color:#1769cf;box-shadow:0 4px 18px #214f7b12}.category h2{font-size:19px;line-height:1.4;margin:0}.category p{color:#566c82;margin:0}.category .category-open{margin-top:auto;color:#1769cf;font-weight:600}
     .empty-state{padding:40px 20px;text-align:center;background:#f7f9fc;border:1px dashed #c1cfdd;border-radius:10px}.context{color:#566c82;font-size:14px}.pause-note{margin-top:24px;padding:18px 22px;border-left:3px solid #8094a9;color:#566c82}
-    .budget-matrix-scroll{overflow:auto;max-height:650px}.budget-matrix{font-size:12px;min-width:1800px;margin:0}.budget-matrix th,.budget-matrix td{padding:12px 10px;white-space:nowrap}.budget-matrix thead th{position:sticky;top:0;background:#eaf1f8;z-index:1}.budget-matrix tfoot{font-weight:700;background:#eaf1f8}.budget-amount{text-align:right;font-variant-numeric:tabular-nums}.budget-account-name{min-width:280px;max-width:360px;white-space:normal!important}.budget-parent>*{background:#f1f5f9!important;font-weight:700}.budget-pending{font-size:11px;color:#8a6200}.budget-partial{color:#8a6200}
+    .account-line summary{cursor:pointer;font-weight:600}.account-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}.account-line{border:1px solid #dbe4ed;border-radius:10px;padding:16px;margin-bottom:12px}.account-result{font-size:14px;color:#214f7b}.nav-tabs .nav-link{font-weight:600} [hidden]{display:none!important}.budget-matrix-scroll{overflow:auto;max-height:650px}.budget-matrix{font-size:12px;min-width:1800px;margin:0}.budget-matrix th,.budget-matrix td{padding:12px 10px;white-space:nowrap}.budget-matrix thead th{position:sticky;top:0;background:#eaf1f8;z-index:1}.budget-matrix tfoot{font-weight:700;background:#eaf1f8}.budget-amount{text-align:right;font-variant-numeric:tabular-nums}.budget-account-name{min-width:280px;max-width:360px;white-space:normal!important}.budget-parent>*{background:#f1f5f9!important;font-weight:700}.budget-pending{font-size:11px;color:#8a6200}.budget-partial{color:#8a6200}
     @media(max-width:1100px){.budget-categories{grid-template-columns:1fr}.content{padding:24px}}@media(max-width:760px){.budget-shell{display:block}.side{padding:16px}.side nav{max-height:260px;overflow:auto}.content{padding:16px}.panel{padding:20px}}
   </style>
 </head>
@@ -41,33 +44,40 @@ $link = static fn(string $path, array $extra = []): string => $base . $path . '?
       <?php else: ?><li class="breadcrumb-item active" aria-current="page">Variables del presupuesto</li><?php endif; ?>
     </ol></nav>
     <header class="panel">
-      <div class="eyebrow">Presupuesto y gestión · Primer paso</div>
+      <div class="eyebrow">Presupuesto y gestión</div>
       <h1 class="h3 mt-2"><?php echo $h($title); ?></h1>
-      <p class="mb-3"><?php echo $selectedCategory === null ? 'Comenzamos por definir las variables que alimentarán el presupuesto de la empresa.' : $h(BudgetWorkspace::CATEGORIES[$selectedCategory]['description']); ?></p>
+      <p class="mb-3"><?php echo $selectedCategory === null ? 'Define los componentes del presupuesto y consulta sus valores en el resumen de cuentas.' : $h(BudgetWorkspace::CATEGORIES[$selectedCategory]['description']); ?></p>
       <div class="context">Gestión Financiera · Presupuesto <?php echo $budgetYear; ?> · Perfil <?php echo $profile === 'niif' ? 'NIIF' : 'Gerencial'; ?></div>
     </header>
-    <?php if ($selectedCategory === null): ?>
-      <div class="budget-categories">
-        <?php foreach (BudgetWorkspace::CATEGORIES as $key => $category): ?>
-          <a class="category" href="<?php echo $h($link(BudgetWorkspace::PATH . '/' . $key)); ?>">
-            <h2><?php echo $h($category['title']); ?></h2><p><?php echo $h($category['description']); ?></p><span class="category-open">Abrir apartado →</span>
-          </a>
-        <?php endforeach; ?>
-      </div>
-    <?php else: ?>
-      <section class="panel" aria-labelledby="variables-heading">
-        <h2 class="h5 mb-3" id="variables-heading">Variables del presupuesto</h2>
-        <?php if ($selectedCategory === 'costos-gastos'): ?>
-          <a class="category" href="<?php echo $h($link(BudgetWorkspace::PATH . '/costos-gastos/nomina', ['anio' => $budgetYear])); ?>"><h3 class="h5">Nómina por mes y año</h3><p>Funcionarios, cargos, salarios, aportes, provisiones y sus cuentas contables.</p><span class="category-open">Configurar nómina <?php echo $budgetYear; ?> →</span></a>
-        <?php else: ?>
-          <div class="empty-state"><h3 class="h6">Este apartado está listo para comenzar</h3><p class="mb-0">El siguiente paso es definir las variables de <?php echo $selectedCategory === 'ingresos' ? 'ingresos' : 'presupuesto financiero'; ?>, una a una.</p></div>
-        <?php endif; ?>
-        <a class="btn btn-outline-primary mt-4" href="<?php echo $h($link(BudgetWorkspace::PATH)); ?>">Ver los tres apartados</a>
+    <form method="get" class="panel row g-3 align-items-end">
+      <?php foreach ($context as $key=>$value): if ($key==='presupuesto_anio') continue; ?><input type="hidden" name="<?php echo $h($key); ?>" value="<?php echo $h($value); ?>"><?php endforeach; ?>
+      <input type="hidden" name="vista" value="<?php echo $budgetView; ?>"><?php if ($accountCode!==''): ?><input type="hidden" name="cuenta" value="<?php echo $h($accountCode); ?>"><?php endif; ?>
+      <div class="col-sm-4"><label class="form-label" for="budget-year">Año del presupuesto</label><input class="form-control" id="budget-year" name="presupuesto_anio" type="number" min="1900" max="2199" value="<?php echo $budgetYear; ?>" required></div><div class="col-sm-4"><button class="btn btn-outline-primary">Consultar año</button></div>
+    </form>
+    <nav class="nav nav-tabs mb-4" aria-label="Vistas del presupuesto">
+      <a class="nav-link <?php if ($budgetView==='componentes') echo 'active'; ?>" aria-current="<?php echo $budgetView==='componentes'?'page':'false'; ?>" href="<?php echo $h($link($budgetPath,['vista'=>'componentes','cuenta'=>$accountCode])); ?>">Componentes</a>
+      <a class="nav-link <?php if ($budgetView==='resumen') echo 'active'; ?>" aria-current="<?php echo $budgetView==='resumen'?'page':'false'; ?>" href="<?php echo $h($link($budgetPath,['vista'=>'resumen'])); ?>">Resumen de cuentas</a>
+    </nav>
+    <?php if ($budgetView==='componentes'): ?>
+      <section class="panel" aria-labelledby="variables-heading"><h2 class="h5" id="variables-heading">Elegir componente a presupuestar</h2>
+        <div class="d-flex gap-2 flex-wrap mb-3"><?php foreach (BudgetWorkspace::CATEGORIES as $key=>$category): ?><a class="btn btn-sm <?php echo $selectedCategory===$key?'btn-primary':'btn-outline-primary'; ?>" href="<?php echo $h($link(BudgetWorkspace::PATH.'/'.$key)); ?>"><?php echo $h($category['title']); ?></a><?php endforeach; ?></div>
+        <label class="form-label" for="budget-account-filter">Buscar cuenta por código o nombre</label><input id="budget-account-filter" class="form-control mb-2" type="search" placeholder="Ejemplo: junta, arrendamiento, seguros...">
+        <label class="form-label" for="budget-account-picker">Cuenta de detalle</label><select id="budget-account-picker" class="form-select"><option value="">Selecciona la cuenta que quieres trabajar</option><?php foreach ($componentRows as $row): ?><option value="<?php echo $h($link($budgetPath,['cuenta'=>$row['code']])); ?>#account-analysis" <?php if ($accountCode===$row['code']) echo 'selected'; ?>><?php echo $h($row['code'].' - '.$row['name']); ?><?php echo isset($analyses[$row['code']])?' (análisis guardado)':''; ?></option><?php endforeach; ?></select>
+        <?php if ($selectedCategory===null || $selectedCategory==='costos-gastos'): ?><a class="btn btn-outline-primary mt-3" href="<?php echo $h($link(BudgetWorkspace::PATH.'/costos-gastos/nomina',['anio'=>$budgetYear,'mes'=>1])); ?>">Abrir nómina de enero <?php echo $budgetYear; ?></a><?php endif; ?>
+        <p class="small text-secondary mt-3 mb-0">Cada cuenta conserva su fundamento, conceptos, observaciones y versiones. El resumen reúne sus valores sin repetir las cuentas agrupadoras.</p>
       </section>
+      <?php require __DIR__.'/partials/presupuesto_analisis_cuenta.php'; ?>
+    <?php else: ?>
+      <section class="panel"><h2 class="h5">Valor del presupuesto <?php echo $budgetYear; ?></h2><div class="row g-3"><?php foreach ($matrix['groups'] as $key=>$group): if ($selectedCategory!==null && $selectedCategory!==$key) continue; $complete=$group['total']['value']!==null; ?><div class="col-md-4"><strong><?php echo $h(BudgetWorkspace::CATEGORIES[$key]['title']); ?></strong><div class="h4 mt-2">$ <?php echo number_format($group['total']['known'],2,',','.'); ?></div><div class="small text-secondary"><?php echo $complete?'Total anual calculado':'Valor conocido; faltan cuentas o meses'; ?></div></div><?php endforeach; ?></div></section>
+      <?php require __DIR__.'/partials/presupuesto_matriz.php'; ?>
     <?php endif; ?>
-    <?php require __DIR__ . '/partials/presupuesto_analisis_cuenta.php'; ?>
-    <?php require __DIR__ . '/partials/presupuesto_matriz.php'; ?>
-    <p class="pause-note"><strong>Planeación anterior en pausa.</strong> El trabajo realizado y sus datos se conservan para adaptarlos cuando estén definidas las nuevas variables del presupuesto.</p>
+    <script>
+    (()=>{const filter=document.getElementById('budget-account-filter'),picker=document.getElementById('budget-account-picker'); if(!picker)return;
+      filter.addEventListener('input',()=>{const q=filter.value.toLocaleLowerCase('es');for(const option of picker.options)if(option.value)option.hidden=!option.text.toLocaleLowerCase('es').includes(q);});
+      picker.addEventListener('change',()=>{if(picker.value)window.location.assign(picker.value);});
+    })();
+    </script>
+    <details class="pause-note"><summary>Planeación anterior conservada</summary><p>El trabajo anterior y sus datos se conservan para adaptarlos a las nuevas variables del presupuesto.</p></details>
   </main>
 </div>
 </body>

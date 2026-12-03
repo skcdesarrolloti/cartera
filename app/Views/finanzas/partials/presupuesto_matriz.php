@@ -16,11 +16,7 @@ $renderBudgetCell = static function (array $cell) use ($h): void {
     <?php
 };
 ?>
-<form method="get" class="panel row g-3 align-items-end mt-4">
-  <?php foreach ($context as $key => $value): if ($key === 'presupuesto_anio') continue; ?><input type="hidden" name="<?php echo $h($key); ?>" value="<?php echo $h($value); ?>"><?php endforeach; ?>
-  <div class="col-sm-4"><label class="form-label" for="budget-year">Año del presupuesto</label><input class="form-control" id="budget-year" name="presupuesto_anio" type="number" min="1900" max="2199" value="<?php echo $budgetYear; ?>" required></div><div class="col-sm-4"><button class="btn btn-outline-primary">Consultar matrices</button></div>
-  <div class="col-12 small text-secondary">Cada mes se alimenta desde las variables guardadas. “—” indica que falta alimentar; “+ pendiente” muestra lo calculado y señala que el presupuesto sigue incompleto. Las cuentas agrupadoras presentan subtotales y no se suman de nuevo.</div>
-</form>
+<p class="small text-secondary">Valores guardados por mes. “—” significa sin alimentar y “+ pendiente” identifica un cálculo incompleto.</p>
 <?php foreach ($matrix['warnings'] as $warning): ?><div class="alert alert-warning small"><?php echo $h($warning); ?></div><?php endforeach; ?>
 <?php foreach ($matrixGroups as $groupKey): $group = $matrix['groups'][$groupKey]; ?>
 <section class="panel" aria-labelledby="matrix-<?php echo $h($groupKey); ?>">

@@ -8,7 +8,7 @@ const data=html=>JSON.parse(html.match(/id="account-analysis-data">([\s\S]*?)<\/
 const hidden=(html,name)=>html.match(new RegExp(`name="${name}" value="([^"]*)"`))[1];
 const url=path+'?presupuesto_anio=2035&cuenta=51100505';
 let page=await request(url);check(page.response.status===200&&page.body.includes('Fundamento y criterio'),'Ficha de cuenta existente');
-check(page.body.includes('Observaciones libres')&&page.body.includes('Valor mes 2034'),'Observaciones y anio anterior dinamico');
+check(page.body.includes('Observaciones libres')&&page.body.includes('Resultado del componente'),'Observaciones y anio anterior dinamico');
 let expected=hidden(page.body,'expected'),csrf=hidden(page.body,'csrf');
 const plan={foundation:'Honorarios aprobados en acta ficticia de prueba',observations:'Observacion libre <script> de prueba',rows:[{name:'Accionista demo',description:'Honorarios de junta de prueba',prior_amount:3000000,increase_pct:0,months:[1,2,3,4,5,6,7,8,9,10,11,12]}]};
 function post(payload=plan,extra={}){return new URLSearchParams({action:'save_account_analysis',area_id:'1',anio:'2027',presupuesto_anio:'2035',cuenta:'51100505',expected,csrf,payload:JSON.stringify(payload),...extra});}

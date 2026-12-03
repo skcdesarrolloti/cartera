@@ -32,6 +32,28 @@ final class BudgetAccountMatrixService
             'status' => $complete ? 'calculado' : ($hasSource ? 'parcial' : 'sin_fuente'), 'sources' => array_values($sources)];
     }
 
+    public static function incomeBases(array $catalog, array $details, array $values): array
+    {
+        $bases=[];
+        foreach ($details as $code=>$account) if (str_starts_with((string)$code,'4')) {
+            for ($month=1;$month<=12;$month++) $bases[(string)$code][$month]=$values[$code][$month]['value']??null;
+        }
+        $detailBases=$bases;
+        for ($month=1;$month<=12;$month++) {
+            $parts=array_map(static fn($row)=>$row[$month],$detailBases);
+            $bases['all'][$month]=$parts&&!in_array(null,$parts,true)?round(array_sum($parts),2):null;
+        }
+        return $bases;
+    }
+
+    public static function basesFromMatrix(array $matrix): array
+    {
+        $out=[];
+        foreach ($matrix['groups']['ingresos']['rows'] as $row) if (!$row['parent']) $out[$row['code']]=array_map(static fn($cell)=>$cell['value'],$row['months']);
+        $out['all']=array_map(static fn($cell)=>$cell['value'],$matrix['groups']['ingresos']['months']);
+        return $out;
+    }
+
     public function build(array $catalog, array $rules, array $snapshots, int $year, array $analyses = []): array
     {
         $zeroes = array_fill_keys(array_keys($catalog), 0.);
@@ -72,13 +94,15 @@ final class BudgetAccountMatrixService
             }
         }
         $payrollAccounts=BudgetAccountAnalysisService::payrollAccounts($snapshots);
-        foreach ($analyses as $code=>$snapshot) {
+        $ordered=$analyses;
+        uksort($ordered,static fn($a,$b)=>((int)!str_starts_with((string)$a,'4'))<=>((int)!str_starts_with((string)$b,'4')));
+        foreach ($ordered as $code=>$snapshot) {
             $code=(string)$code; $plan=$snapshot['plan'];
             if (($plan['source']??'')!=='detail') continue;
             if (!isset($currentDetails[$code])) { $warnings[]='Análisis de cuenta '.$code.': revisar catálogo; no se agrega a subtotales.'; continue; }
             if (isset($payrollAccounts[$code])) { $warnings[]='Cuenta '.$code.': se usa nómina; el detalle manual anterior no se suma para evitar duplicación.'; continue; }
-            $calculated=BudgetAccountAnalysisService::calculate($plan);
-            foreach ($calculated['months'] as $month=>$amount) $values[$code][$month]=['value'=>$amount,'known'=>$amount,'status'=>'calculado','sources'=>['Análisis de cuenta · versión '.$snapshot['id']]];
+            $calculated=BudgetAccountAnalysisService::calculate($plan,self::incomeBases($catalog,$currentDetails,$values));
+            foreach ($calculated['months'] as $month=>$amount) $values[$code][$month]=['value'=>$amount,'known'=>$calculated['known_months'][$month],'status'=>$amount===null?'parcial':'calculado','sources'=>['Análisis de cuenta · versión '.$snapshot['id']]];
         }
         $groups = [];
         foreach (['ingresos', 'costos-gastos', 'financieros'] as $category) {

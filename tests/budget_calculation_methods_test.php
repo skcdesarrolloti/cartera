@@ -1,0 +1,38 @@
+<?php
+declare(strict_types=1);
+if(PHP_SAPI!=='cli'){http_response_code(404);exit;}
+require __DIR__.'/budget_account_analysis_test.php';
+use App\Services\{BudgetAccountAnalysisService as Analysis,BudgetAccountMatrixService};
+$base=Analysis::defaults();$base['foundation']='Prueba de metodos del presupuesto';
+$make=static function(array $row)use($base):array{$p=$base;$p['rows']=[['name'=>'Concepto demo','description'=>'Soporte de calculo','months'=>range(1,12)]+$row];return Analysis::validate($p,false);};
+$annual=$make(['method'=>'annual','prior_amount'=>383000,'increase_pct'=>0]);$r=Analysis::calculate($annual);
+near($r['annual'],383000,'Hosting anual no se multiplica por doce');near(array_sum($r['months']),383000,'Distribucion anual reconcilia centavos');near($r['months'][12],31916.74,'Ultimo mes recibe ajuste de centavos');
+$q=$make(['method'=>'quantity_monthly','quantity'=>15,'unit_price'=>70000,'increase_pct'=>0]);$r=Analysis::calculate($q);near($r['months'][1],1050000,'Quince lineas por tarifa mensual');near($r['annual'],12600000,'Telefonia anual doce meses');
+$q=$make(['method'=>'quantity_annual','quantity'=>30,'unit_price'=>25000,'increase_pct'=>0]);near(Analysis::calculate($q)['annual'],750000,'Certificados anuales sin multiplicar doce veces');
+$a=$make(['method'=>'monthly','prior_amount'=>4790265,'increase_pct'=>5.2,'adjust_from'=>10]);$r=Analysis::calculate($a);near($r['months'][9],4790265,'Arriendo conserva base hasta septiembre');near($r['months'][10],5039358.78,'Ajuste inicia en octubre');near($r['annual'],58230461.34,'Nueve meses base y tres reajustados');
+$a=$make(['method'=>'annual','prior_amount'=>10000000,'participation_pct'=>10]);near(Analysis::calculate($a)['annual'],1000000,'Participacion inmobiliaria del diez por ciento');
+$a=$make(['method'=>'percentage_annual','base_amount'=>100000000,'rate_pct'=>.8]);near(Analysis::calculate($a)['annual'],800000,'Porcentaje de base anual definida sin suponer tarifa legal');
+$a=$make(['method'=>'depreciation','asset_cost'=>135000000,'accumulated_depreciation'=>0,'residual_value'=>0,'remaining_months'=>120,'asset_start_month'=>1]);$r=Analysis::calculate($a);near($r['months'][1],1125000,'Vehiculo saldo dividido vida restante');near($r['annual'],13500000,'Depreciacion anual');
+$a=$make(['method'=>'depreciation','asset_cost'=>1200,'accumulated_depreciation'=>200,'residual_value'=>100,'remaining_months'=>3,'asset_start_month'=>9]);$r=Analysis::calculate($a);near($r['annual'],900,'Depreciacion respeta acumulada y residual');near($r['months'][8],0,'No deprecia antes de entrada');near($r['months'][12],0,'No excede vida restante');
+$a=$make(['method'=>'depreciation','asset_cost'=>1,'remaining_months'=>6,'asset_start_month'=>1]);near(Analysis::calculate($a)['annual'],1,'Ajuste de ultima cuota evita exceso de depreciacion');
+$small=$make(['method'=>'depreciation','asset_cost'=>.04,'remaining_months'=>6,'asset_start_month'=>1]);near(Analysis::calculate($small)['annual'],.04,'Redondeo no supera saldo pequeno');
+$small=$make(['method'=>'depreciation','asset_cost'=>.02,'remaining_months'=>3,'asset_start_month'=>1,'participation_pct'=>50]);near(Analysis::calculate($small)['annual'],.01,'Participacion se aplica al saldo antes de distribuir centavos');
+$bad=$a;$bad['rows'][0]['residual_value']=2;rejects(fn()=>Analysis::validate($bad,false),'Rechaza saldo depreciable negativo');
+$missing=$base;$missing['rows']=[['name'=>'','description'=>'','method'=>'quantity_annual','quantity'=>null,'unit_price'=>1,'months'=>[1]]];$draft=Analysis::validate($missing,false,true);check(Analysis::calculate($draft)['annual']===null,'Borrador incompleto no se calcula como cero');
+$income=$matrixCatalog+['51100505'=>['name'=>'Honorarios']];
+$ip=$make(['method'=>'monthly','prior_amount'=>1000000]);
+$linked=$base;$linked['rows']=[['name'=>'Impuesto demo','description'=>'Base de ingresos presupuestados','method'=>'percentage_monthly','base_source'=>'income_budget','base_account'=>'41350501','rate_pct'=>.8,'months'=>range(1,12)]];
+$linked=Analysis::validate($linked,false,false,'51100505',$income);
+$m=(new BudgetAccountMatrixService())->build($income,[],[],2027,['51100505'=>['id'=>2,'plan'=>$linked],'41350501'=>['id'=>1,'plan'=>$ip]]);
+near($row($m,'costos-gastos','51100505')['months'][1]['value'],8000,'Base vinculada usa ingreso calculado incluso si viene despues en entrada');near($row($m,'costos-gastos','51100505')['total']['value'],96000,'Vinculo de doce meses correcto');
+$ip['rows'][0]['prior_amount']=2000000;
+$m=(new BudgetAccountMatrixService())->build($income,[],[],2027,['51100505'=>['id'=>2,'plan'=>$linked],'41350501'=>['id'=>3,'plan'=>$ip]]);near($row($m,'costos-gastos','51100505')['total']['value'],192000,'Editar ingreso actualiza presupuesto dependiente');
+$m=(new BudgetAccountMatrixService())->build($income,[],[],2027,['51100505'=>['id'=>2,'plan'=>$linked]]);check($row($m,'costos-gastos','51100505')['total']['value']===null,'Ingreso sin presupuestar deja base pendiente');
+$ip['rows'][0]['prior_amount']=0;
+$m=(new BudgetAccountMatrixService())->build($income,[],[],2027,['51100505'=>['id'=>2,'plan'=>$linked],'41350501'=>['id'=>3,'plan'=>$ip]]);near($row($m,'costos-gastos','51100505')['total']['value'],0,'Ingreso cero informado produce porcentaje cero');
+rejects(fn()=>Analysis::validate($linked,false,false,'41350501',$income),'Evita ciclo de ingresos contra su propio total');
+$detail=$linked;$detail['rows'][0]['observations']='Observacion particular';$detail['rows'][0]['variable']='Ind_Come';$detail['rows'][0]['payment_frequency']='quarterly';$stored=Analysis::validate($detail,false,false,'51100505',$income);check($stored['rows'][0]['observations']==='Observacion particular'&&$stored['rows'][0]['variable']==='Ind_Come','Conserva observacion y nombre de variable');
+check($stored['rows'][0]['payment_frequency']==='quarterly','Periodicidad no altera causacion mensual');
+$oversize=$make(['method'=>'quantity_annual','quantity'=>1e10,'unit_price'=>1e10]);
+rejects(fn()=>Analysis::calculate($oversize),'Rechaza productos desbordados antes de convertir a centavos');
+echo "OK: $checks comprobaciones acumuladas con metodos presupuestales.\n";
