@@ -77,6 +77,13 @@
       }
       fields.append(inputField(row,'participation_pct','Participación % (100 si es todo el costo)','number',{max:100,required:true}),inputField(row,'payment_frequency','Periodicidad de pago (informativa)','text',{choices:[['monthly','Mensual'],['quarterly','Trimestral'],['semiannual','Semestral'],['annual','Anual'],['other','Otra: describir en observaciones']]}));
       card.append(fields);
+      const lesson=data.methodAcademy?.[method];
+      if(lesson){
+        const academy=el('details');academy.className='border rounded p-3 mt-3';academy.append(el('summary','Academia de este método · definición, fórmula y ejemplo'));
+        const dl=el('dl');dl.className='small mt-3 mb-0';
+        for(const [key,label]of Object.entries({definition:'Definición',use:'Cuándo usarlo',formula:'Fórmula',fields:'Qué significan los campos',example:'Ejemplo',scope:'Alcance y límites'}))dl.append(el('dt',label),el('dd',lesson[key]));
+        academy.append(dl);card.append(academy);
+      }
       const months=el('div');months.className='d-flex gap-3 flex-wrap my-3';months.append(el('strong',['annual','quantity_annual','percentage_annual'].includes(method)?'Distribuir el total en:':'Meses presupuestados:'));
       names.forEach((name,index)=>{const label=el('label'),check=el('input');check.type='checkbox';check.disabled=data.readOnly||noBudget.checked;check.checked=row.months.includes(index+1);check.addEventListener('change',()=>{row.months=check.checked?[...row.months,index+1].sort((a,b)=>a-b):row.months.filter(m=>m!==index+1);changed();});label.append(check,document.createTextNode(' '+name));months.append(label);});card.append(months);
       card.append(inputField(row,'observations','Observaciones del concepto','textarea'));
@@ -90,5 +97,10 @@
   foundation.addEventListener('input',changed);observations.addEventListener('input',changed);noBudget?.addEventListener('change',()=>{render();changed();});
   form.addEventListener('submit',event=>{const invalid=form.querySelector(':invalid');if(invalid){const card=invalid.closest('details');if(card)card.open=true;event.preventDefault();invalid.reportValidity();return;}payload();dirty=false;request?.abort();clearTimeout(timer);});
   window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue='';}});
+  document.getElementById('copy-board-minutes')?.addEventListener('click',async()=>{
+    const model=document.getElementById('board-minutes-model'),status=document.getElementById('board-model-status');
+    try{await navigator.clipboard.writeText(model.value);status.textContent='Modelo copiado. Completa los campos antes de someterlo a aprobación.';}
+    catch{model.focus();model.select();status.textContent='Texto seleccionado. Usa Ctrl+C o descarga el modelo.';}
+  });
   render(plan.rows.length===1?0:undefined);showCalculation();
 })();

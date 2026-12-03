@@ -1,0 +1,26 @@
+<?php
+declare(strict_types=1);
+if(PHP_SAPI!=='cli'){http_response_code(404);exit;}
+require dirname(__DIR__).'/app/Services/BudgetAccountAnalysisService.php';
+require dirname(__DIR__).'/app/Services/BudgetAccountAcademy.php';
+use App\Services\{BudgetAccountAnalysisService as Analysis,BudgetAccountAcademy as Academy};
+$checks=0;
+$check=static function(bool $ok,string $message)use(&$checks){if(!$ok)throw new RuntimeException($message);$checks++;};
+$lessons=Academy::methods();
+$check(array_keys($lessons)===array_keys(Analysis::METHODS),'Cada metodo disponible debe tener academia');
+foreach($lessons as $lesson)foreach(['definition','use','formula','fields','example','scope'] as $field)$check(trim($lesson[$field]??'')!=='','Cada academia debe explicar definicion, campos, ejemplo y limites');
+$examples=[
+ 'monthly'=>[['prior_amount'=>1000000,'increase_pct'=>10,'adjust_from'=>7],12600000],
+ 'annual'=>[['prior_amount'=>1200000],1200000],
+ 'quantity_monthly'=>[['quantity'=>15,'unit_price'=>70000],12600000],
+ 'quantity_annual'=>[['quantity'=>30,'unit_price'=>25000],750000],
+ 'percentage_monthly'=>[['base_amount'=>10000000,'rate_pct'=>1],1200000],
+ 'percentage_annual'=>[['base_amount'=>120000000,'rate_pct'=>1],1200000],
+ 'depreciation'=>[['asset_cost'=>135000000,'remaining_months'=>120],13500000],
+];
+foreach($examples as $method=>[$fields,$expected]){$plan=Analysis::defaults();$plan['foundation']='Verificacion de ejemplos de academia';$plan['rows']=[['name'=>'Ejemplo','description'=>'Soporte educativo','method'=>$method,'months'=>range(1,12)]+$fields];$result=Analysis::calculate(Analysis::validate($plan,false));$check(abs($result['annual']-$expected)<.01,'Ejemplo de academia concuerda con motor: '.$method);}
+$check(Academy::isBoard('51100505','Otro nombre')&&Academy::isBoard('999','Honorarios de JUNTA DIRECTIVA')&&!Academy::isBoard('51050605','SUELDOS'),'Academia de junta corresponde solo a esa cuenta');
+$template=Academy::boardTemplate(2042);
+$check(str_contains($template,'2042')&&!str_contains($template,'[AÑO PRESUPUESTADO]'),'Modelo usa anio consultado');
+$check(str_contains($template,'NO CONSTITUYE APROBACIÓN')&&str_contains($template,'Observaciones y asuntos pendientes'),'Modelo se identifica como borrador y conserva observaciones');
+echo "OK: $checks comprobaciones de academia y ejemplos contra el motor.\n";

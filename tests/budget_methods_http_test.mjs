@@ -6,6 +6,11 @@ const check=(c,m)=>{assert.ok(c,m);checks++;};
 async function req(url=path,options={}){const response=await fetch(base+url,{redirect:'manual',...options,headers:{...(cookie?{Cookie:cookie}:{}),...options.headers}});const session=response.headers.get('set-cookie');if(session)cookie=session.split(';')[0];return {response,body:await response.text()};}
 const parse=html=>JSON.parse(html.match(/id="account-analysis-data">([\s\S]*?)<\/script>/)[1]);const hidden=(html,key)=>html.match(new RegExp(`name="${key}" value="([^"]*)"`))[1];
 let page=await req();check(page.response.status===200&&page.body.includes('Resumen de cuentas'),'Pestanas del modulo');
+check(page.body.includes('id="board-fees-academy"')&&page.body.includes('id="board-minutes-model"')&&page.body.includes('Descargar modelo'),'Cuenta de junta incluye fundamento y modelo completo');
+check(page.body.includes('artículo 187')&&page.body.includes('artículo 189')&&page.body.includes('artículo 23')&&page.body.includes('Observaciones y asuntos pendientes'),'Academia explica articulos y modelo incluye observaciones');
+check(Object.keys(parse(page.body).methodAcademy).length===7&&page.body.includes('id="budget-methods-academy"'),'Siete metodos con academia en la captura y datos del selector');
+const payrollAccount=await req('/public/finanzas/presupuesto-gestion/variables/costos-gastos?presupuesto_anio=2027&cuenta=51050605');
+check(!payrollAccount.body.includes('id="board-fees-academy"'),'No muestra fundamento de junta en sueldos');
 check(!page.body.includes('<table class="table table-sm budget-matrix">')&&page.body.includes('account-analysis-form'),'Captura sin resumen largo');
 const summary=await req(path+'&vista=resumen');check(summary.body.includes('<table class="table table-sm budget-matrix">')&&!summary.body.includes('id="account-analysis-form"'),'Resumen en vista separada');
 const csrf=hidden(page.body,'csrf'),expected=hidden(page.body,'expected');
