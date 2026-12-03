@@ -16,6 +16,8 @@ function data(html) { return JSON.parse(html.match(/id="monthly-payroll-data">([
 function hidden(html, name) { const match = html.match(new RegExp(`name="${name}" value="([^"]*)"`)); assert.ok(match, `Campo ${name}`); return match[1]; }
 let page = await request(path + '?anio=2027&mes=1');
 check(page.response.status === 200, 'GET real de nómina');
+check(/<details[^>]*id="payroll-worker-discounts"[^>]*>/.test(page.body) && !/<details[^>]*id="payroll-worker-discounts"[^>]*\bopen\b/.test(page.body), 'Descuentos informativos en acordeon inicialmente cerrado');
+check(page.body.includes('id="worker-discounts-body"') && page.body.includes('id="worker-discounts-totals"') && page.body.includes('id="payroll-health-reform"') && page.body.includes('pendiente de norma definitiva'), 'Cuadro de descuentos y condicion futura de salud disponibles');
 check(page.body.includes('data-rate-label="salud_empresa"') && page.body.includes('data-rate-label="caja,sena,icbf"') && page.body.includes('id="payroll-completion"'), 'Tabla muestra porcentajes y revisión de pendientes');
 const source = data(page.body); const csrf = hidden(page.body, 'csrf'); const expected = hidden(page.body, 'expected');
 check(source.plan.people.length === 2, 'Fixture de dos funcionarios');

@@ -209,7 +209,39 @@
     if (pending.length) { const list = el('ul', undefined, 'mt-2 mb-0'); pending.forEach(message => list.append(el('li', message))); box.append(list); }
     box.append(el('p', 'Revisa también el cuadro anual: cada mes tiene sus propias comisiones y entregas de dotación. Guardar una versión conserva la propuesta; no certifica liquidación laboral ni genera PILA.', 'help mt-2 mb-0'));
   }
+  function renderWorkerDiscounts() {
+    const body = document.getElementById('worker-discounts-body'); body.replaceChildren();
+    const total = document.getElementById('worker-discounts-totals'); total.replaceChildren();
+    const keys = ['salud_trabajador', 'pension_trabajador', 'solidaridad', 'retencion', 'deducciones'];
+    const health = document.getElementById('worker-discounts-health');
+    health.textContent = calculation.simulation
+      ? 'Salud: escenario simulado por rangos activo en este mes. No acredita que la reforma esté aprobada; revisa los tramos, la vigencia y el soporte en Tasas y dotación.'
+      : `Salud: tarifa general configurada de ${percent(plan.parameters.rates.salud_trabajador)} sobre el IBC. La posible reforma está preparada en Tasas y dotación; no se aplica una escala propuesta fuera de su escenario y vigencia.`;
+    for (const line of calculation.lines) {
+      const row = el('tr'); const name = el('td', line.name); name.append(el('div', line.role, 'help')); row.append(name, el('td', money(line.gross_fixed), 'num'));
+      for (const key of keys) {
+        const cell = el('td', money(line.components[key]), 'num');
+        if (['salud_trabajador', 'pension_trabajador', 'solidaridad'].includes(key)) cell.append(el('div', key === 'salud_trabajador' && calculation.simulation ? 'Escala simulada' : percent(line.applied_rates?.[key]), 'help'));
+        row.append(cell);
+      }
+      row.append(el('td', money(line.deductions), 'num'), el('td', money(line.net_fixed), 'num'));
+      row.append(el('td', line.commission_pending ? 'Parcial · falta comisión' : line.net_fixed === null ? 'Pendiente · revisar datos' : line.net_fixed < 0 ? 'Revisar descuentos' : 'Calculado', 'help')); body.append(row);
+    }
+    if (!calculation.lines.length) { const row = el('tr'); const cell = el('td', 'Agrega funcionarios para consultar sus descuentos.'); cell.colSpan = 10; row.append(cell); body.append(row); return; }
+    const sum = values => values.some(value => value === null || value === undefined) ? null : values.reduce((a, b) => a + b, 0);
+    const row = el('tr'); const label = el('th', 'TOTAL DEL MES'); label.scope = 'row'; row.append(label, el('td', money(sum(calculation.lines.map(line => line.gross_fixed))), 'num'));
+    for (const key of keys) row.append(el('td', money(calculation.components[key].amount), 'num'));
+    row.append(el('td', money(sum(calculation.lines.map(line => line.deductions))), 'num'), el('td', money(calculation.totals.net_fixed), 'num'), el('td', calculation.totals.commission_pending ? 'Parcial · faltan comisiones' : ''));
+    total.append(row);
+  }
+  function pendingWorkerDiscounts() {
+    const row = el('tr'); const cell = el('td', 'Actualizando descuentos con los nuevos datos…'); cell.colSpan = 10; row.append(cell);
+    document.getElementById('worker-discounts-body').replaceChildren(row);
+    document.getElementById('worker-discounts-totals').replaceChildren();
+    document.getElementById('worker-discounts-health').textContent = 'Recalculando el escenario de salud…';
+  }
   function renderCalculation() {
+    renderWorkerDiscounts();
     renderRates();
     renderCompletion();
     renderGrid();
@@ -259,6 +291,7 @@
     }
   }
   function changed() {
+    pendingWorkerDiscounts();
     dirty = true; generation++; pendingGrid(); payload(); clearTimeout(timer);
     document.getElementById('payroll-completion').textContent = 'Revisando pendientes con los datos nuevos…';
     document.getElementById('payroll-results').hidden = true;
@@ -374,6 +407,7 @@
   });
   renderCalculation(); activateTab('accounts'); payload();
   if (data.rejected) {
+    pendingWorkerDiscounts();
     dirty = true; pendingGrid(); document.getElementById('payroll-results').hidden = true;
     for (const key of Object.keys(data.components)) { document.getElementById(`amount-${key}`).textContent = 'Por recalcular'; document.getElementById(`state-${key}`).textContent = 'Por recalcular'; }
     document.getElementById('unlinked-accounts').replaceChildren(el('p', 'La revisión de cuentas se actualizará al corregir y recalcular.', 'help'));
