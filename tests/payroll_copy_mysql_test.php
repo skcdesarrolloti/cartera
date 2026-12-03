@@ -48,4 +48,9 @@ $before=$countRows();mustFail(fn()=>$repo->copyMonths($testArea,2027,1,$sourceId
 $otherConnection=new mysqli($cfg['host'],$cfg['user'],$cfg['pass'],$cfg['database'],(int)$cfg['port']);
 $lock='budget-payroll-month-'.$testArea.'-2027-5';$statement=$otherConnection->prepare('SELECT GET_LOCK(?,0) ok');$statement->bind_param('s',$lock);$statement->execute();check((int)$statement->get_result()->fetch_assoc()['ok']===1,'Bloqueo disponible desde otra conexion despues de fallo');$statement->close();$statement=$otherConnection->prepare('SELECT RELEASE_LOCK(?)');$statement->bind_param('s',$lock);$statement->execute();$statement->close();$otherConnection->close();
 check($repo->versions($testArea,2027,1)[0]['plan']==$source,'Origen intacto despues de exito y fallos');
+$futureSource = $repo->append($testArea,2028,1,$source,'Origen de prueba para un anio futuro',0);
+$futureIds = $repo->copyMonths($testArea,2028,1,$futureSource,[2=>['expected'=>0,'plan'=>PayrollCopyService::forMonth($source,2028,2,false)]],'Copia de prueba del anio seleccionado',false);
+check(isset($futureIds[2]),'Copia habilitada para 2028');
+check($repo->versions($testArea,2028,2)[0]['plan']['copy_source']['year']===2028,'Trazabilidad conserva el anio seleccionado');
+check($repo->versions($testArea,2027,2)[0]['id']===$ids[2],'Copia futura no altera el anio anterior');
 echo 'OK: '.$checks.' comprobaciones acumuladas con transacciones MySQL reales.'.PHP_EOL;

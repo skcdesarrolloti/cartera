@@ -98,7 +98,7 @@ final class MonthlyPayrollController
             $message = 'Nómina copiada y guardada en los meses: ' . implode(', ', $copyResult['months']) . '. El origen y los historiales se conservan.';
             unset($_SESSION['monthly_payroll_copy_result']);
         }
-        $copyDestinations = $year === 2027 && !$readOnly ? $repository->latestByYear($area, $year) : [];
+        $copyDestinations = !$readOnly ? $repository->latestByYear($area, $year) : [];
         $calculation = MonthlyPayrollService::calculate($plan, $year, $month, $catalog);
         $sidebarSections = (new DashboardSidebarMenuBuilder())->build($year, $month, $context['recaudos_area_id'], 0, '', 'informe_anio', '', '', '', $profile, $area, $year);
         header('Cache-Control: no-store');
@@ -107,7 +107,6 @@ final class MonthlyPayrollController
 
     private function previewCopy(MonthlyPayrollRepository $repository, array $catalog, int $area, int $year, int $month, int $expected, array $submitted): array
     {
-        if ($year !== 2027) throw new \InvalidArgumentException('La copia anual está habilitada para el presupuesto 2027.');
         $source = $repository->versions($area, $year, $month, 1);
         if (!$source || $expected <= 0 || (int)$source[0]['id'] !== $expected) throw new \InvalidArgumentException('Guarda la nómina origen y consulta su última versión antes de copiar.');
         $plan = MonthlyPayrollService::validate($source[0]['plan'], $catalog);

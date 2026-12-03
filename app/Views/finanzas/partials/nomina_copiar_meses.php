@@ -2,9 +2,9 @@
 declare(strict_types=1);
 $moneyCopy = static fn(?float $value): string => $value === null ? 'Pendiente' : '$ ' . number_format($value, 2, ',', '.');
 ?>
-<?php if (!$readOnly && $year === 2027): ?>
+<?php if (!$readOnly): ?>
 <section class="panel screen-only" id="copy-payroll-panel" aria-labelledby="copy-payroll-heading">
-  <h2 class="h5" id="copy-payroll-heading">Copiar esta nómina a otros meses de 2027</h2>
+  <h2 class="h5" id="copy-payroll-heading">Copiar esta nómina a otros meses de <?php echo $year; ?></h2>
   <p class="help">Primero guarda el mes origen. La copia conserva funcionarios, salario base, aumento individual, ARL, exoneración, parámetros, dotación y cuentas. Cada destino recalcula sus componentes y fechas de entrega.</p>
   <?php if ($expected <= 0 || !$plan['people']): ?><p class="alert alert-light border">Guarda una nómina con al menos un funcionario para habilitar la copia.</p><?php endif; ?>
   <form method="post" action="<?php echo $h($link()); ?>" id="copy-payroll-form">
@@ -17,7 +17,7 @@ $moneyCopy = static fn(?float $value): string => $value === null ? 'Pendiente' :
       <?php endforeach; ?></div>
       <div class="form-check my-3"><input class="form-check-input" type="checkbox" name="copy_novelties" id="copy-novelties" value="1" <?php if ($this->request->post('copy_novelties') === '1') echo 'checked'; ?>><label class="form-check-label" for="copy-novelties">Copiar también las novedades y bases manuales del mes origen</label></div>
       <p class="help">Al dejarla desmarcada, se reinician otros pagos, retención, descuentos y bases manuales. Los días parten de 30 y se ajustan por ingreso/retiro con base presupuestal 30/360; puedes revisar luego cada mes. La tarifa individual de solidaridad y la de ARL se conservan.</p>
-      <label class="form-label" for="copy-reason">Motivo de la copia</label><input class="form-control mb-3" id="copy-reason" name="copy_reason" minlength="8" maxlength="1500" required value="<?php echo $h(is_string($this->request->post('copy_reason')) ? $this->request->post('copy_reason') : ''); ?>" placeholder="Ejemplo: extender la planta y los aumentos acordados para 2027">
+      <label class="form-label" for="copy-reason">Motivo de la copia</label><input class="form-control mb-3" id="copy-reason" name="copy_reason" minlength="8" maxlength="1500" required value="<?php echo $h(is_string($this->request->post('copy_reason')) ? $this->request->post('copy_reason') : ''); ?>" placeholder="Ejemplo: extender la planta y los aumentos acordados para <?php echo $year; ?>">
       <button class="btn btn-outline-primary" type="submit">Revisar copia a los meses seleccionados</button>
     </fieldset>
   </form>

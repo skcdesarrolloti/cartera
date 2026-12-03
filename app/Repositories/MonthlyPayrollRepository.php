@@ -52,7 +52,7 @@ final class MonthlyPayrollRepository
     /** Bloquea origen y destinos antes de insertar; confirma todos o ninguno. Conserva historial. */
     public function copyMonths(int $area, int $year, int $sourceMonth, int $sourceVersion, array $targets, string $reason, bool $includeNovelties): array
     {
-        if ($area <= 0 || $year !== 2027 || $sourceVersion <= 0 || $reason === '') throw new \InvalidArgumentException('Origen de copia inválido.');
+        if ($area <= 0 || $year < 1900 || $year > 2199 || $sourceVersion <= 0 || $reason === '') throw new \InvalidArgumentException('Origen de copia inválido.');
         $months = \App\Services\PayrollCopyService::months(array_keys($targets), $sourceMonth);
         $locks = []; $ids = []; $transaction = false;
         $lockMonths = array_values(array_unique([$sourceMonth, ...$months])); sort($lockMonths, SORT_NUMERIC);

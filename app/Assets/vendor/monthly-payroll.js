@@ -52,7 +52,8 @@
       const nameCell = append(input(`${prefix}.name`, 'Nombre del funcionario', 'text'), 'grid-name');
       append(input(`${prefix}.role`, 'Cargo', 'text'), 'grid-role');
       const increaseMode = (person.salary_mode ?? 'directo') === 'incremento';
-      append(input(`${prefix}.${increaseMode ? 'base_salary' : 'salary'}`, increaseMode ? `Salario base ${data.year - 1}` : 'Asignación salarial mensual'), 'grid-input');
+      const baseCell = append(input(`${prefix}.${increaseMode ? 'base_salary' : 'salary'}`, increaseMode ? `Salario base ${data.year - 1}` : 'Asignación salarial mensual'), 'grid-input');
+      if (!increaseMode) baseCell.append(el('small', `Asignación directa ${data.year}`, 'help'));
       const increase = input(`${prefix}.increase_pct`, 'Aumento individual en porcentaje', 'number', 300); increase.disabled = readOnly || !increaseMode;
       append(increase, 'grid-percent'); output('salary');
       const commission = input(`${prefix}.commission_amount`, 'Comisión del mes, vacío significa pendiente'); commission.placeholder = 'Pendiente';
@@ -256,7 +257,7 @@
   document.getElementById('detail-person').addEventListener('change', renderDetail);
   document.getElementById('add-person')?.addEventListener('click', () => {
     if (plan.people.length >= 200) { status.textContent = 'Máximo 200 funcionarios por período.'; return; }
-    plan.people.push({ id: crypto.randomUUID(), name: '', role: '', salary: null, salary_mode: data.year === 2027 ? 'incremento' : 'directo', base_salary: null, increase_pct: null, increase_reason: 'empresa', days: 30, transport_mode: 'auto', exemption: 'pendiente', arl: null, commission_pending: true, commission_amount: null, training: 0, extras: 0, non_salary: 0, transport_override: null, ibc_override: null, benefits_override: null, vacations_override: null, solidarity_override: null, withholding: 0, deductions: 0, employment_start: '', employment_end: '', uniform_type: 'pendiente', uniform_policy: 'legal', uniform_override: null, notes: '' });
+    plan.people.push({ id: crypto.randomUUID(), name: '', role: '', salary: null, salary_mode: 'incremento', base_salary: null, increase_pct: null, increase_reason: 'empresa', days: 30, transport_mode: 'auto', exemption: 'pendiente', arl: null, commission_pending: true, commission_amount: null, training: 0, extras: 0, non_salary: 0, transport_override: null, ibc_override: null, benefits_override: null, vacations_override: null, solidarity_override: null, withholding: 0, deductions: 0, employment_start: '', employment_end: '', uniform_type: 'pendiente', uniform_policy: 'legal', uniform_override: null, notes: '' });
     renderPeople(); changed(); document.querySelector('#payroll-people tr:nth-last-child(2) input')?.focus();
   });
   document.getElementById('add-health-band')?.addEventListener('click', () => {
