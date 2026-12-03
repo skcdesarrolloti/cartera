@@ -4,6 +4,7 @@ use App\Services\{BudgetAccountAcademy,BudgetAccountAnalysisService};
 $methodAcademy=BudgetAccountAcademy::methods();
 $boardAccount=BudgetAccountAcademy::isBoard((string)$accountCode,(string)$accountAnalysis['name']);
 ?>
+<?php if (BudgetAccountAcademy::isLegalAdvice((string)$accountCode,(string)$accountAnalysis['name'])) require __DIR__.'/presupuesto_academia_juridica.php'; ?>
 <?php if ($boardAccount): ?>
 <details class="border rounded p-3 mb-3" id="board-fees-academy"><summary><strong>Academia · honorarios de junta directiva y modelo de acta</strong></summary>
   <div class="mt-3"><h3 class="h5">¿Qué fundamento necesita este presupuesto?</h3>

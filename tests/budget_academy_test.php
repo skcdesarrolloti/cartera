@@ -20,6 +20,7 @@ $examples=[
 ];
 foreach($examples as $method=>[$fields,$expected]){$plan=Analysis::defaults();$plan['foundation']='Verificacion de ejemplos de academia';$plan['rows']=[['name'=>'Ejemplo','description'=>'Soporte educativo','method'=>$method,'months'=>range(1,12)]+$fields];$result=Analysis::calculate(Analysis::validate($plan,false));$check(abs($result['annual']-$expected)<.01,'Ejemplo de academia concuerda con motor: '.$method);}
 $check(Academy::isBoard('51100505','Otro nombre')&&Academy::isBoard('999','Honorarios de JUNTA DIRECTIVA')&&!Academy::isBoard('51050605','SUELDOS'),'Academia de junta corresponde solo a esa cuenta');
+$check(Academy::isLegalAdvice('51102505','Otro nombre')&&Academy::isLegalAdvice('999','ASESORÍA JURÍDICA')&&!Academy::isLegalAdvice('51100505','JUNTA DIRECTIVA'),'Asesoria juridica identifica su academia especifica');
 $template=Academy::boardTemplate(2042);
 $check(str_contains($template,'2042')&&!str_contains($template,'[AÑO PRESUPUESTADO]'),'Modelo usa anio consultado');
 $check(str_contains($template,'NO CONSTITUYE APROBACIÓN')&&str_contains($template,'Observaciones y asuntos pendientes'),'Modelo se identifica como borrador y conserva observaciones');

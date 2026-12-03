@@ -12,6 +12,20 @@ final class BudgetAccountAcademy
         return $code==='51100505'||preg_match('/JUNTA\s+DIRECTIVA/iu',$name)===1;
     }
 
+    public static function isLegalAdvice(string $code,string $name): bool
+    {
+        return $code==='51102505'||preg_match('/ASESOR[IÍ]A\s+JUR[IÍ]DICA/iu',$name)===1;
+    }
+
+    public static function legalAdviceRules(): array
+    {
+        return [
+            ['title'=>'Código Civil · artículos 1602 y 1603','text'=>'El contrato celebrado legalmente obliga a sus partes y debe ejecutarse de buena fe. El presupuesto debe corresponder al objeto, vigencia, honorarios y condiciones acordadas; una proyección no sustituye el acuerdo.','url'=>'https://www.cancilleria.gov.co/sites/default/files/Normograma/docs/codigo_civil_pr049.htm'],
+            ['title'=>'Ley 1123 de 2007 · artículo 28, numeral 8 · Código Disciplinario del Abogado','text'=>'El abogado debe fijar honorarios equitativos, justificados y proporcionales al servicio, acordar claramente objeto, costos, contraprestación y forma de pago, y expedir recibos al recibir dineros. No establece un porcentaje único para toda asesoría.','url'=>'https://www.cancilleria.gov.co/sites/default/files/Normograma/docs/ley_1123_2007.htm'],
+            ['title'=>'Estatuto Tributario · artículos 107 y 771-2','text'=>'La deducción del gasto requiere revisar causalidad, necesidad, proporcionalidad y los soportes exigibles de la operación. El recibo profesional o el presupuesto no reemplaza por sí solo la factura o documento soporte que corresponda.','url'=>'https://normograma.dian.gov.co/dian/compilacion/docs/estatuto_tributario.htm'],
+        ];
+    }
+
     public static function methods(): array
     {
         return [
