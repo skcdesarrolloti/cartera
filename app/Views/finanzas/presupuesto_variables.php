@@ -65,6 +65,7 @@ $link = static fn(string $path, array $extra = []): string => $base . $path . '?
         <a class="btn btn-outline-primary mt-4" href="<?php echo $h($link(BudgetWorkspace::PATH)); ?>">Ver los tres apartados</a>
       </section>
     <?php endif; ?>
+    <?php require __DIR__ . '/partials/presupuesto_analisis_cuenta.php'; ?>
     <?php require __DIR__ . '/partials/presupuesto_matriz.php'; ?>
     <p class="pause-note"><strong>Planeación anterior en pausa.</strong> El trabajo realizado y sus datos se conservan para adaptarlos cuando estén definidas las nuevas variables del presupuesto.</p>
   </main>

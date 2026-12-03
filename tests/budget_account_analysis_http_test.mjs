@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+const base=process.env.CARTERA_TEST_HTTP_BASE;
+if(base!=='http://127.0.0.1:8789')throw Error('Solo instancia temporal local');
+const path='/public/finanzas/presupuesto-gestion/variables/costos-gastos';let cookie='',checks=0;
+const check=(c,m)=>{assert.ok(c,m);checks++;};
+async function request(url,options={}){const response=await fetch(base+url,{redirect:'manual',...options,headers:{...(cookie?{Cookie:cookie}:{}),...options.headers}});const session=response.headers.get('set-cookie');if(session)cookie=session.split(';')[0];return {response,body:await response.text()};}
+const data=html=>JSON.parse(html.match(/id="account-analysis-data">([\s\S]*?)<\/script>/)[1]);
+const hidden=(html,name)=>html.match(new RegExp(`name="${name}" value="([^"]*)"`))[1];
+const url=path+'?presupuesto_anio=2035&cuenta=51100505';
+let page=await request(url);check(page.response.status===200&&page.body.includes('Fundamento y criterio'),'Ficha de cuenta existente');
+check(page.body.includes('Observaciones libres')&&page.body.includes('Valor mes 2034'),'Observaciones y anio anterior dinamico');
+let expected=hidden(page.body,'expected'),csrf=hidden(page.body,'csrf');
+const plan={foundation:'Honorarios aprobados en acta ficticia de prueba',observations:'Observacion libre <script> de prueba',rows:[{name:'Accionista demo',description:'Honorarios de junta de prueba',prior_amount:3000000,increase_pct:0,months:[1,2,3,4,5,6,7,8,9,10,11,12]}]};
+function post(payload=plan,extra={}){return new URLSearchParams({action:'save_account_analysis',area_id:'1',anio:'2027',presupuesto_anio:'2035',cuenta:'51100505',expected,csrf,payload:JSON.stringify(payload),...extra});}
+let r=await request(url,{method:'POST',body:post(plan,{csrf:'wrong'})});check(r.response.status===422,'CSRF obligatorio');
+r=await request(url,{method:'POST',body:post(plan,{area_id:'999'})});check(r.response.status===422,'Area forzada protegida');
+r=await request(url,{method:'POST',body:post()});check(r.response.status===303,'Guarda ficha y redirige');
+page=await request(url);let saved=data(page.body);check(saved.plan.rows[0].name==='Accionista demo'&&saved.plan.observations===plan.observations,'Lectura de nombres y observacion');
+check(saved.total.value===36000000&&saved.months['1'].value===3000000,'Matriz alimentada por doce meses sin duplicar');
+const old=hidden(page.body,'expected');
+r=await request(url,{method:'POST',body:post()});check(r.response.status===422&&r.body.includes('versión más reciente'),'Conflicto conserva version vigente');
+expected=old;const variant=structuredClone(plan);variant.rows[0].increase_pct=10;
+r=await request(url,{method:'POST',body:post(variant)});check(r.response.status===303,'Guarda segunda version');
+const history=await request(url+'&analisis_version='+old);check(history.response.status===200&&data(history.body).readOnly&&data(history.body).plan.rows[0].increase_pct===0,'Historial anterior conserva datos');
+r=await request(url+'&analisis_version='+old,{method:'POST',body:post()});check(r.response.status===422,'Historial no editable');
+const other=await request(path+'?presupuesto_anio=2036&cuenta=51100505');check(data(other.body).plan.rows.length===0,'Aislamiento por anio');
+const payrollUrl=path+'?presupuesto_anio=2027&cuenta=51050605';const payroll=await request(payrollUrl);check(data(payroll.body).payroll,'Cuenta alimentada por nomina identificada');
+const payrollBody=new URLSearchParams({action:'save_account_analysis',area_id:'1',presupuesto_anio:'2027',cuenta:'51050605',expected:hidden(payroll.body,'expected'),csrf:hidden(payroll.body,'csrf'),payload:JSON.stringify(plan)});
+r=await request(payrollUrl,{method:'POST',body:payrollBody});check(r.response.status===422,'Impide duplicar importes de nomina');
+const unknown=await request(path+'?presupuesto_anio=2027&cuenta=99999999');check(unknown.response.status===404,'No crea cuentas ajenas al catalogo');
+console.log(`OK: ${checks} verificaciones HTTP de analisis por cuenta.`);

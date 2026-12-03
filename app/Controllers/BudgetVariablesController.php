@@ -11,6 +11,8 @@ use App\Repositories\AreaRepository;
 use App\Repositories\FinancialProjectionRepository;
 use App\Repositories\AccountMatrixReadRepository;
 use App\Repositories\MonthlyPayrollRepository;
+use App\Repositories\BudgetAccountAnalysisRepository;
+use App\Services\BudgetAccountAnalysisService;
 use App\Services\BudgetAccountMatrixService;
 use App\Services\FinancialAreaScopeService;
 use App\Services\RequestContextService;
@@ -25,7 +27,7 @@ final class BudgetVariablesController
         // Mantiene el control de acceso existente y consulta solo el catalogo de areas.
         $db = Database::connection();
         $areas = (new AreaRepository($db))->allReadOnly();
-        if ($this->request->method() !== 'GET') {
+        if ($this->request->method() !== 'GET' && !($this->request->method() === 'POST' && $this->request->post('action') === 'save_account_analysis')) {
             http_response_code(409);
             header('Content-Type: text/plain; charset=utf-8');
             echo 'La planeación anterior está en pausa. Recarga Presupuesto y gestión para comenzar con las variables del presupuesto. No se guardaron cambios.';
@@ -45,7 +47,49 @@ final class BudgetVariablesController
         $sidebarSections = (new DashboardSidebarMenuBuilder())->build($year, $month, $collectionArea, 0, '', 'informe_anio', '', '', '', $profile, $area, $budgetYear);
         $catalog = (new FinancialProjectionRepository($db))->catalog($area);
         $rules = (new AccountMatrixReadRepository($db))->rules($area);
-        $matrix = (new BudgetAccountMatrixService())->build($catalog, $rules, (new MonthlyPayrollRepository($db))->latestByYear($area, $budgetYear), $budgetYear);
+        $payrollSnapshots=(new MonthlyPayrollRepository($db))->latestByYear($area,$budgetYear);
+        $analysisRepository=new BudgetAccountAnalysisRepository($db);
+        $analyses=$analysisRepository->latestByYear($area,$budgetYear);
+        $matrix = (new BudgetAccountMatrixService())->build($catalog, $rules, $payrollSnapshots, $budgetYear, $analyses);
+        $_SESSION['budget_account_csrf'] ??= bin2hex(random_bytes(32));
+        $analysisCsrf=$_SESSION['budget_account_csrf']; $analysisError=''; $accountAnalysis=null;
+        $accountCode=$this->request->input('cuenta','');
+        if (!is_string($accountCode)) $accountCode='invalid';
+        if ($accountCode!=='') {
+            foreach ($matrix['groups'] as $group) foreach ($group['rows'] as $row) if ($row['code']===$accountCode&&!$row['parent']) $accountAnalysis=$row;
+            if ($accountAnalysis===null) { http_response_code(404); echo 'Selecciona una cuenta de detalle existente del presupuesto.'; return; }
+            $payrollAccount=isset(BudgetAccountAnalysisService::payrollAccounts($payrollSnapshots)[$accountCode]);
+            $analysisVersions=$analysisRepository->versions($area,$budgetYear,$accountCode);
+            $analysisPlan=$analysisVersions[0]['plan']??BudgetAccountAnalysisService::defaults($payrollAccount?'payroll':'detail');
+            $analysisExpected=(int)($analysisVersions[0]['id']??0); $analysisReadOnly=false;
+            $version=$this->request->query('analisis_version','');
+            if ($version!=='') {
+                foreach ($analysisVersions as $entry) if ((string)$entry['id']===(string)$version) { $analysisPlan=$entry['plan']; $analysisReadOnly=true; break; }
+                if (!$analysisReadOnly) { http_response_code(404); echo 'Versión de análisis no encontrada.'; return; }
+            }
+        }
+        if ($this->request->method()==='POST') {
+            try {
+                if (!$accountAnalysis||$analysisReadOnly) throw new \InvalidArgumentException('Selecciona la cuenta vigente antes de guardar.');
+                $token=$this->request->post('csrf');
+                if (!is_string($token)||!hash_equals($analysisCsrf,$token)) throw new \InvalidArgumentException('La sesión venció. Recarga antes de guardar.');
+                FinancialAreaScopeService::assertDestination($this->request->post('area_id'),$area);
+                $raw=$this->request->post('payload','');
+                if (!is_string($raw)||strlen($raw)>1000000) throw new \InvalidArgumentException('Análisis demasiado grande.');
+                $decoded=json_decode($raw,true,512,JSON_THROW_ON_ERROR);
+                if (!is_array($decoded)) throw new \InvalidArgumentException('Análisis inválido.');
+                $expected=$this->request->post('expected');
+                if (!is_scalar($expected)||filter_var($expected,FILTER_VALIDATE_INT)===false||(int)$expected<0) throw new \InvalidArgumentException('Versión esperada inválida.');
+                $normalized=BudgetAccountAnalysisService::validate($decoded,$payrollAccount);
+                $id=$analysisRepository->append($area,$budgetYear,$accountCode,$normalized,(int)$expected);
+                $base=rtrim(str_replace('\\','/',dirname((string)($_SERVER['SCRIPT_NAME']??'/index.php'))),'/'); if ($base==='.') $base='';
+                header('Location: '.$base.$this->request->path().'?'.http_build_query($context+['cuenta'=>$accountCode,'analisis_guardado'=>$id]).'#account-analysis',true,303); return;
+            } catch (\Throwable $error) {
+                http_response_code(422); $analysisError=$error->getMessage();
+                if (isset($decoded)&&is_array($decoded)) $analysisPlan=$decoded;
+                if (isset($expected)&&is_scalar($expected)&&filter_var($expected,FILTER_VALIDATE_INT)!==false&&(int)$expected>=0) $analysisExpected=(int)$expected;
+            }
+        }
         header('Cache-Control: no-store');
 
         require dirname(__DIR__) . '/Views/finanzas/presupuesto_variables.php';

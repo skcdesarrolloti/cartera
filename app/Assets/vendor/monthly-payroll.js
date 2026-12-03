@@ -362,6 +362,19 @@
     plan.people.push({ id: crypto.randomUUID(), name: '', role: '', salary: null, salary_mode: 'incremento', base_salary: null, increase_pct: null, increase_reason: 'empresa', days: 30, transport_mode: 'auto', exemption: 'pendiente', arl: null, commission_pending: true, commission_amount: null, extras: 0, non_salary: 0, transport_override: null, ibc_override: null, benefits_override: null, vacations_override: null, solidarity_override: null, withholding: 0, deductions: 0, employment_start: '', employment_end: '', uniform_type: 'pendiente', uniform_policy: 'legal', uniform_override: null, notes: '' });
     renderPeople(); changed(); document.querySelector('#payroll-people tr:nth-last-child(2) input')?.focus();
   });
+  document.getElementById('apply-payroll-exemption')?.addEventListener('click', () => {
+    plan.people.forEach(person => { person.exemption = 'si'; });
+    renderPeople(); changed();
+    document.getElementById('bulk-payroll-status').textContent = `Exoneración aplicada a ${plan.people.length} funcionarios; se revisa el umbral salarial individual. Guarda la nómina para conservarla.`;
+  });
+  document.getElementById('apply-missing-arl')?.addEventListener('click', () => {
+    const node = document.getElementById('bulk-arl-reference');
+    if (node.value === '' || !node.checkValidity()) { document.getElementById('bulk-payroll-status').textContent = 'Define primero la tarifa ARL confirmada, entre 0 y 100 %.'; return; }
+    const rate = Number(node.value); if (!Number.isFinite(rate)) return;
+    let count = 0; plan.people.forEach(person => { if (person.arl === null || person.arl === undefined) { person.arl = rate; count++; } });
+    renderPeople(); changed();
+    document.getElementById('bulk-payroll-status').textContent = `Se completaron ${count} tarifas ARL vacías. Las tarifas existentes se conservaron. Guarda la nómina.`;
+  });
   document.getElementById('add-health-band')?.addEventListener('click', () => {
     if (plan.parameters.health.bands.length >= 30) return;
     const bands = plan.parameters.health.bands;

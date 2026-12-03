@@ -32,7 +32,7 @@ final class BudgetAccountMatrixService
             'status' => $complete ? 'calculado' : ($hasSource ? 'parcial' : 'sin_fuente'), 'sources' => array_values($sources)];
     }
 
-    public function build(array $catalog, array $rules, array $snapshots, int $year): array
+    public function build(array $catalog, array $rules, array $snapshots, int $year, array $analyses = []): array
     {
         $zeroes = array_fill_keys(array_keys($catalog), 0.);
         $details = array_intersect_key($catalog, (new BalanceMatrixService())->detailValues($zeroes, $rules));
@@ -70,6 +70,15 @@ final class BudgetAccountMatrixService
                 if ($calculation['simulation']) $cell['sources'][] = 'Incluye escala de salud simulada';
                 $values[$code][$month] = $cell;
             }
+        }
+        $payrollAccounts=BudgetAccountAnalysisService::payrollAccounts($snapshots);
+        foreach ($analyses as $code=>$snapshot) {
+            $code=(string)$code; $plan=$snapshot['plan'];
+            if (($plan['source']??'')!=='detail') continue;
+            if (!isset($currentDetails[$code])) { $warnings[]='Análisis de cuenta '.$code.': revisar catálogo; no se agrega a subtotales.'; continue; }
+            if (isset($payrollAccounts[$code])) { $warnings[]='Cuenta '.$code.': se usa nómina; el detalle manual anterior no se suma para evitar duplicación.'; continue; }
+            $calculated=BudgetAccountAnalysisService::calculate($plan);
+            foreach ($calculated['months'] as $month=>$amount) $values[$code][$month]=['value'=>$amount,'known'=>$amount,'status'=>'calculado','sources'=>['Análisis de cuenta · versión '.$snapshot['id']]];
         }
         $groups = [];
         foreach (['ingresos', 'costos-gastos', 'financieros'] as $category) {

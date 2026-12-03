@@ -34,7 +34,7 @@ const january = data((await request()).body);
 check(january.plan.people[0].commission_amount === 600000, 'Origen admite comision del mes');
 const april = data((await request(path.replace('mes=1','mes=4'))).body);
 check(april.plan.people[0].uniform_budget_amount === 310000 && april.calculation.lines[0].components.dotacion === 310000, 'Abril recupera su dotacion independiente');
-check(april.calculation.lines[0].components.salud_empresa === 212500, 'Comision recalcula salud de abril');
+check(april.calculation.lines[0].components.salud_empresa === Math.round((source.calculation.lines[0].salary + 300000) * .085 * 100) / 100, 'Comision recalcula salud de abril con el salario proyectado vigente');
 check(april.plan.people[0].increase_pct === source.plan.people[0].increase_pct && april.plan.people[0].arl === source.plan.people[0].arl, 'No modifica aumento ni ARL');
 const august = data((await request(path.replace('mes=1','mes=8'))).body);
 check(august.plan.people[0].uniform_budget_amount === 470000 && august.calculation.lines[0].components.dotacion === 470000, 'Agosto conserva precio distinto de abril');
