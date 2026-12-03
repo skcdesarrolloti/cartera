@@ -13,6 +13,7 @@ $check($before===$p&&$loaded['observations']===$p['observations'],'Propuesta no 
 $check(count($import['changes'])===37,'Vista previa incluye reemplazos y retiro de saldos sin fuente mensual');
 $loaded['records']['2023-01']['value']=42.;$loaded['records']['2023-01']['notes']='Ajuste manual del analista';$loaded['records']['2023-02']=['value'=>null,'kind'=>'real','notes'=>''];
 $again=H::propose($loaded,$source);$check($again['plan']['records']['2023-01']===$loaded['records']['2023-01']&&count($again['changes'])===1,'Completa solo vacíos en facturación; no pisa ajustes');
+$zeroSource=$source;$zeroSource['2026-11']=['value'=>0.,'kind'=>'real','notes'=>'Cero en la fuente'];$zeroSource['2023-03']=['value'=>0.,'kind'=>'real','notes'=>'Cero histórico'];$z=H::propose($p,$zeroSource)['plan'];$check($z['records']['2026-11']['value']===null&&$z['records']['2023-03']['value']===0.,'Migración conserva pendiente del año base y cero histórico confirmado');
 $check(H::propose($p,[])['plan']===$p,'Sin fuente no vacía datos ni cambia naturaleza');
 $calc=F::calculate($import['plan']);$check($calc['coverage'][2025]['real']===12&&$calc['coverage'][2025]['annual']===array_sum(array_column(array_slice($source,24,12),'value')),'Cobertura y suma anual sobre doce valores facturados');
 $check(count($calc['origins'])===12&&$calc['recommended']!==null,'36 meses reales permiten comparar métodos sin datos inventados');
