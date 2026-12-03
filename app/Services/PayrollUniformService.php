@@ -11,8 +11,13 @@ final class PayrollUniformService
     public static function upgrade(array $plan): array
     {
         $plan['accounts']['dotacion'] ??= '';
+        $plan['accounts']['capacitacion'] ??= '';
         $plan['parameters']['uniform'] ??= ['hombre' => null, 'mujer' => null];
-        foreach ($plan['people'] as &$person) if (is_array($person)) $person += ['employment_start' => '', 'employment_end' => '', 'uniform_type' => 'pendiente', 'uniform_policy' => 'legal', 'uniform_override' => null];
+        foreach ($plan['people'] as &$person) if (is_array($person)) {
+            $person += ['employment_start' => '', 'employment_end' => '', 'uniform_type' => 'pendiente', 'uniform_policy' => 'legal', 'uniform_override' => null, 'training' => 0.];
+            if (($person['commission_pending'] ?? false) === true) $person['commission_amount'] = null;
+            elseif (!array_key_exists('commission_amount', $person)) $person['commission_amount'] = 0.;
+        }
         unset($person);
         return $plan;
     }

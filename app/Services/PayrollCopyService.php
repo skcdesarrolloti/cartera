@@ -35,6 +35,10 @@ final class PayrollCopyService
         foreach ($copy['people'] as &$person) {
             if (!$includeNovelties) {
                 foreach (['extras', 'non_salary', 'withholding', 'deductions'] as $key) $person[$key] = 0.;
+                // Una comision presupuestada pertenece a su mes; no repetir ventas de origen.
+                if ($person['commission_amount'] !== null && $person['commission_amount'] > 0) {
+                    $person['commission_amount'] = null; $person['commission_pending'] = true;
+                }
                 foreach (['ibc_override', 'benefits_override', 'vacations_override', 'transport_override'] as $key) $person[$key] = null;
                 if ($person['transport_mode'] === 'manual') $person['transport_mode'] = 'auto';
                 $person['days'] = 30.;
