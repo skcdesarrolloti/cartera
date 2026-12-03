@@ -8,11 +8,12 @@ final class MonthlyPayrollRepository
 {
     public function __construct(private \mysqli $db) {}
 
-    public function versions(int $area, int $year, int $month): array
+    public function versions(int $area, int $year, int $month, int $limit = 100): array
     {
         $exists = $this->db->query("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='finanzas_presupuesto_nomina_mensual'");
         if (!$exists->num_rows) return [];
-        $statement = $this->db->prepare('SELECT id,motivo,contenido,created_at FROM finanzas_presupuesto_nomina_mensual WHERE area_id=? AND anio=? AND mes=? ORDER BY id DESC LIMIT 100');
+        $limit = max(1, min(100, $limit));
+        $statement = $this->db->prepare('SELECT id,motivo,contenido,created_at FROM finanzas_presupuesto_nomina_mensual WHERE area_id=? AND anio=? AND mes=? ORDER BY id DESC LIMIT ' . $limit);
         $statement->bind_param('iii', $area, $year, $month);
         $statement->execute();
         $rows = $statement->get_result()->fetch_all(MYSQLI_ASSOC);
@@ -35,7 +36,7 @@ final class MonthlyPayrollRepository
         $locked = (int)$statement->get_result()->fetch_assoc()['ok']; $statement->close();
         if ($locked !== 1) throw new \RuntimeException('Otro analista está guardando este mes. Intenta nuevamente.');
         try {
-            $latest = $this->versions($area, $year, $month);
+            $latest = $this->versions($area, $year, $month, 1);
             if ((int)($latest[0]['id'] ?? 0) !== $expected) throw new \RuntimeException('Existe una versión más reciente de este mes. Conserva tu propuesta y recarga para compararla antes de guardar.');
             $json = json_encode($plan, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
             $statement = $this->db->prepare('INSERT INTO finanzas_presupuesto_nomina_mensual(area_id,anio,mes,motivo,contenido) VALUES(?,?,?,?,?)');
@@ -45,6 +46,47 @@ final class MonthlyPayrollRepository
         } finally {
             $statement = $this->db->prepare('SELECT RELEASE_LOCK(?)');
             $statement->bind_param('s', $lock); $statement->execute(); $statement->close();
+        }
+    }
+
+    /** Bloquea origen y destinos antes de insertar; confirma todos o ninguno. Conserva historial. */
+    public function copyMonths(int $area, int $year, int $sourceMonth, int $sourceVersion, array $targets, string $reason, bool $includeNovelties): array
+    {
+        if ($area <= 0 || $year !== 2027 || $sourceVersion <= 0 || $reason === '') throw new \InvalidArgumentException('Origen de copia inválido.');
+        $months = \App\Services\PayrollCopyService::months(array_keys($targets), $sourceMonth);
+        $locks = []; $ids = []; $transaction = false;
+        $lockMonths = array_values(array_unique([$sourceMonth, ...$months])); sort($lockMonths, SORT_NUMERIC);
+        try {
+            foreach ($lockMonths as $month) {
+                $lock = 'budget-payroll-month-' . $area . '-' . $year . '-' . $month;
+                $statement = $this->db->prepare('SELECT GET_LOCK(?,5) ok'); $statement->bind_param('s', $lock); $statement->execute();
+                $ok = (int)$statement->get_result()->fetch_assoc()['ok']; $statement->close();
+                if ($ok !== 1) throw new \RuntimeException('Otro analista está guardando alguno de los meses. Intenta nuevamente.');
+                $locks[] = $lock;
+            }
+            $this->db->begin_transaction(); $transaction = true;
+            $source = $this->versions($area, $year, $sourceMonth, 1);
+            if ((int)($source[0]['id'] ?? 0) !== $sourceVersion) throw new \RuntimeException('La nómina origen cambió. Vuelve a revisar la copia.');
+            foreach ($months as $month) {
+                $latest = $this->versions($area, $year, $month, 1);
+                if ((int)($latest[0]['id'] ?? 0) !== (int)$targets[$month]['expected']) throw new \RuntimeException('El mes ' . $month . ' cambió desde la revisión. No se copió ningún mes. Vuelve a revisar.');
+            }
+            foreach ($months as $month) {
+                $plan = $targets[$month]['plan'];
+                $plan['copy_source'] = ['month' => $sourceMonth, 'year' => $year, 'version' => $sourceVersion, 'include_novelties' => $includeNovelties];
+                $json = json_encode($plan, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+                $statement = $this->db->prepare('INSERT INTO finanzas_presupuesto_nomina_mensual(area_id,anio,mes,motivo,contenido) VALUES(?,?,?,?,?)');
+                $statement->bind_param('iiiss', $area, $year, $month, $reason, $json); $statement->execute(); $ids[$month] = (int)$statement->insert_id; $statement->close();
+            }
+            $this->db->commit(); $transaction = false;
+            return $ids;
+        } catch (\Throwable $error) {
+            if ($transaction) $this->db->rollback();
+            throw $error;
+        } finally {
+            foreach (array_reverse($locks) as $lock) {
+                $statement = $this->db->prepare('SELECT RELEASE_LOCK(?)'); $statement->bind_param('s', $lock); $statement->execute(); $statement->close();
+            }
         }
     }
 

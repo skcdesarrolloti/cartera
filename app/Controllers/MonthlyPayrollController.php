@@ -8,7 +8,7 @@ use App\Http\Request;
 use App\Infrastructure\Database;
 use App\Navigation\DashboardSidebarMenuBuilder;
 use App\Repositories\{AreaRepository, FinancialProjectionRepository, AccountMatrixReadRepository, MonthlyPayrollRepository};
-use App\Services\{FinancialAreaScopeService, BalanceMatrixService, MonthlyPayrollService, RequestContextService};
+use App\Services\{FinancialAreaScopeService, BalanceMatrixService, MonthlyPayrollService, RequestContextService, PayrollUniformService, PayrollCopyService};
 use App\Support\BudgetWorkspace;
 
 final class MonthlyPayrollController
@@ -33,13 +33,13 @@ final class MonthlyPayrollController
         $catalog = array_filter(array_intersect_key($catalog, $detail), static fn($code) => in_array(substr((string)$code, 0, 1), ['2', '5', '6', '7'], true), ARRAY_FILTER_USE_KEY);
         $repository = new MonthlyPayrollRepository($db);
         $versions = $repository->versions($area, $year, $month);
-        $plan = $versions[0]['plan'] ?? MonthlyPayrollService::defaults($year, $catalog);
+        $plan = PayrollUniformService::upgrade($versions[0]['plan'] ?? MonthlyPayrollService::defaults($year, $catalog));
         $expected = (int)($versions[0]['id'] ?? 0);
         $readOnly = false; $versionLabel = ''; $errors = []; $message = '';
         $version = (string)$this->request->query('version', '');
         if ($version !== '') {
             foreach ($versions as $row) if ((string)$row['id'] === $version) {
-                $readOnly = true; $plan = $row['plan']; $versionLabel = 'Versión ' . $row['id'] . ' · ' . $row['created_at']; break;
+                $readOnly = true; $plan = PayrollUniformService::upgrade($row['plan']); $versionLabel = 'Versión ' . $row['id'] . ' · ' . $row['created_at']; break;
             }
             if (!$readOnly) { http_response_code(404); echo 'Versión no encontrada para este mes y año.'; return; }
         }
@@ -52,7 +52,12 @@ final class MonthlyPayrollController
                 if (!is_string($this->request->post('csrf')) || !hash_equals($csrf, $this->request->post('csrf'))) throw new \InvalidArgumentException('La sesión venció. Recarga antes de guardar.');
                 FinancialAreaScopeService::assertDestination($this->request->post('area_id'), $area);
                 $action = (string)$this->request->post('action', '');
-                if (!in_array($action, ['calculate', 'save'], true) || ($jsonRequest && $action !== 'calculate')) throw new \InvalidArgumentException('Acción no permitida.');
+                if (!in_array($action, ['calculate', 'save', 'preview_copy', 'confirm_copy'], true) || ($jsonRequest && $action !== 'calculate')) throw new \InvalidArgumentException('Acción no permitida.');
+                if ($action === 'confirm_copy') {
+                    $ids = $this->confirmCopy($repository, $catalog, $area, $year, $month);
+                    $_SESSION['monthly_payroll_copy_result'] = ['area' => $area, 'year' => $year, 'month' => $month, 'months' => array_keys($ids)];
+                    header('Location: ' . $link(['copied' => 1]), true, 303); return;
+                }
                 $raw = $this->request->post('payload', '');
                 if (!is_string($raw) || strlen($raw) > 2000000) throw new \InvalidArgumentException('La nómina excede el tamaño permitido.');
                 $decoded = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
@@ -63,6 +68,7 @@ final class MonthlyPayrollController
                 if (!is_scalar($expectedRaw) || filter_var($expectedRaw, FILTER_VALIDATE_INT) === false || (int)$expectedRaw < 0) throw new \InvalidArgumentException('Versión esperada inválida.');
                 $expected = (int)$expectedRaw; $plan = $submitted;
                 $calculation = MonthlyPayrollService::calculate($plan, $year, $month, $catalog);
+                if ($action === 'preview_copy') $copyPreview = $this->previewCopy($repository, $catalog, $area, $year, $month, $expected, $plan);
                 if ($jsonRequest) {
                     header('Content-Type: application/json; charset=utf-8'); header('Cache-Control: no-store');
                     echo json_encode($calculation, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE); return;
@@ -73,7 +79,7 @@ final class MonthlyPayrollController
                     $id = $repository->append($area, $year, $month, $plan, trim($reason), $expected);
                     header('Location: ' . $link(['saved' => $id]), true, 303); return;
                 }
-                $message = 'Cálculo actualizado. La propuesta todavía no se ha guardado.';
+                $message = isset($copyPreview) ? 'Revisa el resumen de los meses destino antes de confirmar la copia.' : 'Cálculo actualizado. La propuesta todavía no se ha guardado.';
             } catch (\Throwable $error) {
                 if ($jsonRequest) {
                     http_response_code(422); header('Content-Type: application/json; charset=utf-8'); header('Cache-Control: no-store');
@@ -87,9 +93,57 @@ final class MonthlyPayrollController
             http_response_code(405); header('Allow: GET, POST'); return;
         }
         if ((int)$this->request->query('saved', 0) === (int)($versions[0]['id'] ?? -1)) $message = 'Nómina del mes guardada con historial.';
+        $copyResult = $_SESSION['monthly_payroll_copy_result'] ?? null;
+        if ($this->request->query('copied') === '1' && is_array($copyResult) && $copyResult['area'] === $area && $copyResult['year'] === $year && $copyResult['month'] === $month) {
+            $message = 'Nómina copiada y guardada en los meses: ' . implode(', ', $copyResult['months']) . '. El origen y los historiales se conservan.';
+            unset($_SESSION['monthly_payroll_copy_result']);
+        }
+        $copyDestinations = $year === 2027 && !$readOnly ? $repository->latestByYear($area, $year) : [];
         $calculation = MonthlyPayrollService::calculate($plan, $year, $month, $catalog);
         $sidebarSections = (new DashboardSidebarMenuBuilder())->build($year, $month, $context['recaudos_area_id'], 0, '', 'informe_anio', '', '', '', $profile, $area, $year);
         header('Cache-Control: no-store');
         require dirname(__DIR__) . '/Views/finanzas/presupuesto_nomina.php';
+    }
+
+    private function previewCopy(MonthlyPayrollRepository $repository, array $catalog, int $area, int $year, int $month, int $expected, array $submitted): array
+    {
+        if ($year !== 2027) throw new \InvalidArgumentException('La copia anual está habilitada para el presupuesto 2027.');
+        $source = $repository->versions($area, $year, $month, 1);
+        if (!$source || $expected <= 0 || (int)$source[0]['id'] !== $expected) throw new \InvalidArgumentException('Guarda la nómina origen y consulta su última versión antes de copiar.');
+        $plan = MonthlyPayrollService::validate($source[0]['plan'], $catalog);
+        if (!$plan['people']) throw new \InvalidArgumentException('Registra y guarda al menos un funcionario antes de copiar.');
+        if (!hash_equals(PayrollCopyService::fingerprint($plan), PayrollCopyService::fingerprint($submitted))) throw new \InvalidArgumentException('Hay cambios en la nómina origen. Guárdalos antes de copiar a otros meses.');
+        $months = PayrollCopyService::months($this->request->post('copy_months'), $month);
+        $novelties = $this->request->post('copy_novelties') === '1';
+        $reason = $this->request->post('copy_reason', '');
+        if (!is_string($reason) || mb_strlen(trim($reason)) < 8 || mb_strlen(trim($reason)) > 1500) throw new \InvalidArgumentException('Escribe el motivo de la copia (8 a 1500 caracteres).');
+        $latest = $repository->latestByYear($area, $year); $targets = []; $rows = []; $replace = false;
+        foreach ($months as $target) {
+            $id = (int)($latest[$target]['id'] ?? 0); $targets[$target] = $id; $replace = $replace || $id > 0;
+            $copy = PayrollCopyService::forMonth($plan, $year, $target, $novelties);
+            $calc = MonthlyPayrollService::calculate($copy, $year, $target, $catalog);
+            $rows[$target] = ['expected' => $id, 'people' => count($copy['people']), 'cost' => $calc['totals']['cost_fixed'], 'uniform' => $calc['totals']['uniform']];
+        }
+        $token = bin2hex(random_bytes(32));
+        $_SESSION['monthly_payroll_copy'] = ['token' => $token, 'expires' => time() + 900, 'area' => $area, 'year' => $year, 'month' => $month,
+            'source_version' => $expected, 'hash' => PayrollCopyService::fingerprint($plan), 'targets' => $targets, 'novelties' => $novelties, 'reason' => trim($reason), 'replace' => $replace];
+        return ['token' => $token, 'rows' => $rows, 'replace' => $replace, 'novelties' => $novelties, 'reason' => trim($reason)];
+    }
+
+    private function confirmCopy(MonthlyPayrollRepository $repository, array $catalog, int $area, int $year, int $month): array
+    {
+        $pending = $_SESSION['monthly_payroll_copy'] ?? null; $token = $this->request->post('copy_token');
+        if (!is_array($pending) || !is_string($token) || !hash_equals($pending['token'], $token) || $pending['expires'] < time()
+            || $pending['area'] !== $area || $pending['year'] !== $year || $pending['month'] !== $month) throw new \InvalidArgumentException('La revisión de copia venció o pertenece a otro período. Revisa los meses nuevamente.');
+        if ($pending['replace'] && $this->request->post('replace_existing') !== '1') throw new \InvalidArgumentException('Confirma crear una nueva revisión en los meses que ya tienen nómina.');
+        $source = $repository->versions($area, $year, $month, 1);
+        if ((int)($source[0]['id'] ?? 0) !== $pending['source_version']) throw new \RuntimeException('El origen cambió desde la revisión. No se copió ningún mes.');
+        $plan = MonthlyPayrollService::validate($source[0]['plan'], $catalog);
+        if (!hash_equals($pending['hash'], PayrollCopyService::fingerprint($plan))) throw new \RuntimeException('Cambió la validación del origen. Revisa la copia nuevamente.');
+        $targets = [];
+        foreach ($pending['targets'] as $target => $id) $targets[$target] = ['expected' => $id, 'plan' => PayrollCopyService::forMonth($plan, $year, (int)$target, $pending['novelties'])];
+        $ids = $repository->copyMonths($area, $year, $month, $pending['source_version'], $targets, 'Copia desde mes ' . $month . ' · versión ' . $pending['source_version'] . ': ' . $pending['reason'], $pending['novelties']);
+        unset($_SESSION['monthly_payroll_copy']);
+        return $ids;
     }
 }

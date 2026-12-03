@@ -23,6 +23,7 @@ final class MonthlyPayrollService
         'cesantias' => ['Provisión cesantías', 'gasto', '51053005'],
         'intereses' => ['Provisión intereses de cesantías', 'gasto', '51053305'],
         'vacaciones' => ['Provisión vacaciones', 'gasto', '51053905'],
+        'dotacion' => ['Dotación · vestido y calzado', 'gasto', '51055105'],
         'salud_trabajador' => ['Descuento salud trabajador', 'descuento', ''],
         'pension_trabajador' => ['Descuento pensión trabajador', 'descuento', ''],
         'solidaridad' => ['Fondo de solidaridad y subsistencia', 'descuento', ''],
@@ -49,11 +50,12 @@ final class MonthlyPayrollService
         foreach (self::COMPONENTS as $key => $definition) {
             $accounts[$key] = $definition[2] !== '' && isset($catalog[$definition[2]]) ? $definition[2] : '';
         }
-        return ['schema' => 2, 'people' => [], 'accounts' => $accounts,
+        return ['schema' => 3, 'people' => [], 'accounts' => $accounts,
             'parameters' => ['minimum' => $year === 2026 ? 1750905 : null,
                 'transport' => $year === 2026 ? 249095 : null,
                 'rates' => array_map(static fn(array $rate): float => (float)$rate[1], self::RATES),
                 'source' => $year === 2026 ? 'SMMLV: Decreto 0159 de 2026. Auxilio: Decreto 1470 de 2025. Revisar parámetros para el mes presupuestado.' : '',
+                'uniform' => ['hombre' => null, 'mujer' => null],
                 'health' => ['enabled' => false, 'from' => '', 'to' => '', 'mode' => 'marginal', 'source' => '',
                     'bands' => [['limit' => null, 'rate' => 4]]]],
         ];
@@ -85,11 +87,12 @@ final class MonthlyPayrollService
             if (!isset($raw[$section]) || !is_array($raw[$section])) throw new \InvalidArgumentException('Estructura de nómina inválida: ' . $section . '.');
         }
         if (count($raw['people']) > 200) throw new \InvalidArgumentException('Máximo 200 funcionarios por período.');
+        $raw = PayrollUniformService::upgrade($raw);
         $p = $raw['parameters'];
         if (!is_array($p['rates'] ?? null) || !is_array($p['health'] ?? null)) throw new \InvalidArgumentException('Parámetros inválidos.');
         $parameters = ['minimum' => self::number($p['minimum'] ?? null, 1e9, 'salario mínimo'),
             'transport' => self::number($p['transport'] ?? null, 1e9, 'auxilio de transporte'),
-            'source' => self::text($p['source'] ?? '', 2000, 'Soporte de parámetros'), 'rates' => []];
+            'source' => self::text($p['source'] ?? '', 2000, 'Soporte de parámetros'), 'rates' => [], 'uniform' => PayrollUniformService::parameters($p['uniform'] ?? null)];
         if ($parameters['minimum'] === 0.) throw new \InvalidArgumentException('El salario mínimo debe ser mayor a cero.');
         foreach (self::RATES as $key => $definition) $parameters['rates'][$key] = self::number($p['rates'][$key] ?? null, 100, $definition[0]);
         $health = $p['health'];
@@ -141,9 +144,10 @@ final class MonthlyPayrollService
             if (!in_array($person['exemption'], ['pendiente', 'si', 'no'], true) || !in_array($person['transport_mode'], ['auto', 'no', 'manual'], true)) throw new \InvalidArgumentException('Revisa exoneración y auxilio.');
             $person['commission_pending'] = ($row['commission_pending'] ?? false) === true;
             $person['notes'] = self::text($row['notes'] ?? '', 2000, 'Observaciones');
+            $person += PayrollUniformService::person($row);
             $people[] = $person;
         }
-        return ['schema' => 2, 'parameters' => $parameters, 'accounts' => $accounts, 'people' => $people];
+        return ['schema' => 3, 'parameters' => $parameters, 'accounts' => $accounts, 'people' => $people];
     }
 
     public static function salary(array $person): ?float
@@ -184,12 +188,13 @@ final class MonthlyPayrollService
 
     public static function calculate(array $plan, int $year, int $month, array $catalog): array
     {
+        $plan = PayrollUniformService::upgrade($plan);
         $p = $plan['parameters']; $rates = $p['rates']; $minimum = $p['minimum'];
         $period = sprintf('%04d-%02d', $year, $month); $health = $p['health'];
         $simulation = $health['enabled'] && $period >= $health['from'] && ($health['to'] === '' || $period <= $health['to']);
         $lines = []; $componentValues = array_fill_keys(array_keys(self::COMPONENTS), []);
         foreach ($plan['people'] as $person) {
-            $issues = []; $components = []; $days = $person['days'];
+            $issues = []; $components = []; $days = PayrollCopyService::days($person, $year, $month, (float)$person['days']);
             $salary = self::salary($person);
             $apply = static fn(?float $base, ?float $rate): ?float => $base === null || $rate === null ? null : round($base * $rate / 100, 2);
             $basic = $salary === null ? null : round($salary * $days / 30, 2);
@@ -230,6 +235,8 @@ final class MonthlyPayrollService
             }
             $components['solidaridad'] = $apply($ibc, $solidarityRate);
             $components['retencion'] = $person['withholding']; $components['deducciones'] = $person['deductions'];
+            $uniform = PayrollUniformService::calculate(array_replace($person, ['days' => $days]), $p, $salary, $year, $month);
+            $components['dotacion'] = $uniform['amount'];
             if ($days === 0.) {
                 $components = array_fill_keys(array_keys(self::COMPONENTS), 0.);
                 $gross = $ibc = $benefits = $vacations = 0.; $issues = [];
@@ -239,6 +246,9 @@ final class MonthlyPayrollService
                 if ($value === null && $key !== 'comisiones') $issues[] = 'Falta definir ' . self::COMPONENTS[$key][0] . '.';
             }
             $costFixed = self::sum(array_filter($components, static fn($key) => self::COMPONENTS[$key][1] === 'gasto' && $key !== 'comisiones', ARRAY_FILTER_USE_KEY));
+            $employerContributions = self::sum(array_intersect_key($components, array_flip(['salud_empresa', 'pension_empresa', 'arl', 'caja', 'sena', 'icbf'])));
+            $provisions = self::sum(array_intersect_key($components, array_flip(['prima', 'cesantias', 'intereses', 'vacaciones'])));
+            $paymentsBase = self::sum([$gross, $employerContributions, $components['dotacion']]);
             $deductions = self::sum(array_filter($components, static fn($key) => self::COMPONENTS[$key][1] === 'descuento', ARRAY_FILTER_USE_KEY));
             $net = $gross === null || $deductions === null ? null : round($gross - $deductions, 2);
             if ($net !== null && $net < 0) $issues[] = 'Los descuentos superan el devengado.';
@@ -246,9 +256,10 @@ final class MonthlyPayrollService
             if (($person['salary_mode'] ?? 'directo') === 'incremento' && $salary === null && $days > 0) $issues[] = 'Falta salario del año base o porcentaje de aumento individual.';
             $commissionPending = $person['commission_pending'] && $days > 0;
             if ($commissionPending) $issues[] = 'Comisión pendiente de ingresos; se muestran solo salario y cargas de la base fija.';
-            $lines[] = ['id' => $person['id'], 'name' => $person['name'], 'role' => $person['role'], 'salary' => $salary, 'components' => $components,
+            $lines[] = ['id' => $person['id'], 'name' => $person['name'], 'role' => $person['role'], 'salary' => $salary, 'days' => $days, 'components' => $components,
                 'ibc' => $ibc, 'benefits_base' => $benefits, 'vacations_base' => $vacations, 'gross_fixed' => $gross,
                 'deductions' => $deductions, 'net_fixed' => $net, 'cost_fixed' => $costFixed,
+                'employer_contributions' => $employerContributions, 'provisions' => $provisions, 'payments_base' => $paymentsBase, 'uniform_status' => $uniform['status'],
                 'cost_total' => $commissionPending ? null : $costFixed, 'commission_pending' => $commissionPending, 'issues' => array_values(array_unique($issues))];
         }
         $rows = []; $linked = []; $missing = 0;
@@ -269,6 +280,8 @@ final class MonthlyPayrollService
         return ['lines' => $lines, 'components' => $rows, 'unlinked_accounts' => $unlinked, 'missing_accounts' => $missing, 'simulation' => $simulation,
             'totals' => ['cost_fixed' => self::sum(array_column($lines, 'cost_fixed')), 'cost_total' => self::sum(array_column($lines, 'cost_total')),
                 'net_fixed' => self::sum(array_column($lines, 'net_fixed')), 'people' => count($lines),
+                'employer_contributions' => self::sum(array_column($lines, 'employer_contributions')), 'provisions' => self::sum(array_column($lines, 'provisions')),
+                'payments_base' => self::sum(array_column($lines, 'payments_base')), 'uniform' => self::sum(array_column(array_column($lines, 'components'), 'dotacion')),
                 'commission_pending' => count(array_filter($lines, static fn($line) => $line['commission_pending']))]];
     }
 }

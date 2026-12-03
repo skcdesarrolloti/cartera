@@ -51,7 +51,8 @@
         const result = el('strong', 'Por calcular'); result.id = `salary-result-${person.id}`; salaryBox.append(result);
       } else salaryBox.append(input(`${prefix}.salary`, 'Asignación salarial mensual'));
       const arlInput = input(`${prefix}.arl`, 'Tarifa ARL individual', 'number', 100); arlInput.setAttribute('list', 'payroll-arl-rates');
-      const values = [input(`${prefix}.name`, 'Nombre del funcionario', 'text'), input(`${prefix}.role`, 'Cargo', 'text'),
+      const nameBox = el('div'); nameBox.append(input(`${prefix}.name`, 'Nombre del funcionario', 'text'), field('Referencia de dotación', select(`${prefix}.uniform_type`, 'Referencia de dotación', [['pendiente', 'Por definir'], ['hombre', 'Hombre'], ['mujer', 'Mujer'], ['personalizada', 'Costo individual']])));
+      const values = [nameBox, input(`${prefix}.role`, 'Cargo', 'text'),
         salaryBox, input(`${prefix}.days`, 'Días del mes', 'number', 30),
         select(`${prefix}.transport_mode`, 'Auxilio', [['auto', 'Automático'], ['no', 'No aplica'], ['manual', 'Valor manual del mes']]),
         select(`${prefix}.exemption`, 'Exoneración patronal', [['pendiente', 'Por definir'], ['si', 'Exonerado · revisar requisitos'], ['no', 'Sin exoneración']]),
@@ -59,7 +60,7 @@
       for (const node of values) { const cell = el('td'); cell.append(node); row.append(cell); }
       const commissionCell = el('td'); const commission = input(`${prefix}.commission_pending`, 'Tiene comisión pendiente de ingresos', 'checkbox');
       commission.className = 'form-check-input'; commission.checked = person.commission_pending; commissionCell.append(commission, el('span', ' Pendiente de ingresos', 'help')); row.append(commissionCell);
-      const actions = el('td', undefined, 'screen-only'); const more = el('button', 'Novedades', 'btn btn-sm btn-outline-secondary'); more.type = 'button';
+      const actions = el('td', undefined, 'screen-only'); const more = el('button', 'Dotación y datos', 'btn btn-sm btn-outline-secondary'); more.type = 'button';
       more.setAttribute('aria-expanded', 'false'); more.setAttribute('aria-controls', `person-details-${index}`);
       const detailRow = el('tr', undefined, 'person-details'); detailRow.id = `person-details-${index}`; detailRow.hidden = true;
       more.addEventListener('click', () => { detailRow.hidden = !detailRow.hidden; more.setAttribute('aria-expanded', String(!detailRow.hidden)); }); actions.append(more);
@@ -69,7 +70,9 @@
       }
       row.append(actions); body.append(row);
       const detailCell = el('td'); detailCell.colSpan = 9; const grid = el('div', undefined, 'rate-grid');
-      const fields = [['extras', 'Otros pagos salariales / horas extra · COP'], ['non_salary', 'Otros no salariales · COP'], ['transport_override', 'Auxilio manual del mes · COP'], ['ibc_override', 'IBC manual · vacío = automático'], ['benefits_override', 'Base prima y cesantías · vacío = automática'], ['vacations_override', 'Base vacaciones · vacío = automática'], ['solidarity_override', 'Solidaridad · % manual, vacío = escala'], ['withholding', 'Retención en la fuente · COP'], ['deductions', 'Otras deducciones / préstamos · COP']];
+      grid.append(field('Fecha de ingreso', input(`${prefix}.employment_start`, 'Fecha de ingreso', 'date')), field('Fecha de retiro · opcional', input(`${prefix}.employment_end`, 'Fecha de retiro', 'date')),
+        field('Condición de dotación', select(`${prefix}.uniform_policy`, 'Condición de dotación', [['legal', 'Regla legal · salario y antigüedad'], ['empresa', 'Beneficio voluntario de la empresa']])), field('Costo individual por entrega · opcional', input(`${prefix}.uniform_override`, 'Costo individual de dotación')));
+      const fields = [['extras', 'Otros pagos salariales · opcional'], ['non_salary', 'Otros no salariales · COP'], ['transport_override', 'Auxilio manual del mes · COP'], ['ibc_override', 'IBC manual · vacío = automático'], ['benefits_override', 'Base prima y cesantías · vacío = automática'], ['vacations_override', 'Base vacaciones · vacío = automática'], ['solidarity_override', 'Solidaridad · % manual, vacío = escala'], ['withholding', 'Retención en la fuente · COP'], ['deductions', 'Otras deducciones / préstamos · COP']];
       for (const [key, label] of fields) grid.append(field(label, input(`${prefix}.${key}`, label, 'number', key === 'solidarity_override' ? 100 : undefined)));
       const notes = el('textarea'); notes.className = 'form-control'; notes.dataset.path = `${prefix}.notes`; notes.value = person.notes ?? ''; notes.maxLength = 2000; notes.disabled = readOnly;
       detailCell.append(grid, field('Observaciones del funcionario', notes)); detailRow.append(detailCell); body.append(detailRow);
@@ -106,6 +109,7 @@
     const line = calculation.lines.find(person => person.id === document.getElementById('detail-person').value);
     if (!line) return;
     box.append(el('p', `IBC: ${money(line.ibc)} · Base prestaciones: ${money(line.benefits_base)} · Base vacaciones: ${money(line.vacations_base)}`, 'help'));
+    box.append(el('p', `Dotación: ${line.uniform_status}`, 'help'));
     const table = el('table', undefined, 'table'); const head = el('thead'); const headRow = el('tr');
     ['Componente', 'Cuenta contable', 'Valor · COP'].forEach(label => headRow.append(el('th', label))); head.append(headRow); table.append(head); const body = el('tbody');
     for (const [key, amount] of Object.entries(line.components)) { const component = calculation.components[key]; const row = el('tr'); row.append(el('td', component.label), el('td', component.code ? `${component.code} · ${component.account_name || 'Revisar cuenta'}` : 'Falta asociar cuenta'), el('td', money(amount), 'num')); body.append(row); }
@@ -115,15 +119,17 @@
     document.getElementById('payroll-results').hidden = false;
     document.getElementById('simulation-label').hidden = !calculation.simulation;
     const summary = document.getElementById('payroll-summary'); summary.replaceChildren();
-    for (const [label, value] of [['Costo fijo empresa', money(calculation.totals.cost_fixed)], ['Costo completo', money(calculation.totals.cost_total)], ['Neto de la base fija', money(calculation.totals.net_fixed)], ['Componentes sin cuenta', calculation.missing_accounts]]) {
+    for (const [label, value] of [['Costo base con provisiones', money(calculation.totals.cost_fixed)], ['Costo completo', money(calculation.totals.cost_total)], ['Neto en dinero · base fija', money(calculation.totals.net_fixed)], ['Pagos base sin provisiones', money(calculation.totals.payments_base)], ['Aportes de la empresa', money(calculation.totals.employer_contributions)], ['Provisiones del mes', money(calculation.totals.provisions)], ['Dotación del mes', money(calculation.totals.uniform)], ['Componentes sin cuenta', calculation.missing_accounts]]) {
       const card = el('div', label, 'summary-card'); card.append(el('strong', value)); summary.append(card);
     }
     const body = document.getElementById('payroll-calculation'); body.replaceChildren();
     for (const line of calculation.lines) {
       const salaryResult = document.getElementById(`salary-result-${line.id}`); if (salaryResult) salaryResult.textContent = money(line.salary);
       const row = el('tr'); const person = el('td', line.name); person.append(el('div', line.role, 'help')); row.append(person);
-      for (const key of ['gross_fixed', 'deductions', 'net_fixed', 'cost_fixed']) row.append(el('td', money(line[key]), 'num'));
-      row.append(el('td', line.issues.length ? line.issues.join(' ') : 'Base fija calculada', 'help')); body.append(row);
+      row.append(el('td', line.days, 'num'));
+      for (const key of ['gross_fixed', 'deductions', 'net_fixed', 'employer_contributions', 'provisions']) row.append(el('td', money(line[key]), 'num'));
+      row.append(el('td', money(line.components.dotacion), 'num'), el('td', money(line.cost_fixed), 'num'));
+      row.append(el('td', [...line.issues, line.uniform_status].join(' '), 'help')); body.append(row);
     }
     for (const [key, component] of Object.entries(calculation.components)) {
       document.getElementById(`amount-${key}`).textContent = money(component.amount);
@@ -191,7 +197,7 @@
   document.getElementById('detail-person').addEventListener('change', renderDetail);
   document.getElementById('add-person')?.addEventListener('click', () => {
     if (plan.people.length >= 200) { status.textContent = 'Máximo 200 funcionarios por período.'; return; }
-    plan.people.push({ id: crypto.randomUUID(), name: '', role: '', salary: null, salary_mode: data.year === 2027 ? 'incremento' : 'directo', base_salary: null, increase_pct: null, increase_reason: 'empresa', days: 30, transport_mode: 'auto', exemption: 'pendiente', arl: null, commission_pending: false, extras: 0, non_salary: 0, transport_override: null, ibc_override: null, benefits_override: null, vacations_override: null, solidarity_override: null, withholding: 0, deductions: 0, notes: '' });
+    plan.people.push({ id: crypto.randomUUID(), name: '', role: '', salary: null, salary_mode: data.year === 2027 ? 'incremento' : 'directo', base_salary: null, increase_pct: null, increase_reason: 'empresa', days: 30, transport_mode: 'auto', exemption: 'pendiente', arl: null, commission_pending: false, extras: 0, non_salary: 0, transport_override: null, ibc_override: null, benefits_override: null, vacations_override: null, solidarity_override: null, withholding: 0, deductions: 0, employment_start: '', employment_end: '', uniform_type: 'pendiente', uniform_policy: 'legal', uniform_override: null, notes: '' });
     renderPeople(); changed(); document.querySelector('#payroll-people tr:nth-last-child(2) input')?.focus();
   });
   document.getElementById('add-health-band')?.addEventListener('click', () => {
@@ -203,6 +209,16 @@
   });
   document.getElementById('payroll-period').addEventListener('submit', event => { if (dirty && !confirm('Hay una propuesta sin guardar. ¿Cambiar de período y descartar estos cambios?')) event.preventDefault(); else dirty = false; });
   window.addEventListener('beforeunload', event => { if (dirty) { event.preventDefault(); event.returnValue = ''; } });
+  document.getElementById('copy-payroll-form')?.addEventListener('input', () => {
+    const review = document.getElementById('copy-review'); if (review) review.hidden = true;
+  });
+  document.getElementById('copy-payroll-form')?.addEventListener('submit', event => {
+    if (dirty) { event.preventDefault(); status.textContent = 'Guarda primero los cambios del mes origen antes de copiar.'; status.className = 'alert alert-warning'; status.scrollIntoView({ block: 'center' }); return; }
+    event.currentTarget.querySelector('input[name="payload"]').value = JSON.stringify(plan);
+  });
+  document.getElementById('confirm-payroll-copy')?.addEventListener('submit', event => {
+    if (dirty) { event.preventDefault(); status.textContent = 'La nómina cambió después de revisar la copia. Guarda y revisa nuevamente.'; status.scrollIntoView({ block: 'center' }); }
+  });
   renderPeople(); renderMappings(); renderBands();
   document.querySelectorAll('[data-path]').forEach(node => {
     if (node.type === 'checkbox') node.checked = get(node.dataset.path) === true;
