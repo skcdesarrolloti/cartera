@@ -1,0 +1,142 @@
+<?php
+declare(strict_types=1);
+namespace App\Services;
+
+/** Pronósticos mensuales sin estacionalidad. Nunca usa saldos contables como facturación. */
+final class BillingForecastService
+{
+    public const CODE='13802001';
+    public const METHODS=['naive'=>'Último valor real/disponible','mean'=>'Promedio histórico continuo','moving3'=>'Promedio de los últimos 3 meses','drift'=>'Deriva entre primer y último mes','trend'=>'Tendencia lineal','ses'=>'Suavizamiento exponencial simple','analyst'=>'% de crecimiento del analista'];
+
+    public static function defaults(int $year): array
+    {
+        $records=[];for($y=$year-3;$y<=$year;$y++)for($m=1;$m<=12;$m++)$records[sprintf('%04d-%02d',$y,$m)]=['value'=>null,'kind'=>'real','notes'=>''];
+        return ['schema'=>1,'base_year'=>$year,'records'=>$records,'growth_pct'=>0.,'alpha'=>.3,'close_method'=>'naive','selected'=>'naive','foundation'=>'','observations'=>''];
+    }
+
+    public static function validate(array $raw,int $year): array
+    {
+        if($year<2023||$year>2198)throw new \InvalidArgumentException('Año base fuera del rango permitido.');
+        $out=self::defaults($year);
+        $text=static function($s,int $max,string $label):string{if(!is_string($s)||mb_strlen($s)>$max)throw new \InvalidArgumentException($label.' inválido.');return trim($s);};
+        $number=static function($n,float $min,float $max,string $label):float{if(!is_scalar($n)||!is_numeric($n)||!is_finite((float)$n)||(float)$n<$min||(float)$n>$max)throw new \InvalidArgumentException($label.' fuera de rango.');return (float)$n;};
+        if(filter_var($raw['base_year']??null,FILTER_VALIDATE_INT)!==$year)throw new \InvalidArgumentException('La propuesta corresponde a otro año base.');
+        $rows=$raw['records']??null;if(!is_array($rows)||count($rows)>48)throw new \InvalidArgumentException('Históricos inválidos: máximo 48 meses.');
+        foreach($rows as$date=>$row){
+            if(!isset($out['records'][$date])||!is_array($row))throw new \InvalidArgumentException('Mes histórico fuera del período de cuatro años.');
+            $kind=$row['kind']??'real';if(!in_array($kind,['real','estimate'],true))throw new \InvalidArgumentException('Tipo de dato inválido.');
+            $value=$row['value']??null;
+            $notes=$text($row['notes']??'',1500,'Observaciones de '.$date);
+            if($value!==null){$value=round($number($value,-1e12,1e12,'Valor de '.$date),2);if($value<0&&mb_strlen($notes)<8)throw new \InvalidArgumentException('Explica el ajuste negativo de '.$date.' en sus observaciones.');}
+            $out['records'][$date]=compact('value','kind','notes');
+        }
+        $out['growth_pct']=$number($raw['growth_pct']??0,-100,300,'Crecimiento del analista');
+        $out['alpha']=$number($raw['alpha']??.3,.01,1,'Alfa');
+        foreach(['selected','close_method']as$key){$v=$raw[$key]??'naive';if(!is_string($v)||!isset(self::METHODS[$v])||($key==='close_method'&&$v==='analyst'))throw new \InvalidArgumentException('Método inválido.');$out[$key]=$v;}
+        $out['foundation']=$text($raw['foundation']??'',10000,'Fundamento');$out['observations']=$text($raw['observations']??'',10000,'Observaciones');
+        return $out;
+    }
+
+    /** Valor directo al horizonte h, usando únicamente la muestra entregada. */
+    public static function predict(array $values,string $method,int $h,float $alpha=.3,float $growth=0.): ?float
+    {
+        $n=count($values);if(!$n)return null;
+        $last=(float)$values[$n-1];
+        if(($method==='moving3'&&$n<3)||(in_array($method,['drift','trend'],true)&&$n<2)||($method==='analyst'&&$n<12))return null;
+        $v=null;
+        switch($method){
+            case 'naive':$v=$last;break;
+            case 'mean':$v=array_sum($values)/$n;break;
+            case 'moving3':$v=array_sum(array_slice($values,-3))/3;break;
+            case 'drift':$v=$last+$h*($last-$values[0])/($n-1);break;
+            case 'trend':
+                $xbar=($n+1)/2;$ybar=array_sum($values)/$n;$xy=0.;$xx=0.;
+                foreach($values as$i=>$value){$dx=$i+1-$xbar;$xy+=$dx*($value-$ybar);$xx+=$dx*$dx;}
+                $v=$ybar+($xy/$xx)*($n+$h-$xbar);break;
+            case 'ses':$v=(float)$values[0];foreach(array_slice($values,1)as$y)$v=$alpha*$y+(1-$alpha)*$v;break;
+            case 'analyst':$v=array_sum(array_slice($values,-12))/12*(1+$growth/100);break;
+            default:throw new \InvalidArgumentException('Método de pronóstico desconocido.');
+        }
+        if(!is_finite($v)||abs($v)>1e14)throw new \InvalidArgumentException('La proyección supera el límite. Revisa datos y supuestos.');
+        return round(max(0.,$v),2);
+    }
+
+    /** Una ausencia o estimación interrumpe la muestra real; jamás se comprimen meses. */
+    private static function suffix(array $records,bool $realOnly): array
+    {
+        $values=[];foreach(array_reverse($records,true)as$r){if($r['value']===null||($realOnly&&$r['kind']!=='real'))break;array_unshift($values,(float)$r['value']);}return $values;
+    }
+
+    public static function calculate(array $plan): array
+    {
+        $records=$plan['records'];$year=$plan['base_year'];$models=[];$origins=[];$past=[];
+        foreach($records as$date=>$row){
+            $train=self::suffix($past,true);
+            if($row['value']!==null&&$row['kind']==='real'&&count($train)>=12){
+                $pred=[];foreach(self::METHODS as$key=>$_)$pred[$key]=self::predict($train,$key,1,$plan['alpha'],$plan['growth_pct']);
+                $origins[]=['date'=>$date,'actual'=>$row['value'],'predictions'=>$pred];
+            }
+            $past[$date]=$row;
+        }
+        $origins=array_slice($origins,-12); // mismos meses de prueba para todos los candidatos.
+        $closed=$records;$dec=sprintf('%04d-12',$year);$decEstimate=null;$closeTrain=[];
+        if($records[$dec]['value']===null){
+            $before=$records;unset($before[$dec]);$closeTrain=self::suffix($before,false);
+            $v=self::predict($closeTrain,$plan['close_method'],1,$plan['alpha'],$plan['growth_pct']);
+            if($v!==null){$decEstimate=['value'=>$v,'kind'=>'estimate','notes'=>'Cierre calculado: '.self::METHODS[$plan['close_method']]];$closed[$dec]=$decEstimate;}
+        }
+        $train=self::suffix($closed,false);$baseRows=array_filter($closed,static fn($r,$date)=>str_starts_with($date,(string)$year.'-'),ARRAY_FILTER_USE_BOTH);
+        $baseValues=array_column($baseRows,'value');$baseComplete=!in_array(null,$baseValues,true);
+        $baseTotal=$baseComplete?round(array_sum($baseValues),2):null;
+        $best=null;$bestError=INF;
+        foreach(self::METHODS as$key=>$label){
+            $errors=[];$detail=[];$absActual=0.;
+            foreach($origins as$o){$pred=$o['predictions'][$key];$e=$o['actual']-$pred;$errors[]=$e;$absActual+=abs($o['actual']);$detail[]=['date'=>$o['date'],'actual'=>$o['actual'],'prediction'=>$pred,'error'=>round($e,2)];}
+            $n=count($errors);$mae=$n?array_sum(array_map('abs',$errors))/$n:null;
+            $rmse=$n?sqrt(array_sum(array_map(static fn($e)=>$e*$e,$errors))/$n):null;
+            $metrics=['n'=>$n,'rmse'=>$rmse,'mae'=>$mae,'wape'=>$n&&$absActual>0?array_sum(array_map('abs',$errors))/$absActual*100:null,'bias'=>$n?array_sum($errors)/$n:null];
+            $months=[];
+            if($key==='analyst'){
+                $total=$baseTotal===null?null:round(max(0.,$baseTotal*(1+$plan['growth_pct']/100)),2);
+                $cents=$total===null?null:(int)round($total*100);
+                for($m=1;$m<=12;$m++)$months[$m]=$cents===null?null:($m===12?$cents-intdiv($cents,12)*11:intdiv($cents,12))/100;
+            }else for($m=1;$m<=12;$m++)$months[$m]=self::predict($train,$key,$m,$plan['alpha'],$plan['growth_pct']);
+            $total=in_array(null,$months,true)?null:round(array_sum($months),2);
+            $models[$key]=['label'=>$label,'months'=>$months,'annual'=>$total,'metrics'=>$metrics,'errors'=>$detail,'train_n'=>count($train)];
+            if($key!=='analyst'&&$n>=6&&$rmse<$bestError){$best=$key;$bestError=$rmse;}
+        }
+        $coverage=[];for($y=$year-3;$y<=$year;$y++){
+            $real=0;$est=0;$sum=0.;foreach($records as$date=>$row)if(str_starts_with($date,(string)$y.'-')&&$row['value']!==null){$row['kind']==='real'?$real++:$est++;$sum+=$row['value'];}
+            $coverage[$y]=['real'=>$real,'estimate'=>$est,'known'=>round($sum,2),'annual'=>$real+$est===12?round($sum,2):null];
+        }
+        $trainingRows=$train?array_slice($closed,-count($train)):[];
+        return ['models'=>$models,'recommended'=>$best,'origins'=>array_column($origins,'date'),'coverage'=>$coverage,'december'=>$decEstimate,'base_total'=>$baseTotal,'base_complete'=>$baseComplete,'training_months'=>count($train),'training_estimates'=>count(array_filter($trainingRows,static fn($r)=>$r['kind']==='estimate'&&$r['value']!==null)),'selected'=>$models[$plan['selected']]];
+    }
+
+    public static function csv(string $path,array $plan,bool $overwrite): array
+    {
+        $file=fopen($path,'rb');if(!$file)throw new \InvalidArgumentException('No fue posible leer el CSV.');
+        try{
+            $first=fgets($file);if($first===false)throw new \InvalidArgumentException('CSV vacío.');
+            $sep=str_contains($first,';')?';':',';rewind($file);$header=fgetcsv($file,0,$sep,'"','');
+            $header=array_map(static fn($v)=>strtolower(trim(ltrim((string)$v,"\xEF\xBB\xBF"))),$header);
+            foreach(['anio','mes','valor']as$key)if(!in_array($key,$header,true))throw new \InvalidArgumentException('El CSV requiere columnas anio, mes, valor; tipo y observaciones son opcionales.');
+            $changes=[];$seen=[];$line=1;
+            while(($row=fgetcsv($file,0,$sep,'"',''))!==false){$line++;if($line>250)throw new \InvalidArgumentException('Archivo demasiado extenso. Máximo 48 meses.');if(count($row)===1&&trim((string)$row[0])==='')continue;
+                if(count($row)!==count($header))throw new \InvalidArgumentException('Número de columnas incorrecto en fila '.$line.'.');
+                $r=array_combine($header,$row);if(!preg_match('/^\d{4}$/',trim($r['anio']))||!preg_match('/^(?:[1-9]|0[1-9]|1[0-2])$/',trim($r['mes'])))throw new \InvalidArgumentException('Año/mes inválido en fila '.$line.'.');
+                $date=sprintf('%04d-%02d',(int)$r['anio'],(int)$r['mes']);if(!isset($plan['records'][$date]))throw new \InvalidArgumentException('Mes fuera del período: '.$date);if(isset($seen[$date]))throw new \InvalidArgumentException('Mes duplicado: '.$date);$seen[$date]=true;
+                $raw=trim($r['valor']);if($raw==='')continue;
+                // CSV admite número plano con punto decimal o formato colombiano con miles y coma decimal.
+                if(preg_match('/^-?\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?$|^-?\d+(?:,\d{1,2})?$/',$raw))$value=(float)str_replace(',','.',str_replace('.','',$raw));
+                elseif(preg_match('/^-?\d+\.\d{1,2}$/',$raw))$value=(float)$raw;
+                else throw new \InvalidArgumentException('Valor monetario inválido en fila '.$line.'.');
+                if(!$overwrite&&$plan['records'][$date]['value']!==null)throw new \InvalidArgumentException($date.' ya tiene un valor. Activa Reemplazar valores existentes para proponer el cambio.');
+                $kind=strtolower(trim($r['tipo']??'real'));$kind=match($kind){'real'=>'real','estimate','estimado','estimada'=>'estimate',default=>throw new \InvalidArgumentException('Tipo inválido en fila '.$line)};
+                $new=['value'=>$value,'kind'=>$kind,'notes'=>trim($r['observaciones']??'')];$changes[]=['date'=>$date,'before'=>$plan['records'][$date],'after'=>$new];$plan['records'][$date]=$new;
+            }
+            if(!$changes)throw new \InvalidArgumentException('El archivo no contiene valores para importar.');
+            return ['plan'=>self::validate($plan,$plan['base_year']),'changes'=>$changes];
+        }finally{fclose($file);}
+    }
+}
