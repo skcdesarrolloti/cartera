@@ -542,3 +542,5 @@ Una propuesta nueva de facturación consulta los resultados mensuales existentes
 La propuesta importada declara basis=balance: muestra cierre de diciembre en vez de sumar saldos como facturación anual. Crecimiento del analista aplica una vez al cierre base y mantiene el escenario de saldo mensual; academia específica. Propuestas manuales anteriores conservan basis=billing y cálculo anual existente. No modifica históricos contables ni presupuestos adoptados.
 
 Validación: billing_account_history_test.php (opcional CARTERA_TEST_DB_CONFIG aislada para fuente SQL y persistencia), billing_forecast_test.php y billing_forecast_http_test.mjs.
+
+La fuente BillingAccountHistoryRepository añade cierres de finanzas_balance_detalle (MVC o legacy, sin duplicados legacy), solo en diciembre de años anteriores y sin pisar dato mensual. Respeta corte MAX(mes) de reemplazos confirmados para dejar pendientes ceros posteriores al corte; no convierte un cierre anual en doce datos mensuales.

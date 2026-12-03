@@ -26,7 +26,7 @@ if($config=getenv('CARTERA_TEST_DB_CONFIG')){
         $db->query("INSERT INTO cuentas_catalogo(area_id,cuenta_aux,nombre,activo) VALUES(98761,'13802001','Arrendatarios prueba',1) ON DUPLICATE KEY UPDATE id=LAST_INSERT_ID(id)");$id=$db->insert_id;
         $db->query("INSERT INTO cuentas_proyeccion_mensual(catalogo_id,anio,mes,resultado,updated_at) VALUES($id,2034,1,100,'2034-01-01'),($id,2034,2,0,'2034-01-01'),($id,2034,3,200,'2034-01-01') ON DUPLICATE KEY UPDATE resultado=VALUES(resultado),updated_at=VALUES(updated_at)");
         $db->query("INSERT INTO finanzas_resultado_ausencias(catalogo_id,anio,mes,created_at) VALUES($id,2034,3,'2034-01-02')");
-        $src=(new App\Repositories\IndicatorPeriodSourceRepository($db))->read(98761,2031,2034,'gerencial',true);
+        $src=(new App\Repositories\BillingAccountHistoryRepository($db))->read(98761,2034,'gerencial');
         $loaded=H::fill(F::defaults(2034),$src)['plan'];
         $check($loaded['records']['2034-01']['value']===100.&&$loaded['records']['2034-02']['value']===0.,'SQL trae resultados reales y cero');
         $check($loaded['records']['2034-03']['value']===null,'SQL respeta ausencia declarada');

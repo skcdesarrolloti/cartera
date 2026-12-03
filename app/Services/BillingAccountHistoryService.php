@@ -14,7 +14,7 @@ final class BillingAccountHistoryService
             [$year,$month]=array_map('intval',explode('-',$date));
             $account=$source[$year][$month][BillingForecastService::CODE]??null;
             if($row['value']!==null||$account===null)continue;
-            $new=['value'=>round((float)$account['value'],2),'kind'=>'real','notes'=>'Origen: históricos contables existentes · 1380 / 13802001 · Arrendatarios · '.$date.'. Saldo de cartera; no equivale a facturación emitida del mes.'];
+            $new=['value'=>round((float)$account['value'],2),'kind'=>'real','notes'=>'Origen: históricos contables existentes · 1380 / 13802001 · Arrendatarios · '.$date.'. Saldo de cartera; no equivale a facturación emitida del mes. '.($account['source_note']??'Resultado mensual registrado.')];
             $plan['records'][$date]=$new;$changes[]=['date'=>$date,'before'=>$row,'after'=>$new];
         }
         if($changes){$plan['basis']='balance';if(trim($plan['foundation'])==='')$plan['foundation']='Serie mensual del auxiliar 13802001, grupo 1380, tomada de los históricos contables existentes. Se pronostican saldos de cartera. Los saldos no se suman como facturación anual. No se rellenan ausencias con cero.';}
