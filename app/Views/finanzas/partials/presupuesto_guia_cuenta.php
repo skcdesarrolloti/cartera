@@ -6,10 +6,11 @@ $accountGuide=\App\Services\BudgetAccountGuidance::profile((string)$accountCode,
   <dl class="mt-3 mb-2">
     <dt>Qué incluye y cuál es su alcance</dt><dd><?php echo $h($accountGuide['scope']); ?></dd>
     <dt>Fundamento y soportes para presupuestar</dt><dd><?php echo $h($accountGuide['support']); ?></dd>
-    <dt>Método recomendado según el soporte</dt><dd><?php echo $h(\App\Services\BudgetAccountAnalysisService::METHODS[$accountGuide['method']]); ?>. <?php echo $h($accountGuide['calculation']); ?></dd>
+    <dt>Método recomendado según el soporte</dt><dd><?php echo isset($accountGuide['payrollLesson'])?'Fórmula del componente de nómina; confirmar mapeo vigente.':$h(\App\Services\BudgetAccountAnalysisService::METHODS[$accountGuide['method']]).'.'; ?> <?php echo $h($accountGuide['calculation']); ?></dd>
     <dt>Controles para evitar errores</dt><dd><?php echo $h($accountGuide['control']); ?></dd>
     <dt>Qué registrar en observaciones</dt><dd><?php echo $h($accountGuide['observations']); ?></dd>
   </dl>
+  <?php if(isset($accountGuide['payrollLesson'])): ?><details class="mb-3"><summary>Fundamento normativo y ejemplo del componente</summary><?php foreach($accountGuide['payrollLesson']['legal']['rules']as$rule): ?><p class="small mt-2"><strong><?php echo $h($rule['title']); ?>:</strong> <?php echo $h($rule['summary']); ?> <a href="<?php echo $h($rule['source']); ?>" target="_blank" rel="noopener">Fuente oficial</a></p><?php endforeach; ?><p class="small"><strong>Ejemplo:</strong> <?php echo $h($accountGuide['payrollLesson']['legal']['example']); ?></p></details><?php endif; ?>
   <?php if ($accountGuide['key']==='accounting'): ?>
     <h3 class="h6 mt-3">Fundamento de los servicios contables · explicado</h3>
     <p><strong>Ley 43 de 1990, artículo 2:</strong> incluye entre las actividades de la ciencia contable la organización, revisión y control de contabilidades, certificaciones, dictámenes y asesorías en materia contable y tributaria. El contrato debe precisar cuáles de esas actividades se incluyen: la denominación «asesoría contable» no define por sí sola todos los entregables.</p>

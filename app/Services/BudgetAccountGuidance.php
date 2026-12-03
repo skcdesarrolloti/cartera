@@ -54,9 +54,20 @@ final class BudgetAccountGuidance
             'general'=>['Componente presupuestal','Operaciones que correspondan al nombre y al alcance de esta cuenta de detalle.','Identifica tercero o actividad, contrato o soporte, unidad, cantidad, tarifa y vigencia.','monthly','Escoge mensual, anual, cantidad, porcentaje o saldo de activo según la unidad real del soporte.','Confirma la clasificación del catálogo de la empresa antes de presupuestar; no inventes una tarifa o una obligación por el código.'],
         ];
         [$title,$scope,$support,$method,$calculation,$control]=$profiles[$key];
-        return compact('key','title','scope','support','method','calculation','control')+[
-            'foundation'=>"Cuenta $code · $name. Alcance: [servicios o actividades incluidos y excluidos]. Beneficiarios/proveedores: [identificar]. Soporte: [contrato, cotización, acta o política; número y fecha]. Base: [gasto real anterior y cobertura, tarifa vigente o cotización nueva]. Método: [unidad, cantidad, tarifa, porcentaje, incremento y mes de aplicación]. Vigencia y meses: [detalle]. Criterio de imputación y participación: [detalle].",
-            'observations'=>'Deja fecha y origen de la referencia; variaciones de precio y volumen; cambios de alcance; impuestos incluidos o excluidos; soportes pendientes; responsable y fecha de revisión. Explica por qué difiere del gasto anterior y qué queda por validar.',
-        ];
+        $guide=compact('key','title','scope','support','method','calculation','control');
+        $specific=BudgetAccountSpecificGuidance::all()[$code]??null;
+        $component=BudgetAccountSpecificGuidance::payrollComponent($code);
+        if($specific!==null){$guide=array_replace($guide,$specific);$guide['title']=$name;}
+        if($component!==null){
+            static $payrollLessons=null;$payrollLessons??=PayrollComponentAcademy::all();
+            $lesson=$payrollLessons[$component];
+            $guide['title']=$name;$guide['scope']=$lesson['base'];$guide['support']='Contrato de trabajo, datos de cada funcionario, novedades, bases y parámetros vigentes; conservar la validación de condiciones individuales.';
+            $guide['calculation']=$lesson['formula'];$guide['control']=$lesson['conditions'].' '.$lesson['timing'];$guide['payrollLesson']=$lesson;
+            if($code==='51053301'||$code==='51053305')$guide['control'].=' Existen dos auxiliares de intereses de cesantías: confirmar el mapeo vigente de nómina; no asignar el mismo concepto en ambos.';
+        }
+        $guide['specific']=$specific!==null||$component!==null||in_array($key,['accounting','board','legal'],true);
+        $guide['foundation']="Cuenta $code · $name. Se prepara este componente con el siguiente alcance: {$guide['scope']} Fundamento y soporte requerido: {$guide['support']} Criterio de estimación: {$guide['calculation']} La cuantificación se definirá después de contrastar el gasto real del año anterior, su cobertura y los soportes vigentes. Deben precisarse responsables, vigencia, meses y participación antes de aprobar valores.";
+        $guide['observations']='Para '.$name.': '.$guide['control'].' Registrar fecha y cobertura del gasto real utilizado; cambios de precio, volumen o alcance; documentos pendientes; responsable y fecha de revisión. Explicar diferencias frente al año anterior. La preparación documental no acredita contratación ni aprobación de recursos.';
+        return $guide;
     }
 }

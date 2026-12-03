@@ -7,6 +7,16 @@ final class BudgetAccountAcademy
 {
     public const REVIEWED = '2026-12-03';
 
+    public static function accountingRules(): array
+    {
+        $url='https://cancilleria.gov.co/sites/default/files/Normograma/docs/ley_0043_1990.htm';
+        return [
+            ['title'=>'Ley 43 de 1990 · artículo 2','text'=>'Describe actividades contables como organización, revisión y control de contabilidades, certificaciones, dictámenes y asesorías conexas. El contrato debe precisar cuáles incluye: el nombre asesoría contable no determina todos los entregables.','url'=>$url],
+            ['title'=>'Ley 43 de 1990 · artículo 46','text'=>'Los honorarios atienden capacidad técnica y científica, importancia y circunstancias del servicio, mediante acuerdo previo por escrito entre contador y usuario. No fija un porcentaje único obligatorio ni un aumento anual automático; conserva el acuerdo y documenta el ajuste proyectado.','url'=>$url],
+            ['title'=>'Ley 43 de 1990 · artículo 37','text'=>'Establece principios como integridad, objetividad, independencia, responsabilidad, confidencialidad y competencia profesional. Delimita responsabilidades y preserva la independencia; contratar asesoría contable no incluye automáticamente revisoría fiscal.','url'=>$url],
+        ];
+    }
+
     public static function isBoard(string $code,string $name): bool
     {
         return $code==='51100505'||preg_match('/JUNTA\s+DIRECTIVA/iu',$name)===1;

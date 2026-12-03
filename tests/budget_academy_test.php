@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 if(PHP_SAPI!=='cli'){http_response_code(404);exit;}
+require dirname(__DIR__).'/app/autoload.php';
 require dirname(__DIR__).'/app/Services/BudgetAccountAnalysisService.php';
 require dirname(__DIR__).'/app/Services/BudgetAccountAcademy.php';
 require dirname(__DIR__).'/app/Services/BudgetAccountGuidance.php';

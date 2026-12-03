@@ -7,7 +7,7 @@ use App\Support\BudgetWorkspace;
 $h = static fn(mixed $value): string => htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
 $base = rtrim(str_replace('\\', '/', dirname((string)($_SERVER['SCRIPT_NAME'] ?? '/index.php'))), '/');
 if ($base === '.') $base = '';
-$budgetView = $this->request->query('vista') === 'resumen' ? 'resumen' : 'componentes';
+$budgetView = in_array($this->request->query('vista'),['resumen','academia'],true) ? $this->request->query('vista') : 'componentes';
 $budgetPath = BudgetWorkspace::PATH . ($selectedCategory ? '/' . $selectedCategory : '');
 $componentRows=[]; foreach ($matrix['groups'] as $key=>$group) if ($selectedCategory===null || $selectedCategory===$key) foreach ($group['rows'] as $row) if (!$row['parent']) $componentRows[]=$row;
 $link = static fn(string $path, array $extra = []): string => $base . $path . '?' . http_build_query(array_replace($context, $extra), '', '&', PHP_QUERY_RFC3986);
@@ -58,6 +58,7 @@ $link = static fn(string $path, array $extra = []): string => $base . $path . '?
     <nav class="nav nav-tabs mb-4" aria-label="Vistas del presupuesto">
       <a class="nav-link <?php if ($budgetView==='componentes') echo 'active'; ?>" aria-current="<?php echo $budgetView==='componentes'?'page':'false'; ?>" href="<?php echo $h($link($budgetPath,['vista'=>'componentes','cuenta'=>$accountCode])); ?>">Componentes</a>
       <a class="nav-link <?php if ($budgetView==='resumen') echo 'active'; ?>" aria-current="<?php echo $budgetView==='resumen'?'page':'false'; ?>" href="<?php echo $h($link($budgetPath,['vista'=>'resumen'])); ?>">Resumen de cuentas</a>
+      <a class="nav-link <?php if ($budgetView==='academia') echo 'active'; ?>" aria-current="<?php echo $budgetView==='academia'?'page':'false'; ?>" href="<?php echo $h($link($budgetPath,['vista'=>'academia','cuenta'=>''])); ?>">Academia de todas las cuentas</a>
     </nav>
     <?php if ($budgetView==='componentes'): ?>
       <section class="panel" aria-labelledby="variables-heading"><h2 class="h5" id="variables-heading">Elegir componente a presupuestar</h2>
@@ -68,6 +69,8 @@ $link = static fn(string $path, array $extra = []): string => $base . $path . '?
         <p class="small text-secondary mt-3 mb-0">Cada cuenta conserva su fundamento, conceptos, observaciones y versiones. El resumen reúne sus valores sin repetir las cuentas agrupadoras.</p>
       </section>
       <?php require __DIR__.'/partials/presupuesto_analisis_cuenta.php'; ?>
+    <?php elseif ($budgetView==='academia'): ?>
+      <?php require __DIR__.'/partials/presupuesto_academia_catalogo.php'; ?>
     <?php else: ?>
       <section class="panel"><h2 class="h5">Valor del presupuesto <?php echo $budgetYear; ?></h2><div class="row g-3"><?php foreach ($matrix['groups'] as $key=>$group): if ($selectedCategory!==null && $selectedCategory!==$key) continue; $complete=$group['total']['value']!==null; ?><div class="col-md-4"><strong><?php echo $h(BudgetWorkspace::CATEGORIES[$key]['title']); ?></strong><div class="h4 mt-2">$ <?php echo number_format($group['total']['known'],2,',','.'); ?></div><div class="small text-secondary"><?php echo $complete?'Total anual calculado':'Valor conocido; faltan cuentas o meses'; ?></div></div><?php endforeach; ?></div></section>
       <?php require __DIR__.'/partials/presupuesto_matriz.php'; ?>

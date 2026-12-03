@@ -101,8 +101,8 @@ final class BudgetVariablesController
                 if (isset($expected)&&is_scalar($expected)&&filter_var($expected,FILTER_VALIDATE_INT)!==false&&(int)$expected>=0) $analysisExpected=(int)$expected;
             }
         }
-        $previousActual=null;$previousActualError=false;
-        if ($accountAnalysis!==null) {
+        $previousActual=null;$previousActualError=false;$actualSource=[];
+        if ($accountAnalysis!==null || $this->request->query('vista')==='academia') {
             try {
                 $actualSource=(new \App\Repositories\IndicatorPeriodSourceRepository($db))->read($area,$budgetYear-1,$budgetYear-1,$profile);
                 $previousActual=\App\Services\BudgetPreviousActualService::summarize($actualSource,$budgetYear-1,$accountCode);
