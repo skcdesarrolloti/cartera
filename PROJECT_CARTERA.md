@@ -289,3 +289,14 @@ Integraciones/fuentes:
 - Autoload comprobado para 163 clases de las capas principales, sin instanciar controladores ni repositorios.
 - Ruta GET `/ping` comprobada a traves de `app/bootstrap.php` y `Router`: respuesta JSON valida y estado 200. Tambien se ejecuto el endpoint directo `public/ping.php`.
 - `git diff --check` sin errores. No se validaron operaciones con BD: un intento de conexion durante una comprobacion inicial del autoload fallo al no haber una base configurada y accesible.
+
+## 13) Reinicio de Presupuesto y gestion (3 de diciembre de 2026)
+
+- El punto de partida pasa a ser **Variables del presupuesto**, debajo de **Presupuesto y gestion** en el menu compartido, con tres apartados: **Presupuestos de Ingresos**, **Presupuestos de Costos y Gastos** y **Presupuestos Financieros**.
+- Rutas nuevas: `/finanzas/presupuesto-gestion/variables`, con sufijos `/ingresos`, `/costos-gastos` y `/financieros`. Las atiende `BudgetVariablesController` con `Views/finanzas/presupuesto_variables.php`.
+- Esta etapa solo prepara navegacion y pantallas iniciales. Las variables y sus reglas se definiran paso a paso; todavia no hay formularios de captura, tablas nuevas ni calculos en estos apartados.
+- `Support/BudgetWorkspace.php` centraliza categorias y la pausa del trabajo anterior mediante `PREVIOUS_PLANNING_ENABLED = false`. Los controladores `BudgetPlanningController` y `FinancialProjectionController` delegan a la nueva entrada antes de ejecutar su logica anterior. Los envios POST a esas entradas se rechazan sin guardar.
+- Las rutas antiguas de presupuesto siguen resolviendo, pero muestran la nueva entrada mientras dura la pausa. El enlace de Presupuesto y metas se oculta del menu; el codigo original de sus pantallas, calculos, servicios y repositorios se conserva para su posterior adaptacion. Los datos e historiales existentes no se borran ni se migran.
+- Nomina y presupuesto parametrico siguen siendo modulos separados. Antes de reactivar la planeacion, revisar tambien sus integraciones con el presupuesto y la alimentacion desde las nuevas variables.
+- La nueva pantalla mantiene el control de acceso existente mediante `Database::connection()` y solo consulta el catalogo de areas con `allReadOnly()`. Conserva el contexto de area financiera, area de recaudos, anio, mes y perfil en su navegacion.
+- Validacion: sintaxis PHP de los ocho archivos nuevos/modificados, registro de cuatro rutas, jerarquia de tres enlaces, contexto de navegacion y renderizado de cuatro pantallas. Presentacion comprobada en navegador con datos de contexto de prueba, sin conexion a BD.

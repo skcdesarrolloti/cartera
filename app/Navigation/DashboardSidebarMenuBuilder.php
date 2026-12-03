@@ -39,7 +39,14 @@ final class DashboardSidebarMenuBuilder
         $financial('Flujo de caja', 'flujo_caja'),
         $financial('Notas a los estados financieros', 'notas'),
         $financial('Indicadores financieros', 'indicadores'),
-        $link('Presupuesto y gestión', '/finanzas/presupuesto-gestion', ['area_id'=>max(1,$financialAreaId),'mes'=>$mes>0?min(12,$mes):12]),
+        $link('Presupuesto y gestión', '/finanzas/presupuesto-gestion', ['area_id'=>max(1,$financialAreaId),'recaudos_area_id'=>max(1,$areaId),'mes'=>$mes>0?min(12,$mes):12]),
+        ['kind' => 'group', 'label' => 'Variables del presupuesto',
+          'href' => $link('', \App\Support\BudgetWorkspace::PATH, ['area_id'=>max(1,$financialAreaId),'recaudos_area_id'=>max(1,$areaId),'mes'=>$mes>0?min(12,$mes):12])['href'],
+          'entries' => array_map(
+            static fn(string $key): array => $link(\App\Support\BudgetWorkspace::CATEGORIES[$key]['title'], \App\Support\BudgetWorkspace::PATH . '/' . $key, ['area_id'=>max(1,$financialAreaId),'recaudos_area_id'=>max(1,$areaId),'mes'=>$mes>0?min(12,$mes):12]),
+            array_keys(\App\Support\BudgetWorkspace::CATEGORIES)
+          ),
+        ],
         $link('GRI · informe de sostenibilidad', '/finanzas/gri-economico', ['area_id'=>max(1,$financialAreaId),'recaudos_area_id'=>max(1,$areaId),'mes'=>$mes>0?min(12,$mes):12]),
         $financial('Distribución de utilidades', 'dividendos'),
       ]],
@@ -61,7 +68,7 @@ final class DashboardSidebarMenuBuilder
         $link('Recobros a las afianzadoras', '/finanzas/recaudos/recobros-afianzadoras'),
       ]],
       ['title' => 'PRESUPUESTOS', 'entries' => [
-        $link('Presupuesto y metas', '/finanzas/presupuesto-metas', ['area_id'=>max(1,$financialAreaId),'mes'=>$mes>0?min(12,$mes):12]),
+        ...(\App\Support\BudgetWorkspace::PREVIOUS_PLANNING_ENABLED ? [$link('Presupuesto y metas', '/finanzas/presupuesto-metas', ['area_id'=>max(1,$financialAreaId),'mes'=>$mes>0?min(12,$mes):12])] : []),
         $link('Aplicativos de ayuda', '/finanzas/ayudas', ['area_id'=>max(1,$financialAreaId),'mes'=>$mes>0?min(12,$mes):12]),
       ]],
       ['title' => 'CARGA Y VALIDACIÓN DE DATOS', 'entries' => [

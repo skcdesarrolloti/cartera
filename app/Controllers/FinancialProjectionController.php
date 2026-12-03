@@ -12,6 +12,10 @@ final class FinancialProjectionController
     public function __construct(private Request $request) {}
     public function handle(): void
     {
+        if (!\App\Support\BudgetWorkspace::PREVIOUS_PLANNING_ENABLED) {
+            (new BudgetVariablesController($this->request))->handle();
+            return;
+        }
         $db=Database::connection();$area=FinancialAreaScopeService::forcedAreaId((new AreaRepository($db))->allReadOnly());
         $year=max(2000,min(2100,(int)$this->request->input('anio',date('Y'))));$budgetRepo=new BudgetPlanningRepository($db);$repo=new FinancialProjectionRepository($db);
         $month=max(1,min(12,(int)$this->request->input('mes',$budgetRepo->latestActualMonth($area,$year))));

@@ -57,6 +57,12 @@ $router->get('/finanzas/', static function (): void {
 });
 
 $controllerRouteMap = [
+  \App\Controllers\BudgetVariablesController::class => [
+    '/finanzas/presupuesto-gestion/variables',
+    '/finanzas/presupuesto-gestion/variables/ingresos',
+    '/finanzas/presupuesto-gestion/variables/costos-gastos',
+    '/finanzas/presupuesto-gestion/variables/financieros',
+  ],
   \App\Controllers\PayrollPlanningController::class => ['/finanzas/ayudas', '/finanzas/ayudas/nomina', '/nomina_planificacion.php'],
   \App\Controllers\BudgetPlanningController::class => ['/finanzas/presupuesto-metas', '/finanzas/presupuesto-gestion'],
   \App\Controllers\DashboardController::class => ['/dashboard_gerencial.php', '/finanzas/dashboard'],

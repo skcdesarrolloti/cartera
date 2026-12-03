@@ -11,6 +11,10 @@ final class BudgetPlanningController
     public function __construct(private Request $request) {}
     public function handle(): void
     {
+        if (!\App\Support\BudgetWorkspace::PREVIOUS_PLANNING_ENABLED) {
+            (new BudgetVariablesController($this->request))->handle();
+            return;
+        }
         // The previous editor remains available with its original versions and inputs.
         if(!str_contains($this->request->path(),'presupuesto-gestion')&&$this->request->input('plan_view','')!=='legacy'&&$this->request->input('tipo','')!=='metas'){
             (new FinancialProjectionController($this->request))->handle();return;
