@@ -41,14 +41,21 @@
     const body = document.getElementById('payroll-people'); body.replaceChildren();
     plan.people.forEach((person, index) => {
       const prefix = `people.${index}`; const row = el('tr');
+      const salaryBox = el('div');
+      salaryBox.append(select(`${prefix}.salary_mode`, 'Forma de calcular el salario', [['directo', 'Asignación directa'], ['incremento', `Salario ${data.year - 1} + aumento`]]));
+      if ((person.salary_mode ?? 'directo') === 'incremento') {
+        salaryBox.append(field(`Salario base ${data.year - 1} · COP`, input(`${prefix}.base_salary`, `Salario base ${data.year - 1}`)),
+          field('Aumento individual · %', input(`${prefix}.increase_pct`, 'Porcentaje de aumento individual', 'number', 300)),
+          select(`${prefix}.increase_reason`, 'Motivo del aumento individual', [['gobierno', 'Incremento del gobierno'], ['empresa', 'Empresa · calificación / mérito'], ['mixto', 'Gobierno + reconocimiento']]),
+          el('div', `Asignación ${data.year}: `, 'help'));
+        const result = el('strong', 'Por calcular'); result.id = `salary-result-${person.id}`; salaryBox.append(result);
+      } else salaryBox.append(input(`${prefix}.salary`, 'Asignación salarial mensual'));
+      const arlInput = input(`${prefix}.arl`, 'Tarifa ARL individual', 'number', 100); arlInput.setAttribute('list', 'payroll-arl-rates');
       const values = [input(`${prefix}.name`, 'Nombre del funcionario', 'text'), input(`${prefix}.role`, 'Cargo', 'text'),
-        input(`${prefix}.salary`, 'Asignación salarial mensual'), input(`${prefix}.days`, 'Días del mes', 'number', 30),
+        salaryBox, input(`${prefix}.days`, 'Días del mes', 'number', 30),
         select(`${prefix}.transport_mode`, 'Auxilio', [['auto', 'Automático'], ['no', 'No aplica'], ['manual', 'Valor manual del mes']]),
         select(`${prefix}.exemption`, 'Exoneración patronal', [['pendiente', 'Por definir'], ['si', 'Exonerado · revisar requisitos'], ['no', 'Sin exoneración']]),
-        select(`${prefix}.arl`, 'Tarifa ARL', [['', 'Por definir'], ['0.522', 'I · 0,522 %'], ['1.044', 'II · 1,044 %'], ['2.436', 'III · 2,436 %'], ['4.35', 'IV · 4,350 %'], ['6.96', 'V · 6,960 %']])];
-      if (person.arl !== null && ![.522, 1.044, 2.436, 4.35, 6.96].includes(Number(person.arl))) {
-        const option = el('option', `${person.arl} % · personalizada`); option.value = person.arl; option.selected = true; values.at(-1).append(option);
-      }
+        arlInput];
       for (const node of values) { const cell = el('td'); cell.append(node); row.append(cell); }
       const commissionCell = el('td'); const commission = input(`${prefix}.commission_pending`, 'Tiene comisión pendiente de ingresos', 'checkbox');
       commission.className = 'form-check-input'; commission.checked = person.commission_pending; commissionCell.append(commission, el('span', ' Pendiente de ingresos', 'help')); row.append(commissionCell);
@@ -113,6 +120,7 @@
     }
     const body = document.getElementById('payroll-calculation'); body.replaceChildren();
     for (const line of calculation.lines) {
+      const salaryResult = document.getElementById(`salary-result-${line.id}`); if (salaryResult) salaryResult.textContent = money(line.salary);
       const row = el('tr'); const person = el('td', line.name); person.append(el('div', line.role, 'help')); row.append(person);
       for (const key of ['gross_fixed', 'deductions', 'net_fixed', 'cost_fixed']) row.append(el('td', money(line[key]), 'num'));
       row.append(el('td', line.issues.length ? line.issues.join(' ') : 'Base fija calculada', 'help')); body.append(row);
@@ -148,6 +156,7 @@
   function changed() {
     dirty = true; generation++; payload(); clearTimeout(timer);
     document.getElementById('payroll-results').hidden = true;
+    plan.people.forEach(person => { const node = document.getElementById(`salary-result-${person.id}`); if (node) node.textContent = 'Por calcular'; });
     for (const key of Object.keys(data.components)) { document.getElementById(`amount-${key}`).textContent = 'Por recalcular'; document.getElementById(`state-${key}`).textContent = 'Por recalcular'; }
     document.getElementById('unlinked-accounts').replaceChildren(el('p', 'La revisión de cuentas se actualizará con el cálculo.', 'help'));
     status.textContent = 'Actualizando cálculo… La propuesta todavía no se ha guardado.'; status.className = 'alert alert-light border';
@@ -156,7 +165,9 @@
   form.addEventListener('input', event => {
     const node = event.target; const path = node.dataset.path;
     if (!path || readOnly) return;
-    set(path, node.type === 'checkbox' ? node.checked : (node.type === 'number' ? (node.value === '' ? null : Number(node.value)) : node.value)); changed();
+    set(path, node.type === 'checkbox' ? node.checked : (node.type === 'number' ? (node.value === '' ? null : Number(node.value)) : node.value));
+    if (path.endsWith('.salary_mode')) renderPeople();
+    changed();
   });
   form.addEventListener('submit', event => {
     if (readOnly) { event.preventDefault(); return; }
@@ -178,7 +189,7 @@
   document.getElementById('detail-person').addEventListener('change', renderDetail);
   document.getElementById('add-person')?.addEventListener('click', () => {
     if (plan.people.length >= 200) { status.textContent = 'Máximo 200 funcionarios por período.'; return; }
-    plan.people.push({ id: crypto.randomUUID(), name: '', role: '', salary: null, days: 30, transport_mode: 'auto', exemption: 'pendiente', arl: null, commission_pending: false, extras: 0, non_salary: 0, transport_override: null, ibc_override: null, benefits_override: null, vacations_override: null, solidarity_override: null, withholding: 0, deductions: 0, notes: '' });
+    plan.people.push({ id: crypto.randomUUID(), name: '', role: '', salary: null, salary_mode: data.year === 2027 ? 'incremento' : 'directo', base_salary: null, increase_pct: null, increase_reason: 'empresa', days: 30, transport_mode: 'auto', exemption: 'pendiente', arl: null, commission_pending: false, extras: 0, non_salary: 0, transport_override: null, ibc_override: null, benefits_override: null, vacations_override: null, solidarity_override: null, withholding: 0, deductions: 0, notes: '' });
     renderPeople(); changed(); document.querySelector('#payroll-people tr:nth-last-child(2) input')?.focus();
   });
   document.getElementById('add-health-band')?.addEventListener('click', () => {

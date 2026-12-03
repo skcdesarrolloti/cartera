@@ -22,7 +22,7 @@ final class MonthlyPayrollController
         $year = RequestContextService::resolveYear($this->request, [], 1900, 2199);
         $month = RequestContextService::resolvePositiveInt($this->request, 'mes', (int)date('n'), 1, 12);
         $profile = RequestContextService::resolveIncomeProfile($this->request);
-        $context = ['area_id' => $area, 'anio' => $year, 'mes' => $month, 'income_profile' => $profile,
+        $context = ['area_id' => $area, 'anio' => $year, 'mes' => $month, 'income_profile' => $profile, 'presupuesto_anio' => $year,
             'recaudos_area_id' => RequestContextService::resolvePositiveInt($this->request, 'recaudos_area_id', $area, 1, PHP_INT_MAX)];
         $base = rtrim(str_replace('\\', '/', dirname((string)($_SERVER['SCRIPT_NAME'] ?? '/index.php'))), '/');
         if ($base === '.') $base = '';
@@ -88,7 +88,7 @@ final class MonthlyPayrollController
         }
         if ((int)$this->request->query('saved', 0) === (int)($versions[0]['id'] ?? -1)) $message = 'Nómina del mes guardada con historial.';
         $calculation = MonthlyPayrollService::calculate($plan, $year, $month, $catalog);
-        $sidebarSections = (new DashboardSidebarMenuBuilder())->build($year, $month, $context['recaudos_area_id'], 0, '', 'informe_anio', '', '', '', $profile, $area);
+        $sidebarSections = (new DashboardSidebarMenuBuilder())->build($year, $month, $context['recaudos_area_id'], 0, '', 'informe_anio', '', '', '', $profile, $area, $year);
         header('Cache-Control: no-store');
         require dirname(__DIR__) . '/Views/finanzas/presupuesto_nomina.php';
     }

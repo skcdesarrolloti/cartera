@@ -1,0 +1,101 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services;
+
+/** Matrices del nuevo presupuesto: solo fuentes guardadas en variables, sin planes anteriores. */
+final class BudgetAccountMatrixService
+{
+    private static function category(string $code, string $name): ?string
+    {
+        if (str_starts_with($code, '4')) return 'ingresos';
+        if (!in_array(substr($code, 0, 1), ['5', '6', '7'], true)) return null;
+        $normalized = strtolower((string)(iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $name) ?: $name));
+        return str_starts_with($code, '5305') || preg_match('/financier|intereses.*(banc|credit|prestam)|gastos bancarios|gravamen.*financier/', $normalized) ? 'financieros' : 'costos-gastos';
+    }
+
+    private static function blank(): array
+    {
+        return ['value' => null, 'known' => 0., 'status' => 'sin_fuente', 'sources' => []];
+    }
+
+    private static function combine(array $cells): array
+    {
+        $known = 0.; $complete = $cells !== []; $hasSource = false; $sources = [];
+        foreach ($cells as $cell) {
+            $known += $cell['known']; $complete = $complete && $cell['value'] !== null;
+            $hasSource = $hasSource || $cell['status'] !== 'sin_fuente';
+            foreach ($cell['sources'] as $source) $sources[$source] = $source;
+        }
+        return ['value' => $complete ? round($known, 2) : null, 'known' => round($known, 2),
+            'status' => $complete ? 'calculado' : ($hasSource ? 'parcial' : 'sin_fuente'), 'sources' => array_values($sources)];
+    }
+
+    public function build(array $catalog, array $rules, array $snapshots, int $year): array
+    {
+        $zeroes = array_fill_keys(array_keys($catalog), 0.);
+        $details = array_intersect_key($catalog, (new BalanceMatrixService())->detailValues($zeroes, $rules));
+        $currentDetails = $details;
+        $values = []; $warnings = [];
+        foreach ($snapshots as $month => $snapshot) {
+            if ($month < 1 || $month > 12) continue;
+            $plan = $snapshot['plan'];
+            // Se calcula contra el catalogo guardado y el actual: conserva trazabilidad de cuentas retiradas.
+            $sourceCatalog = $details;
+            foreach ($plan['accounts'] as $key => $code) if ($code !== '' && !isset($sourceCatalog[$code])) $sourceCatalog[$code] = ['name' => $catalog[$code]['name'] ?? ('Cuenta de nómina ' . $code . ' · revisar catálogo')];
+            $calculation = MonthlyPayrollService::calculate($plan, $year, (int)$month, $sourceCatalog);
+            foreach ($calculation['components'] as $key => $component) {
+                if ($component['kind'] !== 'gasto' || $calculation['totals']['people'] === 0) continue;
+                $code = (string)$component['code'];
+                if ($code === '' || !MonthlyPayrollService::accountAllowed($code, 'gasto')) {
+                    if ($component['amount'] === null || $component['amount'] != 0.) $warnings[] = 'Mes ' . $month . ': ' . $component['label'] . ' sin cuenta; falta asociarlo desde nómina.';
+                    continue;
+                }
+                if (isset($catalog[$code]) && !isset($currentDetails[$code])) {
+                    $warnings[] = 'Mes ' . $month . ': la cuenta ' . $code . ' es agrupadora; selecciona una cuenta de detalle en nómina.';
+                    continue;
+                }
+                if (!isset($details[$code])) {
+                    $details[$code] = $sourceCatalog[$code];
+                    $warnings[] = 'Cuenta ' . $code . ' utilizada en nómina: revisar su vigencia o condición de detalle en el catálogo.';
+                }
+                $cell = $values[$code][$month] ?? self::blank();
+                $first = $cell['status'] === 'sin_fuente';
+                $cell['known'] = round($cell['known'] + ($component['amount'] ?? 0.), 2);
+                $complete = $component['amount'] !== null && ($first || $cell['value'] !== null);
+                $cell['value'] = $complete ? $cell['known'] : null;
+                $cell['status'] = $complete ? 'calculado' : 'parcial';
+                $cell['sources'][] = 'Nómina · ' . $component['label'] . ' · versión ' . $snapshot['id'];
+                if ($calculation['simulation']) $cell['sources'][] = 'Incluye escala de salud simulada';
+                $values[$code][$month] = $cell;
+            }
+        }
+        $groups = [];
+        foreach (['ingresos', 'costos-gastos', 'financieros'] as $category) {
+            $leaves = [];
+            foreach ($details as $code => $account) {
+                $code = (string)$code;
+                if (self::category($code, $account['name']) !== $category) continue;
+                $months = [];
+                for ($month = 1; $month <= 12; $month++) $months[$month] = $values[$code][$month] ?? self::blank();
+                $leaves[$code] = ['code' => $code, 'name' => $account['name'], 'parent' => false, 'months' => $months, 'total' => self::combine($months)];
+            }
+            $rows = $leaves;
+            foreach ($catalog as $code => $account) {
+                $code = (string)$code;
+                if (isset($details[$code])) continue;
+                $children = array_filter($leaves, static fn($leaf) => $leaf['code'] !== $code && str_starts_with($leaf['code'], $code));
+                if (!$children) continue;
+                $months = [];
+                for ($month = 1; $month <= 12; $month++) $months[$month] = self::combine(array_map(static fn($leaf) => $leaf['months'][$month], $children));
+                $rows[$code] = ['code' => $code, 'name' => $account['name'], 'parent' => true, 'months' => $months, 'total' => self::combine($months)];
+            }
+            uksort($rows, static fn($a, $b) => strcmp((string)$a, (string)$b));
+            $months = [];
+            for ($month = 1; $month <= 12; $month++) $months[$month] = self::combine(array_map(static fn($leaf) => $leaf['months'][$month], $leaves));
+            $groups[$category] = ['rows' => array_values($rows), 'months' => $months, 'total' => self::combine($months), 'count' => count($leaves)];
+        }
+        return ['groups' => $groups, 'warnings' => array_values(array_unique($warnings)), 'saved_months' => array_keys($snapshots)];
+    }
+}

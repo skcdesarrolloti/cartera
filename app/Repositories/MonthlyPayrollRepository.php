@@ -47,4 +47,17 @@ final class MonthlyPayrollRepository
             $statement->bind_param('s', $lock); $statement->execute(); $statement->close();
         }
     }
+
+    /** Una sola version, la mas reciente, de cada mes; nunca suma revisiones. */
+    public function latestByYear(int $area, int $year): array
+    {
+        $exists = $this->db->query("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='finanzas_presupuesto_nomina_mensual'");
+        if (!$exists->num_rows) return [];
+        $statement = $this->db->prepare('SELECT p.id,p.mes,p.contenido,p.created_at FROM finanzas_presupuesto_nomina_mensual p JOIN (SELECT MAX(id) id FROM finanzas_presupuesto_nomina_mensual WHERE area_id=? AND anio=? GROUP BY mes) latest ON latest.id=p.id ORDER BY p.mes');
+        $statement->bind_param('ii', $area, $year); $statement->execute();
+        $out = [];
+        foreach ($statement->get_result()->fetch_all(MYSQLI_ASSOC) as $row) $out[(int)$row['mes']] = ['id' => (int)$row['id'], 'created_at' => $row['created_at'], 'plan' => json_decode($row['contenido'], true, 512, JSON_THROW_ON_ERROR)];
+        $statement->close();
+        return $out;
+    }
 }

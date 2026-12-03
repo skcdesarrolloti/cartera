@@ -7,7 +7,7 @@ namespace App\Navigation;
 final class DashboardSidebarMenuBuilder
 {
   /** @return array<int, array{title: string, entries: array<int, array<string, mixed>>}> */
-  public function build(int $anio, int $mes, int $areaId, int $funcionarioId, string $indicador, string $view, string $cuentaMayor = '', string $cuentaAux = '', string $cuentaNombre = '', string $incomeProfile = 'niif', int $financialAreaId = 1): array
+  public function build(int $anio, int $mes, int $areaId, int $funcionarioId, string $indicador, string $view, string $cuentaMayor = '', string $cuentaAux = '', string $cuentaNombre = '', string $incomeProfile = 'niif', int $financialAreaId = 1, int $budgetYear = 2027): array
   {
     $context = ['area_id' => max(1, $areaId), 'anio' => $anio, 'mes' => max(0, min(12, $mes)), 'anio_comparar' => max(1900, $anio - 1), 'income_profile'=>$incomeProfile==='gerencial'?'gerencial':'niif'];
     $link = static function (string $label, string $path, array $params = []) use ($context): array {
@@ -39,11 +39,11 @@ final class DashboardSidebarMenuBuilder
         $financial('Flujo de caja', 'flujo_caja'),
         $financial('Notas a los estados financieros', 'notas'),
         $financial('Indicadores financieros', 'indicadores'),
-        $link('Presupuesto y gestión', '/finanzas/presupuesto-gestion', ['area_id'=>max(1,$financialAreaId),'recaudos_area_id'=>max(1,$areaId),'mes'=>$mes>0?min(12,$mes):12]),
+        $link('Presupuesto y gestión', '/finanzas/presupuesto-gestion', ['area_id'=>max(1,$financialAreaId),'recaudos_area_id'=>max(1,$areaId),'mes'=>$mes>0?min(12,$mes):12,'presupuesto_anio'=>$budgetYear]),
         ['kind' => 'group', 'label' => 'Variables del presupuesto',
-          'href' => $link('', \App\Support\BudgetWorkspace::PATH, ['area_id'=>max(1,$financialAreaId),'recaudos_area_id'=>max(1,$areaId),'mes'=>$mes>0?min(12,$mes):12])['href'],
+          'href' => $link('', \App\Support\BudgetWorkspace::PATH, ['area_id'=>max(1,$financialAreaId),'recaudos_area_id'=>max(1,$areaId),'mes'=>$mes>0?min(12,$mes):12,'presupuesto_anio'=>$budgetYear])['href'],
           'entries' => array_map(
-            static fn(string $key): array => $link(\App\Support\BudgetWorkspace::CATEGORIES[$key]['title'], \App\Support\BudgetWorkspace::PATH . '/' . $key, ['area_id'=>max(1,$financialAreaId),'recaudos_area_id'=>max(1,$areaId),'mes'=>$mes>0?min(12,$mes):12]),
+            static fn(string $key): array => $link(\App\Support\BudgetWorkspace::CATEGORIES[$key]['title'], \App\Support\BudgetWorkspace::PATH . '/' . $key, ['area_id'=>max(1,$financialAreaId),'recaudos_area_id'=>max(1,$areaId),'mes'=>$mes>0?min(12,$mes):12,'presupuesto_anio'=>$budgetYear]),
             array_keys(\App\Support\BudgetWorkspace::CATEGORIES)
           ),
         ],

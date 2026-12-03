@@ -49,7 +49,7 @@ final class MonthlyPayrollService
         foreach (self::COMPONENTS as $key => $definition) {
             $accounts[$key] = $definition[2] !== '' && isset($catalog[$definition[2]]) ? $definition[2] : '';
         }
-        return ['schema' => 1, 'people' => [], 'accounts' => $accounts,
+        return ['schema' => 2, 'people' => [], 'accounts' => $accounts,
             'parameters' => ['minimum' => $year === 2026 ? 1750905 : null,
                 'transport' => $year === 2026 ? 249095 : null,
                 'rates' => array_map(static fn(array $rate): float => (float)$rate[1], self::RATES),
@@ -125,6 +125,11 @@ final class MonthlyPayrollService
             $ids[$id] = true;
             $person = ['id' => $id, 'name' => self::text($row['name'] ?? '', 160, 'Nombre'), 'role' => self::text($row['role'] ?? '', 160, 'Cargo')];
             if ($person['name'] === '' || $person['role'] === '') throw new \InvalidArgumentException('Completa nombre y cargo de cada funcionario.');
+            $person['salary_mode'] = self::text($row['salary_mode'] ?? 'directo', 16, 'Forma de calcular salario');
+            $person['base_salary'] = self::number($row['base_salary'] ?? null, 1e10, 'salario del año base');
+            $person['increase_pct'] = self::number($row['increase_pct'] ?? null, 300, 'aumento salarial individual');
+            $person['increase_reason'] = self::text($row['increase_reason'] ?? 'empresa', 16, 'Criterio del aumento');
+            if (!in_array($person['salary_mode'], ['directo', 'incremento'], true) || !in_array($person['increase_reason'], ['gobierno', 'empresa', 'mixto'], true)) throw new \InvalidArgumentException('Forma de salario o criterio de aumento inválido.');
             foreach (['salary' => [1e10, true], 'days' => [30, false], 'extras' => [1e10, false], 'non_salary' => [1e10, false],
                 'transport_override' => [1e9, true], 'ibc_override' => [1e12, true], 'benefits_override' => [1e12, true], 'vacations_override' => [1e12, true],
                 'arl' => [100, true], 'solidarity_override' => [100, true], 'withholding' => [1e10, false], 'deductions' => [1e10, false]] as $key => [$max, $nullable]) {
@@ -138,7 +143,14 @@ final class MonthlyPayrollService
             $person['notes'] = self::text($row['notes'] ?? '', 2000, 'Observaciones');
             $people[] = $person;
         }
-        return ['schema' => 1, 'parameters' => $parameters, 'accounts' => $accounts, 'people' => $people];
+        return ['schema' => 2, 'parameters' => $parameters, 'accounts' => $accounts, 'people' => $people];
+    }
+
+    public static function salary(array $person): ?float
+    {
+        if (($person['salary_mode'] ?? 'directo') !== 'incremento') return $person['salary'];
+        $base = $person['base_salary'] ?? null; $increase = $person['increase_pct'] ?? null;
+        return $base === null || $increase === null ? null : round($base * (1 + $increase / 100), 2);
     }
 
     public static function accountAllowed(string $code, string $kind): bool
@@ -178,11 +190,12 @@ final class MonthlyPayrollService
         $lines = []; $componentValues = array_fill_keys(array_keys(self::COMPONENTS), []);
         foreach ($plan['people'] as $person) {
             $issues = []; $components = []; $days = $person['days'];
+            $salary = self::salary($person);
             $apply = static fn(?float $base, ?float $rate): ?float => $base === null || $rate === null ? null : round($base * $rate / 100, 2);
-            $basic = $person['salary'] === null ? null : round($person['salary'] * $days / 30, 2);
+            $basic = $salary === null ? null : round($salary * $days / 30, 2);
             $salarial = self::sum([$basic, $person['extras']]);
             $grossWithoutTransport = self::sum([$salarial, $person['non_salary']]);
-            $transportSalary = self::sum([$person['salary'], $person['extras']]);
+            $transportSalary = self::sum([$salary, $person['extras']]);
             $transport = match ($person['transport_mode']) {
                 'no' => 0., 'manual' => $person['transport_override'],
                 default => $minimum === null || $transportSalary === null ? null : ($transportSalary <= 2 * $minimum ? ($p['transport'] === null ? null : round($p['transport'] * $days / 30, 2)) : 0.),
@@ -229,10 +242,11 @@ final class MonthlyPayrollService
             $deductions = self::sum(array_filter($components, static fn($key) => self::COMPONENTS[$key][1] === 'descuento', ARRAY_FILTER_USE_KEY));
             $net = $gross === null || $deductions === null ? null : round($gross - $deductions, 2);
             if ($net !== null && $net < 0) $issues[] = 'Los descuentos superan el devengado.';
-            if ($person['salary'] !== null && $minimum !== null && $person['salary'] < $minimum && $days > 0) $issues[] = 'Asignación inferior al SMMLV: revisar jornada y modalidad; esta base usa salario ordinario.';
+            if ($salary !== null && $minimum !== null && $salary < $minimum && $days > 0) $issues[] = 'Asignación inferior al SMMLV: revisar jornada y modalidad; esta base usa salario ordinario.';
+            if (($person['salary_mode'] ?? 'directo') === 'incremento' && $salary === null && $days > 0) $issues[] = 'Falta salario del año base o porcentaje de aumento individual.';
             $commissionPending = $person['commission_pending'] && $days > 0;
             if ($commissionPending) $issues[] = 'Comisión pendiente de ingresos; se muestran solo salario y cargas de la base fija.';
-            $lines[] = ['id' => $person['id'], 'name' => $person['name'], 'role' => $person['role'], 'components' => $components,
+            $lines[] = ['id' => $person['id'], 'name' => $person['name'], 'role' => $person['role'], 'salary' => $salary, 'components' => $components,
                 'ibc' => $ibc, 'benefits_base' => $benefits, 'vacations_base' => $vacations, 'gross_fixed' => $gross,
                 'deductions' => $deductions, 'net_fixed' => $net, 'cost_fixed' => $costFixed,
                 'cost_total' => $commissionPending ? null : $costFixed, 'commission_pending' => $commissionPending, 'issues' => array_values(array_unique($issues))];

@@ -94,4 +94,13 @@ $variant=$plan;$variant['people'][0]['days']=-1;rejects(fn()=>Payroll::validate(
 $variant=$plan;$variant['people'][0]['salary']='NaN';rejects(fn()=>Payroll::validate($variant,$catalog),'Salario no numerico rechazado');
 $variant=$plan;$variant['people'][0]['salary']=INF;rejects(fn()=>Payroll::validate($variant,$catalog),'Importes infinitos rechazados');
 check(Payroll::defaults(2027,$catalog)['parameters']['minimum']===null,'Salario minimo no inventado para otro anio');
+
+$variant=$plan;$variant['people'][0]['salary_mode']='incremento';$variant['people'][0]['base_salary']=3000000;$variant['people'][0]['increase_pct']=10;
+$other=$calculate($variant,2027,1);near($other['lines'][0]['salary'],3300000,'Salario 2027 desde base 2026 e incremento');near($other['lines'][0]['components']['salario'],3300000,'Aumento entra al costo salarial');
+$variant['people'][0]['increase_pct']=0;near($calculate($variant,2027,1)['lines'][0]['salary'],3000000,'Aumento cero explicito conserva salario');
+$variant['people'][0]['increase_pct']=null;check($calculate($variant,2027,1)['lines'][0]['salary']===null,'Aumento pendiente no toma el salario directo anterior');
+$variant['people'][0]['increase_pct']=301;rejects(fn()=>Payroll::validate($variant,$catalog),'Aumento desproporcionado rechazado');
+$variant=$plan;$second=$person;$second['id']='p2';$second['name']='Segundo funcionario';$second['arl']=2.436;$second['salary_mode']='incremento';$second['base_salary']=3000000;$second['increase_pct']=20;$variant['people'][]=$second;
+$other=$calculate($variant,2027,1);near($other['lines'][0]['components']['arl'],15660,'ARL primera persona conserva su tasa');near($other['lines'][1]['components']['arl'],87696,'ARL segunda persona con salario e incremento propio');near($other['lines'][1]['salary'],3600000,'Cada persona conserva incremento distinto');
+$variant['people'][1]['arl']=.7;near($calculate($variant,2027,1)['lines'][1]['components']['arl'],25200,'ARL personalizada por funcionario');
 echo 'OK: '.$checks.' comprobaciones de nomina mensual.'.PHP_EOL;
