@@ -12,7 +12,7 @@ $flags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNES
 $back = $base . BudgetWorkspace::PATH . '/costos-gastos?' . http_build_query($context, '', '&', PHP_QUERY_RFC3986);
 $populatedMonths = array_filter($copyDestinations, static fn(array $snapshot): bool => !empty($snapshot['plan']['people']));
 $annualSummary = $base . BudgetWorkspace::PATH . '/costos-gastos?' . http_build_query(array_replace($context, ['vista'=>'resumen']), '', '&', PHP_QUERY_RFC3986);
-$workspace = isset($copyPreview) || $copyCompleted || in_array(($reviewInput['action'] ?? $this->request->post('action')), ['preview_copy','confirm_copy'], true) ? 'copy' : ($monthlyInputsSaved || ($reviewInput['action'] ?? $this->request->post('action')) === 'save_monthly_inputs' ? 'monthly' : 'people');
+$workspace = isset($copyPreview) || $copyCompleted || in_array(($reviewInput['action'] ?? $this->request->post('action')), ['preview_copy','confirm_copy'], true) ? 'copy' : ($monthlyInputsSaved || ($reviewInput['action'] ?? $this->request->post('action')) === 'save_monthly_inputs' ? 'monthly' : (!$readOnly&&$this->request->query('workspace')==='copy'?'copy':'people'));
 $savedSnapshot = $versions[0] ?? null;
 $savedPeople = $savedSnapshot['plan']['people'] ?? [];
 $savedArlCount = count(array_filter($savedPeople, static fn(array $person): bool => isset($person['arl']) && is_numeric($person['arl'])));

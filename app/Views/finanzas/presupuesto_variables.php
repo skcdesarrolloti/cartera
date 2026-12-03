@@ -72,6 +72,7 @@ $link = static fn(string $path, array $extra = []): string => $base . $path . '?
     <?php elseif ($budgetView==='academia'): ?>
       <?php require __DIR__.'/partials/presupuesto_academia_catalogo.php'; ?>
     <?php else: ?>
+      <?php require __DIR__.'/partials/presupuesto_cobertura_nomina.php'; ?>
       <section class="panel"><h2 class="h5">Valor del presupuesto <?php echo $budgetYear; ?></h2><div class="row g-3"><?php foreach ($matrix['groups'] as $key=>$group): if ($selectedCategory!==null && $selectedCategory!==$key) continue; $complete=$group['total']['value']!==null; ?><div class="col-md-4"><strong><?php echo $h(BudgetWorkspace::CATEGORIES[$key]['title']); ?></strong><div class="h4 mt-2">$ <?php echo number_format($group['total']['known'],2,',','.'); ?></div><div class="small text-secondary"><?php echo $complete?'Total anual calculado':'Valor conocido; faltan cuentas o meses'; ?></div></div><?php endforeach; ?></div></section>
       <?php require __DIR__.'/partials/presupuesto_matriz.php'; ?>
     <?php endif; ?>
