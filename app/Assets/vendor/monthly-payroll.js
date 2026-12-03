@@ -99,7 +99,7 @@
       for (const key of gridResults) {
         const node = document.getElementById(`grid-${line.id}-${key}`); if (!node) continue;
         node.textContent = gridMoney(values[key]); node.classList.toggle('grid-pending', values[key] === null);
-        if (key === 'cost' && line.commission_pending) node.append(el('div', 'Sin comisión pendiente', 'grid-note'));
+        if (key === 'cost' && line.commission_pending) node.append(el('div', 'Parcial · falta comisión', 'grid-note'));
       }
       const review = document.getElementById(`grid-${line.id}-review`);
       if (review) { review.textContent = line.cost_fixed === null ? 'Revisar datos' : line.commission_pending ? 'Falta comisión' : 'Calculado'; review.title = [...line.issues, line.uniform_status].join(' '); }
