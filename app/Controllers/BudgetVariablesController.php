@@ -93,6 +93,13 @@ final class BudgetVariablesController
                 BudgetAccountAnalysisService::calculate($normalized,BudgetAccountMatrixService::basesFromMatrix($matrix));
                 $id=$analysisRepository->append($area,$budgetYear,$accountCode,$normalized,(int)$expected);
                 $base=rtrim(str_replace('\\','/',dirname((string)($_SERVER['SCRIPT_NAME']??'/index.php'))),'/'); if ($base==='.') $base='';
+                if($this->request->post('next_account')==='1'){
+                    $next=\App\Services\BudgetAccountNavigation::next($matrix,$selectedCategory,$accountCode,BudgetAccountAnalysisService::payrollAccounts($payrollSnapshots));
+                    if($next!==null){
+                        $_SESSION['budget_account_navigation_receipt']=['area'=>$area,'year'=>$budgetYear,'from'=>$accountCode,'id'=>$id,'to'=>$next];
+                        header('Location: '.$base.$this->request->path().'?'.http_build_query($context+['cuenta'=>$next,'guardado_anterior'=>$id]).'#account-analysis',true,303);return;
+                    }
+                }
                 header('Location: '.$base.$this->request->path().'?'.http_build_query($context+['cuenta'=>$accountCode,'analisis_guardado'=>$id]).'#account-analysis',true,303); return;
             } catch (\Throwable $error) {
                 if ($analysisJson) { http_response_code(422); header('Content-Type: application/json; charset=utf-8'); echo json_encode(['error'=>$error->getMessage()],JSON_UNESCAPED_UNICODE); return; }
@@ -100,6 +107,11 @@ final class BudgetVariablesController
                 if (isset($decoded)&&is_array($decoded)) $analysisPlan=$decoded;
                 if (isset($expected)&&is_scalar($expected)&&filter_var($expected,FILTER_VALIDATE_INT)!==false&&(int)$expected>=0) $analysisExpected=(int)$expected;
             }
+        }
+        $previousSavedConfirmation=null;
+        $receipt=$_SESSION['budget_account_navigation_receipt']??null;
+        if($this->request->method()==='GET'&&is_array($receipt)&&$receipt['area']===$area&&$receipt['year']===$budgetYear&&$receipt['to']===$accountCode&&(string)$this->request->query('guardado_anterior','')===(string)$receipt['id']){
+            foreach($analysisRepository->versions($area,$budgetYear,$receipt['from'])as$entry)if((int)$entry['id']===$receipt['id']){$previousSavedConfirmation=$receipt;break;}
         }
         $previousActual=null;$previousActualError=false;$actualSource=[];
         if ($accountAnalysis!==null || $this->request->query('vista')==='academia') {

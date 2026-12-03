@@ -7,6 +7,8 @@
   const money=v=>v===null||v===undefined?'Pendiente':new Intl.NumberFormat('es-CO',{maximumFractionDigits:2}).format(v);
   const el=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
   const names=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+  const moneyKeys=new Set(['prior_amount','unit_price','base_amount','asset_cost','accumulated_depreciation','residual_value']);
+  const readMoney=text=>{const s=text.trim().replace(/[$\s]/g,'');if(!s)return null;if(!/^(?:\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:,\d{1,2})?|\d+\.\d{1,2})$/.test(s))return NaN;return Number(s.includes(',')||/\.\d{3}(?:\.|$)/.test(s)?s.replace(/\./g,'').replace(',','.'):s);};
   foundation.value=plan.foundation||'';observations.value=plan.observations||'';if(noBudget)noBudget.checked=plan.no_budget===true;
   document.getElementById('use-account-foundation-guide')?.addEventListener('click',()=>{
     const status=document.getElementById('account-foundation-guide-status');
@@ -28,6 +30,13 @@
       if(title)title.textContent=row.name||`Concepto ${i+1}`;
       if(summary)summary.textContent=`Total año: ${money(line?.annual)}`;
       if(warning)warning.textContent=line?.annual===null?(row.base_source==='income_budget'?'Base de ingresos pendiente o cálculo incompleto.':'Completa los datos requeridos del cálculo.'):'';
+      const explanation=document.getElementById(`account-line-explanation-${i}`);
+      if(explanation){
+        if(row.method==='annual'&&line?.annual!==null&&line?.annual!==undefined){
+          const increase=Number(row.prior_amount)*Number(row.increase_pct)/100,count=row.months.length;
+          explanation.textContent=`Referencia anual: $ ${money(row.prior_amount)}. Incremento ${money(row.increase_pct)} %: $ ${money(increase)}. Total con incremento: $ ${money(Number(row.prior_amount)+increase)}. Participación ${money(row.participation_pct)} %: total presupuestado $ ${money(line.annual)}. Distribuido entre ${count} meses seleccionados: $ ${money(line.monthly)} por mes activo. La periodicidad de pago ${({monthly:'mensual',quarterly:'trimestral',semiannual:'semestral',annual:'anual',other:'indicada'})[row.payment_frequency]} es informativa y no multiplica ni cambia los meses. Seleccionar doce meses distribuye el gasto entre doce; seleccionar marzo, junio, septiembre y diciembre lo distribuye entre cuatro.`;
+        }else explanation.textContent='';
+      }
     }
     payload();
   }
@@ -47,14 +56,16 @@
     const current=generation;timer=setTimeout(()=>recalculate(current),650);
   }
   function inputField(row,key,label,type='number',options={}){
+    const currency=type==='number'&&moneyKeys.has(key)&&!options.choices;
     const wrap=el('label',label),node=el(options.choices?'select':type==='textarea'?'textarea':'input');wrap.className='form-label';node.className=options.choices?'form-select':'form-control';
     node.setAttribute('aria-label',label);node.disabled=data.readOnly||noBudget?.checked===true;
     if(options.choices){for(const [value,text]of options.choices){const option=el('option',text);option.value=value;node.append(option);}}
     else if(type==='textarea'){node.rows=2;node.maxLength=4000;}
-    else {node.type=type;if(type==='number'){node.min=String(options.min??0);node.max=String(options.max??1e10);node.step=options.integer?'1':'any';}else node.maxLength=options.maxLength??200;}
-    node.required=options.required??false;node.value=row[key]??'';
-    node.addEventListener(options.choices?'change':'input',()=>{row[key]=type==='number'&&!options.choices?(node.value===''?null:Number(node.value)):node.value;if(options.rerender)render(options.index);changed();});
-    wrap.append(node);return wrap;
+    else {node.type=currency?'text':type;if(currency){node.inputMode='decimal';node.maxLength=35;}else if(type==='number'){node.min=String(options.min??0);node.max=String(options.max??1e10);node.step=options.integer?'1':'any';}else node.maxLength=options.maxLength??200;}
+    node.required=options.required??false;node.value=currency&&row[key]!==null&&row[key]!==undefined?money(row[key]):row[key]??'';
+    node.addEventListener(options.choices?'change':'input',()=>{const value=currency?readMoney(node.value):null;if(currency)node.setCustomValidity(value!==null&&(!Number.isFinite(value)||value<0||value>1e10)?'Escribe un valor en COP válido, por ejemplo 300.000.000 o 300.000.000,50. Máximo 10.000.000.000.':'');row[key]=currency?(Number.isFinite(value)?value:null):type==='number'&&!options.choices?(node.value===''?null:Number(node.value)):node.value;if(options.rerender)render(options.index);changed();});
+    if(currency)node.addEventListener('blur',()=>{if(node.validity.valid&&row[key]!==null)node.value=money(row[key]);});
+    wrap.append(node);if(currency){const hint=el('small','COP · separador de miles y hasta dos decimales');hint.className='text-secondary d-block';wrap.append(hint);}return wrap;
   }
   function render(openIndex){
     if(data.payroll)return;
@@ -96,6 +107,7 @@
       names.forEach((name,index)=>{const label=el('label'),check=el('input');check.type='checkbox';check.disabled=data.readOnly||noBudget.checked;check.checked=row.months.includes(index+1);check.addEventListener('change',()=>{row.months=check.checked?[...row.months,index+1].sort((a,b)=>a-b):row.months.filter(m=>m!==index+1);changed();});label.append(check,document.createTextNode(' '+name));months.append(label);});card.append(months);
       card.append(inputField(row,'observations','Observaciones del concepto','textarea'));
       const results=el('div');results.className='d-flex gap-4 flex-wrap mt-3';const monthly=el('strong'),annual=el('strong');monthly.id=`account-monthly-${i}`;annual.id=`account-annual-${i}`;const m=el('span','Promedio por mes activo: '),a=el('span','Total año: ');m.append(monthly);a.append(annual);results.append(m,a);card.append(results);
+      const explanation=el('p');explanation.id=`account-line-explanation-${i}`;explanation.className='small mt-3 mb-0';card.append(explanation);
       const warning=el('p','');warning.id=`account-line-warning-${i}`;warning.className='small text-warning mt-2';card.append(warning);
       if(!data.readOnly){const remove=el('button','Quitar concepto');remove.type='button';remove.className='btn btn-sm btn-outline-danger mt-2';remove.disabled=noBudget.checked;remove.addEventListener('click',()=>{plan.rows.splice(i,1);render();changed();});card.append(remove);}
       body.append(card);
