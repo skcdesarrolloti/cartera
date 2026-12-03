@@ -13,6 +13,10 @@ $back = $base . BudgetWorkspace::PATH . '/costos-gastos?' . http_build_query($co
 $populatedMonths = array_filter($copyDestinations, static fn(array $snapshot): bool => !empty($snapshot['plan']['people']));
 $annualSummary = $base . BudgetWorkspace::PATH . '/costos-gastos?' . http_build_query(array_replace($context, ['vista'=>'resumen']), '', '&', PHP_QUERY_RFC3986);
 $workspace = isset($copyPreview) || $copyCompleted || in_array($this->request->post('action'), ['preview_copy','confirm_copy'], true) ? 'copy' : ($monthlyInputsSaved || $this->request->post('action') === 'save_monthly_inputs' ? 'monthly' : 'people');
+$savedSnapshot = $versions[0] ?? null;
+$savedPeople = $savedSnapshot['plan']['people'] ?? [];
+$savedArlCount = count(array_filter($savedPeople, static fn(array $person): bool => isset($person['arl']) && is_numeric($person['arl'])));
+$latestSavedUrl = $link(['actualizar_guardado'=>1]);
 ?>
 <!doctype html>
 <html lang="es">
@@ -49,6 +53,12 @@ $workspace = isset($copyPreview) || $copyCompleted || in_array($this->request->p
   </div></form>
   <?php foreach ($errors as $error): ?><div class="alert alert-danger error-box" role="alert"><?php echo $h($error); ?></div><?php endforeach; ?>
   <?php if ($message !== ''): ?><div class="alert <?php echo isset($copyPreview) ? 'alert-warning' : 'alert-success'; ?>" role="status"><?php echo $h($message); ?><?php if (isset($copyPreview)): ?> <strong>La copia todavía no se ha guardado.</strong><?php elseif ($copyCompleted): ?> <a class="btn btn-primary ms-2" href="<?php echo $h($annualSummary); ?>">Revisar presupuesto anual →</a><?php endif; ?></div><?php endif; ?>
+  <?php if ($savedSnapshot): ?><div class="alert <?php echo isset($rejectedPayload) ? 'alert-warning' : 'alert-light border'; ?>" id="payroll-saved-state" role="status">
+    <strong>Último guardado consultado en el servidor: <?php echo $h($months[$month] . ' ' . $year); ?> · versión <?php echo (int)$savedSnapshot['id']; ?>.</strong>
+    <span class="help">Fecha del servidor: <?php echo $h($savedSnapshot['created_at']); ?> · ARL diligenciadas: <?php echo $savedArlCount; ?>/<?php echo count($savedPeople); ?>.</span>
+    <?php if (isset($rejectedPayload)): ?><p class="mb-2 mt-2"><strong>La propuesta visible fue rechazada y no está guardada.</strong> Puede contener datos anteriores a los del analista. Actualizar el navegador puede reenviar esa misma propuesta. Para consultar lo guardado, usa el botón siguiente; conserva antes cualquier cambio que quieras comparar.</p><?php endif; ?>
+    <a class="btn btn-sm btn-outline-primary ms-2" id="load-latest-payroll" href="<?php echo $h($latestSavedUrl); ?>">Cargar última nómina guardada</a>
+  </div><?php endif; ?>
   <nav class="tabs panel screen-only" style="position:sticky;top:0;z-index:6;padding:12px" aria-label="Apartados de nómina" role="tablist" id="payroll-workspace-nav">
     <?php foreach (['people'=>'1. Nómina del mes','monthly'=>'2. Comisiones y dotación','copy'=>'3. Copiar a otros meses','settings'=>'4. Configuración y detalle'] as $key=>$label): ?>
       <button type="button" class="btn btn-outline-primary" role="tab" id="workspace-tab-<?php echo $key; ?>" aria-controls="workspace-<?php echo $key; ?>" aria-selected="<?php echo $workspace === $key ? 'true' : 'false'; ?>" data-workspace-tab="<?php echo $key; ?>" <?php if ($readOnly && in_array($key,['monthly','copy'],true)) echo 'disabled'; ?>><?php echo $label; ?></button>

@@ -26,10 +26,16 @@ check(page.body.includes('id="worker-discounts-body"') && page.body.includes('id
 check(page.body.includes('data-rate-label="salud_empresa"') && page.body.includes('data-rate-label="caja,sena,icbf"') && page.body.includes('id="payroll-completion"'), 'Tabla muestra porcentajes y revisión de pendientes');
 const source = data(page.body); const csrf = hidden(page.body, 'csrf'); const expected = hidden(page.body, 'expected');
 check(source.plan.people.length === 2, 'Fixture de dos funcionarios');
+check(page.body.includes('Último guardado consultado en el servidor: Enero 2027') && page.body.includes('ARL diligenciadas: 2/2'), 'Identifica periodo, version y cobertura ARL realmente guardados');
 function post(action, extras = {}, plan = source.plan) {
   const body = new URLSearchParams({ action, csrf, expected, anio: '2027', mes: '1', area_id: '1', payload: JSON.stringify(plan), ...extras });
   return body;
 }
+const staleArl = structuredClone(source.plan); staleArl.people[0].arl = 6.96;
+const rejectedArl = await request(path + '?anio=2027&mes=1', {method:'POST', body:post('save',{expected:'0',reason:'Prueba de propuesta antigua de otro equipo'},staleArl)});
+check(rejectedArl.body.includes('La propuesta visible fue rechazada y no está guardada.') && data(rejectedArl.body).rejected && data(rejectedArl.body).plan.people[0].arl === 6.96, 'Conflicto conserva propuesta y la distingue de lo guardado');
+const latestArl = await request(path + '?anio=2027&mes=1&actualizar_guardado=1');
+check(!data(latestArl.body).rejected && data(latestArl.body).plan.people[0].arl === source.plan.people[0].arl && hidden(latestArl.body,'expected') === expected, 'GET nuevo recupera ARL persistida y propuesta obsoleta no sobreescribe al analista');
 let result = await request(path + '?anio=2027&mes=1', { method: 'POST', headers: { Accept: 'application/json' }, body: post('calculate', { csrf: 'incorrecto' }) });
 check(result.response.status === 422, 'Cálculo exige CSRF');
 result = await request(path + '?anio=2027&mes=1', { method: 'POST', headers: { Accept: 'application/json' }, body: post('calculate') });
