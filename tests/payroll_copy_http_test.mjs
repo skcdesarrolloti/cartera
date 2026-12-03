@@ -16,6 +16,8 @@ function data(html) { return JSON.parse(html.match(/id="monthly-payroll-data">([
 function hidden(html, name) { const match = html.match(new RegExp(`name="${name}" value="([^"]*)"`)); assert.ok(match, `Campo ${name}`); return match[1]; }
 let page = await request(path + '?anio=2027&mes=1');
 check(page.response.status === 200, 'GET real de nómina');
+check(page.body.includes('data-workspace-tab="copy"') && page.body.includes('Resumen anual →') && page.body.includes('vista=resumen'), 'Pestanas y salida directa al resumen anual del anio consultado');
+check(/id="workspace-copy"[^>]*hidden/.test(page.body), 'Copia oculta al entrar a nomina');
 const emptyPeriod = await request(path + '?anio=2099&mes=1');
 check(emptyPeriod.response.status === 200 && emptyPeriod.body.includes('Enero 2099 no tiene funcionarios en la versión consultada.'), 'Mes vacío identificado fuera de la tabla desplazable');
 check(/id="payroll-grid-wrap"\s+hidden/.test(emptyPeriod.body) && emptyPeriod.body.includes('Tabla de nómina · Enero 2099'), 'Mes vacío no presenta tabla con totales cero como nómina calculada');
@@ -50,6 +52,8 @@ body = post('preview_copy', { copy_reason: 'Prueba HTTP de copia de planta anual
 for (const month of [2, 4, 8, 12]) body.append('copy_months[]', String(month));
 result = await request(path, { method: 'POST', body });
 check(result.body.includes('id="copy-review"'), 'Revisión de copia preparada');
+check(result.body.includes('La copia todavía no se ha guardado.') && /id="workspace-tab-copy"[^>]*aria-selected="true"/.test(result.body), 'Revision pendiente abre copia y no informa guardado');
+check(!/id="workspace-copy"[^>]*hidden/.test(result.body) && /id="workspace-people"[^>]*hidden/.test(result.body), 'Revision muestra solo apartado de copia');
 check(result.body.includes('750.000,00'), 'Revisión recalcula vestido/calzado hombre y mujer en meses de entrega');
 const token = hidden(result.body, 'copy_token');
 const confirm = new URLSearchParams({ action: 'confirm_copy', csrf, copy_token: token, anio: '2027', mes: '1', area_id: '1' });
@@ -57,6 +61,8 @@ result = await request(path, { method: 'POST', body: confirm });
 check(result.body.includes('Confirma crear una nueva revisión'), 'Meses existentes requieren reconocimiento explícito');
 confirm.set('replace_existing', '1'); result = await request(path, { method: 'POST', body: confirm });
 check(result.response.status === 303 && result.response.headers.get('location').includes('copied=1'), 'Confirmación guarda y redirige');
+const completed = await request(result.response.headers.get('location'));
+check(completed.body.includes('Copia confirmada y guardada en 4 meses.') && completed.body.includes('Revisar presupuesto anual →'), 'Guardado confirmado orienta al resumen anual');
 const april = data((await request(path + '?anio=2027&mes=4')).body);
 check(april.calculation.totals.uniform === 750000, 'Dotación persistida y calculada para abril');
 check(april.plan.people[0].increase_pct === 10 && april.plan.people[1].arl === 2.436, 'Aumento y ARL persistidos por funcionario');

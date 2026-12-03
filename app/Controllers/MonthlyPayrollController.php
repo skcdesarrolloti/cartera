@@ -106,9 +106,11 @@ final class MonthlyPayrollController
             http_response_code(405); header('Allow: GET, POST'); return;
         }
         if ((int)$this->request->query('saved', 0) === (int)($versions[0]['id'] ?? -1)) $message = 'Nómina del mes guardada con historial.';
+        $copyCompleted = false;
         $copyResult = $_SESSION['monthly_payroll_copy_result'] ?? null;
         if ($this->request->query('copied') === '1' && is_array($copyResult) && $copyResult['area'] === $area && $copyResult['year'] === $year && $copyResult['month'] === $month) {
-            $message = 'Nómina copiada y guardada en los meses: ' . implode(', ', $copyResult['months']) . '. El origen y los historiales se conservan.';
+            $copyCompleted = true;
+            $message = 'Copia confirmada y guardada en ' . count($copyResult['months']) . ' meses. Ya puedes revisar el presupuesto anual.';
             unset($_SESSION['monthly_payroll_copy_result']);
         }
         $copyDestinations = !$readOnly ? $repository->latestByYear($area, $year) : [];
