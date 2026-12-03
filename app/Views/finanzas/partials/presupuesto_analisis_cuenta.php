@@ -11,13 +11,14 @@ $analysisFlags=JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_UNESCA
   <?php if ($analysisError!==''): ?><div class="alert alert-warning" role="alert"><?php echo $h($analysisError); ?> La propuesta se conserva para corregirla.</div><?php endif; ?>
   <?php if ((string)$this->request->query('analisis_guardado','')===(string)$analysisExpected && $analysisExpected>0): ?><div class="alert alert-success" role="status">Análisis guardado. Sus valores alimentan la matriz del año.</div><?php endif; ?>
   <p class="small text-secondary">Identifica personas, terceros, servicios o actividades según la cuenta, con el soporte del importe y las observaciones que permitan revisar su presupuesto.</p>
+  <?php require __DIR__.'/presupuesto_guia_cuenta.php'; ?>
   <?php require __DIR__.'/presupuesto_academia.php'; ?>
   <?php if ($analysisIsPayroll): ?><div class="alert alert-info">Esta cuenta se alimenta desde nómina. Puedes documentar fundamento y observaciones aquí; los importes se editan en nómina y no se vuelven a sumar como detalle manual.</div><?php endif; ?>
   <form method="post" id="account-analysis-form">
     <?php foreach ($context as $key=>$value): ?><input type="hidden" name="<?php echo $h($key); ?>" value="<?php echo $h($value); ?>"><?php endforeach; ?>
     <input type="hidden" name="cuenta" value="<?php echo $h($accountCode); ?>"><input type="hidden" name="action" value="save_account_analysis"><input type="hidden" name="csrf" value="<?php echo $h($analysisCsrf); ?>"><input type="hidden" name="expected" value="<?php echo $analysisExpected; ?>"><input type="hidden" name="payload" id="account-analysis-payload">
     <fieldset <?php if ($analysisReadOnly) echo 'disabled'; ?>>
-    <label for="account-foundation" class="form-label">Fundamento y criterio para presupuestar</label><textarea class="form-control mb-3" id="account-foundation" maxlength="10000" rows="3" required minlength="8" placeholder="Ejemplo: honorarios aprobados en acta, miembros, sesiones previstas y criterio del valor."></textarea>
+    <label for="account-foundation" class="form-label">Fundamento y criterio para presupuestar</label><textarea class="form-control mb-3" id="account-foundation" maxlength="10000" rows="3" required minlength="8" placeholder="Alcance, soporte, base de referencia, método, incremento, vigencia y criterio de imputación de esta cuenta."></textarea>
     <?php if (!$analysisIsPayroll): ?>
       <label class="form-check mb-3"><input class="form-check-input" id="account-no-budget" type="checkbox"> Sin presupuesto para este año · se registran $0 en los doce meses, con fundamento</label>
       <div id="account-analysis-detail"><button type="button" class="btn btn-outline-primary mb-3" id="add-account-line">+ Agregar nombre / concepto</button>

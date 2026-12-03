@@ -101,6 +101,16 @@ final class BudgetVariablesController
                 if (isset($expected)&&is_scalar($expected)&&filter_var($expected,FILTER_VALIDATE_INT)!==false&&(int)$expected>=0) $analysisExpected=(int)$expected;
             }
         }
+        $previousActual=null;$previousActualError=false;
+        if ($accountAnalysis!==null) {
+            try {
+                $actualSource=(new \App\Repositories\IndicatorPeriodSourceRepository($db))->read($area,$budgetYear-1,$budgetYear-1,$profile);
+                $previousActual=\App\Services\BudgetPreviousActualService::summarize($actualSource,$budgetYear-1,$accountCode);
+            } catch (\Throwable $error) {
+                error_log('Budget previous actual source: '.$error->getMessage());
+                $previousActualError=true;
+            }
+        }
         header('Cache-Control: no-store');
 
         require dirname(__DIR__) . '/Views/finanzas/presupuesto_variables.php';

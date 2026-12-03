@@ -8,6 +8,13 @@
   const el=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
   const names=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
   foundation.value=plan.foundation||'';observations.value=plan.observations||'';if(noBudget)noBudget.checked=plan.no_budget===true;
+  document.getElementById('use-account-foundation-guide')?.addEventListener('click',()=>{
+    const status=document.getElementById('account-foundation-guide-status');
+    if(foundation.value.trim()){status.textContent='El fundamento ya tiene contenido. El modelo no lo reemplazó.';return;}
+    foundation.value=document.getElementById('account-foundation-guide').textContent.trim();
+    status.textContent='Modelo copiado. Completa los campos entre corchetes y guarda el análisis.';
+    foundation.focus();changed();
+  });
   function snapshot(){return {...plan,foundation:foundation.value,observations:observations.value,no_budget:noBudget?.checked===true,rows:data.payroll||noBudget?.checked?[]:plan.rows};}
   function payload(){document.getElementById('account-analysis-payload').value=JSON.stringify(snapshot());}
   function showCalculation(){

@@ -3,6 +3,7 @@ declare(strict_types=1);
 if(PHP_SAPI!=='cli'){http_response_code(404);exit;}
 require dirname(__DIR__).'/app/Services/BudgetAccountAnalysisService.php';
 require dirname(__DIR__).'/app/Services/BudgetAccountAcademy.php';
+require dirname(__DIR__).'/app/Services/BudgetAccountGuidance.php';
 use App\Services\{BudgetAccountAnalysisService as Analysis,BudgetAccountAcademy as Academy};
 $checks=0;
 $check=static function(bool $ok,string $message)use(&$checks){if(!$ok)throw new RuntimeException($message);$checks++;};
@@ -24,4 +25,12 @@ $check(Academy::isLegalAdvice('51102505','Otro nombre')&&Academy::isLegalAdvice(
 $template=Academy::boardTemplate(2042);
 $check(str_contains($template,'2042')&&!str_contains($template,'[AÑO PRESUPUESTADO]'),'Modelo usa anio consultado');
 $check(str_contains($template,'NO CONSTITUYE APROBACIÓN')&&str_contains($template,'Observaciones y asuntos pendientes'),'Modelo se identifica como borrador y conserva observaciones');
+$guide=\App\Services\BudgetAccountGuidance::profile('51103005','ASESORIA CONTABLE');
+$check($guide['key']==='accounting'&&$guide['method']==='monthly','Asesoria contable recibe guia propia y base mensual');
+$check(\App\Services\BudgetAccountGuidance::profile('51959505','ASESORÍA CONTABLE')['key']==='accounting','Denominacion especifica prevalece en catalogos personalizados');
+$check(\App\Services\BudgetAccountGuidance::profile('51959505','CAPACITACIÓN')['key']==='training','Capacitacion no se clasifica como bolsa generica');
+$plan=Analysis::defaults();$plan['foundation']='Ejemplo basado en estructura del Excel, sin alterar archivo';$plan['rows']=[];
+foreach([1367600,300000,300000,1891800] as $amount)$plan['rows'][]=['name'=>'Proveedor ilustrativo','description'=>'Honorario mensual','method'=>'monthly','prior_amount'=>$amount,'increase_pct'=>5.1,'months'=>range(1,12)];
+$result=Analysis::calculate(Analysis::validate($plan,false));
+$check(abs($result['annual']-48674752.8)<.01,'Total anual aplica incremento a todos los proveedores del modelo Excel');
 echo "OK: $checks comprobaciones de academia y ejemplos contra el motor.\n";
