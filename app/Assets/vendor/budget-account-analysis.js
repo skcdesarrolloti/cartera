@@ -4,6 +4,7 @@
   if(!Array.isArray(plan.rows))plan.rows=[];
   const form=document.getElementById('account-analysis-form'),foundation=document.getElementById('account-foundation'),observations=document.getElementById('account-observations'),noBudget=document.getElementById('account-no-budget');
   let dirty=false,saving=false,timer,request,generation=0,calculation=data.calculation;
+  let removedConcept=null;
   const money=v=>v===null||v===undefined?'Pendiente':new Intl.NumberFormat('es-CO',{maximumFractionDigits:2}).format(v);
   const el=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
   const names=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
@@ -72,6 +73,22 @@
     if(currency)node.addEventListener('blur',()=>{if(node.validity.valid&&row[key]!==null)node.value=money(row[key]);});
     wrap.append(node);if(currency){const hint=el('small','COP · separador de miles y hasta dos decimales');hint.className='text-secondary d-block';wrap.append(hint);}return wrap;
   }
+  function removeConcept(index){
+    const row=plan.rows[index],last=plan.rows.length===1,feedback=document.getElementById('account-concept-feedback');
+    feedback.replaceChildren();feedback.hidden=false;
+    feedback.append(el('p',last?`¿Eliminar «${row.name||'Concepto'}»? Es el único concepto: al guardar, esta cuenta quedará en $0 para los doce meses. El historial anterior se conserva.`:`¿Eliminar «${row.name||'Concepto'}» del presupuesto? El cambio se aplicará al pulsar Guardar cuenta y el historial anterior se conserva.`));
+    const confirm=el('button',last?'Eliminar y dejar cuenta en $0':'Confirmar eliminación'),cancel=el('button','Cancelar');
+    confirm.type=cancel.type='button';confirm.className='btn btn-sm btn-danger me-2';cancel.className='btn btn-sm btn-outline-secondary';
+    cancel.addEventListener('click',()=>{feedback.hidden=true;});
+    confirm.addEventListener('click',()=>{
+      removedConcept={row:plan.rows.splice(index,1)[0],index,noBudgetBefore:noBudget.checked};
+      if(last)noBudget.checked=true;
+      render();changed();feedback.replaceChildren(el('span','Concepto eliminado de la propuesta. Pulsa Guardar cuenta para aplicar el cambio. '));
+      const undo=el('button','Deshacer eliminación');undo.type='button';undo.className='btn btn-sm btn-outline-primary';
+      undo.addEventListener('click',()=>{if(!removedConcept)return;const removed=removedConcept;removedConcept=null;plan.rows.splice(Math.min(removed.index,plan.rows.length),0,removed.row);noBudget.checked=removed.noBudgetBefore;render(removed.index);changed();feedback.hidden=true;});feedback.append(undo);
+    });
+    feedback.append(confirm,cancel);feedback.scrollIntoView({block:'nearest'});
+  }
   function render(openIndex){
     if(data.payroll)return;
     const body=document.getElementById('account-analysis-lines');const opened=openIndex??[...body.querySelectorAll('details.account-line')].findIndex(n=>n.open);body.replaceChildren();
@@ -80,7 +97,16 @@
       row.method??='monthly';row.months??=Array.from({length:12},(_,i)=>i+1);row.increase_pct??=0;row.participation_pct??=100;row.adjust_from??=1;row.base_source??='manual';row.base_account??='all';row.payment_frequency??='monthly';
       const card=el('details');card.className='account-line';card.open=i===opened;
       const header=el('summary');const title=el('span',row.name||`Concepto ${i+1}`);title.id=`account-line-name-${i}`;const value=el('span','');value.id=`account-line-value-${i}`;value.className='account-result ms-3';header.append(title,value);card.append(header);
+      if(!data.readOnly){
+        const actions=el('span');actions.className='d-inline-flex gap-2 ms-3';
+        const edit=el('button','Editar concepto'),remove=el('button','Eliminar concepto');edit.type=remove.type='button';edit.className='btn btn-sm btn-outline-primary';remove.className='btn btn-sm btn-outline-danger';
+        edit.disabled=remove.disabled=noBudget.checked;
+        edit.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();card.open=true;card.querySelector('input,textarea,select')?.focus();});
+        remove.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();removeConcept(i);});
+        actions.append(edit,remove);header.append(actions);
+      }
       card.addEventListener('toggle',()=>{if(card.open)for(const other of body.children)if(other!==card)other.open=false;});
+      card.append(el('p',data.readOnly?'Versión histórica: los campos son de solo consulta.':'Modifica los campos y pulsa Guardar cuenta para actualizar el presupuesto. Los cambios conservan las versiones anteriores.'));
       const fields=el('div');fields.className='account-fields mt-3';
       fields.append(inputField(row,'name','Nombre / accionista / tercero','text',{required:true}),inputField(row,'variable','Nombre de variable (opcional)','text',{maxLength:100}),inputField(row,'description','Concepto y soporte','textarea',{required:true}),inputField(row,'method','Método de cálculo','text',{choices:Object.entries(data.methods),rerender:true,index:i}));
       const method=row.method;
@@ -114,11 +140,10 @@
       const results=el('div');results.className='d-flex gap-4 flex-wrap mt-3';const monthly=el('strong'),annual=el('strong');monthly.id=`account-monthly-${i}`;annual.id=`account-annual-${i}`;const m=el('span','Promedio por mes activo: '),a=el('span','Total año: ');m.append(monthly);a.append(annual);results.append(m,a);card.append(results);
       const explanation=el('p');explanation.id=`account-line-explanation-${i}`;explanation.className='small mt-3 mb-0';card.append(explanation);
       const warning=el('p','');warning.id=`account-line-warning-${i}`;warning.className='small text-warning mt-2';card.append(warning);
-      if(!data.readOnly){const remove=el('button','Quitar concepto');remove.type='button';remove.className='btn btn-sm btn-outline-danger mt-2';remove.disabled=noBudget.checked;remove.addEventListener('click',()=>{plan.rows.splice(i,1);render();changed();});card.append(remove);}
       body.append(card);
     });
   }
-  document.getElementById('add-account-line')?.addEventListener('click',()=>{if(plan.rows.length>=100)return;plan.rows.push({name:'',description:'',observations:'',method:'monthly',prior_amount:null,increase_pct:0,months:Array.from({length:12},(_,i)=>i+1)});render(plan.rows.length-1);changed();});
+  document.getElementById('add-account-line')?.addEventListener('click',()=>{if(plan.rows.length>=100)return;noBudget.checked=false;removedConcept=null;document.getElementById('account-concept-feedback').hidden=true;plan.rows.push({name:'',description:'',observations:'',method:'monthly',prior_amount:null,increase_pct:0,months:Array.from({length:12},(_,i)=>i+1)});render(plan.rows.length-1);changed();});
   foundation.addEventListener('input',changed);observations.addEventListener('input',changed);noBudget?.addEventListener('change',()=>{render();changed();});
   form.addEventListener('submit',event=>{
     if(saving||data.readOnly){event.preventDefault();return;}
