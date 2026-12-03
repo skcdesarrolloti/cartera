@@ -125,8 +125,20 @@
     for (const [field, title] of [['base', 'Base'], ['formula', 'Cálculo'], ['conditions', 'Condiciones y revisión'], ['timing', 'Presupuesto y pago']]) {
       const paragraph = el('p'); paragraph.append(el('strong', `${title}: `), document.createTextNode(guide[field])); content.append(paragraph);
     }
-    const sources = el('div'); sources.append(el('strong', 'Fuentes oficiales: '));
-    for (const [title, url] of Object.entries(guide.sources)) {
+    if (guide.legal) {
+      content.append(el('h4', 'Qué dicen las normas citadas', 'h6 mt-4'));
+      content.append(el('p', 'Resumen en lenguaje claro de las normas consultadas. La base y la fórmula anteriores explican su aplicación en este presupuesto.', 'help'));
+      for (const rule of guide.legal.rules) {
+        const box = el('div', undefined, 'border rounded p-3 mb-2'); box.append(el('strong', rule.title), el('p', rule.summary, 'mt-2 mb-0')); content.append(box);
+      }
+      const example = el('p'); example.append(el('strong', 'Ejemplo práctico: '), document.createTextNode(guide.legal.example)); content.append(example);
+      content.append(el('p', 'Los importes de los ejemplos son ilustrativos; no fijan el salario mínimo ni los parámetros oficiales de un año.', 'help'));
+      const evidence = el('p'); evidence.append(el('strong', 'Soportes para revisar: '), document.createTextNode(guide.legal.evidence)); content.append(evidence);
+    }
+    const sources = el('details', undefined, 'mt-3'); sources.append(el('summary', 'Fuentes originales · consulta opcional'));
+    const links = new Map(Object.entries(guide.sources));
+    for (const rule of guide.legal?.rules || []) links.set(rule.title, rule.source);
+    for (const [title, url] of links) {
       const link = el('a', title, 'd-block mb-1'); link.href = url; link.target = '_blank'; link.rel = 'noopener noreferrer'; sources.append(link);
     }
     content.append(sources); details.append(content); cell.append(details); return cell;

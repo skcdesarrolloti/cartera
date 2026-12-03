@@ -20,7 +20,7 @@ final class PayrollComponentAcademy
         $row = static fn(string $base, string $formula, string $conditions, string $timing, array $sources): array => compact('base', 'formula', 'conditions', 'timing', 'sources');
         $exemption = 'La exoneración se configura por funcionario tras verificar al empleador (ET 114-1). Solo salud patronal, SENA e ICBF pueden quedar en cero por esta condición. Se compara la remuneración salarial del mes con menos de 10 SMMLV; no se incluye el pago genuinamente no salarial (DIAN 7196/2025). Si la condición está pendiente, el aporte queda pendiente. Las comisiones futuras obligan a revisar el umbral.';
         $contributionTiming = 'Se presupuesta en el mes de trabajo. El pago por PILA tiene su propio vencimiento; esta tabla no genera la planilla ni traslada el gasto al mes del pago.';
-        return [
+        $guides = [
             'salario' => $row('Asignación mensual ordinaria y días presupuestados de vínculo, con máximo de 30 días.',
                 'Asignación = salario del año anterior × (1 + aumento individual / 100), o salario directo. Salario del mes = asignación × días / 30. El aumento se aplica una sola vez al copiar meses.',
                 'El porcentaje de aumento es individual; la ley no fija un mismo aumento para todos los salarios superiores al mínimo. Verifica contrato y SMMLV del año. Un salario inferior al mínimo genera revisión de jornada y modalidad. Sin asignación o aumento definido no se inventa un importe.',
@@ -61,7 +61,7 @@ final class PayrollComponentAcademy
             'intereses' => $row('Base mensual causada de prestaciones para la provisión presupuestal.',
                 'Presupuesto: base × 1 % mensual. Liquidación legal de referencia: cesantías liquidadas × 12 % × días del período / 360.',
                 'El 1 % es una reserva presupuestal que aproxima el año completo con base estable. No es la fórmula definitiva de un retiro o una fracción de año: allí se debe aplicar el tiempo y el saldo legal; la reserva puede diferir del valor a pagar.',
-                'Reserva mensual; intereses del año se pagan en enero siguiente y al retiro se revisan en la liquidación.', ['Ley 50/1990, art. 99.2' => $ley50, 'MinCIT, Ley 52/1975 y Decreto 116/1976' => 'https://www.mincit.gov.co/ministerio/normograma-sig/procesos-de-apoyo/gestion-documental/subsistemas/subsistema-de-seguridad-y-salud-en-el-trabajo/concepto-juridico/concepto-juridico-no-154784-de-2016.aspx']),
+                'Reserva presupuestal mensual. En el esquema anual los intereses se pagan en enero siguiente y se revisan al retiro. La opción de pago mensual requiere acuerdo escrito; esta reserva no activa por sí sola un pago al trabajador.', ['Ley 50/1990, art. 99.2' => $ley50, 'MinCIT, Ley 52/1975 y Decreto 116/1976' => 'https://www.mincit.gov.co/ministerio/normograma-sig/procesos-de-apoyo/gestion-documental/subsistemas/subsistema-de-seguridad-y-salud-en-el-trabajo/concepto-juridico/concepto-juridico-no-154784-de-2016.aspx']),
             'vacaciones' => $row('Base salarial ordinaria causada del mes, sin auxilio de transporte; base manual cuando corresponda.',
                 'Reserva del mes = base × (100 / 24) % ≈ 4,1667 %. Compensación proporcional de referencia: base mensual × días de servicio / 720.',
                 'Derecho general: 15 días hábiles por año. Excluir horas extras y trabajo en descanso obligatorio; salario variable exige promedio del año anterior. El motor no calcula disfrute, reemplazos, saldos históricos ni compensación definitiva. Revisar el calendario de vacaciones para no sumar dos veces remuneración ya presupuestada al construir caja.',
@@ -86,5 +86,8 @@ final class PayrollComponentAcademy
                 'Verifica autorización, orden judicial, límites y protección del salario aplicables a cada descuento. Esta tabla no valida cuotas, embargos o límites de libranza. Si descuentos superan el devengado genera advertencia; un neto positivo no prueba por sí solo la legalidad del descuento.',
                 'Novedad mensual; se limpia al copiar salvo que se elija conservar novedades. No aumenta el costo de empresa.', ['CST, arts. 149 a 156' => $cst]),
         ];
+        foreach ($guides as $key => &$guide) $guide['legal'] = PayrollLegalAcademy::forComponent($key);
+        unset($guide);
+        return $guides;
     }
 }
