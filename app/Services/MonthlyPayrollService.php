@@ -275,7 +275,11 @@ final class MonthlyPayrollService
             if (($person['salary_mode'] ?? 'directo') === 'incremento' && $salary === null && $days > 0) $issues[] = 'Falta salario del año base o porcentaje de aumento individual.';
             $commissionPending = $person['commission_pending'] && $days > 0;
             if ($commissionPending) $issues[] = 'Comisión pendiente de ingresos; se muestran solo salario y cargas de la base fija.';
-            $lines[] = ['id' => $person['id'], 'name' => $person['name'], 'role' => $person['role'], 'salary' => $salary, 'days' => $days, 'components' => $components,
+            $appliedRates = $rates + ['arl' => $person['arl'], 'solidaridad' => $solidarityRate,
+                'capacitacion' => (int)($plan['schema'] ?? 1) >= 5 ? self::TRAINING_RATE : null];
+            foreach (['salud_empresa', 'sena', 'icbf'] as $key) $appliedRates[$key] = $exempt === null ? null : ($exempt ? 0. : $rates[$key]);
+            if ($simulation) $appliedRates['salud_trabajador'] = null; // La escala se explica con sus tramos, no como tarifa fija.
+            $lines[] = ['id' => $person['id'], 'name' => $person['name'], 'role' => $person['role'], 'salary' => $salary, 'days' => $days, 'components' => $components, 'applied_rates' => $appliedRates,
                 'ibc' => $ibc, 'benefits_base' => $benefits, 'vacations_base' => $vacations, 'gross_fixed' => $gross,
                 'deductions' => $deductions, 'net_fixed' => $net, 'cost_fixed' => $costFixed,
                 'employer_contributions' => $employerContributions, 'provisions' => $provisions, 'payments_base' => $paymentsBase, 'uniform_status' => $uniform['status'],

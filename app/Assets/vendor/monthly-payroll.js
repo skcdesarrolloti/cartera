@@ -39,6 +39,13 @@
   }
   const gridResults = ['salary', 'transporte', 'salud_empresa', 'pension_empresa', 'arl', 'cesantias', 'intereses', 'prima', 'vacaciones', 'parafiscales', 'capacitacion', 'dotacion', 'cost'];
   const gridMoney = value => value === null || value === undefined ? 'Pendiente' : new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 }).format(value);
+  const percent = value => value === null || value === undefined ? 'Pendiente' : `${new Intl.NumberFormat('es-CO', { maximumFractionDigits: 4 }).format(value)} %`;
+  function renderRates() {
+    document.querySelectorAll('[data-rate-label]').forEach(node => {
+      const keys = node.dataset.rateLabel.split(',');
+      node.textContent = keys.map(key => percent(plan.parameters.rates[key])).join(' + ');
+    });
+  }
   function resultNode(person, key) {
     const node = el('div', 'Por calcular'); node.id = `grid-${person.id}-${key}`; return node;
   }
@@ -119,6 +126,8 @@
   function componentCell(key, label) {
     const cell = el('td', label); const guide = data.academy?.[key];
     if (!guide) return cell;
+    const criterion = guide.base.split('. Base: ')[0].replace(/^Tasa o criterio: /, '');
+    cell.append(el('div', criterion, 'help mt-1'));
     const details = el('details', undefined, 'help mt-2'); details.style.minWidth = '240px'; details.style.maxWidth = '480px';
     details.append(el('summary', 'Base, fórmula y norma'));
     const content = el('div', undefined, 'mt-3');
@@ -175,11 +184,34 @@
     box.append(el('p', `IBC: ${money(line.ibc)} · Base prestaciones: ${money(line.benefits_base)} · Base vacaciones: ${money(line.vacations_base)}`, 'help'));
     box.append(el('p', `Dotación: ${line.uniform_status}`, 'help'));
     const table = el('table', undefined, 'table'); const head = el('thead'); const headRow = el('tr');
-    ['Componente', 'Cuenta contable', 'Valor · COP'].forEach(label => headRow.append(el('th', label))); head.append(headRow); table.append(head); const body = el('tbody');
-    for (const [key, amount] of Object.entries(line.components)) { const component = calculation.components[key]; const row = el('tr'); row.append(componentCell(key, component.label), el('td', component.code ? `${component.code} · ${component.account_name || 'Revisar cuenta'}` : 'Falta asociar cuenta'), el('td', money(amount), 'num')); body.append(row); }
+    ['Componente', 'Tarifa del funcionario', 'Cuenta contable', 'Valor · COP'].forEach(label => headRow.append(el('th', label))); head.append(headRow); table.append(head); const body = el('tbody');
+    for (const [key, amount] of Object.entries(line.components)) { const component = calculation.components[key]; const row = el('tr');
+      const rate = Object.hasOwn(line.applied_rates || {}, key) ? percent(line.applied_rates[key]) : 'Sin porcentaje fijo';
+      row.append(componentCell(key, component.label), el('td', key === 'salud_trabajador' && calculation.simulation ? 'Escala simulada por tramos' : rate), el('td', component.code ? `${component.code} · ${component.account_name || 'Revisar cuenta'}` : 'Falta asociar cuenta'), el('td', money(amount), 'num')); body.append(row); }
     table.append(body); const wrap = el('div', undefined, 'scroll-table'); wrap.append(table); box.append(wrap);
   }
+  function renderCompletion() {
+    const box = document.getElementById('payroll-completion'); box.replaceChildren();
+    const pending = [];
+    if (!plan.people.length) pending.push('Agregar los funcionarios y sus cargos.');
+    if (plan.parameters.minimum === null || plan.parameters.transport === null) pending.push(`Definir salario mínimo y auxilio de transporte de ${data.year}.`);
+    const commissions = calculation.lines.filter(line => line.commission_pending);
+    if (commissions.length) pending.push(`Comisiones pendientes: ${commissions.map(line => line.name).join(', ')}. Asigna el presupuesto mensual o 0 si no aplica.`);
+    const costs = calculation.lines.filter(line => line.cost_fixed === null);
+    if (costs.length) pending.push(`Costo incompleto: ${costs.map(line => line.name).join(', ')}. Revisa salario, aumento, ARL, exoneración y dotación en Datos y en el detalle.`);
+    const net = calculation.lines.filter(line => line.net_fixed === null || line.net_fixed < 0);
+    if (net.length) pending.push(`Neto por revisar: ${net.map(line => line.name).join(', ')}. Revisa descuentos y tarifa de solidaridad en el detalle.`);
+    const issues = calculation.lines.filter(line => line.issues.length && !costs.includes(line) && !commissions.includes(line) && !net.includes(line));
+    if (issues.length) pending.push(`Advertencias por revisar: ${issues.map(line => line.name).join(', ')}. Consulta el detalle de cálculos.`);
+    const accounts = Object.values(calculation.components).filter(component => component.status === 'Falta asociar cuenta' && (component.amount === null || component.amount !== 0));
+    if (plan.people.length && accounts.length) pending.push(`Relacionar cuentas de componentes con valores o pendientes: ${accounts.map(component => component.label).join(', ')}.`);
+    box.append(el('strong', pending.length ? 'Pendientes para completar este mes' : 'Sin pendientes detectados en el presupuesto del mes'));
+    if (pending.length) { const list = el('ul', undefined, 'mt-2 mb-0'); pending.forEach(message => list.append(el('li', message))); box.append(list); }
+    box.append(el('p', 'Revisa también el cuadro anual: cada mes tiene sus propias comisiones y entregas de dotación. Guardar una versión conserva la propuesta; no certifica liquidación laboral ni genera PILA.', 'help mt-2 mb-0'));
+  }
   function renderCalculation() {
+    renderRates();
+    renderCompletion();
     renderGrid();
     document.getElementById('payroll-results').hidden = false;
     document.getElementById('simulation-label').hidden = !calculation.simulation;
@@ -220,7 +252,7 @@
       if (!(response.headers.get('content-type') || '').includes('application/json')) throw Error('No se pudo abrir el cálculo. Conserva la propuesta y vuelve a cargar la página.');
       const result = await response.json(); if (!response.ok) throw Error(result.error || result.message || 'No se pudo actualizar el cálculo.');
       if (version !== generation) return;
-      calculation = result; renderCalculation(); status.textContent = 'Cálculo actualizado · cambios pendientes de guardar.'; status.className = 'alert alert-info';
+      calculation = result; data.academy = result.academy; renderMappings(); renderCalculation(); status.textContent = 'Cálculo actualizado · cambios pendientes de guardar.'; status.className = 'alert alert-info';
     } catch (error) {
       if (error.name === 'AbortError' || version !== generation) return;
       status.textContent = error.message; status.className = 'alert alert-warning';
@@ -228,6 +260,7 @@
   }
   function changed() {
     dirty = true; generation++; pendingGrid(); payload(); clearTimeout(timer);
+    document.getElementById('payroll-completion').textContent = 'Revisando pendientes con los datos nuevos…';
     document.getElementById('payroll-results').hidden = true;
     plan.people.forEach(person => { const node = document.getElementById(`salary-result-${person.id}`); if (node) node.textContent = 'Por calcular'; });
     for (const key of Object.keys(data.components)) { document.getElementById(`amount-${key}`).textContent = 'Por recalcular'; document.getElementById(`state-${key}`).textContent = 'Por recalcular'; }

@@ -16,6 +16,7 @@ function data(html) { return JSON.parse(html.match(/id="monthly-payroll-data">([
 function hidden(html, name) { const match = html.match(new RegExp(`name="${name}" value="([^"]*)"`)); assert.ok(match, `Campo ${name}`); return match[1]; }
 let page = await request(path + '?anio=2027&mes=1');
 check(page.response.status === 200, 'GET real de nómina');
+check(page.body.includes('data-rate-label="salud_empresa"') && page.body.includes('data-rate-label="caja,sena,icbf"') && page.body.includes('id="payroll-completion"'), 'Tabla muestra porcentajes y revisión de pendientes');
 const source = data(page.body); const csrf = hidden(page.body, 'csrf'); const expected = hidden(page.body, 'expected');
 check(source.plan.people.length === 2, 'Fixture de dos funcionarios');
 function post(action, extras = {}, plan = source.plan) {
@@ -26,6 +27,11 @@ let result = await request(path + '?anio=2027&mes=1', { method: 'POST', headers:
 check(result.response.status === 422, 'Cálculo exige CSRF');
 result = await request(path + '?anio=2027&mes=1', { method: 'POST', headers: { Accept: 'application/json' }, body: post('calculate') });
 check(result.response.status === 200 && JSON.parse(result.body).totals.uniform === 0, 'Cálculo usa ruta real y no entrega dotación en enero');
+const recalculated = JSON.parse(result.body);
+check(Object.keys(recalculated.academy).length === 22 && recalculated.lines[0].applied_rates.arl === source.plan.people[0].arl, 'Recalculo devuelve academia y ARL individual vigentes');
+const rateDraft = structuredClone(source.plan); rateDraft.parameters.rates.salud_empresa = 7.75;
+const rateResponse = await request(path + '?anio=2027&mes=1', { method: 'POST', headers: { Accept: 'application/json' }, body: post('calculate', {}, rateDraft) });
+check(rateResponse.response.status === 200 && JSON.parse(rateResponse.body).academy.salud_empresa.base.includes('7,75 %'), 'Academia actualiza porcentaje con el mismo cálculo sin guardar');
 const changed = structuredClone(source.plan); changed.people[0].increase_pct = 20;
 let body = post('preview_copy', { copy_reason: 'Prueba HTTP de cambios no guardados' }, changed); body.append('copy_months[]', '4');
 result = await request(path, { method: 'POST', body });

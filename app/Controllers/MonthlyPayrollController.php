@@ -84,7 +84,7 @@ final class MonthlyPayrollController
                 if ($action === 'preview_copy') $copyPreview = $this->previewCopy($repository, $catalog, $area, $year, $month, $expected, $plan);
                 if ($jsonRequest) {
                     header('Content-Type: application/json; charset=utf-8'); header('Cache-Control: no-store');
-                    echo json_encode($calculation, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE); return;
+                    echo json_encode($calculation + ['academy' => \App\Services\PayrollComponentAcademy::all($plan)], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE); return;
                 }
                 if ($action === 'save') {
                     $reason = $this->request->post('reason', '');
