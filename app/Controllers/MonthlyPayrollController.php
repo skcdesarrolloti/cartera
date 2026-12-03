@@ -33,7 +33,7 @@ final class MonthlyPayrollController
         $catalog = array_filter(array_intersect_key($catalog, $detail), static fn($code) => in_array(substr((string)$code, 0, 1), ['2', '5', '6', '7'], true), ARRAY_FILTER_USE_KEY);
         $repository = new MonthlyPayrollRepository($db);
         $versions = $repository->versions($area, $year, $month);
-        $plan = MonthlyPayrollService::forBudget($versions[0]['plan'] ?? MonthlyPayrollService::defaults($year, $catalog), $catalog);
+        $plan = MonthlyPayrollService::forBudget($versions[0]['plan'] ?? MonthlyPayrollService::defaults($year, $catalog), $catalog, $year);
         $expected = (int)($versions[0]['id'] ?? 0);
         $readOnly = false; $versionLabel = ''; $errors = []; $message = '';
         $version = (string)$this->request->query('version', '');
@@ -130,7 +130,7 @@ final class MonthlyPayrollController
     {
         $source = $repository->versions($area, $year, $month, 1);
         if (!$source || $expected <= 0 || (int)$source[0]['id'] !== $expected) throw new \InvalidArgumentException('Guarda la nómina origen y consulta su última versión antes de copiar.');
-        $plan = MonthlyPayrollService::validate($source[0]['plan'], $catalog);
+        $plan = MonthlyPayrollService::validate(MonthlyPayrollService::forBudget($source[0]['plan'], $catalog, $year), $catalog);
         if (!$plan['people']) throw new \InvalidArgumentException('Registra y guarda al menos un funcionario antes de copiar.');
         if (!hash_equals(PayrollCopyService::fingerprint($plan), PayrollCopyService::fingerprint($submitted))) throw new \InvalidArgumentException('Hay cambios en la nómina origen. Guárdalos antes de copiar a otros meses.');
         $months = PayrollCopyService::months($this->request->post('copy_months'), $month);
@@ -158,7 +158,7 @@ final class MonthlyPayrollController
         if ($pending['replace'] && $this->request->post('replace_existing') !== '1') throw new \InvalidArgumentException('Confirma crear una nueva revisión en los meses que ya tienen nómina.');
         $source = $repository->versions($area, $year, $month, 1);
         if ((int)($source[0]['id'] ?? 0) !== $pending['source_version']) throw new \RuntimeException('El origen cambió desde la revisión. No se copió ningún mes.');
-        $plan = MonthlyPayrollService::validate($source[0]['plan'], $catalog);
+        $plan = MonthlyPayrollService::validate(MonthlyPayrollService::forBudget($source[0]['plan'], $catalog, $year), $catalog);
         if (!hash_equals($pending['hash'], PayrollCopyService::fingerprint($plan))) throw new \RuntimeException('Cambió la validación del origen. Revisa la copia nuevamente.');
         $targets = [];
         foreach ($pending['targets'] as $target => $id) $targets[$target] = ['expected' => $id, 'plan' => PayrollCopyService::forMonth($plan, $year, (int)$target, $pending['novelties'])];

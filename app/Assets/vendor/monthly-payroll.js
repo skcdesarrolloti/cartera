@@ -50,6 +50,8 @@
     const node = el('div', 'Por calcular'); node.id = `grid-${person.id}-${key}`; return node;
   }
   function renderPeople() {
+    document.getElementById('payroll-grid-wrap').hidden = !plan.people.length;
+    document.getElementById('payroll-empty-state').hidden = !!plan.people.length;
     const body = document.getElementById('payroll-people'); body.replaceChildren();
     plan.people.forEach((person, index) => {
       const prefix = `people.${index}`; const row = el('tr');
@@ -62,7 +64,7 @@
       const baseCell = append(input(`${prefix}.${increaseMode ? 'base_salary' : 'salary'}`, increaseMode ? `Salario base ${data.year - 1}` : 'Asignación salarial mensual'), 'grid-input');
       if (!increaseMode) baseCell.append(el('small', `Asignación directa ${data.year}`, 'help'));
       const increase = input(`${prefix}.increase_pct`, 'Aumento individual en porcentaje', 'number', 300); increase.disabled = readOnly || !increaseMode;
-      append(increase, 'grid-percent'); output('salary');
+      const increaseCell = append(increase, 'grid-percent'); const increaseSource = el('small', '', 'help'); increaseSource.id = `increase-source-${person.id}`; increaseCell.append(increaseSource); output('salary');
       const commission = input(`${prefix}.commission_amount`, 'Comisión del mes, vacío significa pendiente'); commission.placeholder = 'Pendiente';
       append(commission, 'grid-input'); output('transporte'); output('salud_empresa'); output('pension_empresa');
       const arl = input(`${prefix}.arl`, 'Tarifa ARL individual en porcentaje', 'number', 100); arl.setAttribute('list', 'payroll-arl-rates');
@@ -103,6 +105,14 @@
   function renderGrid() {
     const sum = values => values.some(value => value === null || value === undefined) ? null : values.reduce((total, value) => total + value, 0);
     for (const line of calculation.lines) {
+      const index = plan.people.findIndex(person => person.id === line.id);
+      const increaseInput = document.querySelector(`[data-path="people.${index}.increase_pct"]`);
+      if (increaseInput) {
+        const person = plan.people[index];
+        increaseInput.disabled = readOnly || (person.salary_mode ?? 'directo') !== 'incremento' || line.increase_source === 'ipc';
+        increaseInput.value = (line.increase_source === 'ipc' ? line.increase_applied : person.increase_pct) ?? '';
+        document.getElementById(`increase-source-${line.id}`).textContent = line.increase_source === 'ipc' ? 'IPC automático' : line.increase_source === 'directo' ? 'Asignación directa' : 'Aumento individual';
+      }
       const values = { ...line.components, salary: line.salary, parafiscales: sum(['caja', 'sena', 'icbf'].map(key => line.components[key])), cost: line.cost_fixed };
       for (const key of gridResults) {
         const node = document.getElementById(`grid-${line.id}-${key}`); if (!node) continue;
@@ -110,7 +120,20 @@
         if (key === 'cost' && line.commission_pending) node.append(el('div', 'Parcial · falta comisión', 'grid-note'));
       }
       const review = document.getElementById(`grid-${line.id}-review`);
-      if (review) { review.textContent = line.cost_fixed === null ? 'Revisar datos' : line.commission_pending ? 'Falta comisión' : 'Calculado'; review.title = [...line.issues, line.uniform_status].join(' '); }
+      if (review) {
+        const person = plan.people.find(person => person.id === line.id);
+        const fields = [];
+        if (line.days > 0) {
+          if (line.salary === null) fields.push('Salario / aumento');
+          if (person?.arl === null) fields.push('Tarifa ARL');
+          if (person?.exemption === 'pendiente') fields.push('Exoneración salud / SENA / ICBF');
+          if (line.components.solidaridad === null) fields.push('Solidaridad');
+          if (line.components.dotacion === null) fields.push('Datos / precio de dotación');
+          if (line.commission_pending) fields.push('Comisión por presupuestar');
+        }
+        review.textContent = fields.length ? `Completar: ${fields.join(' · ')}` : line.cost_fixed === null ? 'Revisar parámetros del año y bases' : 'Calculado';
+        review.title = [...line.issues, line.uniform_status].join(' ');
+      }
     }
     const footer = document.getElementById('payroll-grid-totals'); footer.replaceChildren(); const row = el('tr');
     const title = el('th', 'TOTAL DEL MES'); title.colSpan = 5; title.scope = 'row'; row.append(title);

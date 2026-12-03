@@ -44,7 +44,7 @@ final class BudgetAccountMatrixService
             // Se calcula contra el catalogo guardado y el actual: conserva trazabilidad de cuentas retiradas.
             $sourceCatalog = $details;
             foreach ($plan['accounts'] as $key => $code) if ($code !== '' && !isset($sourceCatalog[$code])) $sourceCatalog[$code] = ['name' => $catalog[$code]['name'] ?? ('Cuenta de nómina ' . $code . ' · revisar catálogo')];
-            $calculation = MonthlyPayrollService::calculate(MonthlyPayrollService::forBudget($plan, $sourceCatalog), $year, (int)$month, $sourceCatalog);
+            $calculation = MonthlyPayrollService::calculate(MonthlyPayrollService::forBudget($plan, $sourceCatalog, $year), $year, (int)$month, $sourceCatalog);
             foreach ($calculation['components'] as $key => $component) {
                 if ($component['kind'] !== 'gasto' || $calculation['totals']['people'] === 0) continue;
                 $code = (string)$component['code'];

@@ -16,6 +16,9 @@ function data(html) { return JSON.parse(html.match(/id="monthly-payroll-data">([
 function hidden(html, name) { const match = html.match(new RegExp(`name="${name}" value="([^"]*)"`)); assert.ok(match, `Campo ${name}`); return match[1]; }
 let page = await request(path + '?anio=2027&mes=1');
 check(page.response.status === 200, 'GET real de nómina');
+const emptyPeriod = await request(path + '?anio=2099&mes=1');
+check(emptyPeriod.response.status === 200 && emptyPeriod.body.includes('Enero 2099 no tiene funcionarios en la versión consultada.'), 'Mes vacío identificado fuera de la tabla desplazable');
+check(/id="payroll-grid-wrap"\s+hidden/.test(emptyPeriod.body) && emptyPeriod.body.includes('Tabla de nómina · Enero 2099'), 'Mes vacío no presenta tabla con totales cero como nómina calculada');
 check(/<details[^>]*id="payroll-worker-discounts"[^>]*>/.test(page.body) && !/<details[^>]*id="payroll-worker-discounts"[^>]*\bopen\b/.test(page.body), 'Descuentos informativos en acordeon inicialmente cerrado');
 check(page.body.includes('id="worker-discounts-body"') && page.body.includes('id="worker-discounts-totals"') && page.body.includes('id="payroll-health-reform"') && page.body.includes('pendiente de norma definitiva'), 'Cuadro de descuentos y condicion futura de salud disponibles');
 check(page.body.includes('data-rate-label="salud_empresa"') && page.body.includes('data-rate-label="caja,sena,icbf"') && page.body.includes('id="payroll-completion"'), 'Tabla muestra porcentajes y revisión de pendientes');
@@ -34,6 +37,11 @@ check(Object.keys(recalculated.academy).length === 22 && recalculated.lines[0].a
 const rateDraft = structuredClone(source.plan); rateDraft.parameters.rates.salud_empresa = 7.75;
 const rateResponse = await request(path + '?anio=2027&mes=1', { method: 'POST', headers: { Accept: 'application/json' }, body: post('calculate', {}, rateDraft) });
 check(rateResponse.response.status === 200 && JSON.parse(rateResponse.body).academy.salud_empresa.base.includes('7,75 %'), 'Academia actualiza porcentaje con el mismo cálculo sin guardar');
+const ipcDraft = structuredClone(source.plan); ipcDraft.parameters.ipc_pct = 6; ipcDraft.parameters.previous_minimum = 1750905;
+ipcDraft.people[0].salary_mode = 'incremento'; ipcDraft.people[0].base_salary = 1750905; ipcDraft.people[0].increase_pct = 10;
+const ipcResponse = await request(path + '?anio=2027&mes=1', { method: 'POST', headers: { Accept: 'application/json' }, body: post('calculate', {}, ipcDraft) });
+check(ipcResponse.response.status === 200 && JSON.parse(ipcResponse.body).lines[0].salary === 1855959.3 && JSON.parse(ipcResponse.body).lines[0].increase_source === 'ipc', 'Ruta real aplica IPC en lugar de aumento individual');
+check(page.body.includes('id="parameter-ipc"') && page.body.includes('Salario mínimo de 2026'), 'Pantalla ofrece IPC y referencia dinamica del anio base');
 const changed = structuredClone(source.plan); changed.people[0].increase_pct = 20;
 let body = post('preview_copy', { copy_reason: 'Prueba HTTP de cambios no guardados' }, changed); body.append('copy_months[]', '4');
 result = await request(path, { method: 'POST', body });

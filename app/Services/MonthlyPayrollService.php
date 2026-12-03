@@ -54,6 +54,7 @@ final class MonthlyPayrollService
         }
         return ['schema' => 5, 'people' => [], 'accounts' => $accounts, 'training_courses' => '',
             'parameters' => ['minimum' => $year === 2026 ? 1750905 : null,
+                'previous_minimum' => $year === 2027 ? 1750905 : null, 'ipc_pct' => null,
                 'transport' => $year === 2026 ? 249095 : null,
                 'rates' => array_map(static fn(array $rate): float => (float)$rate[1], self::RATES),
                 'source' => $year === 2026 ? 'SMMLV: Decreto 0159 de 2026. Auxilio: Decreto 1470 de 2025. Revisar parámetros para el mes presupuestado.' : '',
@@ -93,9 +94,13 @@ final class MonthlyPayrollService
         $p = $raw['parameters'];
         if (!is_array($p['rates'] ?? null) || !is_array($p['health'] ?? null)) throw new \InvalidArgumentException('Parámetros inválidos.');
         $parameters = ['minimum' => self::number($p['minimum'] ?? null, 1e9, 'salario mínimo'),
+            'previous_minimum' => self::number($p['previous_minimum'] ?? null, 1e9, 'salario mínimo del año base'),
+            'ipc_pct' => self::number($p['ipc_pct'] ?? null, 300, 'IPC de proyección'),
             'transport' => self::number($p['transport'] ?? null, 1e9, 'auxilio de transporte'),
             'source' => self::text($p['source'] ?? '', 2000, 'Soporte de parámetros'), 'rates' => [], 'uniform' => PayrollUniformService::parameters($p['uniform'] ?? null)];
         if ($parameters['minimum'] === 0.) throw new \InvalidArgumentException('El salario mínimo debe ser mayor a cero.');
+        if ($parameters['previous_minimum'] === 0.) throw new \InvalidArgumentException('El salario mínimo del año base debe ser mayor a cero.');
+        if ($parameters['ipc_pct'] !== null && $parameters['previous_minimum'] === null) throw new \InvalidArgumentException('Define el salario mínimo del año base para aplicar el IPC.');
         foreach (self::RATES as $key => $definition) $parameters['rates'][$key] = self::number($p['rates'][$key] ?? null, 100, $definition[0]);
         $health = $p['health'];
         $health = ['enabled' => ($health['enabled'] ?? false) === true,
@@ -155,18 +160,27 @@ final class MonthlyPayrollService
     }
 
     /** Regla actual para presupuesto vigente; no reescribe snapshots del historial. */
-    public static function forBudget(array $plan, array $catalog = []): array
+    public static function forBudget(array $plan, array $catalog = [], ?int $year = null): array
     {
         $plan = PayrollUniformService::upgrade($plan);
         $plan['schema'] = 5;
+        if ($year === 2027 && $plan['parameters']['previous_minimum'] === null) $plan['parameters']['previous_minimum'] = 1750905.;
         if (($plan['accounts']['capacitacion'] ?? '') === '' && isset($catalog['51056305'])) $plan['accounts']['capacitacion'] = '51056305';
         return $plan;
     }
 
-    public static function salary(array $person): ?float
+    public static function usesIpc(array $person, array $parameters): bool
+    {
+        return ($person['salary_mode'] ?? 'directo') === 'incremento'
+            && ($parameters['ipc_pct'] ?? null) !== null && ($parameters['previous_minimum'] ?? null) !== null
+            && ($person['base_salary'] ?? null) !== null
+            && abs((float)$person['base_salary'] - (float)$parameters['previous_minimum']) < .005;
+    }
+
+    public static function salary(array $person, array $parameters = []): ?float
     {
         if (($person['salary_mode'] ?? 'directo') !== 'incremento') return $person['salary'];
-        $base = $person['base_salary'] ?? null; $increase = $person['increase_pct'] ?? null;
+        $base = $person['base_salary'] ?? null; $increase = self::usesIpc($person, $parameters) ? $parameters['ipc_pct'] : ($person['increase_pct'] ?? null);
         return $base === null || $increase === null ? null : round($base * (1 + $increase / 100), 2);
     }
 
@@ -208,7 +222,7 @@ final class MonthlyPayrollService
         $lines = []; $componentValues = array_fill_keys(array_keys(self::COMPONENTS), []);
         foreach ($plan['people'] as $person) {
             $issues = []; $components = []; $days = PayrollCopyService::days($person, $year, $month, (float)$person['days']);
-            $salary = self::salary($person);
+            $salary = self::salary($person, $p);
             $apply = static fn(?float $base, ?float $rate): ?float => $base === null || $rate === null ? null : round($base * $rate / 100, 2);
             $basic = $salary === null ? null : round($salary * $days / 30, 2);
             $commission = $person['commission_amount'];
@@ -280,6 +294,8 @@ final class MonthlyPayrollService
             foreach (['salud_empresa', 'sena', 'icbf'] as $key) $appliedRates[$key] = $exempt === null ? null : ($exempt ? 0. : $rates[$key]);
             if ($simulation) $appliedRates['salud_trabajador'] = null; // La escala se explica con sus tramos, no como tarifa fija.
             $lines[] = ['id' => $person['id'], 'name' => $person['name'], 'role' => $person['role'], 'salary' => $salary, 'days' => $days, 'components' => $components, 'applied_rates' => $appliedRates,
+                'increase_source' => self::usesIpc($person, $p) ? 'ipc' : (($person['salary_mode'] ?? 'directo') === 'incremento' ? 'individual' : 'directo'),
+                'increase_applied' => self::usesIpc($person, $p) ? $p['ipc_pct'] : ($person['increase_pct'] ?? null),
                 'ibc' => $ibc, 'benefits_base' => $benefits, 'vacations_base' => $vacations, 'gross_fixed' => $gross,
                 'deductions' => $deductions, 'net_fixed' => $net, 'cost_fixed' => $costFixed,
                 'employer_contributions' => $employerContributions, 'provisions' => $provisions, 'payments_base' => $paymentsBase, 'uniform_status' => $uniform['status'],
