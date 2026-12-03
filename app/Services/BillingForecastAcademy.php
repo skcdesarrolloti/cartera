@@ -4,9 +4,9 @@ namespace App\Services;
 
 final class BillingForecastAcademy
 {
-    public static function methods(): array
+    public static function methods(string $basis='billing'): array
     {
-        return [
+        $methods=[
             'naive'=>['base'=>'Último mes disponible de la muestra continua.','formula'=>'Pronóstico a cualquier horizonte = último valor.','example'=>'Último mes $100 millones: cada mes futuro $100 millones.','scope'=>'Mínimo un mes. Referencia sencilla; no proyecta tendencia ni estacionalidad. En la proyección puede usar el cierre estimado de diciembre, identificado como tal.'],
             'mean'=>['base'=>'Todos los meses consecutivos disponibles hasta el corte.','formula'=>'Pronóstico = suma de valores / cantidad de meses.','example'=>'$90, $100 y $110 millones: pronóstico mensual $100 millones.','scope'=>'Mínimo un mes. Un hueco interrumpe la muestra; no se juntan meses separados como si fueran consecutivos. Puede suavizar demasiado cambios recientes.'],
             'moving3'=>['base'=>'Los tres últimos meses consecutivos.','formula'=>'Pronóstico = (valor n + valor n−1 + valor n−2) / 3.','example'=>'$90, $100 y $110 millones: $100 millones por mes futuro.','scope'=>'Requiere tres meses. El nivel calculado permanece fijo durante el horizonte; no se realimenta con pronósticos nuevos. No identifica temporadas.'],
@@ -15,5 +15,7 @@ final class BillingForecastAcademy
             'ses'=>['base'=>'Primer valor como nivel inicial y observaciones posteriores en orden.','formula'=>'Nivel nuevo = alfa × valor observado + (1−alfa) × nivel anterior. Todos los meses futuros usan el último nivel.','example'=>'Con alfa 0,30, nivel $100 y observación $120 millones: nuevo nivel $106 millones.','scope'=>'Alfa entre 0,01 y 1: mayor alfa da más peso a lo reciente. Es un parámetro declarado, sin optimización automática. No modela tendencia ni temporadas.'],
             'analyst'=>['base'=>'Total del año base completo, incluyendo diciembre estimado si aún no es real.','formula'=>'Presupuesto anual = total del año base × (1 + crecimiento % / 100). Se distribuye en doce partes iguales; diciembre ajusta los centavos.','example'=>'Año base $1.200 millones, crecimiento 10 %: presupuesto $1.320 millones; $110 millones por mes.','scope'=>'Requiere los doce meses del año base. Esta etapa no asigna pesos estacionales. Su error mostrado es una simulación usando ese porcentaje actual sobre el promedio de los doce meses reales anteriores a cada prueba; no demuestra que el analista hubiera elegido ese porcentaje en el pasado. Se excluye de la recomendación automática por RMSE.'],
         ];
+        if($basis==='balance')$methods['analyst']=['base'=>'Saldo de diciembre del año base, real o estimado.','formula'=>'Saldo proyectado = saldo de diciembre × (1 + crecimiento % / 100). Cada mes futuro conserva ese saldo; no se divide entre doce ni se suman saldos como ingreso anual.','example'=>'Cierre de $100 millones y 10 %: saldo proyectado de $110 millones por mes; cierre siguiente de $110 millones.','scope'=>'Escenario de cartera, no de facturación. Su error retrospectivo aplica el porcentaje al último saldo real anterior a cada prueba y se excluye de la recomendación automática. Requiere saldo de diciembre disponible o calculable.'];
+        return $methods;
     }
 }

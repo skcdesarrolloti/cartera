@@ -2,7 +2,7 @@
 declare(strict_types=1);
 namespace App\Services;
 
-/** Pronósticos mensuales sin estacionalidad. Nunca usa saldos contables como facturación. */
+/** Pronósticos mensuales sin estacionalidad. Distingue facturación mensual de saldos contables de referencia. */
 final class BillingForecastService
 {
     public const CODE='13802001';
@@ -11,13 +11,14 @@ final class BillingForecastService
     public static function defaults(int $year): array
     {
         $records=[];for($y=$year-3;$y<=$year;$y++)for($m=1;$m<=12;$m++)$records[sprintf('%04d-%02d',$y,$m)]=['value'=>null,'kind'=>'real','notes'=>''];
-        return ['schema'=>1,'base_year'=>$year,'records'=>$records,'growth_pct'=>0.,'alpha'=>.3,'close_method'=>'naive','selected'=>'naive','foundation'=>'','observations'=>''];
+        return ['schema'=>1,'basis'=>'billing','base_year'=>$year,'records'=>$records,'growth_pct'=>0.,'alpha'=>.3,'close_method'=>'naive','selected'=>'naive','foundation'=>'','observations'=>''];
     }
 
     public static function validate(array $raw,int $year): array
     {
         if($year<2023||$year>2198)throw new \InvalidArgumentException('Año base fuera del rango permitido.');
         $out=self::defaults($year);
+        $out['basis']=$raw['basis']??'billing';if(!in_array($out['basis'],['billing','balance'],true))throw new \InvalidArgumentException('Naturaleza de la serie inválida.');
         $text=static function($s,int $max,string $label):string{if(!is_string($s)||mb_strlen($s)>$max)throw new \InvalidArgumentException($label.' inválido.');return trim($s);};
         $number=static function($n,float $min,float $max,string $label):float{if(!is_scalar($n)||!is_numeric($n)||!is_finite((float)$n)||(float)$n<$min||(float)$n>$max)throw new \InvalidArgumentException($label.' fuera de rango.');return (float)$n;};
         if(filter_var($raw['base_year']??null,FILTER_VALIDATE_INT)!==$year)throw new \InvalidArgumentException('La propuesta corresponde a otro año base.');
@@ -69,11 +70,11 @@ final class BillingForecastService
 
     public static function calculate(array $plan): array
     {
-        $records=$plan['records'];$year=$plan['base_year'];$models=[];$origins=[];$past=[];
+        $balance=($plan['basis']??'billing')==='balance';$records=$plan['records'];$year=$plan['base_year'];$models=[];$origins=[];$past=[];
         foreach($records as$date=>$row){
             $train=self::suffix($past,true);
             if($row['value']!==null&&$row['kind']==='real'&&count($train)>=12){
-                $pred=[];foreach(self::METHODS as$key=>$_)$pred[$key]=self::predict($train,$key,1,$plan['alpha'],$plan['growth_pct']);
+                $pred=[];foreach(self::METHODS as$key=>$_)$pred[$key]=$balance&&$key==='analyst'?round(max(0.,end($train)*(1+$plan['growth_pct']/100)),2):self::predict($train,$key,1,$plan['alpha'],$plan['growth_pct']);
                 $origins[]=['date'=>$date,'actual'=>$row['value'],'predictions'=>$pred];
             }
             $past[$date]=$row;
@@ -87,7 +88,7 @@ final class BillingForecastService
         }
         $train=self::suffix($closed,false);$baseRows=array_filter($closed,static fn($r,$date)=>str_starts_with($date,(string)$year.'-'),ARRAY_FILTER_USE_BOTH);
         $baseValues=array_column($baseRows,'value');$baseComplete=!in_array(null,$baseValues,true);
-        $baseTotal=$baseComplete?round(array_sum($baseValues),2):null;
+        $baseTotal=$balance?$closed[$dec]['value']:($baseComplete?round(array_sum($baseValues),2):null);
         $best=null;$bestError=INF;
         foreach(self::METHODS as$key=>$label){
             $errors=[];$detail=[];$absActual=0.;
@@ -100,14 +101,15 @@ final class BillingForecastService
                 $total=$baseTotal===null?null:round(max(0.,$baseTotal*(1+$plan['growth_pct']/100)),2);
                 $cents=$total===null?null:(int)round($total*100);
                 for($m=1;$m<=12;$m++)$months[$m]=$cents===null?null:($m===12?$cents-intdiv($cents,12)*11:intdiv($cents,12))/100;
+                if($balance)for($m=1;$m<=12;$m++)$months[$m]=$total;
             }else for($m=1;$m<=12;$m++)$months[$m]=self::predict($train,$key,$m,$plan['alpha'],$plan['growth_pct']);
-            $total=in_array(null,$months,true)?null:round(array_sum($months),2);
+            $total=$balance?$months[12]:(in_array(null,$months,true)?null:round(array_sum($months),2));
             $models[$key]=['label'=>$label,'months'=>$months,'annual'=>$total,'metrics'=>$metrics,'errors'=>$detail,'train_n'=>count($train)];
             if($key!=='analyst'&&$n>=6&&$rmse<$bestError){$best=$key;$bestError=$rmse;}
         }
         $coverage=[];for($y=$year-3;$y<=$year;$y++){
             $real=0;$est=0;$sum=0.;foreach($records as$date=>$row)if(str_starts_with($date,(string)$y.'-')&&$row['value']!==null){$row['kind']==='real'?$real++:$est++;$sum+=$row['value'];}
-            $coverage[$y]=['real'=>$real,'estimate'=>$est,'known'=>round($sum,2),'annual'=>$real+$est===12?round($sum,2):null];
+            $coverage[$y]=['real'=>$real,'estimate'=>$est,'known'=>round($sum,2),'annual'=>$balance?$records[sprintf('%04d-12',$y)]['value']:($real+$est===12?round($sum,2):null)];
         }
         $trainingRows=$train?array_slice($closed,-count($train)):[];
         return ['models'=>$models,'recommended'=>$best,'origins'=>array_column($origins,'date'),'coverage'=>$coverage,'december'=>$decEstimate,'base_total'=>$baseTotal,'base_complete'=>$baseComplete,'training_months'=>count($train),'training_estimates'=>count(array_filter($trainingRows,static fn($r)=>$r['kind']==='estimate'&&$r['value']!==null)),'selected'=>$models[$plan['selected']]];

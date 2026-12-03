@@ -4,8 +4,8 @@ namespace App\Controllers;
 
 use App\Http\Request;
 use App\Infrastructure\Database;
-use App\Repositories\{AreaRepository,BillingForecastRepository};
-use App\Services\{BillingForecastService as Forecast,FinancialAreaScopeService,RequestContextService};
+use App\Repositories\{AreaRepository,BillingForecastRepository,IndicatorPeriodSourceRepository};
+use App\Services\{BillingForecastService as Forecast,BillingAccountHistoryService,FinancialAreaScopeService,RequestContextService};
 use App\Navigation\DashboardSidebarMenuBuilder;
 
 final class BillingForecastController
@@ -18,6 +18,9 @@ final class BillingForecastController
         $baseYear=RequestContextService::resolvePositiveInt($this->request,'base_year',2026,2023,2198);$targetYear=$baseYear+1;
         $profile=RequestContextService::resolveIncomeProfile($this->request);$repo=new BillingForecastRepository($db);$versions=$repo->versions($area,$baseYear);
         $expected=(int)($versions[0]['id']??0);$plan=$versions[0]['plan']??Forecast::defaults($baseYear);$calculation=$versions[0]['calculation']??Forecast::calculate($plan);$readOnly=false;$error='';
+        if(!$versions&&$this->request->method()==='GET'){
+            $import=BillingAccountHistoryService::fill($plan,(new IndicatorPeriodSourceRepository($db))->read($area,$baseYear-3,$baseYear,$profile,true));$plan=$import['plan'];$calculation=Forecast::calculate($plan);
+        }
         $version=$this->request->query('version','');if($version!==''){
             foreach($versions as$v)if((string)$v['id']===(string)$version){$plan=$v['plan'];$calculation=$v['calculation'];$readOnly=true;break;}
             if(!$readOnly){http_response_code(404);echo 'Versión no encontrada.';return;}
@@ -34,6 +37,10 @@ final class BillingForecastController
                 $raw=$this->request->post('payload','');if(!is_string($raw)||strlen($raw)>500000)throw new \InvalidArgumentException('Propuesta demasiado extensa.');
                 $decoded=json_decode($raw,true,512,JSON_THROW_ON_ERROR);if(!is_array($decoded))throw new \InvalidArgumentException('Propuesta inválida.');
                 $plan=Forecast::validate($decoded,$baseYear);$action=$this->request->post('action');
+                if($action==='import_account'){
+                    if(!$json)throw new \InvalidArgumentException('Importación inválida.');
+                    $import=BillingAccountHistoryService::fill($plan,(new IndicatorPeriodSourceRepository($db))->read($area,$baseYear-3,$baseYear,$profile,true));header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');echo json_encode($import,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);return;
+                }
                 if($action==='import_csv'){
                     if(!$json)throw new \InvalidArgumentException('Importación inválida.');$file=$this->request->allFiles()['file']??null;
                     if(!is_array($file)||($file['error']??UPLOAD_ERR_NO_FILE)!==UPLOAD_ERR_OK||($file['size']??0)>1048576||strtolower(pathinfo((string)$file['name'],PATHINFO_EXTENSION))!=='csv'||!is_uploaded_file($file['tmp_name']))throw new \InvalidArgumentException('Selecciona un CSV de máximo 1 MB.');
