@@ -566,3 +566,11 @@ Validación: tests/billing_growth_test.php (13 comprobaciones de cierre automát
 Cada método devuelve gap_to_analyst = meta anual del analista − total anual del método, y gap_to_analyst_pp = porcentaje del analista − crecimiento implícito del método. Positivo indica esfuerzo adicional para alcanzar la meta; no se confunde con RMSE. La tabla muestra ambos valores y el porcentaje vigente en la cabecera. El cálculo identifica cuántos meses base son reales/estimados y si el cierre es provisional o contiene doce meses reales.
 
 Al traer históricos, se propone reemplazar estimaciones por reales cargados; nunca se pisan reales existentes. Un cero del año base marcado como pendiente, o frente a un valor estimado, exige confirmación manual y no se convierte silenciosamente en cierre real. La incorporación del diciembre real actualiza la base histórica; el presupuesto futuro continúa siendo una proyección.
+
+### Inflación y crecimiento real
+
+BillingInflationService normaliza referencias por año (base−3 hasta base+1), con porcentaje nullable, condición assumption/observed y fuente/observaciones. No se precarga una tasa futura ni se convierte vacío a cero. La inflación debe ser mayor que −100 % y no mayor a 1.000 %. Versiones anteriores reciben referencias pendientes.
+
+Crecimiento real = [(1 + nominal/100)/(1 + inflación/100) − 1] × 100. Se aplica la tasa del año proyectado a todos los modelos y metas, y la tasa de cada año en las comparaciones históricas. La meta nominal conserva su porcentaje; el equivalente real de la meta se muestra aun si falta la base anual completa, mientras los modelos requieren su crecimiento nominal calculable. El importe deflactado usa precios del año base. Tasas, fuentes y resultados se conservan en cada versión. RMSE y presupuestos permanecen nominales.
+
+La academia explica IPC promedio anual frente a diciembre/diciembre, limitación del IPC como referencia general para facturación, hipótesis futura frente a dato observado, ejemplo 25 % nominal y 5 % hipotético = 19,05 % real, y diferencia entre meta nominal y real. No usa el IPC de aumentos de nómina como deflactor automático. Validación: billing_inflation_test.php y persistencia en billing_forecast_http_test.mjs.
