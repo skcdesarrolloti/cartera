@@ -56,7 +56,7 @@ final class BillingForecastController
                 }
                 if($json||!in_array($action,['save','adopt'],true))throw new \InvalidArgumentException('Acción inválida.');
                 $exp=$this->request->post('expected');if(!is_scalar($exp)||filter_var($exp,FILTER_VALIDATE_INT)===false||(int)$exp<0)throw new \InvalidArgumentException('Versión esperada inválida.');
-                if($action==='adopt'&&($calculation['selected']['annual']===null||mb_strlen($plan['foundation'])<8))throw new \InvalidArgumentException('Para guardar el presupuesto seleccionado, completa sus doce meses calculados y explica el fundamento (mínimo 8 caracteres).');
+                if($action==='adopt'&&($calculation['selected']['annual']===null||in_array(null,$calculation['selected']['budget_months'],true)||mb_strlen($plan['foundation'])<8))throw new \InvalidArgumentException('Para guardar el presupuesto seleccionado, completa sus doce meses calculados y explica el fundamento (mínimo 8 caracteres).');
                 $id=$repo->append($area,$baseYear,$plan,$calculation,(int)$exp,$action==='adopt');header('Location: '.$url.'&saved='.$id,true,303);return;
             }catch(\Throwable $e){
                 if($json){http_response_code(422);header('Content-Type: application/json; charset=utf-8');echo json_encode(['error'=>$e->getMessage()],JSON_UNESCAPED_UNICODE);return;}
