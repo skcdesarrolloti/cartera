@@ -51,6 +51,10 @@ final class BudgetVariablesController
         $analysisRepository=new BudgetAccountAnalysisRepository($db);
         $analyses=$analysisRepository->latestByYear($area,$budgetYear);
         $matrix = (new BudgetAccountMatrixService())->build($catalog, $rules, $payrollSnapshots, $budgetYear, $analyses);
+        $billingBudget = null;
+        if ($this->request->query('vista') === 'resumen' && ($selectedCategory === null || $selectedCategory === 'ingresos')) {
+            $billingBudget = (new \App\Repositories\BillingForecastRepository($db))->latestAdopted($area, $budgetYear - 1);
+        }
         $_SESSION['budget_account_csrf'] ??= bin2hex(random_bytes(32));
         $analysisCsrf=$_SESSION['budget_account_csrf']; $analysisError=''; $accountAnalysis=null;
         $accountCode=$this->request->input('cuenta','');
