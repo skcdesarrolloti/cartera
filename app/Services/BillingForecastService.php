@@ -18,7 +18,7 @@ final class BillingForecastService
     {
         if($year<2023||$year>2198)throw new \InvalidArgumentException('Año base fuera del rango permitido.');
         $out=self::defaults($year);
-        $out['close_mode']=$raw['close_mode']??'december_only';if(!in_array($out['close_mode'],['december_only','last_two'],true))throw new \InvalidArgumentException('Alcance del cierre inválido.');
+        $out['close_mode']=$raw['close_mode']??'december_only';if(!in_array($out['close_mode'],['manual','december_only','last_two'],true))throw new \InvalidArgumentException('Alcance del cierre inválido.');
         $out['allocation_mode']=$raw['allocation_mode']??'model';if(!in_array($out['allocation_mode'],['model','seasonal'],true))throw new \InvalidArgumentException('Distribución mensual inválida.');
         $out['basis']=$raw['basis']??'billing';if(!in_array($out['basis'],['billing','balance'],true))throw new \InvalidArgumentException('Naturaleza de la serie inválida.');
         $text=static function($s,int $max,string $label):string{if(!is_string($s)||mb_strlen($s)>$max)throw new \InvalidArgumentException($label.' inválido.');return trim($s);};
@@ -85,7 +85,7 @@ final class BillingForecastService
         $origins=array_slice($origins,-12); // mismos meses de prueba para todos los candidatos.
         $closed=$records;$dec=sprintf('%04d-12',$year);$decEstimate=null;$closingEstimates=[];
         $lastTwo=($plan['close_mode']??'december_only')==='last_two';
-        foreach($lastTwo?[11,12]:[12]as$month){
+        foreach((($plan['close_mode']??'december_only')==='manual'?[]:($lastTwo?[11,12]:[12]))as$month){
             $date=sprintf('%04d-%02d',$year,$month);if($records[$date]['value']!==null)continue;
             $before=array_filter($records,static fn($key)=>strcmp($key,$date)<0,ARRAY_FILTER_USE_KEY);$horizon=1;
             // Dos horizontes directos desde octubre: no vuelve a ajustar la recta con noviembre calculado.

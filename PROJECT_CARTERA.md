@@ -598,3 +598,7 @@ La plantilla histórica cambia únicamente sus columnas de área a 1 / Gestión 
 BillingClosingResetRepository respalda íntegramente fuentes de ingresos de noviembre/diciembre del año y área financieros y la propuesta previa; no toca saldos, recaudos, nómina, gastos, otros años ni otras gestiones. El reinicio retira esas filas, crea una versión con ambos meses pendientes y desactiva la estimación de noviembre. Se ejecuta en transacción con el mismo bloqueo por período y control de versión que guardados. Restaurar último reinicio recupera fuente y propuesta en una nueva versión, siempre que no exista ya una nueva carga de ingresos. Se conserva así una recuperación normal en el propio módulo.
 
 Validación: billing_financial_scope_test.php comprueba plantilla mensual, importación vacía/cero, destino financiero, alcance de reinicio, concurrencia y restauración; comparación tipada de plantilla histórica conserva importes/fechas; prueba HTTP de área financiera.
+
+### Año base manual
+
+close_mode=manual desactiva toda estimación automática del año base. El analista puede ir directamente a diciembre con Diligenciar diciembre, ingresar su importe en Históricos mensuales y clasificarlo real/estimado manual. Los modelos de presupuesto del año siguiente siguen funcionando cuando la referencia anual está completa. No escribe ni modifica presupuesto 2026 en las tablas fuente.
