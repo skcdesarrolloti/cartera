@@ -6549,7 +6549,9 @@ if($selectedModule==='indicadores'&&(string)($_GET['configuracion_metas']??'')==
           <?php echo $h(implode(' | ', $balanceDataWarnings)); ?>
         </div>
       <?php endif; ?>
-      <?php if ($isPrintView): ?>
+      <?php if ($balanceSourceYear === 'sin_datos' || $balanceSourceCompareYear === 'sin_datos'): ?>
+        <?php require __DIR__.'/balance_sin_datos.php'; ?>
+      <?php elseif ($isPrintView): ?>
         <div class="card shadow-sm mb-3 print-report">
           <div class="card-body">
             <div class="print-cover text-center">

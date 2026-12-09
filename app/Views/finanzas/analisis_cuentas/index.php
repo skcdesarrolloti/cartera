@@ -23,6 +23,7 @@ $verticalPresentation = (array)($presentations['vertical'] ?? []);
 $horizontalRows = (array)($horizontalPresentation['rows'] ?? []);
 $verticalRows = (array)($verticalPresentation['rows'] ?? []);
 $balanceMonthlyAccounts = (array)($report['monthly_balance_accounts'] ?? []);
+$balanceMonthlyAvailable = (array)($report['monthly_balance_available'] ?? []);
 $balanceMonthlyMajor = (string)($report['monthly_balance_major'] ?? '');
 $balanceMonthlyDiagnostic = (array)($report['monthly_balance_diagnostic'] ?? []);
 $balanceMonthlyField = (string)($report['monthly_balance_field'] ?? 'resultado_fallback');
@@ -631,11 +632,12 @@ $url = static function (string $path) use ($basePath): string {
                     <?php for ($m = 1; $m <= 12; $m++): ?>
                       <tr>
                         <td><?php echo $h((string)($monthNames[$m] ?? (string)$m)); ?></td>
-                        <td><?php echo number_format((float)($balanceMonthlySelectedMajorTotals[$m] ?? 0.0), 2, ',', '.'); ?></td>
+                        <td><?php echo ($balanceMonthlyAvailable[$m]??true)===false?'Sin datos':number_format((float)($balanceMonthlySelectedMajorTotals[$m] ?? 0.0), 2, ',', '.'); ?></td>
                       </tr>
                     <?php endfor; ?>
                   <?php else: ?>
                     <?php for ($m = 1; $m <= 12; $m++): ?>
+                      <?php if (($balanceMonthlyAvailable[$m]??true)===false): ?><tr class="table-warning"><td><?php echo $h((string)$monthNames[$m]); ?></td><td colspan="6">Sin datos de balance confirmados; cuadre no evaluable.</td></tr><?php continue; endif; ?>
                       <?php $q = (array)($balanceMonthlyQuadrature[$m] ?? []); ?>
                       <?php $estado = (string)($q['estado'] ?? 'ok'); ?>
                       <tr class="<?php echo $estado === 'ok' ? 'table-success' : 'table-danger'; ?>">
@@ -692,7 +694,7 @@ $url = static function (string $path) use ($basePath): string {
                       <td><?php echo $h((string)($row['cuenta_aux'] ?? '')); ?></td>
                       <td><?php echo $h((string)($row['nombre'] ?? '')); ?></td>
                       <?php for ($m = 1; $m <= 12; $m++): ?>
-                        <td><?php echo number_format((float)($meses[$m] ?? 0.0), 2, ',', '.'); ?></td>
+                        <td><?php echo ($balanceMonthlyAvailable[$m]??true)===false?'Sin datos':number_format((float)($meses[$m] ?? 0.0), 2, ',', '.'); ?></td>
                       <?php endfor; ?>
                     </tr>
                   <?php endforeach; ?>

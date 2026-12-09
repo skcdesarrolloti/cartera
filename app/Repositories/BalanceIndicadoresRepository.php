@@ -9,6 +9,22 @@ use mysqli;
 final class BalanceIndicadoresRepository
 {
   private array $simiAppliedCuts=[];
+  private array $confirmedMonthlyCutoffs=[];
+
+  private function confirmedMonthlyCutoff(int $area,int $year):int
+  {
+    $key=$area.':'.$year;
+    if (!array_key_exists($key,$this->confirmedMonthlyCutoffs)) {
+      $this->confirmedMonthlyCutoffs[$key]=0;
+      $exists=$this->db->query("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='finanzas_balance_cargas_historial'");
+      if ($exists->num_rows) {
+        $s=$this->db->prepare('SELECT MAX(mes) corte FROM finanzas_balance_cargas_historial WHERE area_id=? AND anio=?');
+        $s->bind_param('ii',$area,$year);$s->execute();
+        $this->confirmedMonthlyCutoffs[$key]=(int)($s->get_result()->fetch_assoc()['corte']??0);$s->close();
+      }
+    }
+    return $this->confirmedMonthlyCutoffs[$key];
+  }
 
   private function simiAppliedCut(int $area,int $year,int $month):?array
   {
@@ -928,7 +944,9 @@ final class BalanceIndicadoresRepository
       }
       $values[$code] = (float)($row['valor'] ?? 0.0);
     }
-    return $simiCut!==null?array_intersect_key($values,$simiCut['balance']):$values;
+    $values=$simiCut!==null?array_intersect_key($values,$simiCut['balance']):$values;
+    if ($actualOnly && \App\Services\BalanceSnapshotAvailability::pending($values,$month,$this->confirmedMonthlyCutoff($areaId,$year),$simiCut!==null)) return [];
+    return $values;
   }
 
   private function resolveSnapshotMonthFromMonthly(int $areaId, int $year, bool $preferDecember): int

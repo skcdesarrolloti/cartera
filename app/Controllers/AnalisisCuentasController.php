@@ -96,6 +96,12 @@ final class AnalisisCuentasController
           $selectedBalanceMonthlyField = 'resultado_fallback';
         }
         $monthlyBalanceAccounts = $cuentasResumenRepository->monthlyByAux($selectedAreaId, $selectedYear, $monthlyPrefixes, 800, true, '', $selectedBalanceMonthlyField);
+        $monthlyBalanceAvailable=[];
+        if ($selectedBalanceMonthlyField!=='presupuesto') {
+          for ($cutMonth=1;$cutMonth<=12;$cutMonth++) {
+            $monthlyBalanceAvailable[$cutMonth]=$balanceRepository->chartSnapshot($selectedAreaId,$selectedYear,$cutMonth,'',true)['values']!==[];
+          }
+        }
         $monthlyBalanceDiagnostic = [
           'rows_123' => 0,
           'rows_45' => 0,
@@ -136,6 +142,7 @@ final class AnalisisCuentasController
           'major_rows' => [],
           'account_rows' => [],
           'monthly_balance_accounts' => $monthlyBalanceAccounts,
+          'monthly_balance_available' => $monthlyBalanceAvailable,
           'monthly_balance_major' => $selectedCuentaMayor,
           'monthly_balance_field' => $selectedBalanceMonthlyField,
           'monthly_balance_diagnostic' => $monthlyBalanceDiagnostic,
