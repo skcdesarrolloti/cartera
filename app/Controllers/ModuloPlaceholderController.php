@@ -228,7 +228,7 @@ final class ModuloPlaceholderController
   {
     $db = Database::connection();
     $areas = (new AreaRepository($db))->all();
-    $selectedAreaId = RequestContextService::resolveAreaId($this->request, $areas);
+    if($path==='/finanzas/recaudos/facturado-mes'){$areas=\App\Services\FinancialAreaScopeService::onlyFinancialArea($areas);$selectedAreaId=\App\Services\FinancialAreaScopeService::forcedAreaId($areas);}else{$selectedAreaId = RequestContextService::resolveAreaId($this->request, $areas);}
 
     $repository = new OtrosIndicadoresMensualesRepository($db);
     $availableYears = $repository->availableYears($selectedAreaId);

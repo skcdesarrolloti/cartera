@@ -167,6 +167,8 @@ final class OtrosIndicadoresMensualesService
       $funcionarioId = (int)$this->valueAt($row, $headerMap, 'funcionario_id');
       $unidad = trim($this->valueAt($row, $headerMap, 'unidad'));
       $peso = $this->parseNumeric($this->valueAt($row, $headerMap, 'peso'));
+      $rawResultado=trim($this->valueAt($row,$headerMap,'resultado'));
+      if($rawResultado==='')continue; // Un campo real vacío no equivale a cero confirmado.
       $presupuesto = $this->parseNumeric($this->valueAt($row, $headerMap, 'presupuesto'));
       $resultado = $this->parseNumeric($this->valueAt($row, $headerMap, 'resultado'));
       $observaciones = trim($this->valueAt($row, $headerMap, 'observaciones'));

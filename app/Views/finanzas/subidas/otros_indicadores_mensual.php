@@ -72,10 +72,10 @@ $url = static fn(string $path): string => ($basePath !== '' ? $basePath : '') . 
 
     <div class="card shadow-sm mb-3">
       <div class="card-body">
-        <h2 class="h6">Plantillas</h2>
+        <h2 class="h6">Plantillas de Gestión Financiera</h2><p>La plantilla mensual trae el año y mes consultados, con importes vacíos para diligenciar. Un resultado vacío no se importa; escribe 0 solo cuando confirmes que el valor real es cero. La plantilla histórica conserva los datos y años 2022–2025. El área de todas las filas es Gestión Financiera.</p>
         <div class="d-flex flex-wrap gap-2">
-          <a class="btn btn-outline-success btn-sm" href="<?php echo $h($url('finanzas/subidas/otros-indicadores-mensual')); ?>?area_id=<?php echo (int)$selectedAreaId; ?>&anio=<?php echo (int)$selectedYear; ?>&download_template=anual_excel">Plantilla Excel anual (historicos)</a>
-          <a class="btn btn-outline-primary btn-sm" href="<?php echo $h($url('finanzas/subidas/otros-indicadores-mensual')); ?>?area_id=<?php echo (int)$selectedAreaId; ?>&anio=<?php echo (int)$selectedYear; ?>&mes=<?php echo (int)$selectedMonth; ?>&download_template=mensual_excel">Plantilla Excel mes a mes</a>
+          <a class="btn btn-outline-success btn-sm" href="<?php echo $h($url('finanzas/subidas/otros-indicadores-mensual')); ?>?area_id=<?php echo (int)$selectedAreaId; ?>&anio=<?php echo (int)$selectedYear; ?>&download_template=anual_excel">Plantilla histórica Gestión Financiera</a>
+          <a class="btn btn-outline-primary btn-sm" href="<?php echo $h($url('finanzas/subidas/otros-indicadores-mensual')); ?>?area_id=<?php echo (int)$selectedAreaId; ?>&anio=<?php echo (int)$selectedYear; ?>&mes=<?php echo (int)$selectedMonth; ?>&download_template=mensual_excel">Plantilla mensual Gestión Financiera</a>
         </div>
       </div>
     </div>

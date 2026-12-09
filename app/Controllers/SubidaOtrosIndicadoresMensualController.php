@@ -18,7 +18,7 @@ final class SubidaOtrosIndicadoresMensualController
 {
   public function __construct(private Request $request) {}
 
-  private function downloadExcelTemplate(int $selectedYear, int $selectedMonth, string $downloadTemplate): void
+  private function downloadExcelTemplate(int $selectedYear, int $selectedMonth, string $downloadTemplate,int $selectedAreaId): void
   {
     $templatePath = dirname(__DIR__, 2) . '/public/templates/plantilla_otros_indicadores_2026.xlsx';
     if (!is_file($templatePath)) {
@@ -32,13 +32,15 @@ final class SubidaOtrosIndicadoresMensualController
     $suffix = $isMonthly
       ? ('mes_' . str_pad((string)$selectedMonth, 2, '0', STR_PAD_LEFT))
       : 'anual';
-    $downloadName = 'plantilla_otros_indicadores_' . $selectedYear . '_' . $suffix . '.xlsx';
+    $temporary=$isMonthly?\App\Services\FinancialMonthlyTemplateService::build($templatePath,$selectedYear,$selectedMonth,$selectedAreaId):null;
+    if($temporary!==null)$templatePath=$temporary;
+    $downloadName = $isMonthly?'plantilla_gestion_financiera_' . $selectedYear . '_' . $suffix . '.xlsx':'plantilla_gestion_financiera_historicos.xlsx';
 
     header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     header('Content-Disposition: attachment; filename="' . $downloadName . '"');
     header('Content-Length: ' . (string)filesize($templatePath));
     header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
-    readfile($templatePath);
+    try{readfile($templatePath);}finally{if($temporary!==null)@unlink($temporary);}
   }
 
   public function handle(): void
@@ -51,7 +53,7 @@ final class SubidaOtrosIndicadoresMensualController
 
     $downloadTemplate = strtolower(trim((string)$this->request->query('download_template', '')));
     if (in_array($downloadTemplate, ['mensual', 'anual', 'mensual_excel', 'anual_excel', 'excel'], true)) {
-      $this->downloadExcelTemplate($selectedYear, $selectedMonth, $downloadTemplate);
+      $this->downloadExcelTemplate($selectedYear, $selectedMonth, $downloadTemplate,$selectedAreaId);
       return;
     }
 

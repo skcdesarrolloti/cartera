@@ -4,7 +4,7 @@ namespace App\Controllers;
 
 use App\Http\Request;
 use App\Infrastructure\Database;
-use App\Repositories\{AreaRepository,BillingForecastRepository,BillingAccountHistoryRepository,BillingMonthlyHistoryRepository};
+use App\Repositories\{AreaRepository,BillingForecastRepository,BillingAccountHistoryRepository,BillingMonthlyHistoryRepository,BillingClosingResetRepository};
 use App\Services\{BillingForecastService as Forecast,BillingAccountHistoryService,BillingMonthlyHistoryService,FinancialAreaScopeService,RequestContextService};
 use App\Navigation\DashboardSidebarMenuBuilder;
 
@@ -37,6 +37,10 @@ final class BillingForecastController
                 $raw=$this->request->post('payload','');if(!is_string($raw)||strlen($raw)>500000)throw new \InvalidArgumentException('Propuesta demasiado extensa.');
                 $decoded=json_decode($raw,true,512,JSON_THROW_ON_ERROR);if(!is_array($decoded))throw new \InvalidArgumentException('Propuesta inválida.');
                 $plan=Forecast::validate($decoded,$baseYear);$action=$this->request->post('action');
+                if(in_array($action,['reset_closing','restore_closing'],true)){
+                    $exp=$this->request->post('expected');if($json||!is_scalar($exp)||filter_var($exp,FILTER_VALIDATE_INT)===false)throw new \InvalidArgumentException('Versión inválida.');
+                    $id=(new BillingClosingResetRepository($db))->run($area,$baseYear,(int)$exp,$action==='restore_closing');header('Location: '.$url.'&saved='.$id.'&tab=history',true,303);return;
+                }
                 if($action==='import_billing'){
                     if(!$json)throw new \InvalidArgumentException('Importación inválida.');
                     $import=BillingMonthlyHistoryService::propose($plan,(new BillingMonthlyHistoryRepository($db))->read($area,$baseYear));header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');echo json_encode($import,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);return;

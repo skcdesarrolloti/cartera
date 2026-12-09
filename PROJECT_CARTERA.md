@@ -590,3 +590,11 @@ closing_estimates conserva los importes y fundamento por fecha en el resultado v
 ### Guardar inflación junto a sus campos
 
 La tabla de inflación incorpora Guardar inflación y supuestos (misma versión completa y validación de concurrencia). El mensaje local distingue cambios sin guardar, guardando y confirmación leída del servidor con número de versión. return_tab permite volver a Pronósticos después del POST y de la recarga; se valida contra los cinco apartados permitidos. Se indica qué versión fue cargada incluso sin mensaje de guardado, para distinguir pestañas antiguas. Consulta y recálculo siguen sin escribir. Validación HTTP de persistencia, confirmación y pestaña de retorno.
+
+### Fuente financiera, plantilla y reinicio de los dos últimos meses
+
+La plantilla histórica cambia únicamente sus columnas de área a 1 / Gestión Financiera; conserva las otras 10 columnas de sus 432 filas (años 2022–2025). La descarga mensual FinancialMonthlyTemplateService entrega nueve indicadores del catálogo, período seleccionado y Gestión Financiera, con presupuesto y resultado vacíos. El importador ignora resultado vacío, conserva cero explícito y fuerza el destino financiero aunque un archivo antiguo indique otra área. Valor facturado en el mes también fija el área financiera, igual que pronósticos y cargas. El indicador Facturación Arrendatarios mantiene su nombre porque identifica el concepto, no una gestión alternativa.
+
+BillingClosingResetRepository respalda íntegramente fuentes de ingresos de noviembre/diciembre del año y área financieros y la propuesta previa; no toca saldos, recaudos, nómina, gastos, otros años ni otras gestiones. El reinicio retira esas filas, crea una versión con ambos meses pendientes y desactiva la estimación de noviembre. Se ejecuta en transacción con el mismo bloqueo por período y control de versión que guardados. Restaurar último reinicio recupera fuente y propuesta en una nueva versión, siempre que no exista ya una nueva carga de ingresos. Se conserva así una recuperación normal en el propio módulo.
+
+Validación: billing_financial_scope_test.php comprueba plantilla mensual, importación vacía/cero, destino financiero, alcance de reinicio, concurrencia y restauración; comparación tipada de plantilla histórica conserva importes/fechas; prueba HTTP de área financiera.
