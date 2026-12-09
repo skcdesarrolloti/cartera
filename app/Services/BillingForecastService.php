@@ -114,6 +114,7 @@ final class BillingForecastService
         $trainingRows=$train?array_slice($closed,-count($train)):[];
         $growth=static fn($current,$previous)=>$current!==null&&$previous!==null&&$previous>0?($current/$previous-1)*100:null;
         foreach($models as&$model){$model['growth_pct']=$balance?null:$growth($model['annual'],$baseTotal);$model['annual_delta']=!$balance&&$model['annual']!==null&&$baseTotal!==null?round($model['annual']-$baseTotal,2):null;}unset($model);
+        $analystAnnual=$models['analyst']['annual'];foreach($models as&$model){$model['gap_to_analyst']=$analystAnnual!==null&&$model['annual']!==null?round($analystAnnual-$model['annual'],2):null;$model['gap_to_analyst_pp']=$model['growth_pct']!==null?$plan['growth_pct']-$model['growth_pct']:null;}unset($model);
         $yearly=[];for($y=$year-3;$y<=$year;$y++){
             $total=$y===$year?$baseTotal:$coverage[$y]['annual'];$previous=$coverage[$y-1]['annual']??null;
             $yearly[$y]=['total'=>$total,'growth_pct'=>$balance?null:$growth($total,$previous),'estimated_close'=>$y===$year&&$decEstimate!==null,'estimated_months'=>$coverage[$y]['estimate']+($y===$year&&$decEstimate!==null?1:0)];
@@ -122,7 +123,7 @@ final class BillingForecastService
             $total=$baseTotal===null?null:round(max(0.,$baseTotal*(1+$pct/100)),2);$trend=$models['trend']['annual'];
             $scenarios[]=['pct'=>$pct,'annual'=>$total,'monthly_average'=>$total===null?null:round($total/12,2),'gap_to_trend'=>$total!==null&&$trend!==null?round($total-$trend,2):null,'gap_pct_points'=>$models['trend']['growth_pct']===null?null:$pct-$models['trend']['growth_pct']];
         }
-        return ['models'=>$models,'recommended'=>$best,'origins'=>array_column($origins,'date'),'coverage'=>$coverage,'yearly'=>$yearly,'scenarios'=>$scenarios,'december'=>$decEstimate,'base_total'=>$baseTotal,'base_complete'=>$baseComplete,'training_months'=>count($train),'training_estimates'=>count(array_filter($trainingRows,static fn($r)=>$r['kind']==='estimate'&&$r['value']!==null)),'selected'=>$models[$plan['selected']]];
+        return ['models'=>$models,'recommended'=>$best,'origins'=>array_column($origins,'date'),'coverage'=>$coverage,'yearly'=>$yearly,'scenarios'=>$scenarios,'december'=>$decEstimate,'base_total'=>$baseTotal,'base_complete'=>$baseComplete,'base_real_months'=>$coverage[$year]['real'],'base_estimated_months'=>$coverage[$year]['estimate']+($decEstimate!==null?1:0),'training_months'=>count($train),'training_estimates'=>count(array_filter($trainingRows,static fn($r)=>$r['kind']==='estimate'&&$r['value']!==null)),'selected'=>$models[$plan['selected']]];
     }
 
     public static function csv(string $path,array $plan,bool $overwrite): array

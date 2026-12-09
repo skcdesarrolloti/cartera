@@ -560,3 +560,9 @@ El cálculo de facturación devuelve por método el crecimiento implícito respe
 La academia distingue pronóstico validado y objetivo comercial, alcance nominal de facturación y ausencia de estacionalidad. Noviembre ingresado activa diciembre estimado y luego doce meses del año siguiente con los métodos configurados. Recalcular no guarda; cada versión conserva parámetros, observaciones y resultados. GET de la versión vigente recalcula métricas actuales sin escribir; las versiones históricas conservan su cálculo guardado.
 
 Validación: tests/billing_growth_test.php (13 comprobaciones de cierre automático, año base, metas, brecha y casos sin base), pruebas de facturación HTTP y fórmulas existentes.
+
+### Comparación de cada modelo con la meta vigente
+
+Cada método devuelve gap_to_analyst = meta anual del analista − total anual del método, y gap_to_analyst_pp = porcentaje del analista − crecimiento implícito del método. Positivo indica esfuerzo adicional para alcanzar la meta; no se confunde con RMSE. La tabla muestra ambos valores y el porcentaje vigente en la cabecera. El cálculo identifica cuántos meses base son reales/estimados y si el cierre es provisional o contiene doce meses reales.
+
+Al traer históricos, se propone reemplazar estimaciones por reales cargados; nunca se pisan reales existentes. Un cero del año base marcado como pendiente, o frente a un valor estimado, exige confirmación manual y no se convierte silenciosamente en cierre real. La incorporación del diciembre real actualiza la base histórica; el presupuesto futuro continúa siendo una proyección.
