@@ -29,7 +29,7 @@ final class SimiApplicationRepository
             $this->db->query('SELECT id FROM finanzas_balance_simi_pendientes WHERE area_id='.(int)$area.' FOR UPDATE');
             $this->db->query('SELECT id FROM finanzas_simi_criterios_revision WHERE area_id='.(int)$area.' AND anio='.$year.' FOR UPDATE');
             $entries=(new SimiPendingBalanceRepository($this->db))->reconciliationEntries($area);$policies=(new SimiReviewPolicyRepository($this->db))->history($area,$year);
-            if(!$policies)throw new \RuntimeException('Faltan criterios guardados.');$fresh=(new \App\Services\SimiApplicationService())->prepare($entries,$policies[0]['policy']);
+            if(!$policies)throw new \RuntimeException('Faltan criterios guardados.');$fresh=(new \App\Services\SimiApplicationService())->prepare($entries,$policies[0]['policy'],array_keys($plan['cuts']));
             if(self::hash($fresh)!==self::hash($plan))throw new \RuntimeException('Cambiaron los originales o criterios. Revisa nuevamente.');
             $before=$this->rows($area,$year,true);if(!hash_equals($expected,self::hash($before)))throw new \RuntimeException('Los saldos cambiaron. Revisa nuevamente.');
             $absences=$this->db->query("SELECT a.* FROM finanzas_resultado_ausencias a JOIN cuentas_catalogo c ON c.id=a.catalogo_id WHERE c.area_id=$area AND a.anio=$year ORDER BY a.catalogo_id,a.mes")->fetch_all(MYSQLI_ASSOC);

@@ -15,7 +15,7 @@ $isPyg=($draft['kind']??'balance')==='pyg';
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3"><div><div class="text-primary small">Gestión Financiera · una ruta de recepción</div><h1 class="h4 mb-0">Originales SIMI · Balance y P&amp;G</h1></div><a class="btn btn-outline-secondary btn-sm" href="?<?php echo $h(http_build_query($back)); ?>">Carga anterior · opciones avanzadas</a></div>
 <?php foreach($errors as$error): ?><div class="alert alert-danger" role="alert"><?php echo $h($error); ?></div><?php endforeach; ?>
 <?php if($message!==''): ?><div class="alert alert-success" role="status"><?php echo $h($message); ?></div><?php endif; ?>
-<div class="alert alert-info small"><strong>Una ruta: recibir, revisar y aplicar originales SIMI.</strong> Guardar una recepción conserva el archivo aparte. Para actualizar informes y gráficas usa «Aplicar originales a informes» después del cruce y los criterios. No se crean partidas para eliminar diferencias.</div>
+<p class="text-muted small">Recibe el archivo, revisa la conciliación y aplica el período para actualizar los informes.</p>
 <?php require __DIR__.'/simi_reconciliation.php'; ?>
 <?php require __DIR__.'/simi_equity_review.php'; ?>
 <?php require __DIR__.'/simi_application.php'; ?>

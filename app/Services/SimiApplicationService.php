@@ -5,13 +5,15 @@ namespace App\Services;
 /** Construye valores definitivos sin escribir. Originales y criterios permanecen trazables. */
 final class SimiApplicationService
 {
-    public function prepare(array $entries,array $policy):array
+    public function prepare(array $entries,array $policy,?array $periods=null):array
     {
         $year=(int)$policy['year'];$by=[];usort($entries,static fn($a,$b)=>(int)$b['id']<=>(int)$a['id']);
+        if($periods!==null){if(!$periods||count($periods)>12)throw new \RuntimeException('Selecciona meses válidos.');foreach($periods as$period)if(!is_string($period)||!preg_match('/^'.$year.'-(0[1-9]|1[0-2])$/D',$period))throw new \RuntimeException('El mes no corresponde al ejercicio de revisión.');}
         foreach($entries as$entry){if(!empty($entry['preview']))continue;$kind=$entry['draft']['kind']??'balance';foreach($entry['draft']['periods']as$period=>$cut)if((int)substr($period,0,4)===$year&&!isset($by[$kind][$period]))$by[$kind][$period]=$entry;}
         $cross=(new SimiReconciliationService())->build($entries,[$year=>$policy]);$cuts=[];
         foreach($cross as$row){$period=$row['period'];if((int)substr($period,0,4)!==$year)continue;
-            if(!$row['matched']||$row['is_preview']||!$row['equity_review']||$row['equity_review']['proposed_equity']===null)throw new \RuntimeException('No se puede aplicar '.$period.': completa el cruce, los criterios y los vacíos.');
+            if($periods!==null&&!in_array($period,$periods,true))continue;
+            if(!$row['ready_for_application']||$row['is_preview']||!$row['equity_review']||$row['equity_review']['proposed_equity']===null)throw new \RuntimeException('No se puede aplicar '.$period.': completa el cruce, los criterios y los vacíos.');
             $balance=$by['balance'][$period];$pyg=$by['pyg'][$period];$values=[];$names=[];
             foreach($balance['draft']['accounts']as$code=>$a){if($a['kind']!=='Detalle')continue;$value=$a['values'][$period];if($value===null&&!in_array((string)$code,$row['confirmed_zeros'],true))throw new \RuntimeException('Saldo vacío sin confirmar.');$values[$code]=(float)($value??0);$names[$code]=$a['name'];}
             $e=$row['equity_review'];$values['36050501']=$e['proposed_3605'];$values['37050501']=$e['proposed_3705'];$values['33100505']=$e['reserve'];
@@ -27,6 +29,7 @@ final class SimiApplicationService
             $cuts[$period]=['balance'=>$values,'pyg'=>$pg,'names'=>$names,'balance_id'=>$balance['id'],'pyg_ids'=>$row['pyg_ids'],'difference'=>$e['difference'],'assets'=>$balance['draft']['periods'][$period]['assets'],'liabilities'=>$balance['draft']['periods'][$period]['liabilities'],'equity'=>$e['proposed_equity']];
         }
         if(!$cuts)throw new \RuntimeException('No hay meses conciliados para aplicar.');
+        if($periods!==null&&count(array_unique($periods))!==count($cuts))throw new \RuntimeException('Faltan originales del mes seleccionado.');
         ksort($cuts);return ['year'=>$year,'cuts'=>$cuts,'policy'=>$policy];
     }
 }

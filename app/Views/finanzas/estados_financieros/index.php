@@ -57,14 +57,14 @@ $balanceSourceMonthCompareYear = (int)($balanceSummary['source_month_compare_yea
 $balanceDataWarnings = [];
 if ($selectedModule === 'balance') {
   if ($balanceSourceYear === 'sin_datos') {
-    $balanceDataWarnings[] = 'Anio ' . (int)$selectedYear . ': sin datos en balance anual ni mensual (1/2/3).';
+    $balanceDataWarnings[] = ($monthLabels[$selectedMonth]??'Corte') . ' ' . (int)$selectedYear . ': balance pendiente de carga o aplicación.';
   } elseif ($balanceSourceYear === 'mensual_fallback') {
-    $balanceDataWarnings[] = 'Anio ' . (int)$selectedYear . ': usando fallback mensual (no hay balance anual cargado).';
+    $balanceDataWarnings[] = 'Fuente ' . (int)$selectedYear . ': saldos mensuales del balance.';
   }
   if ($balanceSourceCompareYear === 'sin_datos') {
     $balanceDataWarnings[] = 'Anio comparar ' . (int)$selectedCompareYear . ': sin datos en balance anual ni mensual (1/2/3).';
   } elseif ($balanceSourceCompareYear === 'mensual_fallback') {
-    $balanceDataWarnings[] = 'Anio comparar ' . (int)$selectedCompareYear . ': usando fallback mensual (no hay balance anual cargado).';
+    $balanceDataWarnings[] = 'Fuente comparativa ' . (int)$selectedCompareYear . ': saldos mensuales del balance.';
   }
   if ($balanceSourceYear === 'mensual_fallback' || $balanceSourceCompareYear === 'mensual_fallback') {
     $monthLabelYear = (string)($monthLabels[$balanceSourceMonthYear] ?? ('Mes ' . $balanceSourceMonthYear));
@@ -5744,7 +5744,7 @@ if($selectedModule==='indicadores'&&(string)($_GET['configuracion_metas']??'')==
       <?php else: ?>
       Periodo: anio <?php echo (int)$selectedYear; ?>, mes <?php echo $h((string)($monthLabels[(int)$selectedMonth] ?? (string)$selectedMonth)); ?>.
       <?php endif; ?>
-      <br>Fuente internos de recaudos: area <?php echo (int)($selectedCollectionAreaId ?? $selectedAreaId); ?><?php echo !empty($selectedCollectionAreaName) ? ' - ' . $h((string)$selectedCollectionAreaName) : ''; ?>.
+      <?php if ($selectedModule !== 'balance'): ?><br>Fuente internos de recaudos: area <?php echo (int)($selectedCollectionAreaId ?? $selectedAreaId); ?><?php echo !empty($selectedCollectionAreaName) ? ' - ' . $h((string)$selectedCollectionAreaName) : ''; ?>.<?php endif; ?>
       <?php if ($selectedPeriodView === 'mensual'): ?>
         <br>Modo mensual activo: para seguimiento operativo usa <a href="<?php echo $h($monthlyBalanceUrl); ?>">Balance mensual</a> y <a href="<?php echo $h($monthlyIndicatorsUrl); ?>">Indicadores mensuales</a>.
       <?php endif; ?>
@@ -5840,6 +5840,7 @@ if($selectedModule==='indicadores'&&(string)($_GET['configuracion_metas']??'')==
     <?php if ($activeModuleGuide !== [] && !in_array($selectedModule, ['flujo_caja','notas'], true)): ?>
       <div class="card shadow-sm mb-3 screen-only" <?php if ($selectedModule === 'patrimonio'): ?>data-patrimonio-panel="estado"<?php elseif ($selectedModule === 'flujo_caja'): ?>data-flujo-panel="estado"<?php endif; ?>>
         <div class="card-body py-3">
+          <?php if($selectedModule==='balance'): ?><details><summary class="fw-semibold">Academia del balance</summary><?php endif; ?>
           <div class="fw-semibold mb-1"><?php echo $h((string)($activeModuleGuide['title'] ?? 'Contexto academico')); ?></div>
           <div class="small text-muted mb-2"><?php echo $h((string)($activeModuleGuide['text'] ?? '')); ?></div>
           <ul class="small mb-0">
@@ -5847,6 +5848,7 @@ if($selectedModule==='indicadores'&&(string)($_GET['configuracion_metas']??'')==
               <li><?php echo $h((string)$point); ?></li>
             <?php endforeach; ?>
           </ul>
+          <?php if($selectedModule==='balance'): ?></details><?php endif; ?>
         </div>
       </div>
     <?php endif; ?>
@@ -6544,10 +6546,9 @@ if($selectedModule==='indicadores'&&(string)($_GET['configuracion_metas']??'')==
     <?php endif; ?>
     <?php if ($selectedModule === 'balance'): ?>
       <?php if ($balanceDataWarnings !== []): ?>
-        <div class="alert alert-warning screen-only">
-          <strong>Diagnostico de datos ESF:</strong><br>
+        <details class="small text-muted mb-3 screen-only"><summary>Fuente y corte de los datos</summary><p>
           <?php echo $h(implode(' | ', $balanceDataWarnings)); ?>
-        </div>
+        </p></details>
       <?php endif; ?>
       <?php if ($balanceSourceYear === 'sin_datos' || $balanceSourceCompareYear === 'sin_datos'): ?>
         <?php require __DIR__.'/balance_sin_datos.php'; ?>

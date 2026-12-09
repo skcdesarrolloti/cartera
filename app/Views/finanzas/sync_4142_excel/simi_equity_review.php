@@ -5,9 +5,9 @@ $fields=$reviewPolicy??['prior_accumulated'=>$known?180786790.58:null,'prior_res
 $defaultZeros=['2026-03:12450525','2026-03:24080502','2026-07:23359501','2026-07:28152508'];
 $number=static fn($v)=>$v===null?'':number_format((float)$v,2,'.','');
 ?>
-<details class="card shadow-sm mb-3" open><summary class="card-header fw-semibold">Cierre anterior, ceros confirmados y resultado del ejercicio</summary><div class="card-body">
+<details class="card shadow-sm mb-3"><summary class="card-header fw-semibold">Cierre anterior, ceros confirmados y resultado del ejercicio</summary><div class="card-body">
 <p>La <strong>37050501</strong> parte de las utilidades acumuladas más el resultado del cierre anterior. La reserva voluntaria se descuenta desde el mes indicado. La <strong>36050501</strong> usa el P&amp;G del año consultado acumulado desde enero, respetando pérdidas y meses faltantes.</p>
-<div class="alert <?php echo $reviewPolicy?'alert-info':'alert-warning'; ?> small"><?php echo $reviewPolicy?'Criterios guardados · versión #'.(int)$reviewHistory[0]['id'].' · '.$h($reviewHistory[0]['created_at']):'Propuesta para revisar · todavía no guardada'; ?>. Guardar criterios solo registra estas decisiones y calcula una simulación. No modifica los originales, los informes vigentes ni la matriz NIIF/Gerencial. La base económica es la misma para ambos perfiles.</div>
+<p class="small text-muted"><?php echo $reviewPolicy?'Criterios guardados · '.$h($reviewHistory[0]['created_at']):'Criterios pendientes de guardar'; ?></p>
 <form method="post" action="?<?php echo $h(http_build_query($context)); ?>" class="row g-3">
 <input type="hidden" name="action" value="simi_save_policy"><input type="hidden" name="simi_pending" value="1"><input type="hidden" name="simi_csrf" value="<?php echo $h($csrf); ?>"><input type="hidden" name="review_year" value="<?php echo $reviewYear; ?>">
 <div class="col-12 small">Ejercicio de revisión: <strong><?php echo $reviewYear; ?></strong>. Cierre de referencia: 31 de diciembre de <?php echo $reviewYear-1; ?>.</div>

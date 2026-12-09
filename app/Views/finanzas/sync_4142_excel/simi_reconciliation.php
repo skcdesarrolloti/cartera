@@ -1,4 +1,4 @@
-<details class="card shadow-sm mb-3" <?php echo $draft===null?'open':''; ?>><summary class="card-header fw-semibold">Conciliación de originales · Balance frente a P&amp;G</summary><div class="card-body">
+<details class="card shadow-sm mb-3"><summary class="card-header fw-semibold">Conciliación de originales · Balance frente a P&amp;G</summary><div class="card-body">
 <p class="small">Se toma la recepción más reciente de cada tipo y mes. El P&amp;G mensual se suma desde enero; el acumulado se toma una sola vez. Se cruzan las últimas 1.000 recepciones. Las vistas previas se identifican y todavía no están guardadas.</p>
 <?php if($reconciliation===[]): ?><p class="mb-0">Recibe y guarda los balances y el P&amp;G para ver el cruce por mes. No se usan las cifras vigentes para completar originales faltantes.</p><?php else: ?>
 <div class="table-responsive"><table class="table table-sm small align-middle"><thead><tr><th>Corte</th><th class="simi-num">Diferencia del balance original</th><th class="simi-num">Resultado P&amp;G enero–corte</th><th class="simi-num">Diferencia restante</th><th>Estado y fuentes</th></tr></thead><tbody>

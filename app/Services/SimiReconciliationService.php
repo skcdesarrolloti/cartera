@@ -28,7 +28,8 @@ final class SimiReconciliationService
             if(!$balance)$state='Falta balance del mes';elseif(!$pyg)$state='Falta P&G del corte';elseif($issue!=='')$state=$issue;
             elseif($missing>0||!empty($balance['cut']['parent_differences']))$state='Revisar vacíos o totales del balance';
             elseif($delta!==null&&abs($delta)<=0.01)$state='Coincidencia aritmética · revisión pendiente';else $state='Diferencia pendiente de explicar';
-            $rows[]=['period'=>$key,'balance_id'=>$balance['entry']['id']??null,'pyg_ids'=>array_values(array_unique($sources)),'balance_gap'=>$gap,'pyg_accumulated'=>$accum,'difference'=>$delta,
+            $ready=$balance&&$pyg&&$issue===''&&$missing===0&&empty($balance['cut']['parent_differences'])&&$accum!==null;
+            $rows[]=['period'=>$key,'balance_id'=>$balance['entry']['id']??null,'pyg_ids'=>array_values(array_unique($sources)),'balance_gap'=>$gap,'pyg_accumulated'=>$accum,'difference'=>$delta,'ready_for_application'=>(bool)$ready,
                 'state'=>$state,'matched'=>$state==='Coincidencia aritmética · revisión pendiente','confirmed_zeros'=>$confirmed,'unresolved_missing'=>$missing,
                 'equity_review'=>$balance&&$policy?$equityService->project($balance['entry'],$key,$accum,$policy,$missing):null,
                 'is_preview'=>$previewSource||(bool)($balance['entry']['preview']??false)||(bool)($pyg['entry']['preview']??false)];

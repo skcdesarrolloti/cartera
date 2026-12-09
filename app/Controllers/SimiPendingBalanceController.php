@@ -24,6 +24,7 @@ final class SimiPendingBalanceController
         $reviewYear=(int)$this->request->input('review_year',$this->request->query('anio',2026));
         $reviewHistory=[];$reviewPolicy=null;$zeroCandidates=[];
         $applicationPlan=null;$applicationError='';$applicationHistory=[];$applicationToken='';
+        $applicationPeriod=(string)$this->request->query('apply_period','all');
         try {
             $db=Database::connection();
             $areas=FinancialAreaScopeService::onlyFinancialArea((new AreaRepository($db))->allReadOnly());
@@ -102,7 +103,7 @@ final class SimiPendingBalanceController
             $applicationHistory=$applicationRepository->history($area,$reviewYear);
             if($reviewPolicy){try{
                 // Las vistas previas sin guardar no participan de la aplicación.
-                $applicationPlan=(new \App\Services\SimiApplicationService())->prepare($repository->reconciliationEntries($area),$reviewPolicy);
+                $applicationPlan=(new \App\Services\SimiApplicationService())->prepare($repository->reconciliationEntries($area),$reviewPolicy,$applicationPeriod==='all'?null:[$applicationPeriod]);
                 $expected=\App\Repositories\SimiApplicationRepository::hash($applicationRepository->rows($area,$reviewYear));
                 $existingConfirmation=$_SESSION['simi_application_confirmation']??null;
                 $same=$existingConfirmation&&$existingConfirmation['area']===$area&&$existingConfirmation['expires']>=time()&&$existingConfirmation['expected']===$expected
