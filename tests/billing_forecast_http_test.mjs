@@ -18,6 +18,8 @@ check(stored.plan.observations===plan.observations&&stored.plan.growth_pct===10,
 r=await req(path,{method:'POST',body:post('adopt')});check(r.r.status===303,'Guarda seleccion del analista');page=await req(r.r.headers.get('location'));stored=data(page.body);const adoptedId=hidden(page.body,'expected');
 check(page.body.includes('Presupuesto de facturación guardado')&&page.body.includes('id="billing-adopted"'),'Presupuesto seleccionado confirmado');
 check(stored.calculation.selected.annual===1881000000&&Object.values(stored.calculation.selected.months).reduce((a,b)=>a+b,0)===1881000000,'Total del presupuesto y doce meses coinciden');
+check(Math.abs(stored.calculation.selected.growth_pct-10)<1e-8&&stored.calculation.selected.annual_delta===171000000,'Crecimiento anual y aumento guardados coinciden con año base');
+check(stored.calculation.scenarios.find(s=>s.pct===25).annual===2137500000&&stored.calculation.yearly[2055].estimated_months===1,'Meta comercial y cierre estimado disponibles tras guardar');
 const reload=await req();check(hidden(reload.body,'expected')===adoptedId&&data(reload.body).plan.observations===plan.observations,'Actualizacion normal conserva version y observaciones');
 r=await req(path,{method:'POST',body:post('save',{expected:firstId})});check(r.r.status===422&&r.body.includes('versión más reciente')&&!r.body.includes('id="billing-saved"'),'Conflicto no sobrescribe ni muestra falso guardado');
 check(hidden((await req()).body,'expected')===adoptedId,'Conflicto no altera seleccion');

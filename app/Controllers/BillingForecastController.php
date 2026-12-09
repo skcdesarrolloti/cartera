@@ -63,6 +63,7 @@ final class BillingForecastController
                 http_response_code(422);$error=$e->getMessage();if(isset($exp)&&is_scalar($exp)&&filter_var($exp,FILTER_VALIDATE_INT)!==false)$expected=(int)$exp;
             }
         }
+        if(!$readOnly)$calculation=Forecast::calculate($plan);
         $confirmed=$error===''&&!$readOnly&&$expected>0&&(string)$this->request->query('saved','')===(string)$expected;
         $adopted=$repo->latestAdopted($area,$baseYear);
         $sidebarSections=(new DashboardSidebarMenuBuilder())->build($baseYear,12,$area,0,'','informe_anio','','','',$profile,$area,$targetYear);

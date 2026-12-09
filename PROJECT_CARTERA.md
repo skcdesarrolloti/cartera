@@ -552,3 +552,11 @@ BillingMonthlyHistoryRepository utiliza IndicadoresFinancierosRepository::monthl
 Una propuesta nueva se precarga con esta serie de facturación, sin saldos contables. El botón Traer facturación mensual de los cuatro años prepara una vista previa: en propuestas billing completa solo vacíos; al cambiar desde balance reconstruye la propuesta con datos de facturación, conservando la versión anterior de saldos en el historial. Aplicar todavía no guarda. Guardar históricos y supuestos persiste la nueva versión, con protección de concurrencia. Se conserva la consulta de saldos como referencia separada en acordeón. La academia describe fuente, prioridades, exclusiones y alcance.
 
 Validación: billing_monthly_history_test.php (fórmulas/cobertura y migración; con CARTERA_TEST_DB_CONFIG, fuente SQL aislada), billing_forecast_test.php y billing_forecast_http_test.mjs (consulta sin escritura y guardado persistente).
+
+### Crecimiento interanual, pronóstico y metas comerciales
+
+El cálculo de facturación devuelve por método el crecimiento implícito respecto del año base completo y la diferencia anual en COP. La vista de pronósticos compara totales históricos completos y señala meses estimados; no calcula porcentajes sobre años incompletos ni bases no positivas. Incluye escenarios 25 %, 30 % y porcentaje del analista, con total anual, promedio mensual y diferencia en pesos y puntos porcentuales frente a tendencia. Las metas se aplican al año base, sin recargar el porcentaje sobre el pronóstico. Los botones comparan metas sin cambiar el método seleccionado. Para adoptar una meta se elige analyst y se guarda la selección.
+
+La academia distingue pronóstico validado y objetivo comercial, alcance nominal de facturación y ausencia de estacionalidad. Noviembre ingresado activa diciembre estimado y luego doce meses del año siguiente con los métodos configurados. Recalcular no guarda; cada versión conserva parámetros, observaciones y resultados. GET de la versión vigente recalcula métricas actuales sin escribir; las versiones históricas conservan su cálculo guardado.
+
+Validación: tests/billing_growth_test.php (13 comprobaciones de cierre automático, año base, metas, brecha y casos sin base), pruebas de facturación HTTP y fórmulas existentes.
