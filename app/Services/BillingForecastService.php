@@ -11,13 +11,14 @@ final class BillingForecastService
     public static function defaults(int $year): array
     {
         $records=[];for($y=$year-3;$y<=$year;$y++)for($m=1;$m<=12;$m++)$records[sprintf('%04d-%02d',$y,$m)]=['value'=>null,'kind'=>'real','notes'=>''];
-        return ['schema'=>1,'allocation_mode'=>'model','inflation'=>BillingInflationService::defaults($year),'basis'=>'billing','base_year'=>$year,'records'=>$records,'growth_pct'=>0.,'alpha'=>.3,'close_method'=>'naive','selected'=>'naive','foundation'=>'','observations'=>''];
+        return ['schema'=>1,'close_mode'=>'december_only','allocation_mode'=>'model','inflation'=>BillingInflationService::defaults($year),'basis'=>'billing','base_year'=>$year,'records'=>$records,'growth_pct'=>0.,'alpha'=>.3,'close_method'=>'naive','selected'=>'naive','foundation'=>'','observations'=>''];
     }
 
     public static function validate(array $raw,int $year): array
     {
         if($year<2023||$year>2198)throw new \InvalidArgumentException('Año base fuera del rango permitido.');
         $out=self::defaults($year);
+        $out['close_mode']=$raw['close_mode']??'december_only';if(!in_array($out['close_mode'],['december_only','last_two'],true))throw new \InvalidArgumentException('Alcance del cierre inválido.');
         $out['allocation_mode']=$raw['allocation_mode']??'model';if(!in_array($out['allocation_mode'],['model','seasonal'],true))throw new \InvalidArgumentException('Distribución mensual inválida.');
         $out['basis']=$raw['basis']??'billing';if(!in_array($out['basis'],['billing','balance'],true))throw new \InvalidArgumentException('Naturaleza de la serie inválida.');
         $text=static function($s,int $max,string $label):string{if(!is_string($s)||mb_strlen($s)>$max)throw new \InvalidArgumentException($label.' inválido.');return trim($s);};
@@ -82,11 +83,16 @@ final class BillingForecastService
             $past[$date]=$row;
         }
         $origins=array_slice($origins,-12); // mismos meses de prueba para todos los candidatos.
-        $closed=$records;$dec=sprintf('%04d-12',$year);$decEstimate=null;$closeTrain=[];
-        if($records[$dec]['value']===null){
-            $before=$records;unset($before[$dec]);$closeTrain=self::suffix($before,false);
-            $v=self::predict($closeTrain,$plan['close_method'],1,$plan['alpha'],$plan['growth_pct']);
-            if($v!==null){$decEstimate=['value'=>$v,'kind'=>'estimate','notes'=>'Cierre calculado: '.self::METHODS[$plan['close_method']]];$closed[$dec]=$decEstimate;}
+        $closed=$records;$dec=sprintf('%04d-12',$year);$decEstimate=null;$closingEstimates=[];
+        $lastTwo=($plan['close_mode']??'december_only')==='last_two';
+        foreach($lastTwo?[11,12]:[12]as$month){
+            $date=sprintf('%04d-%02d',$year,$month);if($records[$date]['value']!==null)continue;
+            $before=array_filter($records,static fn($key)=>strcmp($key,$date)<0,ARRAY_FILTER_USE_KEY);$horizon=1;
+            // Dos horizontes directos desde octubre: no vuelve a ajustar la recta con noviembre calculado.
+            while($lastTwo&&$before&&end($before)['value']===null&&strcmp((string)array_key_last($before),sprintf('%04d-11',$year))>=0){array_pop($before);$horizon++;}
+            $before=$lastTwo?array_filter($before,static fn($key)=>strcmp($key,sprintf('%04d-01',$year))>=0,ARRAY_FILTER_USE_KEY):$before;
+            $closeTrain=self::suffix($before,false);$v=self::predict($closeTrain,$plan['close_method'],$horizon,$plan['alpha'],$plan['growth_pct']);
+            if($v!==null){$estimate=['value'=>$v,'kind'=>'estimate','notes'=>'Estimación de cierre: '.self::METHODS[$plan['close_method']].'. Horizonte '.$horizon.' meses desde '.array_key_last($before).'; no es un dato real.'];$closed[$date]=$estimate;$closingEstimates[$date]=$estimate;if($month===12)$decEstimate=$estimate;}
         }
         $train=self::suffix($closed,false);$baseRows=array_filter($closed,static fn($r,$date)=>str_starts_with($date,(string)$year.'-'),ARRAY_FILTER_USE_BOTH);
         $baseValues=array_column($baseRows,'value');$baseComplete=!in_array(null,$baseValues,true);
@@ -123,13 +129,13 @@ final class BillingForecastService
         $analystAnnual=$models['analyst']['annual'];foreach($models as&$model){$model['gap_to_analyst']=$analystAnnual!==null&&$model['annual']!==null?round($analystAnnual-$model['annual'],2):null;$model['gap_to_analyst_pp']=$model['growth_pct']!==null?$plan['growth_pct']-$model['growth_pct']:null;}unset($model);
         $yearly=[];for($y=$year-3;$y<=$year;$y++){
             $total=$y===$year?$baseTotal:$coverage[$y]['annual'];$previous=$coverage[$y-1]['annual']??null;
-            $yearly[$y]=['total'=>$total,'growth_pct'=>$balance?null:$growth($total,$previous),'inflation_pct'=>$inflation[$y]['pct'],'inflation_kind'=>$inflation[$y]['kind'],'real_growth_pct'=>$balance?null:BillingInflationService::realGrowth($growth($total,$previous),$inflation[$y]['pct']),'signal'=>BillingGrowthSignalService::classify($balance?null:BillingInflationService::realGrowth($growth($total,$previous),$inflation[$y]['pct'])),'estimated_close'=>$y===$year&&$decEstimate!==null,'estimated_months'=>$coverage[$y]['estimate']+($y===$year&&$decEstimate!==null?1:0)];
+            $yearly[$y]=['total'=>$total,'growth_pct'=>$balance?null:$growth($total,$previous),'inflation_pct'=>$inflation[$y]['pct'],'inflation_kind'=>$inflation[$y]['kind'],'real_growth_pct'=>$balance?null:BillingInflationService::realGrowth($growth($total,$previous),$inflation[$y]['pct']),'signal'=>BillingGrowthSignalService::classify($balance?null:BillingInflationService::realGrowth($growth($total,$previous),$inflation[$y]['pct'])),'estimated_close'=>$y===$year&&count($closingEstimates)>0,'estimated_months'=>$coverage[$y]['estimate']+($y===$year?count($closingEstimates):0)];
         }
         $scenarios=[];if(!$balance)foreach(array_unique([25.,30.,(float)$plan['growth_pct']])as$pct){
             $total=$baseTotal===null?null:round(max(0.,$baseTotal*(1+$pct/100)),2);$trend=$models['trend']['annual'];
             $scenarios[]=['pct'=>$pct,'real_growth_pct'=>BillingInflationService::realGrowth($pct,$targetInflation),'signal'=>BillingGrowthSignalService::classify(BillingInflationService::realGrowth($pct,$targetInflation)),'annual'=>$total,'monthly_average'=>$total===null?null:round($total/12,2),'gap_to_trend'=>$total!==null&&$trend!==null?round($total-$trend,2):null,'gap_pct_points'=>$models['trend']['growth_pct']===null?null:$pct-$models['trend']['growth_pct']];
         }
-        return ['seasonality'=>$seasonality,'allocation_mode'=>$plan['allocation_mode']??'model','analyst_signal'=>BillingGrowthSignalService::classify($balance?null:BillingInflationService::realGrowth((float)$plan['growth_pct'],$targetInflation)),'models'=>$models,'target_inflation'=>$inflation[$year+1],'analyst_real_growth_pct'=>$balance?null:BillingInflationService::realGrowth((float)$plan['growth_pct'],$targetInflation),'recommended'=>$best,'origins'=>array_column($origins,'date'),'coverage'=>$coverage,'yearly'=>$yearly,'scenarios'=>$scenarios,'december'=>$decEstimate,'base_total'=>$baseTotal,'base_complete'=>$baseComplete,'base_real_months'=>$coverage[$year]['real'],'base_estimated_months'=>$coverage[$year]['estimate']+($decEstimate!==null?1:0),'training_months'=>count($train),'training_estimates'=>count(array_filter($trainingRows,static fn($r)=>$r['kind']==='estimate'&&$r['value']!==null)),'selected'=>$models[$plan['selected']]];
+        return ['seasonality'=>$seasonality,'allocation_mode'=>$plan['allocation_mode']??'model','analyst_signal'=>BillingGrowthSignalService::classify($balance?null:BillingInflationService::realGrowth((float)$plan['growth_pct'],$targetInflation)),'models'=>$models,'target_inflation'=>$inflation[$year+1],'analyst_real_growth_pct'=>$balance?null:BillingInflationService::realGrowth((float)$plan['growth_pct'],$targetInflation),'recommended'=>$best,'origins'=>array_column($origins,'date'),'coverage'=>$coverage,'yearly'=>$yearly,'scenarios'=>$scenarios,'closing_estimates'=>$closingEstimates,'december'=>$decEstimate,'base_total'=>$baseTotal,'base_complete'=>$baseComplete,'base_real_months'=>$coverage[$year]['real'],'base_estimated_months'=>$coverage[$year]['estimate']+(count($closingEstimates)),'training_months'=>count($train),'training_estimates'=>count(array_filter($trainingRows,static fn($r)=>$r['kind']==='estimate'&&$r['value']!==null)),'selected'=>$models[$plan['selected']]];
     }
 
     public static function csv(string $path,array $plan,bool $overwrite): array

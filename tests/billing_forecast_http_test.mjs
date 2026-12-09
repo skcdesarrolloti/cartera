@@ -6,7 +6,7 @@ async function req(url=path,options={}){const r=await fetch(base+url,{redirect:'
 const data=s=>JSON.parse(s.match(/id="billing-data">([\s\S]*?)<\/script>/)[1]);const hidden=(s,k)=>s.match(new RegExp(`name="${k}" value="([^"]*)"`))[1];
 let page=await req();check(page.r.status===200&&page.body.includes('Facturación · 13802001'),'Ruta accesible e independiente del saldo contable');
 let plan=data(page.body).plan;let i=0;for(const[date,row]of Object.entries(plan.records)){i++;row.value=date.endsWith('-12')&&date.startsWith('2055')?null:100000000+i*1000000;row.kind='real';row.notes='Fuente mensual de prueba aislada';}
-plan.inflation??={};plan.inflation[2056]={pct:5,kind:'assumption',notes:'Hipótesis aislada de prueba, no IPC oficial'};plan.allocation_mode='seasonal';plan.alpha=.3;plan.growth_pct=10;plan.close_method='trend';plan.selected='analyst';plan.foundation='Criterio de crecimiento del analista documentado en prueba';plan.observations='Comentario general de la proyeccion';
+plan.inflation??={};plan.inflation[2056]={pct:5,kind:'assumption',notes:'Hipótesis aislada de prueba, no IPC oficial'};plan.close_mode='last_two';plan.allocation_mode='seasonal';plan.alpha=.3;plan.growth_pct=10;plan.close_method='trend';plan.selected='analyst';plan.foundation='Criterio de crecimiento del analista documentado en prueba';plan.observations='Comentario general de la proyeccion';
 const post=(action,extra={})=>new URLSearchParams({action,area_id:'1',base_year:'2055',csrf:hidden(page.body,'csrf'),expected:hidden(page.body,'expected'),payload:JSON.stringify(plan),...extra});
 let r=await req(path,{method:'POST',headers:{Accept:'application/json'},body:post('calculate')});check(r.r.status===200&&JSON.parse(r.body).december.value===148000000,'Calcula cierre sin convertirlo en dato real');
 check(hidden((await req()).body,'expected')===hidden(page.body,'expected'),'Recalculo no guarda versiones');
@@ -23,6 +23,7 @@ check(stored.calculation.scenarios.find(s=>s.pct===25).annual===2137500000&&stor
 check(stored.plan.inflation[2056].pct===5&&stored.plan.inflation[2056].kind==='assumption'&&stored.plan.inflation[2056].notes.includes('no IPC oficial'),'Guarda inflación, condición y fuente');
 check(Math.abs(stored.calculation.selected.real_growth_pct-((1.1/1.05-1)*100))<1e-8,'Crecimiento real recalculado y persistido tras guardar');
 check(stored.plan.allocation_mode==='seasonal'&&Math.abs(Object.values(stored.calculation.selected.budget_months).reduce((a,b)=>a+b,0)-stored.calculation.selected.annual)<.001,'Distribución estacional guardada reconcilia total anual');
+check(stored.plan.close_mode==='last_two'&&stored.calculation.closing_estimates['2055-12'].kind==='estimate','Guarda alcance del cierre y etiqueta estimaciones');
 const reload=await req();check(hidden(reload.body,'expected')===adoptedId&&data(reload.body).plan.observations===plan.observations,'Actualizacion normal conserva version y observaciones');
 r=await req(path,{method:'POST',body:post('save',{expected:firstId})});check(r.r.status===422&&r.body.includes('versión más reciente')&&!r.body.includes('id="billing-saved"'),'Conflicto no sobrescribe ni muestra falso guardado');
 check(hidden((await req()).body,'expected')===adoptedId,'Conflicto no altera seleccion');
