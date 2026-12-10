@@ -18,6 +18,7 @@ final class BillingForecastService
     {
         if($year<2023||$year>2198)throw new \InvalidArgumentException('Año base fuera del rango permitido.');
         $out=self::defaults($year);
+        if(isset($raw['account_code'])){if(!is_string($raw['account_code'])||!preg_match('/^4[0-9]{1,19}$/',$raw['account_code']))throw new \InvalidArgumentException('Cuenta de ingresos inválida.');$out['account_code']=$raw['account_code'];$out['account_name']=is_string($raw['account_name']??null)?mb_substr($raw['account_name'],0,250):'';}
         $out['seasonality_basis']=$raw['seasonality_basis']??'real_only';if(!in_array($out['seasonality_basis'],['real_only','recent_four_provisional'],true))throw new \InvalidArgumentException('Base de estacionalidad inválida.');
         $out['close_mode']=$raw['close_mode']??'december_only';if(!in_array($out['close_mode'],['manual','december_only','last_two'],true))throw new \InvalidArgumentException('Alcance del cierre inválido.');
         $out['allocation_mode']=$raw['allocation_mode']??'model';if(!in_array($out['allocation_mode'],['model','seasonal'],true))throw new \InvalidArgumentException('Distribución mensual inválida.');

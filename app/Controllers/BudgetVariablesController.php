@@ -50,7 +50,8 @@ final class BudgetVariablesController
         $payrollSnapshots=(new MonthlyPayrollRepository($db))->latestByYear($area,$budgetYear);
         $analysisRepository=new BudgetAccountAnalysisRepository($db);
         $analyses=$analysisRepository->latestByYear($area,$budgetYear);
-        $matrix = (new BudgetAccountMatrixService())->build($catalog, $rules, $payrollSnapshots, $budgetYear, $analyses);
+        $incomeForecasts=(new \App\Repositories\BillingForecastRepository($db))->adoptedByYear($area,$budgetYear-1);
+        $matrix = (new BudgetAccountMatrixService())->build($catalog, $rules, $payrollSnapshots, $budgetYear, $analyses, $incomeForecasts);
         $billingBudget = null;
         if ($this->request->query('vista') === 'resumen' && ($selectedCategory === null || $selectedCategory === 'ingresos')) {
             $billingBudget = (new \App\Repositories\BillingForecastRepository($db))->latestAdopted($area, $budgetYear - 1);
@@ -72,9 +73,14 @@ final class BudgetVariablesController
                 if (!$analysisReadOnly) { http_response_code(404); echo 'Versión de análisis no encontrada.'; return; }
             }
         }
+        if($this->request->method()==='GET'&&$accountAnalysis!==null&&str_starts_with($accountCode,'4')&&$this->request->query('analisis_version','')===''){
+            $base=rtrim(str_replace('\\','/',dirname((string)($_SERVER['SCRIPT_NAME']??'/index.php'))),'/');if($base==='.')$base='';
+            header('Location: '.$base.\App\Controllers\BillingForecastController::PATH.'?'.http_build_query(['area_id'=>$area,'base_year'=>$budgetYear-1,'income_profile'=>$profile,'cuenta'=>$accountCode]),true,302);return;
+        }
         $analysisJson=str_contains((string)$this->request->server('HTTP_ACCEPT',''),'application/json');
         if ($this->request->method()==='POST') {
             try {
+                if(isset($incomeForecasts[$accountCode]))throw new \InvalidArgumentException('Esta cuenta usa el presupuesto de pronósticos. Abre la cuenta vigente en Ingresos para editarla.');
                 if (!$accountAnalysis||$analysisReadOnly) throw new \InvalidArgumentException('Selecciona la cuenta vigente antes de guardar.');
                 $token=$this->request->post('csrf');
                 if (!is_string($token)||!hash_equals($analysisCsrf,$token)) throw new \InvalidArgumentException('La sesión venció. Recarga antes de guardar.');

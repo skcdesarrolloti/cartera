@@ -18,24 +18,39 @@ final class BillingForecastController
         $result['advanced']=\App\Services\BillingAdvancedForecastService::calculate($plan,$result);
         return $result;
     }
+    private function importHistory(\mysqli $db,array $plan,int $area,int $year,string $profile,bool $income,string $code):array
+    {
+        if(!$income)return BillingMonthlyHistoryService::propose($plan,(new BillingMonthlyHistoryRepository($db))->read($area,$year));
+        return \App\Services\IncomeForecastHistoryService::propose($plan,(new \App\Repositories\IndicatorPeriodSourceRepository($db))->read($area,$year-4,$year,$profile,true),$code);
+    }
     public function handle():void
     {
         $db=Database::connection();$areas=(new AreaRepository($db))->allReadOnly();$area=FinancialAreaScopeService::forcedAreaId($areas);
         $baseYear=RequestContextService::resolvePositiveInt($this->request,'base_year',2026,2023,2198);$targetYear=$baseYear+1;
-        $profile=RequestContextService::resolveIncomeProfile($this->request);$repo=new BillingForecastRepository($db);$versions=$repo->versions($area,$baseYear);
+        $profile=RequestContextService::resolveIncomeProfile($this->request);
+        $accountCode=$this->request->query('cuenta','13802001');$isIncome=$accountCode!=='13802001';$accountName='Facturación';
+        if(!is_string($accountCode)){http_response_code(404);echo 'Cuenta inválida.';return;}
+        if($isIncome){
+            $catalog=(new \App\Repositories\FinancialProjectionRepository($db))->catalog($area);$rules=(new \App\Repositories\AccountMatrixReadRepository($db))->rules($area);
+            $details=(new \App\Services\BalanceMatrixService())->detailValues(array_fill_keys(array_keys($catalog),0.),$rules);
+            if(!str_starts_with($accountCode,'4')||!isset($details[$accountCode],$catalog[$accountCode])){http_response_code(404);echo 'Selecciona una cuenta de detalle de ingresos vigente.';return;}
+            $accountName=$catalog[$accountCode]['name'];
+        }
+        $repo=new BillingForecastRepository($db,$accountCode);$versions=$repo->versions($area,$baseYear);
         $expected=(int)($versions[0]['id']??0);$plan=$versions[0]['plan']??Forecast::defaults($baseYear);$calculation=$versions[0]['calculation']??$this->calculate($plan);$readOnly=false;$error='';
+        if(!$versions&&$isIncome){$plan['close_mode']='manual';$plan['selected']='analyst';$plan['allocation_mode']='seasonal';$plan['account_code']=$accountCode;$plan['account_name']=$accountName;}
         if(!$versions&&$this->request->method()==='GET'){
-            $import=BillingMonthlyHistoryService::propose($plan,(new BillingMonthlyHistoryRepository($db))->read($area,$baseYear));$plan=$import['plan'];$calculation=$this->calculate($plan);
+            $import=$this->importHistory($db,$plan,$area,$baseYear,$profile,$isIncome,$accountCode);$plan=$import['plan'];$calculation=$this->calculate($plan);
         }
         $version=$this->request->query('version','');if($version!==''){
             foreach($versions as$v)if((string)$v['id']===(string)$version){$plan=$v['plan'];$calculation=$v['calculation'];$readOnly=true;break;}
             if(!$readOnly){http_response_code(404);echo 'Versión no encontrada.';return;}
         }
-        $plan=Forecast::validate($plan,$baseYear); // Completa el quinto año sin guardar ni alterar versiones anteriores.
+        $plan=Forecast::validate($plan,$baseYear);if($isIncome){$plan['account_code']=$accountCode;$plan['account_name']=$accountName;} // Completa el quinto año sin guardar ni alterar versiones anteriores.
         $_SESSION['billing_forecast_csrf']??=bin2hex(random_bytes(32));$csrf=$_SESSION['billing_forecast_csrf'];
         $json=str_contains((string)$this->request->server('HTTP_ACCEPT',''),'application/json');
         $base=rtrim(str_replace('\\','/',dirname((string)($_SERVER['SCRIPT_NAME']??'/index.php'))),'/');if($base==='.')$base='';
-        $url=$base.self::PATH.'?'.http_build_query(['area_id'=>$area,'base_year'=>$baseYear,'income_profile'=>$profile]);
+        $url=$base.self::PATH.'?'.http_build_query(['area_id'=>$area,'base_year'=>$baseYear,'income_profile'=>$profile]+($isIncome?['cuenta'=>$accountCode]:[]));
         if($this->request->method()==='POST'){
             try{
                 if($readOnly)throw new \InvalidArgumentException('Abre la versión vigente para editar.');
@@ -43,11 +58,11 @@ final class BillingForecastController
                 FinancialAreaScopeService::assertDestination($this->request->post('area_id'),$area);
                 $raw=$this->request->post('payload','');if(!is_string($raw)||strlen($raw)>500000)throw new \InvalidArgumentException('Propuesta demasiado extensa.');
                 $decoded=json_decode($raw,true,512,JSON_THROW_ON_ERROR);if(!is_array($decoded))throw new \InvalidArgumentException('Propuesta inválida.');
-                $plan=Forecast::validate($decoded,$baseYear);$action=$this->request->post('action');
+                $plan=Forecast::validate($decoded,$baseYear);if($isIncome){if(($plan['account_code']??null)!==$accountCode||$plan['basis']!=='billing')throw new \InvalidArgumentException('La propuesta corresponde a otra cuenta o naturaleza.');$plan['account_name']=$accountName;}elseif(isset($plan['account_code']))throw new \InvalidArgumentException('La propuesta corresponde a otra cuenta.');$action=$this->request->post('action');
                 if(in_array($action,['reset_closing','restore_closing','import_account','import_csv'],true))throw new \InvalidArgumentException('La carga y corrección de datos reales se realiza en el módulo de datos de Gestión Financiera.');
                 if($action==='import_billing'){
                     if(!$json)throw new \InvalidArgumentException('Importación inválida.');
-                    $import=BillingMonthlyHistoryService::propose($plan,(new BillingMonthlyHistoryRepository($db))->read($area,$baseYear));header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');echo json_encode($import,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);return;
+                    $import=$this->importHistory($db,$plan,$area,$baseYear,$profile,$isIncome,$accountCode);header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');echo json_encode($import,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);return;
                 }
                 $calculation=$this->calculate($plan);
                 if($action==='calculate'){

@@ -1,7 +1,7 @@
 <section class="panel" data-billing-panel="history" id="billing-history" role="tabpanel" aria-labelledby="billing-tab-history">
   <div class="d-flex flex-wrap justify-content-between gap-2 mb-3">
     <h2 class="h5 mb-0">Históricos mensuales · COP</h2>
-    <a href="<?php echo $h($base.'/finanzas/subidas/otros-indicadores-mensual?'.http_build_query(['area_id'=>$area,'anio'=>$baseYear])); ?>">Ir a carga de datos de Gestión Financiera</a>
+    <a href="<?php echo $h($base.($isIncome?'/finanzas/analisis/cuentas?':'/finanzas/subidas/otros-indicadores-mensual?').http_build_query(['area_id'=>$area,'anio'=>$baseYear]+($isIncome?['tipo'=>'ingresos']:[]))); ?>">Ir a carga de datos de Gestión Financiera</a>
   </div>
   <p class="help" id="billing-source-notice"></p>
   <?php if(!$readOnly): ?><button type="button" id="billing-monthly-source" class="btn btn-outline-primary mb-3">Actualizar desde los datos cargados</button><div id="billing-monthly-preview" class="mb-3" hidden></div><?php endif; ?>

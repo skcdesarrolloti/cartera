@@ -54,7 +54,7 @@ final class BudgetAccountMatrixService
         return $out;
     }
 
-    public function build(array $catalog, array $rules, array $snapshots, int $year, array $analyses = []): array
+    public function build(array $catalog, array $rules, array $snapshots, int $year, array $analyses = [], array $incomeForecasts = []): array
     {
         $zeroes = array_fill_keys(array_keys($catalog), 0.);
         $details = array_intersect_key($catalog, (new BalanceMatrixService())->detailValues($zeroes, $rules));
@@ -94,10 +94,16 @@ final class BudgetAccountMatrixService
             }
         }
         $payrollAccounts=BudgetAccountAnalysisService::payrollAccounts($snapshots);
+        foreach($incomeForecasts as$code=>$snapshot){
+            $code=(string)$code;if(!str_starts_with($code,'4')||!isset($currentDetails[$code]))continue;
+            $selected=$snapshot['calculation']['selected'];
+            foreach($selected['budget_months']as$month=>$amount)$values[$code][$month]=['value'=>$amount,'known'=>$amount??0.,'status'=>$amount===null?'parcial':'calculado','sources'=>['Pronóstico de ingresos adoptado · versión '.$snapshot['id']]];
+        }
         $ordered=$analyses;
         uksort($ordered,static fn($a,$b)=>((int)!str_starts_with((string)$a,'4'))<=>((int)!str_starts_with((string)$b,'4')));
         foreach ($ordered as $code=>$snapshot) {
             $code=(string)$code; $plan=$snapshot['plan'];
+            if(isset($incomeForecasts[$code]))continue; // Una sola fuente presupuestal por cuenta, sin duplicar el detalle anterior.
             if (($plan['source']??'')!=='detail') continue;
             if (!isset($currentDetails[$code])) { $warnings[]='Análisis de cuenta '.$code.': revisar catálogo; no se agrega a subtotales.'; continue; }
             if (isset($payrollAccounts[$code])) { $warnings[]='Cuenta '.$code.': se usa nómina; el detalle manual anterior no se suma para evitar duplicación.'; continue; }

@@ -13,7 +13,7 @@ final class BillingForecastAcademy
         $provisional=($plan['seasonality_basis']??'real_only')==='recent_four_provisional'
             ?'Se admite diciembre estimado del año base; el promedio es provisional hasta contar con los doce reales.'
             :'Se utilizan años completos reales para la participación histórica.';
-        return 'Metodología de facturación '.($base+1).'. Referencia histórica: '.($base-4).'–'.$base.'. Método: '.BillingForecastService::METHODS[$plan['selected']].'. Base: '.$label.' Meta nominal del analista: '.$plan['growth_pct'].' %. '.$distribution.' '.$provisional.' Los estimados se excluyen de la evaluación del error. Fuente de datos reales: Gestión Financiera.';
+        return (isset($plan['account_code'])?'Metodología de ingresos · '.$plan['account_code'].' · '.$plan['account_name'].' · ':'Metodología de facturación ').($base+1).'. Referencia histórica: '.($base-4).'–'.$base.'. Método: '.BillingForecastService::METHODS[$plan['selected']].'. Base: '.$label.' Meta nominal del analista: '.$plan['growth_pct'].' %. '.$distribution.' '.$provisional.' Los estimados se excluyen de la evaluación del error. Fuente de datos reales: Gestión Financiera.';
     }
     public static function methods(string $basis='billing'): array
     {

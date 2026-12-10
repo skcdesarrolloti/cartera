@@ -1,5 +1,5 @@
 <section class="panel" data-billing-panel="forecasts" id="billing-forecasts" role="tabpanel" aria-labelledby="billing-tab-forecasts" hidden>
-<h2 class="h5">Preparar el presupuesto de facturación <?php echo $targetYear; ?></h2>
+<h2 class="h5">Preparar el presupuesto de <?php echo $subject??'facturación'; ?> <?php echo $targetYear; ?></h2>
 <p class="help">Sigue los cuatro pasos. Puedes volver a cualquiera para revisar la propuesta.</p>
 <nav class="d-flex flex-wrap gap-2 mb-4" role="tablist" aria-label="Pasos del presupuesto" id="billing-forecast-steps"><?php foreach(['base'=>'1. Base y supuestos','models'=>'2. Comparar modelos','target'=>'3. Meta y plan comercial','review'=>'4. Estacionalidad y guardado']as$key=>$label): ?><button type="button" role="tab" class="btn btn-outline-primary" id="forecast-step-<?php echo $key; ?>" data-forecast-step="<?php echo $key; ?>" aria-controls="forecast-panel-<?php echo $key; ?>" aria-selected="false"><?php echo $label; ?></button><?php endforeach; ?></nav>
 <section class="forecast-flow-panel" id="forecast-panel-base" data-forecast-step-panel="base" role="tabpanel" aria-labelledby="forecast-step-base"><?php require __DIR__.'/facturacion_presupuesto_base.php'; ?></section>
