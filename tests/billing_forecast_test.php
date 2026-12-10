@@ -24,6 +24,12 @@ $zero=F::defaults(2026);foreach($zero['records']as&$row)$row['value']=0.;unset($
 $few=F::defaults(2026);foreach(array_slice(array_keys($few['records']),-17)as$date)$few['records'][$date]['value']=100.;$check(F::calculate($few)['recommended']===null,'Cinco pruebas no recomiendan ganador');
 $reject=static function(callable $f,$why)use($check){try{$f();$check(false,$why);}catch(InvalidArgumentException $e){$check(true,$why);}};
 $bad=$p;$bad['alpha']=0;$reject(fn()=>F::validate($bad,2026),'Alfa invalido');$bad=$p;$bad['records']['2021-12']=['value'=>1];$reject(fn()=>F::validate($bad,2026),'Anio fuera de ventana');$bad=$p;$bad['records']['2023-01']['value']=-1;$reject(fn()=>F::validate($bad,2026),'Negativo necesita observaciones');
+$high=$p;$high['growth_pct']=500;$high=F::validate($high,2026);$highResult=F::calculate($high);
+$near($highResult['models']['analyst']['annual'],102600,'500 % equivale a seis veces la base anual');
+$near(array_sum($highResult['models']['analyst']['budget_months']),102600,'Crecimiento alto conserva los doce meses y su total');
+$high['growth_pct']=735.25;$high=F::validate($high,2026);$near(F::calculate($high)['models']['analyst']['annual'],142827.75,'Acepta crecimientos altos con decimales');
+$high['growth_pct']=1000001;$reject(fn()=>F::validate($high,2026),'Rechaza porcentajes fuera del límite numérico');
+$high=$p;foreach($high['records']as&$row)$row['value']=1e12;unset($row);$high['growth_pct']=1000000;$reject(fn()=>F::calculate(F::validate($high,2026)),'Importe anual excesivo se rechaza antes de distribuir centavos');
 $file=tempnam(sys_get_temp_dir(),'billing-csv-');try{
 file_put_contents($file,"\xEF\xBB\xBFanio;mes;valor;tipo;observaciones\n2026;11;1.000.000,50;real;Cierre confirmado\n2026;12;2000000;estimado;Estimacion manual\n");$import=F::csv($file,F::defaults(2026),false);$near($import['plan']['records']['2026-11']['value'],1000000.5,'CSV formato colombiano');$check($import['plan']['records']['2026-12']['kind']==='estimate'&&count($import['changes'])===2,'CSV conserva tipos y propone diferencias');$reject(fn()=>F::csv($file,$import['plan'],false),'No reemplaza dato existente sin instruccion');
 file_put_contents($file,"anio,mes,valor,tipo,observaciones\n2026,11,1234.50,real,Referencia\n2026,11,456,real,Duplicado\n");$reject(fn()=>F::csv($file,F::defaults(2026),false),'CSV duplicado no se aplica parcialmente');

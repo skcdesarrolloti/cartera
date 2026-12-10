@@ -40,7 +40,7 @@ final class BillingForecastService
         }
         $out['budget_adjustments']=BillingBudgetAdjustmentService::validate($raw['budget_adjustments']??[],$out['records']);
         $out['inflation']=BillingInflationService::validate($raw['inflation']??BillingInflationService::defaults($year),$year);
-        $out['growth_pct']=$number($raw['growth_pct']??0,-100,300,'Crecimiento del analista');
+        $out['growth_pct']=$number($raw['growth_pct']??0,-100,1000000,'Crecimiento del analista');
         $out['alpha']=$number($raw['alpha']??.3,.01,1,'Alfa');
         foreach(['selected','close_method']as$key){$v=$raw[$key]??'naive';if(!is_string($v)||!isset(self::METHODS[$v])||($key==='close_method'&&$v==='analyst'))throw new \InvalidArgumentException('Método inválido.');$out[$key]=$v;}
         $out['foundation']=$text($raw['foundation']??'',10000,'Fundamento');$out['observations']=$text($raw['observations']??'',10000,'Observaciones');
@@ -114,6 +114,7 @@ final class BillingForecastService
             $months=[];
             if($key==='analyst'){
                 $total=$baseTotal===null?null:round(max(0.,$baseTotal*(1+$plan['growth_pct']/100)),2);
+                if ($total !== null && (!is_finite($total) || $total > 1e14)) throw new \InvalidArgumentException('La meta anual supera el máximo de 100 billones de COP. Revisa el valor base y el porcentaje.');
                 $cents=$total===null?null:(int)round($total*100);
                 for($m=1;$m<=12;$m++)$months[$m]=$cents===null?null:($m===12?$cents-intdiv($cents,12)*11:intdiv($cents,12))/100;
                 if($balance)for($m=1;$m<=12;$m++)$months[$m]=$total;
