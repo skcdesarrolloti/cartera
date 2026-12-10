@@ -23,9 +23,9 @@ final class PayrollMonthlyInputsService
                 $person = $plan ? (array_column($plan['people'], null, 'id')[$id] ?? null) : null;
                 $enabled = $snapshot ? $person !== null : isset($originIds[$id]);
                 $uniform = null;
-                if ($person) $uniform = $person['uniform_budget_enabled'] ? $person['uniform_budget_amount'] : ($person['uniform_override'] ?? ($plan['parameters']['uniform'][$person['uniform_type']] ?? null));
+                if ($person) $uniform = PayrollUniformService::deliveryCost($person, $plan['parameters'], $month);
                 $row['months'][$month] = ['enabled' => $enabled, 'exists' => $snapshot !== null, 'commission' => $person['commission_amount'] ?? null,
-                    'uniform' => isset(PayrollUniformService::DELIVERIES[$month]) ? $uniform : null];
+                    'uniform' => isset(PayrollUniformService::DELIVERIES[$month]) ? $uniform : null, 'uniform_auto'=>(($plan['parameters']['uniform']['annual']['enabled']??false)===true)];
             }
         }
         unset($row);
@@ -59,6 +59,7 @@ final class PayrollMonthlyInputsService
                 $person = &$plan['people'][$indexes[$id]];
                 foreach ($values as $key => $value) {
                     if ($key === 'uniform' && !isset(PayrollUniformService::DELIVERIES[$month])) throw new \InvalidArgumentException('La dotación se presupuesta solamente en abril, agosto y diciembre.');
+                    if ($key === 'uniform' && ($plan['parameters']['uniform']['annual']['enabled']??false)===true) throw new \InvalidArgumentException('Este mes usa la fórmula anual de dotación; cambia sus parámetros en la cuenta 51055105.');
                     if ($value !== null && (!is_int($value) && !is_float($value) || !is_finite((float)$value) || $value < 0 || $value > ($key === 'uniform' ? 1e9 : 1e10))) throw new \InvalidArgumentException('Valor mensual inválido: usa un importe no negativo o deja pendiente.');
                     $value = $value === null ? null : round((float)$value, 2);
                     if ($key === 'commission') { $person['commission_amount'] = $value; $person['commission_pending'] = $value === null; }

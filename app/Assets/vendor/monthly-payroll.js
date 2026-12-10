@@ -4,6 +4,7 @@
   const plan = data.plan;
   const form = document.getElementById('monthly-payroll-form');
   const readOnly = data.readOnly;
+  const uniformAutomatic = plan.parameters.uniform?.annual?.enabled === true;
   const status = document.getElementById('calculation-status');
   const money = value => value === null || value === undefined ? 'Pendiente' : new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 2 }).format(value);
   let calculation = data.calculation;
@@ -22,14 +23,14 @@
   };
   function input(path, label, type = 'number', max) {
     const node = el('input'); node.type = type; node.className = 'form-control'; node.dataset.path = path;
-    node.setAttribute('aria-label', label); node.disabled = readOnly;
+    node.setAttribute('aria-label', label); node.disabled = readOnly || (uniformAutomatic && /\.(uniform_override|uniform_budget_amount|uniform_type)$/.test(path));
     if (type === 'number') { node.min = '0'; node.step = 'any'; if (max !== undefined) node.max = String(max); }
     else node.maxLength = 160;
     node.value = get(path) ?? '';
     return node;
   }
   function select(path, label, options) {
-    const node = el('select'); node.className = 'form-select'; node.dataset.path = path; node.disabled = readOnly;
+    const node = el('select'); node.className = 'form-select'; node.dataset.path = path; node.disabled = readOnly || (uniformAutomatic && /\.(uniform_override|uniform_budget_amount|uniform_type)$/.test(path));
     node.setAttribute('aria-label', label);
     for (const [value, text] of options) { const option = el('option', text); option.value = value; option.selected = String(get(path) ?? '') === String(value); node.append(option); }
     return node;
@@ -412,9 +413,9 @@
   }
   function monthlyTotals() {
     monthlyForm?.querySelectorAll('[data-monthly-row]').forEach(row => {
-      const nodes = [...row.querySelectorAll('[data-monthly-person]')]; let total = 0, pending = 0;
+      const nodes = [...row.querySelectorAll('[data-monthly-person]')], automatic = [...row.querySelectorAll('[data-monthly-auto]')]; let total = automatic.reduce((sum,node) => sum + Number(node.dataset.monthlyAuto), 0), pending = 0;
       nodes.forEach(node => { if (node.value === '') pending++; else if (Number.isFinite(Number(node.value))) total += Number(node.value); });
-      row.querySelector('[data-monthly-total]').textContent = nodes.length ? `${money(total)}${pending ? ` · ${pending} pendientes` : ''}` : '—';
+      row.querySelector('[data-monthly-total]').textContent = nodes.length || automatic.length ? `${money(total)}${pending ? ` · ${pending} pendientes` : ''}` : '—';
     });
     monthlyDirty = Object.keys(monthlyChanges()).length > 0;
     const note = document.getElementById('monthly-inputs-status');

@@ -36,7 +36,37 @@ final class PayrollUniformService
     {
         if ($raw === null) $raw = [];
         if (!is_array($raw)) throw new \InvalidArgumentException('Costos de dotación inválidos.');
-        return ['hombre' => self::cost($raw['hombre'] ?? null), 'mujer' => self::cost($raw['mujer'] ?? null)];
+        $out = ['hombre' => self::cost($raw['hombre'] ?? null), 'mujer' => self::cost($raw['mujer'] ?? null)];
+        if (isset($raw['annual'])) $out['annual'] = self::annual($raw['annual']);
+        return $out;
+    }
+
+    public static function annual(mixed $raw): array
+    {
+        if (!is_array($raw)) throw new \InvalidArgumentException('Referencia anual de dotación inválida.');
+        $base = self::cost($raw['base_minimum'] ?? null);
+        $increase = $raw['increase_pct'] ?? null; $year = $raw['reference_year'] ?? null;
+        if ($base === null || $base <= 0 || !is_numeric($increase) || !is_finite((float)$increase) || (float)$increase < 0 || (float)$increase > 300 || !is_numeric($year) || (int)$year != $year || (int)$year < 1900 || (int)$year > 2198) throw new \InvalidArgumentException('Completa salario mínimo base, año de referencia e incremento entre 0 y 300 %.');
+        $observations = $raw['observations'] ?? '';
+        if (!is_string($observations) || mb_strlen($observations) > 2000) throw new \InvalidArgumentException('Observaciones de dotación demasiado largas.');
+        return ['enabled'=>($raw['enabled']??false)===true, 'reference_year'=>(int)$year, 'base_minimum'=>$base, 'increase_pct'=>(float)$increase, 'share_pct'=>30., 'observations'=>trim($observations)];
+    }
+
+    /** Un importe ANUAL por funcionario, repartido en tres con conciliación de centavos. */
+    public static function distribution(array $annual): array
+    {
+        $annual = self::annual($annual);
+        $total = (int)round($annual['base_minimum'] * (1 + $annual['increase_pct']/100) * .30 * 100);
+        $base = intdiv($total, 3); $remainder = $total % 3; $months = [];
+        foreach ([4,8,12] as $i=>$month) $months[$month] = ($base + ($i < $remainder ? 1 : 0))/100;
+        return ['annual'=>$total/100, 'months'=>$months];
+    }
+
+    public static function deliveryCost(array $person, array $parameters, int $month): ?float
+    {
+        $annual = $parameters['uniform']['annual'] ?? null;
+        if (($annual['enabled'] ?? false) === true) return self::distribution($annual)['months'][$month] ?? 0.;
+        return ($person['uniform_budget_enabled'] ?? false) ? ($person['uniform_budget_amount'] ?? null) : ($person['uniform_override'] ?? ($parameters['uniform'][$person['uniform_type']] ?? null));
     }
 
     public static function person(array $raw): array
@@ -75,7 +105,9 @@ final class PayrollUniformService
             if ($person['employment_start'] === '') return ['amount' => null, 'status' => 'Falta fecha de ingreso para revisar antigüedad'];
             if ($person['employment_start'] >= $cutoff->modify('-3 months')->format('Y-m-d')) return ['amount' => 0., 'status' => 'No cumple más de tres meses en la fecha de entrega'];
         }
-        $cost = ($person['uniform_budget_enabled'] ?? false) ? ($person['uniform_budget_amount'] ?? null) : ($person['uniform_override'] ?? ($parameters['uniform'][$person['uniform_type']] ?? null));
+        $annual = $parameters['uniform']['annual'] ?? null;
+        if (($annual['enabled'] ?? false) === true && $annual['reference_year'] !== $year - 1) return ['amount'=>null, 'status'=>'Actualiza el año y salario mínimo de referencia de la dotación anual'];
+        $cost = self::deliveryCost($person, $parameters, $month);
         return ['amount' => $cost, 'status' => $cost === null ? 'Falta costo por entrega de la referencia de dotación' : 'Dotación presupuestada · corte ' . $date . ' · entrega efectiva por gestionar' . ($person['uniform_policy'] === 'empresa' ? ' · beneficio de empresa' : '')];
     }
 }
