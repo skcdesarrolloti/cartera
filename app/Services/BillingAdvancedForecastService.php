@@ -71,7 +71,7 @@ final class BillingAdvancedForecastService
             $count=count($totals);$m['probability']=['status'=>$count>=6&&$target!==null?'exploratory':'insufficient','pct'=>$count>=6&&$target!==null?100*$success/$count:null,'successes'=>$success,'n'=>$count,'p10'=>self::quantile($totals,.1),'median'=>self::quantile($totals,.5),'p90'=>self::quantile($totals,.9),'target'=>$target];
             if($m['available']&&$m['annual_metrics']['n']>=6&&$m['annual_metrics']['rmse']<$best){$out['recommended']=$key;$best=$m['annual_metrics']['rmse'];}
         }unset($m);
-        $out['target']=$target;$out['target_year']=$plan['base_year']+1;$out['base_total']=$base;$out['base_estimated_months']=$calculation['base_estimated_months'];$out['inflation_pct']=$inflation;$out['schema']=1;
+        $out['target']=$target;$out['target_growth_pct']=(float)$plan['growth_pct'];$out['target_year']=$plan['base_year']+1;$out['base_total']=$base;$out['base_estimated_months']=$calculation['base_estimated_months'];$out['inflation_pct']=$inflation;$out['schema']=1;
         return $out;
     }
 }
