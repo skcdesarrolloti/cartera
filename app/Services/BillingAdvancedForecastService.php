@@ -37,22 +37,23 @@ final class BillingAdvancedForecastService
             }catch(\RuntimeException $e){$model['reason']=$e->getMessage();}
             $models[$key]=$model;
         }
-        $active=array_keys(array_filter($models,static fn($m)=>$m['available']));$commonAnnual=[];$commonMonthly=[];
+        $active=array_keys(array_filter($models,static fn($m)=>$m['available']));$commonAnnual=[];$commonMonthly=[];$benchmarkErrors=[];$benchmarkMonthly=[];
         for($origin=BillingAdvancedModelService::MIN_TRAIN;$origin<$n;$origin++){
             $before=array_slice($history,0,$origin);$sample=array_slice($before,-BillingAdvancedModelService::WINDOW);$fits=[];$predictions=[];
             foreach($active as$key){try{$fits[$key]=BillingAdvancedModelService::fit($sample,$key);$predictions[$key]=BillingAdvancedModelService::predict($fits[$key],1,(int)substr($history[$origin]['date'],5));}catch(\RuntimeException $e){$fits=[];break;}}
             if(!$fits)continue;
-            if($origin>=$n-12){$commonMonthly[]=$history[$origin]['date'];foreach($active as$key)$models[$key]['monthly_errors'][]=['date'=>$history[$origin]['date'],'actual'=>$history[$origin]['value'],'prediction'=>$predictions[$key],'error'=>$history[$origin]['value']-$predictions[$key]];}
+            if($origin>=$n-12){$commonMonthly[]=$history[$origin]['date'];foreach($active as$key)$models[$key]['monthly_errors'][]=['date'=>$history[$origin]['date'],'actual'=>$history[$origin]['value'],'prediction'=>$predictions[$key],'error'=>$history[$origin]['value']-$predictions[$key]];$benchmarkMonthly[]=['actual'=>$history[$origin]['value'],'error'=>$history[$origin]['value']-$history[$origin-12]['value']];}
             if($startH===null||$origin+$startH+10>=$n)continue;
             $tests=[];$valid=true;
             foreach($active as$key){$detail=[];try{for($m=0;$m<12;$m++){$h=$startH+$m;$target=$history[$origin+$h-1];$pred=BillingAdvancedModelService::predict($fits[$key],$h,(int)substr($target['date'],5));$detail[]=['date'=>$target['date'],'actual'=>$target['value'],'prediction'=>$pred,'error'=>$target['value']-$pred,'horizon'=>$h];}}catch(\RuntimeException $e){$valid=false;break;}
                 $actual=array_sum(array_column($detail,'actual'));$pred=array_sum(array_column($detail,'prediction'));$tests[$key]=['origin'=>end($before)['date'],'start'=>$detail[0]['date'],'end'=>$detail[11]['date'],'train_start'=>$sample[0]['date'],'train_end'=>end($sample)['date'],'actual'=>$actual,'prediction'=>$pred,'error'=>$actual-$pred,'months'=>$detail];
             }
-            if($valid){$commonAnnual[]=$tests[$active[0]]['start'];foreach($active as$key)$models[$key]['annual_tests'][]=$tests[$key];}
+            if($valid){$commonAnnual[]=$tests[$active[0]]['start'];foreach($active as$key)$models[$key]['annual_tests'][]=$tests[$key];$control=0.;for($m=0;$m<12;$m++)$control+=$history[$origin-12+(($startH+$m-1)%12)]['value'];$actual=$tests[$active[0]]['actual'];$benchmarkErrors[]=['actual'=>$actual,'prediction'=>$control,'error'=>$actual-$control];}
         }
         $nonoverlap=0;$end=-1;foreach($commonAnnual as$start){$s=self::serial($start);if($s>$end){$nonoverlap++;$end=$s+11;}}
         foreach($models as&$model){$model['monthly_metrics']=self::metrics($model['monthly_errors']);$model['annual_metrics']=self::metrics($model['annual_tests']);}unset($model);
-        return ['models'=>$models,'last_real'=>$last,'train_start'=>$train[0]['date']??null,'train_end'=>$last,'train_n'=>count($train),'history_n'=>$n,'start_horizon'=>$startH,'annual_origins'=>$commonAnnual,'monthly_origins'=>$commonMonthly,'nonoverlapping_annual_windows'=>$nonoverlap,'recommended'=>null];
+        $benchmarkMonths=array_fill(1,12,null);if($n>=12&&$startH!==null&&$startH>0&&$startH<=13){$cycle=array_slice($history,-12);for($m=1;$m<=12;$m++)$benchmarkMonths[$m]=$cycle[($startH+$m-2)%12]['value'];}
+        return ['models'=>$models,'benchmark'=>['label'=>'Mismo mes del último ciclo real · Seasonal Naïve','months'=>$benchmarkMonths,'annual'=>in_array(null,$benchmarkMonths,true)?null:array_sum($benchmarkMonths),'annual_metrics'=>self::metrics($benchmarkErrors),'monthly_metrics'=>self::metrics($benchmarkMonthly)],'last_real'=>$last,'train_start'=>$train[0]['date']??null,'train_end'=>$last,'train_n'=>count($train),'history_n'=>$n,'start_horizon'=>$startH,'annual_origins'=>$commonAnnual,'monthly_origins'=>$commonMonthly,'nonoverlapping_annual_windows'=>$nonoverlap,'recommended'=>null];
     }
     public static function calculate(array $plan,array $calculation):array
     {
