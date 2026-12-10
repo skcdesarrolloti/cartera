@@ -5,7 +5,7 @@ use App\Services\BillingForecastService as Forecast;
 <section class="panel" data-billing-panel="forecasts" id="billing-forecasts" role="tabpanel" aria-labelledby="billing-tab-forecasts" hidden>
   <h2 class="h5">Presupuesto de facturación <?php echo $targetYear; ?></h2>
   <div class="row g-3 align-items-end mb-3">
-    <div class="col-md-4"><label for="billing-growth" class="form-label">Meta de crecimiento nominal · %</label><input class="form-control" type="number" id="billing-growth" step="any" min="-100" max="300" required></div>
+    <div class="col-md-4"><label for="billing-growth" class="form-label">Meta de crecimiento nominal · %</label><div class="d-flex gap-2"><input class="form-control" type="text" inputmode="decimal" id="billing-growth" required aria-describedby="billing-growth-hint"><?php if(!$readOnly): ?><button type="button" class="btn btn-outline-primary" id="billing-apply-growth">Aplicar porcentaje</button><?php endif; ?></div><small id="billing-growth-hint" class="text-muted">Escribe el porcentaje y pulsa Aplicar. Guardar conserva el cambio.</small></div>
     <div class="col-md-8"><p id="billing-growth-summary" class="mb-0"></p></div>
   </div>
   <div id="billing-target-gap" class="border rounded p-3 mb-4" aria-live="polite"></div>
@@ -16,9 +16,12 @@ use App\Services\BillingForecastService as Forecast;
   <details class="border rounded p-3 mb-3" id="billing-comparison-accordion">
     <summary class="fw-semibold">Comparar pronósticos y elegir otro método</summary>
     <p id="billing-recommendation" class="help mt-3"></p>
+    <div class="d-flex gap-2 flex-wrap mb-3" role="tablist" aria-label="Modelos de pronóstico" id="billing-model-tabs"></div>
+    <div id="billing-model-detail" role="tabpanel" class="border rounded p-3 mb-3"></div>
+    <details><summary>Resumen comparativo de todos los modelos</summary>
     <div class="table-responsive"><table class="table comparison"><thead><tr><th>Método</th><th>Error típico (RMSE) · COP</th><th>Desviación promedio (MAE) · COP</th><th>Error relativo (WAPE) · %</th><th>Meses probados</th><th data-billing-total>Total proyectado</th><th>Crecimiento nominal vs <?php echo $baseYear; ?> · %</th><th>Crecimiento real · %</th><th>Aumento anual · COP</th><th id="billing-gap-heading">Meta menos modelo · COP</th><th>Distancia · puntos porcentuales</th><th>Seleccionar</th></tr></thead><tbody id="billing-comparison"></tbody></table></div>
     <label class="form-label" for="billing-selected">Método seleccionado para el presupuesto</label><select class="form-select mb-3" id="billing-selected"><?php foreach(Forecast::METHODS as$key=>$label): ?><option value="<?php echo $key; ?>"><?php echo $h($label); ?></option><?php endforeach; ?></select>
-    <details><summary>Meses de prueba del método seleccionado</summary><div class="table-responsive"><table class="table"><thead><tr><th>Mes real</th><th>Real</th><th>Pronóstico</th><th>Error</th></tr></thead><tbody id="billing-errors"></tbody></table></div></details>
+    </details>
   </details>
 
   <details class="border rounded p-3 mb-3"><summary class="fw-semibold">Históricos anuales y otros escenarios</summary><div id="billing-yearly" class="table-responsive mt-3"></div><div id="billing-scenarios" class="table-responsive"></div></details>

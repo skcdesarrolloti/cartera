@@ -113,7 +113,7 @@ final class BillingForecastService
                 if($balance)for($m=1;$m<=12;$m++)$months[$m]=$total;
             }else for($m=1;$m<=12;$m++)$months[$m]=self::predict($train,$key,$m,$plan['alpha'],$plan['growth_pct']);
             $total=$balance?$months[12]:(in_array(null,$months,true)?null:round(array_sum($months),2));
-            $models[$key]=['label'=>$label,'months'=>$months,'annual'=>$total,'metrics'=>$metrics,'errors'=>$detail,'train_n'=>count($train)];
+            $models[$key]=['label'=>$label,'months'=>$months,'annual'=>$total,'metrics'=>$metrics,'errors'=>$detail,'train_n'=>count($train),'trace'=>BillingForecastTraceService::build($train,$key,$plan['alpha'],$plan['growth_pct'],$baseTotal,$balance),'squared_error_sum'=>$n?array_sum(array_map(static fn($e)=>$e*$e,$errors)):null];
             if($key!=='analyst'&&$n>=6&&$rmse<$bestError){$best=$key;$bestError=$rmse;}
         }
         $coverage=[];for($y=$year-4;$y<=$year;$y++){
