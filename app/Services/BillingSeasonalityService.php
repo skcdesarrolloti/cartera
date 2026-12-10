@@ -5,13 +5,13 @@ namespace App\Services;
 /** Distribución presupuestal; no cambia el error medido del pronóstico original. */
 final class BillingSeasonalityService
 {
-    public static function profile(array $records,int $baseYear):array
+    public static function profile(array $records,int $baseYear,string $basis='real_only'):array
     {
         $years=[];$excluded=[];$weights=array_fill(1,12,0.);
         for($year=$baseYear-3;$year<=$baseYear;$year++){
-            $values=[];for($m=1;$m<=12;$m++){$row=$records[sprintf('%04d-%02d',$year,$m)]??null;if(!$row||$row['value']===null||$row['kind']!=='real'||$row['value']<0)break;$values[$m]=(float)$row['value'];}
+            $values=[];$estimated=0;for($m=1;$m<=12;$m++){$row=$records[sprintf('%04d-%02d',$year,$m)]??null;$allowEstimate=$basis==='recent_four_provisional'&&$year===$baseYear&&$m===12&&($row['kind']??'')==='estimate';if(!$row||$row['value']===null||($row['kind']!=='real'&&!$allowEstimate)||$row['value']<0)break;$values[$m]=(float)$row['value'];if($allowEstimate)$estimated++;}
             if(count($values)!==12||array_sum($values)<=0){$excluded[$year]='Requiere doce meses reales, sin ajustes negativos y total positivo.';continue;}
-            $total=array_sum($values);$shares=[];foreach($values as$m=>$v){$shares[$m]=$v/$total;$weights[$m]+=$shares[$m];}$years[$year]=['total'=>$total,'shares'=>$shares];
+            $total=array_sum($values);$shares=[];foreach($values as$m=>$v){$shares[$m]=$v/$total;$weights[$m]+=$shares[$m];}$years[$year]=['total'=>$total,'shares'=>$shares,'estimated_months'=>$estimated,'provisional'=>$estimated>0];
         }
         if($years)foreach($weights as&$w)$w/=count($years);unset($w);
         return ['years'=>$years,'excluded'=>$excluded,'weights'=>$years?$weights:[],'method'=>'Promedio de la participación mensual de cada año completo, con igual peso por año.'];

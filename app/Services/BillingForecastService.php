@@ -10,7 +10,7 @@ final class BillingForecastService
 
     public static function defaults(int $year): array
     {
-        $records=[];for($y=$year-3;$y<=$year;$y++)for($m=1;$m<=12;$m++)$records[sprintf('%04d-%02d',$y,$m)]=['value'=>null,'kind'=>'real','notes'=>''];
+        $records=[];for($y=$year-4;$y<=$year;$y++)for($m=1;$m<=12;$m++)$records[sprintf('%04d-%02d',$y,$m)]=['value'=>null,'kind'=>'real','notes'=>''];
         return ['schema'=>1,'close_mode'=>'december_only','allocation_mode'=>'model','inflation'=>BillingInflationService::defaults($year),'basis'=>'billing','base_year'=>$year,'records'=>$records,'growth_pct'=>0.,'alpha'=>.3,'close_method'=>'naive','selected'=>'naive','foundation'=>'','observations'=>''];
     }
 
@@ -18,15 +18,16 @@ final class BillingForecastService
     {
         if($year<2023||$year>2198)throw new \InvalidArgumentException('Año base fuera del rango permitido.');
         $out=self::defaults($year);
+        $out['seasonality_basis']=$raw['seasonality_basis']??'real_only';if(!in_array($out['seasonality_basis'],['real_only','recent_four_provisional'],true))throw new \InvalidArgumentException('Base de estacionalidad inválida.');
         $out['close_mode']=$raw['close_mode']??'december_only';if(!in_array($out['close_mode'],['manual','december_only','last_two'],true))throw new \InvalidArgumentException('Alcance del cierre inválido.');
         $out['allocation_mode']=$raw['allocation_mode']??'model';if(!in_array($out['allocation_mode'],['model','seasonal'],true))throw new \InvalidArgumentException('Distribución mensual inválida.');
         $out['basis']=$raw['basis']??'billing';if(!in_array($out['basis'],['billing','balance'],true))throw new \InvalidArgumentException('Naturaleza de la serie inválida.');
         $text=static function($s,int $max,string $label):string{if(!is_string($s)||mb_strlen($s)>$max)throw new \InvalidArgumentException($label.' inválido.');return trim($s);};
         $number=static function($n,float $min,float $max,string $label):float{if(!is_scalar($n)||!is_numeric($n)||!is_finite((float)$n)||(float)$n<$min||(float)$n>$max)throw new \InvalidArgumentException($label.' fuera de rango.');return (float)$n;};
         if(filter_var($raw['base_year']??null,FILTER_VALIDATE_INT)!==$year)throw new \InvalidArgumentException('La propuesta corresponde a otro año base.');
-        $rows=$raw['records']??null;if(!is_array($rows)||count($rows)>48)throw new \InvalidArgumentException('Históricos inválidos: máximo 48 meses.');
+        $rows=$raw['records']??null;if(!is_array($rows)||count($rows)>60)throw new \InvalidArgumentException('Históricos inválidos: máximo 60 meses.');
         foreach($rows as$date=>$row){
-            if(!isset($out['records'][$date])||!is_array($row))throw new \InvalidArgumentException('Mes histórico fuera del período de cuatro años.');
+            if(!isset($out['records'][$date])||!is_array($row))throw new \InvalidArgumentException('Mes histórico fuera del período de cinco años.');
             $kind=$row['kind']??'real';if(!in_array($kind,['real','estimate'],true))throw new \InvalidArgumentException('Tipo de dato inválido.');
             $value=$row['value']??null;
             $notes=$text($row['notes']??'',1500,'Observaciones de '.$date);
@@ -73,7 +74,7 @@ final class BillingForecastService
 
     public static function calculate(array $plan): array
     {
-        $balance=($plan['basis']??'billing')==='balance';$records=$plan['records'];$year=$plan['base_year'];$models=[];$origins=[];$past=[];
+        $balance=($plan['basis']??'billing')==='balance';$year=$plan['base_year'];$records=array_replace(self::defaults($year)['records'],$plan['records']);$models=[];$origins=[];$past=[];
         foreach($records as$date=>$row){
             $train=self::suffix($past,true);
             if($row['value']!==null&&$row['kind']==='real'&&count($train)>=12){
@@ -115,19 +116,19 @@ final class BillingForecastService
             $models[$key]=['label'=>$label,'months'=>$months,'annual'=>$total,'metrics'=>$metrics,'errors'=>$detail,'train_n'=>count($train)];
             if($key!=='analyst'&&$n>=6&&$rmse<$bestError){$best=$key;$bestError=$rmse;}
         }
-        $coverage=[];for($y=$year-3;$y<=$year;$y++){
+        $coverage=[];for($y=$year-4;$y<=$year;$y++){
             $real=0;$est=0;$sum=0.;foreach($records as$date=>$row)if(str_starts_with($date,(string)$y.'-')&&$row['value']!==null){$row['kind']==='real'?$real++:$est++;$sum+=$row['value'];}
             $coverage[$y]=['real'=>$real,'estimate'=>$est,'known'=>round($sum,2),'annual'=>$balance?$records[sprintf('%04d-12',$y)]['value']:($real+$est===12?round($sum,2):null)];
         }
         $trainingRows=$train?array_slice($closed,-count($train)):[];
         $growth=static fn($current,$previous)=>$current!==null&&$previous!==null&&$previous>0?($current/$previous-1)*100:null;
         foreach($models as&$model){$model['growth_pct']=$balance?null:$growth($model['annual'],$baseTotal);$model['annual_delta']=!$balance&&$model['annual']!==null&&$baseTotal!==null?round($model['annual']-$baseTotal,2):null;}unset($model);
-        $inflation=$plan['inflation']??BillingInflationService::defaults($year);$targetInflation=$inflation[$year+1]['pct'];
+        $inflation=array_replace(BillingInflationService::defaults($year),$plan['inflation']??[]);$targetInflation=$inflation[$year+1]['pct'];
         foreach($models as&$model){$model['real_growth_pct']=$balance?null:BillingInflationService::realGrowth($model['growth_pct'],$targetInflation);$model['annual_constant_base']=!$balance&&$model['annual']!==null&&$targetInflation!==null?round($model['annual']/(1+$targetInflation/100),2):null;}unset($model);
-        $seasonality=BillingSeasonalityService::profile($records,$year);
+        $seasonality=BillingSeasonalityService::profile($records,$year,$plan['seasonality_basis']??'real_only');
         foreach($models as&$model){$model['budget_months']=!$balance&&($plan['allocation_mode']??'model')==='seasonal'?BillingSeasonalityService::allocate($model['annual'],$seasonality['weights']):$model['months'];$model['signal']=BillingGrowthSignalService::classify($model['real_growth_pct']);}unset($model);
         $analystAnnual=$models['analyst']['annual'];foreach($models as&$model){$model['gap_to_analyst']=$analystAnnual!==null&&$model['annual']!==null?round($analystAnnual-$model['annual'],2):null;$model['gap_to_analyst_pp']=$model['growth_pct']!==null?$plan['growth_pct']-$model['growth_pct']:null;}unset($model);
-        $yearly=[];for($y=$year-3;$y<=$year;$y++){
+        $yearly=[];for($y=$year-4;$y<=$year;$y++){
             $total=$y===$year?$baseTotal:$coverage[$y]['annual'];$previous=$coverage[$y-1]['annual']??null;
             $yearly[$y]=['total'=>$total,'growth_pct'=>$balance?null:$growth($total,$previous),'inflation_pct'=>$inflation[$y]['pct'],'inflation_kind'=>$inflation[$y]['kind'],'real_growth_pct'=>$balance?null:BillingInflationService::realGrowth($growth($total,$previous),$inflation[$y]['pct']),'signal'=>BillingGrowthSignalService::classify($balance?null:BillingInflationService::realGrowth($growth($total,$previous),$inflation[$y]['pct'])),'estimated_close'=>$y===$year&&count($closingEstimates)>0,'estimated_months'=>$coverage[$y]['estimate']+($y===$year?count($closingEstimates):0)];
         }
@@ -147,7 +148,7 @@ final class BillingForecastService
             $header=array_map(static fn($v)=>strtolower(trim(ltrim((string)$v,"\xEF\xBB\xBF"))),$header);
             foreach(['anio','mes','valor']as$key)if(!in_array($key,$header,true))throw new \InvalidArgumentException('El CSV requiere columnas anio, mes, valor; tipo y observaciones son opcionales.');
             $changes=[];$seen=[];$line=1;
-            while(($row=fgetcsv($file,0,$sep,'"',''))!==false){$line++;if($line>250)throw new \InvalidArgumentException('Archivo demasiado extenso. Máximo 48 meses.');if(count($row)===1&&trim((string)$row[0])==='')continue;
+            while(($row=fgetcsv($file,0,$sep,'"',''))!==false){$line++;if($line>250)throw new \InvalidArgumentException('Archivo demasiado extenso. Máximo 60 meses.');if(count($row)===1&&trim((string)$row[0])==='')continue;
                 if(count($row)!==count($header))throw new \InvalidArgumentException('Número de columnas incorrecto en fila '.$line.'.');
                 $r=array_combine($header,$row);if(!preg_match('/^\d{4}$/',trim($r['anio']))||!preg_match('/^(?:[1-9]|0[1-9]|1[0-2])$/',trim($r['mes'])))throw new \InvalidArgumentException('Año/mes inválido en fila '.$line.'.');
                 $date=sprintf('%04d-%02d',(int)$r['anio'],(int)$r['mes']);if(!isset($plan['records'][$date]))throw new \InvalidArgumentException('Mes fuera del período: '.$date);if(isset($seen[$date]))throw new \InvalidArgumentException('Mes duplicado: '.$date);$seen[$date]=true;

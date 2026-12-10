@@ -4,7 +4,7 @@ if(PHP_SAPI!=='cli'){http_response_code(404);exit;}
 require dirname(__DIR__).'/app/autoload.php';
 use App\Services\BillingForecastService as F;
 $n=0;$check=static function($ok,$why)use(&$n){if(!$ok)throw new RuntimeException($why);$n++;};$near=static fn($a,$b)=>$a!==null&&abs($a-$b)<.00001;
-$p=F::defaults(2026);$p['selected']=$p['close_method']='trend';$p['growth_pct']=25.;$i=0;
+$p=F::defaults(2026);$p['records']=array_filter($p['records'],static fn($date)=>$date>='2023-01',ARRAY_FILTER_USE_KEY);$p['selected']=$p['close_method']='trend';$p['growth_pct']=25.;$i=0;
 foreach($p['records']as$date=>&$row){$i++;$row['value']=$date<'2026-11'?1000.+10*$i:null;}unset($row);
 $r=F::calculate($p);$check($r['base_total']===null&&$r['models']['trend']['growth_pct']===null&&$r['scenarios'][0]['annual']===null,'No calcula crecimiento sobre año incompleto');
 $p['records']['2026-11']['value']=1470.;$r=F::calculate($p);

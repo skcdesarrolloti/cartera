@@ -25,6 +25,7 @@ final class BillingForecastController
             foreach($versions as$v)if((string)$v['id']===(string)$version){$plan=$v['plan'];$calculation=$v['calculation'];$readOnly=true;break;}
             if(!$readOnly){http_response_code(404);echo 'Versión no encontrada.';return;}
         }
+        $plan=Forecast::validate($plan,$baseYear); // Completa el quinto año sin guardar ni alterar versiones anteriores.
         $_SESSION['billing_forecast_csrf']??=bin2hex(random_bytes(32));$csrf=$_SESSION['billing_forecast_csrf'];
         $json=str_contains((string)$this->request->server('HTTP_ACCEPT',''),'application/json');
         $base=rtrim(str_replace('\\','/',dirname((string)($_SERVER['SCRIPT_NAME']??'/index.php'))),'/');if($base==='.')$base='';

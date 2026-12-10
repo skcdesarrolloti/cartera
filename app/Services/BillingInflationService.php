@@ -6,11 +6,11 @@ final class BillingInflationService
 {
     public static function defaults(int $baseYear):array
     {
-        $out=[];for($year=$baseYear-3;$year<=$baseYear+1;$year++)$out[$year]=['pct'=>null,'kind'=>'assumption','notes'=>''];return $out;
+        $out=[];for($year=$baseYear-4;$year<=$baseYear+1;$year++)$out[$year]=['pct'=>null,'kind'=>'assumption','notes'=>''];return $out;
     }
     public static function validate($raw,int $baseYear):array
     {
-        $out=self::defaults($baseYear);if(!is_array($raw)||count($raw)>5)throw new \InvalidArgumentException('Referencias de inflación inválidas.');
+        $out=self::defaults($baseYear);if(!is_array($raw)||count($raw)>6)throw new \InvalidArgumentException('Referencias de inflación inválidas.');
         foreach($raw as$year=>$row){
             if(!isset($out[$year])||!is_array($row))throw new \InvalidArgumentException('Año de inflación fuera del período.');
             $pct=$row['pct']??null;
