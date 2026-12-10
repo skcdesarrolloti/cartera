@@ -140,6 +140,7 @@ final class BudgetVariablesController
         }
         header('Cache-Control: no-store');
 
+        $movementBudget=($selectedCategory===null||$selectedCategory==='ingresos')&&$this->request->query('vista')==='resumen'?(new \App\Repositories\BusinessMovementBudgetRepository($db))->adopted($area,$budgetYear-1):null;
         require dirname(__DIR__) . '/Views/finanzas/presupuesto_variables.php';
     }
 }
