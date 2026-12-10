@@ -57,6 +57,7 @@ $router->get('/finanzas/', static function (): void {
 });
 
 $controllerRouteMap = [
+  \App\Controllers\CartagenaIcaController::class => ['/finanzas/presupuesto-gestion/variables/costos-gastos/ica-cartagena'],
   \App\Controllers\BusinessMirrorController::class => ['/finanzas/presupuesto-gestion/variables/ingresos/negocios'],
   \App\Controllers\BillingForecastController::class => ['/finanzas/presupuesto-gestion/variables/ingresos/facturacion'],
   \App\Controllers\MonthlyPayrollController::class => ['/finanzas/presupuesto-gestion/variables/costos-gastos/nomina'],

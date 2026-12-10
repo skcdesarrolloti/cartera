@@ -22,6 +22,11 @@ final class BudgetAccountAnalysisService
         $out['foundation']=self::text($raw['foundation']??'',10000,'Fundamento');
         $out['observations']=self::text($raw['observations']??'',10000,'Observaciones');
         if (!$draft && mb_strlen($out['foundation'])<8) throw new \InvalidArgumentException('Explica el fundamento del presupuesto (mínimo 8 caracteres).');
+        if(isset($raw['cartagena_ica'])){
+            if($payroll||$account!==CartagenaIcaService::ACCOUNT||!is_array($raw['cartagena_ica']))throw new \InvalidArgumentException('El cálculo ICA corresponde únicamente a la cuenta 51150505.');
+            $out['cartagena_ica']=CartagenaIcaService::validate($raw['cartagena_ica'],$catalog);
+            return $out;
+        }
         $rows=$raw['rows']??[];
         if (!is_array($rows)||count($rows)>100) throw new \InvalidArgumentException('Máximo 100 renglones por cuenta.');
         $out['no_budget']=!$payroll&&($raw['no_budget']??false)===true;
@@ -82,6 +87,7 @@ final class BudgetAccountAnalysisService
 
     public static function calculate(array $plan, array $incomeBases = []): array
     {
+        if(isset($plan['cartagena_ica']))return CartagenaIcaService::calculate($plan['cartagena_ica'],$incomeBases);
         $months=array_fill(1,12,0.); $known=array_fill(1,12,0.); $lines=[];
         $sum=static fn(array $values):?float=>in_array(null,$values,true)?null:round(array_sum($values),2);
         foreach ($plan['rows'] as $row) {

@@ -78,6 +78,10 @@ final class BudgetVariablesController
             $base=rtrim(str_replace('\\','/',dirname((string)($_SERVER['SCRIPT_NAME']??'/index.php'))),'/');if($base==='.')$base='';
             header('Location: '.$base.\App\Controllers\BillingForecastController::PATH.'?'.http_build_query(['area_id'=>$area,'base_year'=>$budgetYear-1,'income_profile'=>$profile,'cuenta'=>$accountCode]),true,302);return;
         }
+        if($this->request->method()==='GET'&&isset($analysisPlan['cartagena_ica'])&&$this->request->query('analisis_version','')===''){
+            $icaBase=rtrim(str_replace('\\','/',dirname((string)($_SERVER['SCRIPT_NAME']??'/index.php'))),'/');if($icaBase==='.')$icaBase='';
+            header('Location: '.$icaBase.\App\Controllers\CartagenaIcaController::PATH.'?'.http_build_query($context),true,302);return;
+        }
         $analysisJson=str_contains((string)$this->request->server('HTTP_ACCEPT',''),'application/json');
         if ($this->request->method()==='POST') {
             try {

@@ -602,3 +602,13 @@ Validación: billing_financial_scope_test.php comprueba plantilla mensual, impor
 ### Año base manual
 
 close_mode=manual desactiva toda estimación automática del año base. El analista puede ir directamente a diciembre con Diligenciar diciembre, ingresar su importe en Históricos mensuales y clasificarlo real/estimado manual. Los modelos de presupuesto del año siguiente siguen funcionando cuando la referencia anual está completa. No escribe ni modifica presupuesto 2026 en las tablas fuente.
+
+
+## ICA de Cartagena (diciembre de 2026)
+
+- Ruta: `/finanzas/presupuesto-gestion/variables/costos-gastos/ica-cartagena`. Acceso desde Costos y Gastos y desde el análisis de 51150505.
+- Reutiliza `BudgetAccountAnalysisRepository`: configuración `cartagena_ica` en el plan de la cuenta; no crea otra tabla ni modifica declaraciones o movimientos reales. El historial anterior se conserva.
+- `CartagenaIcaService` calcula el gasto propio mensual sobre ingresos de detalle de clase 4 y lo integra en la matriz mediante `BudgetAccountAnalysisService`. No usa la referencia de facturación 13802001 ni suma anticipos como gasto. Las bases vinculadas se recalculan con el presupuesto vigente de ingresos.
+- `CartagenaIcaFormService` proyecta los renglones 8–25 del formulario aportado, conserva bases exactas y aproxima al millar; avisos se separa de la autorretención de ICA más bomberil. Los vencimientos se incorporan con soporte de la vigencia, sin copiar fechas de otro año.
+- Fuentes y alcance en `partials/ica_academia.php`: Decreto 0810 de 2023, Decreto 1339 de 2024 y modificación del Decreto 1630 de 2024. Clasificación y depuración pendientes mantienen el resultado parcial.
+- Pruebas: `tests/cartagena_ica_test.php` y `tests/cartagena_ica_http_test.mjs` (HTTP solo contra la base aislada; `cartagena_ica_fixture.php` la prepara). No guardar datos reales de prueba en producción.

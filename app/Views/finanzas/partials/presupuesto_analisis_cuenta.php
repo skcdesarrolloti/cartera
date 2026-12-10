@@ -7,6 +7,7 @@ $analysisFlags=JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_UNESCA
 ?>
 <section class="panel" id="account-analysis" aria-labelledby="account-analysis-title">
   <h2 class="h4" id="account-analysis-title">Análisis de cuenta <?php echo $h($accountCode); ?> · <?php echo $h($accountAnalysis['name']); ?></h2>
+  <?php if($accountCode===\App\Services\CartagenaIcaService::ACCOUNT): ?><p><a class="btn btn-outline-primary" href="<?php echo $h($link(\App\Controllers\CartagenaIcaController::PATH)); ?>">Calcular ICA, avisos y RETEICA de Cartagena</a></p><?php endif; ?>
   <?php if (!$analysisReadOnly): ?><button type="submit" form="account-analysis-form" class="btn btn-primary mb-3" data-save-account>Guardar cuenta</button><?php endif; ?>
   <p>Presupuesto <?php echo $budgetYear; ?> · <?php echo $analysisReadOnly?'Versión histórica de consulta':($analysisExpected?'Base: versión '.$analysisExpected:'Sin análisis guardado'); ?></p>
   <?php if($analysisReadOnly): ?><div class="alert alert-info">Esta versión es histórica y solo se consulta. Para cambiar o eliminar conceptos, abre la versión vigente. <a class="btn btn-sm btn-outline-primary" href="<?php echo $h($link(BudgetWorkspace::PATH.($selectedCategory?'/'.$selectedCategory:''),['cuenta'=>$accountCode])); ?>#account-analysis">Editar versión vigente</a></div><?php endif; ?>
