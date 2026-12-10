@@ -60,6 +60,7 @@ final class BudgetAccountMatrixService
         $details = array_intersect_key($catalog, (new BalanceMatrixService())->detailValues($zeroes, $rules));
         $currentDetails = $details;
         $values = []; $warnings = [];
+        $uniformGrouped=isset($analyses[PayrollUniformBudgetService::ACCOUNT]['plan']['uniform_headcount']);
         foreach ($snapshots as $month => $snapshot) {
             if ($month < 1 || $month > 12) continue;
             $plan = $snapshot['plan'];
@@ -68,6 +69,7 @@ final class BudgetAccountMatrixService
             foreach ($plan['accounts'] as $key => $code) if ($code !== '' && !isset($sourceCatalog[$code])) $sourceCatalog[$code] = ['name' => $catalog[$code]['name'] ?? ('Cuenta de nómina ' . $code . ' · revisar catálogo')];
             $calculation = MonthlyPayrollService::calculate(MonthlyPayrollService::forBudget($plan, $sourceCatalog, $year), $year, (int)$month, $sourceCatalog);
             foreach ($calculation['components'] as $key => $component) {
+                if($key==='dotacion'&&$uniformGrouped)continue; // Una sola fuente: planta proyectada, sin importar el detalle individual anterior.
                 if ($component['kind'] !== 'gasto' || $calculation['totals']['people'] === 0) continue;
                 $code = (string)$component['code'];
                 if ($code === '' || !MonthlyPayrollService::accountAllowed($code, 'gasto')) {
@@ -106,7 +108,7 @@ final class BudgetAccountMatrixService
             if(isset($incomeForecasts[$code]))continue; // Una sola fuente presupuestal por cuenta, sin duplicar el detalle anterior.
             if (($plan['source']??'')!=='detail') continue;
             if (!isset($currentDetails[$code])) { $warnings[]='Análisis de cuenta '.$code.': revisar catálogo; no se agrega a subtotales.'; continue; }
-            if (isset($payrollAccounts[$code])) { $warnings[]='Cuenta '.$code.': se usa nómina; el detalle manual anterior no se suma para evitar duplicación.'; continue; }
+            if (isset($payrollAccounts[$code])&&!($code===PayrollUniformBudgetService::ACCOUNT&&isset($plan['uniform_headcount']))) { $warnings[]='Cuenta '.$code.': se usa nómina; el detalle manual anterior no se suma para evitar duplicación.'; continue; }
             $calculated=BudgetAccountAnalysisService::calculate($plan,self::incomeBases($catalog,$currentDetails,$values));
             foreach ($calculated['months'] as $month=>$amount) $values[$code][$month]=['value'=>$amount,'known'=>$calculated['known_months'][$month],'status'=>$amount===null?'parcial':'calculado','sources'=>['Análisis de cuenta · versión '.$snapshot['id']]];
         }

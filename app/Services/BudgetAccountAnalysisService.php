@@ -22,6 +22,10 @@ final class BudgetAccountAnalysisService
         $out['foundation']=self::text($raw['foundation']??'',10000,'Fundamento');
         $out['observations']=self::text($raw['observations']??'',10000,'Observaciones');
         if (!$draft && mb_strlen($out['foundation'])<8) throw new \InvalidArgumentException('Explica el fundamento del presupuesto (mínimo 8 caracteres).');
+        if(isset($raw['uniform_headcount'])){
+            if($account!==PayrollUniformBudgetService::ACCOUNT||!is_array($raw['uniform_headcount']))throw new \InvalidArgumentException('La proyección de planta corresponde a 51055105.');
+            $out['source']='detail';$out['uniform_headcount']=PayrollUniformBudgetService::headcount($raw['uniform_headcount']);return $out;
+        }
         if(isset($raw['cartagena_ica'])){
             if($payroll||$account!==CartagenaIcaService::ACCOUNT||!is_array($raw['cartagena_ica']))throw new \InvalidArgumentException('El cálculo ICA corresponde únicamente a la cuenta 51150505.');
             $out['cartagena_ica']=CartagenaIcaService::validate($raw['cartagena_ica'],$catalog);
@@ -87,6 +91,7 @@ final class BudgetAccountAnalysisService
 
     public static function calculate(array $plan, array $incomeBases = []): array
     {
+        if(isset($plan['uniform_headcount']))return PayrollUniformBudgetService::calculateHeadcount($plan['uniform_headcount']);
         if(isset($plan['cartagena_ica']))return CartagenaIcaService::calculate($plan['cartagena_ica'],$incomeBases);
         $months=array_fill(1,12,0.); $known=array_fill(1,12,0.); $lines=[];
         $sum=static fn(array $values):?float=>in_array(null,$values,true)?null:round(array_sum($values),2);

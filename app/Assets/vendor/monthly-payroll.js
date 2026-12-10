@@ -4,7 +4,7 @@
   const plan = data.plan;
   const form = document.getElementById('monthly-payroll-form');
   const readOnly = data.readOnly;
-  const uniformAutomatic = plan.parameters.uniform?.annual?.enabled === true;
+  const uniformAutomatic = data.uniformGrouped || plan.parameters.uniform?.annual?.enabled === true;
   const status = document.getElementById('calculation-status');
   const money = value => value === null || value === undefined ? 'Pendiente' : new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 2 }).format(value);
   let calculation = data.calculation;
@@ -117,7 +117,7 @@
       const values = { ...line.components, salary: line.salary, parafiscales: sum(['caja', 'sena', 'icbf'].map(key => line.components[key])), cost: line.cost_fixed };
       for (const key of gridResults) {
         const node = document.getElementById(`grid-${line.id}-${key}`); if (!node) continue;
-        node.textContent = gridMoney(values[key]); node.classList.toggle('grid-pending', values[key] === null);
+        node.textContent = key==='dotacion'&&calculation.uniform_grouped?'Global':gridMoney(values[key]); node.classList.toggle('grid-pending', values[key] === null);
         if (key === 'cost' && line.commission_pending) node.append(el('div', 'Parcial · falta comisión', 'grid-note'));
       }
       const review = document.getElementById(`grid-${line.id}-review`);

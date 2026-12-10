@@ -213,9 +213,11 @@ final class MonthlyPayrollService
         return in_array(null, $values, true) ? null : round(array_sum($values), 2);
     }
 
-    public static function calculate(array $plan, int $year, int $month, array $catalog): array
+    public static function calculate(array $plan, int $year, int $month, array $catalog, ?array $uniformGroup = null): array
     {
         $plan = PayrollUniformService::upgrade($plan);
+        $groupAmount=$uniformGroup===null?null:PayrollUniformBudgetService::calculateHeadcount($uniformGroup)['months'][$month];
+        if($uniformGroup!==null)$plan['accounts']['dotacion']=PayrollUniformBudgetService::ACCOUNT;
         $p = $plan['parameters']; $rates = $p['rates']; $minimum = $p['minimum'];
         $period = sprintf('%04d-%02d', $year, $month); $health = $p['health'];
         $simulation = $health['enabled'] && $period >= $health['from'] && ($health['to'] === '' || $period <= $health['to']);
@@ -268,7 +270,7 @@ final class MonthlyPayrollService
             $components['solidaridad'] = $apply($ibc, $solidarityRate);
             $components['retencion'] = $person['withholding']; $components['deducciones'] = $person['deductions'];
             $uniformSalary = $salary === null ? null : $salary + ($commission ?? 0.);
-            $uniform = PayrollUniformService::calculate(array_replace($person, ['days' => $days]), $p, $uniformSalary, $year, $month);
+            $uniform = $uniformGroup!==null?['amount'=>0.,'status'=>'Dotación presupuestada globalmente por planta en 51055105']:PayrollUniformService::calculate(array_replace($person, ['days' => $days]), $p, $uniformSalary, $year, $month);
             $components['dotacion'] = $uniform['amount'];
             if ($days === 0.) {
                 $components = array_fill_keys(array_keys(self::COMPONENTS), 0.);
@@ -304,8 +306,9 @@ final class MonthlyPayrollService
         $rows = []; $linked = []; $missing = 0;
         foreach (self::COMPONENTS as $key => [$label, $kind]) {
             $code = $plan['accounts'][$key]; $valid = $code !== '' && isset($catalog[$code]) && self::accountAllowed($code, $kind);
-            $value = self::sum($componentValues[$key]);
+            $value = $key==='dotacion'&&$uniformGroup!==null?$groupAmount:self::sum($componentValues[$key]);
             $status = !$valid ? 'Falta asociar cuenta' : (!$lines ? 'Sin funcionarios' : ($value === null ? ($key === 'comisiones' ? 'Pendiente de ingresos' : 'Falta parámetro') : ($value === 0. ? 'Cero calculado' : 'Calculado')));
+            if($key==='dotacion'&&$uniformGroup!==null)$status='Presupuesto global por planta';
             if (!$valid) $missing++;
             if ($valid) $linked[$code][] = $key;
             $rows[$key] = ['label' => $label, 'kind' => $kind, 'code' => $code, 'account_name' => $valid ? $catalog[$code]['name'] : '', 'amount' => $value, 'status' => $status];
@@ -316,11 +319,11 @@ final class MonthlyPayrollService
             if (isset($linked[$code]) || !self::accountAllowed($code, 'gasto')) continue;
             if (preg_match('/^(5105|5205|7205)/', $code) || preg_match('/n[oó]mina|salario|sueldos|cesant[ií]as|prima de servicio|vacaciones|aportes.*(salud|pensi[oó]n)/iu', $account['name'])) $unlinked[] = ['code' => $code, 'name' => $account['name']];
         }
-        return ['lines' => $lines, 'components' => $rows, 'unlinked_accounts' => $unlinked, 'missing_accounts' => $missing, 'simulation' => $simulation,
-            'totals' => ['cost_fixed' => self::sum(array_column($lines, 'cost_fixed')), 'cost_total' => self::sum(array_column($lines, 'cost_total')),
+        return ['uniform_grouped'=>$uniformGroup!==null,'lines' => $lines, 'components' => $rows, 'unlinked_accounts' => $unlinked, 'missing_accounts' => $missing, 'simulation' => $simulation,
+            'totals' => ['cost_fixed' => self::sum([self::sum(array_column($lines, 'cost_fixed')),$groupAmount??0.]), 'cost_total' => self::sum([self::sum(array_column($lines, 'cost_total')),$groupAmount??0.]),
                 'net_fixed' => self::sum(array_column($lines, 'net_fixed')), 'people' => count($lines),
                 'employer_contributions' => self::sum(array_column($lines, 'employer_contributions')), 'provisions' => self::sum(array_column($lines, 'provisions')),
-                'payments_base' => self::sum(array_column($lines, 'payments_base')), 'uniform' => self::sum(array_column(array_column($lines, 'components'), 'dotacion')),
+                'payments_base' => self::sum([self::sum(array_column($lines, 'payments_base')),$groupAmount??0.]), 'uniform' => $uniformGroup!==null?$groupAmount:self::sum(array_column(array_column($lines, 'components'), 'dotacion')),
                 'commission_pending' => count(array_filter($lines, static fn($line) => $line['commission_pending']))]];
     }
 }

@@ -1,0 +1,28 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/payroll_uniform_annual_test.php';
+use App\Services\{PayrollUniformBudgetService as Group,MonthlyPayrollService as Payroll,BudgetAccountAnalysisService as Analysis,BudgetAccountMatrixService as Matrix};
+$group=['base_minimum'=>1750905.,'reference_year'=>2026,'increase_pct'=>10.,'headcount'=>[4=>10,8=>12,12=>12],'observations'=>'Planta proyectada con contratación posterior a abril'];
+$g=Group::calculateHeadcount($group);
+near($g['months'][4],1925995.50,'Abril multiplica diez empleados');near($g['months'][8],2311194.60,'Agosto multiplica doce empleados');near($g['annual'],6548384.70,'Plantas distintas suman tres entregas');
+check(count(array_filter($g['months'],fn($v)=>$v>0))===3,'Solo tres meses con presupuesto');
+$zero=$group;$zero['headcount']=[4=>0,8=>0,12=>0];near(Group::calculateHeadcount($zero)['annual'],0,'Cero empleados es un presupuesto explícito');
+$missing=$group;unset($missing['headcount'][8]);rejects(fn()=>Group::headcount($missing),'Exige cantidad en las tres entregas');
+$fraction=$group;$fraction['headcount'][8]=1.2;rejects(fn()=>Group::headcount($fraction),'Rechaza personas fraccionarias');
+$plan=Analysis::defaults();$plan['foundation']='Criterio global de planta y referencia anual';$plan['uniform_headcount']=$group;
+$plan=Analysis::validate($plan,true,false,'51055105',$catalog);check($plan['source']==='detail','Fuente propia aunque la cuenta estuviera en nómina');
+rejects(fn()=>Analysis::validate($plan,false,false,'51103005',$catalog),'No admite cálculo de dotaciones en otra cuenta');
+$payroll=$uniformPlan;$payroll['people'][0]['employment_start']='';$payroll['people'][0]['uniform_override']=200000.;
+$ordinary=Payroll::calculate($payroll,2027,4,$catalog);$global=Payroll::calculate($payroll,2027,4,$catalog,$group);
+near($global['lines'][0]['components']['dotacion'],0,'No asigna dotación global al funcionario');near($global['components']['dotacion']['amount'],1925995.50,'Componente empresarial toma la cantidad proyectada');
+near($global['totals']['uniform'],1925995.50,'Total de empresa no depende de fechas ni nombres');
+check($global['lines'][0]['uniform_status']==='Dotación presupuestada globalmente por planta en 51055105','Explica la fuente global');
+$manual=$uniformPlan;$manual['people'][0]['uniform_override']=200000.;$p=Payroll::calculate($manual,2027,4,$catalog);$pGlobal=Payroll::calculate($manual,2027,4,$catalog,$group);
+near($pGlobal['totals']['cost_fixed'],$p['totals']['cost_fixed']-200000.+1925995.50,'Sustituye dotación individual en costo empresarial sin duplicarla');
+near($pGlobal['lines'][0]['ibc'],$p['lines'][0]['ibc'],'No cambia IBC');
+$snap=[];for($m=1;$m<=12;$m++)$snap[$m]=['id'=>100+$m,'plan'=>$manual];
+$matrix=(new Matrix())->build($catalog,[],$snap,2027,['51055105'=>['id'=>999,'plan'=>$plan]]);
+$rows=array_column($matrix['groups']['costos-gastos']['rows'],null,'code');near($rows['51055105']['total']['value'],6548384.70,'Resumen anual reemplaza valores individuales por planta');
+near($rows['51055105']['months'][1]['value'],0,'No conserva un segundo cargo fuera del calendario');
+$empty=$manual;$empty['people']=[];near(Payroll::calculate($empty,2027,4,$catalog,$group)['totals']['cost_fixed'],1925995.50,'Presupuesta contrataciones futuras sin crear funcionarios ficticios');
+echo "OK: $checks comprobaciones acumuladas, incluida dotación por planta.\n";

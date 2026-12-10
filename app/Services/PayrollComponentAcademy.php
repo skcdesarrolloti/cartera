@@ -86,6 +86,11 @@ final class PayrollComponentAcademy
                 'Verifica autorización, orden judicial, límites y protección del salario aplicables a cada descuento. Esta tabla no valida cuotas, embargos o límites de libranza. Si descuentos superan el devengado genera advertencia; un neto positivo no prueba por sí solo la legalidad del descuento.',
                 'Novedad mensual; se limpia al copiar salvo que se elija conservar novedades. No aumenta el costo de empresa.', ['CST, arts. 149 a 156' => $cst]),
         ];
+        if(isset($plan['uniform_headcount'])) {
+            $guides['dotacion']['base']='Número de empleados proyectados en abril, agosto y diciembre. El presupuesto se fija globalmente para 51055105; no se diligencian importes por funcionario.';
+            $guides['dotacion']['formula']='Por entrega: empleados del mes × salario mínimo del año anterior × (1 + incremento del analista / 100) × 30 % anual ÷ 3. El total anual es la suma de las tres entregas, con planta distinta si se prevén contrataciones. Se concilian los centavos de la referencia unitaria. El importe global se incluye una sola vez en el costo de la empresa y no se distribuye en el costo individual.';
+            $guides['dotacion']['conditions']='El número presupuestado es una estimación del analista y no certifica beneficiarios ni suministros. Las condiciones legales de salario, antigüedad y vínculo se verifican al ejecutar la dotación, sin bloquear el guardado del presupuesto por falta de fechas individuales. Los valores individuales anteriores se conservan como referencia y no se vuelven a sumar.';
+        }
         $rates = $plan['parameters']['rates'] ?? array_map(static fn(array $row): float => (float)$row[1], MonthlyPayrollService::RATES);
         $percent = static fn(?float $value): string => $value === null ? 'Pendiente de definir' : rtrim(rtrim(number_format($value, 6, ',', ''), '0'), ',') . ' %';
         $specialRates = [

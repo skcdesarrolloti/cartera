@@ -5,7 +5,7 @@ $monthlyReady = $expected > 0 && count($plan['people']) > 0;
 $versionsForInputs = isset($monthlyExpected) && is_array($monthlyExpected) ? $monthlyExpected : array_replace(array_fill(1, 12, 0), $monthlyInputs['versions']);
 ?>
 <section class="panel" id="monthly-inputs-panel" aria-labelledby="monthly-inputs-heading">
-  <h2 class="h5" id="monthly-inputs-heading">Comisiones y dotación por mes · <?php echo $year; ?></h2>
+  <?php if($groupUniformPlan!==null): ?><p class="alert alert-info">La dotación se presupuesta en un solo cuadro por número de empleados. <a href="<?php echo $h($base . \App\Controllers\PayrollUniformBudgetController::PATH . '?' . http_build_query($context)); ?>">Abrir presupuesto de dotaciones</a>. Aquí solo se diligencian comisiones.</p><?php endif; ?><h2 class="h5" id="monthly-inputs-heading">Comisiones y dotación por mes · <?php echo $year; ?></h2>
   <?php if ($monthlyInputsSaved): ?><div class="alert alert-success" role="status"><?php echo $h($message); ?></div><?php endif; ?>
   <p class="help">Asigna los valores de cada funcionario en un solo cuadro. Vacío = pendiente; 0 = sin presupuesto. Dotación: abril, agosto y diciembre, con un valor diferente por entrega si lo necesitas.</p>
   <?php if (!$monthlyReady): ?><p class="alert alert-light border">Agrega y guarda los funcionarios del mes consultado para habilitar este cuadro.</p><?php endif; ?>
@@ -15,7 +15,7 @@ $versionsForInputs = isset($monthlyExpected) && is_array($monthlyExpected) ? $mo
     <input type="hidden" name="payload"><input type="hidden" name="monthly_changes"><input type="hidden" name="monthly_expected" value="<?php echo $h(json_encode($versionsForInputs, JSON_THROW_ON_ERROR)); ?>">
     <fieldset <?php if (!$monthlyReady) echo 'disabled'; ?>>
       <div class="scroll-table annual-values-wrap"><table class="table annual-values-table"><thead><tr><th class="annual-name">Funcionario</th><th>Concepto · COP</th><?php foreach ($months as $number => $label): ?><th><?php echo $h($label); ?><small class="d-block fw-normal"><?php echo isset($monthlyInputs['versions'][$number]) ? 'Guardado' : 'Mes por crear'; ?></small></th><?php endforeach; ?><th>Total asignado</th></tr></thead><tbody>
-      <?php foreach ($monthlyInputs['people'] as $row): foreach (['commission' => 'Comisiones', 'uniform' => 'Dotación por entrega'] as $field => $label): ?>
+      <?php foreach ($monthlyInputs['people'] as $row): foreach (($groupUniformPlan!==null?['commission'=>'Comisiones']:['commission' => 'Comisiones', 'uniform' => 'Dotación por entrega']) as $field => $label): ?>
         <tr data-monthly-row>
           <th class="annual-name" scope="row"><?php echo $h($row['name']); ?><div class="help fw-normal"><?php echo $h($row['role']); ?></div></th><td><?php echo $h($label); ?></td>
           <?php foreach ($months as $number => $monthLabel): $cell = $row['months'][$number]; $initial = $cell[$field]; $value = $initial;

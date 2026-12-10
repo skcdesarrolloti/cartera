@@ -7,12 +7,13 @@ namespace App\Controllers;
 use App\Http\Request;
 use App\Infrastructure\Database;
 use App\Navigation\DashboardSidebarMenuBuilder;
-use App\Repositories\{AreaRepository, FinancialProjectionRepository, AccountMatrixReadRepository, MonthlyPayrollRepository};
+use App\Repositories\{AreaRepository, FinancialProjectionRepository, AccountMatrixReadRepository, MonthlyPayrollRepository,BudgetAccountAnalysisRepository};
 use App\Services\{FinancialAreaScopeService, BalanceMatrixService, MonthlyPayrollService, RequestContextService, PayrollUniformService, PayrollCopyService, PayrollMonthlyInputsService};
 use App\Support\BudgetWorkspace;
 
 final class MonthlyPayrollController
 {
+    private ?array $uniformGroup=null;
     public function __construct(private Request $request) {}
 
     public function handle(): void
@@ -46,6 +47,8 @@ final class MonthlyPayrollController
             }
             if (!$readOnly) { http_response_code(404); echo 'Versión no encontrada para este mes y año.'; return; }
         }
+        $groupUniformPlan=$readOnly?null:((new BudgetAccountAnalysisRepository($db))->latestByYear($area,$year)['51055105']['plan']['uniform_headcount']??null);
+        $this->uniformGroup=$groupUniformPlan;
         $_SESSION['monthly_payroll_csrf'] ??= bin2hex(random_bytes(32));
         $csrf = (string)$_SESSION['monthly_payroll_csrf'];
         $jsonRequest = str_contains((string)$this->request->server('HTTP_ACCEPT', ''), 'application/json');
@@ -83,11 +86,11 @@ final class MonthlyPayrollController
                     $_SESSION['monthly_payroll_inputs_result'] = ['area' => $area, 'year' => $year, 'month' => $month, 'months' => array_keys($ids)];
                     header('Location: ' . $link(['monthly_saved' => 1]) . '#monthly-inputs-panel', true, 303); return;
                 }
-                $calculation = MonthlyPayrollService::calculate($plan, $year, $month, $catalog);
+                $calculation = MonthlyPayrollService::calculate($plan, $year, $month, $catalog,$this->uniformGroup);
                 if ($action === 'preview_copy') $copyPreview = $this->previewCopy($repository, $catalog, $area, $year, $month, $expected, $plan);
                 if ($jsonRequest) {
                     header('Content-Type: application/json; charset=utf-8'); header('Cache-Control: no-store');
-                    echo json_encode($calculation + ['academy' => \App\Services\PayrollComponentAcademy::all($plan)], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE); return;
+                    echo json_encode($calculation + ['academy' => \App\Services\PayrollComponentAcademy::all($plan+['uniform_headcount'=>$this->uniformGroup])], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE); return;
                 }
                 if ($action === 'save') {
                     $reason = $this->request->post('reason', '');
@@ -162,7 +165,7 @@ final class MonthlyPayrollController
             $monthlyInputsSaved = true;
             unset($_SESSION['monthly_payroll_inputs_result']);
         }
-        $calculation = MonthlyPayrollService::calculate($plan, $year, $month, $catalog);
+        $calculation = MonthlyPayrollService::calculate($plan, $year, $month, $catalog,$this->uniformGroup);
         $sidebarSections = (new DashboardSidebarMenuBuilder())->build($year, $month, $context['recaudos_area_id'], 0, '', 'informe_anio', '', '', '', $profile, $area, $year);
         header('Cache-Control: no-store');
         require dirname(__DIR__) . '/Views/finanzas/presupuesto_nomina.php';
@@ -183,7 +186,7 @@ final class MonthlyPayrollController
         foreach ($months as $target) {
             $id = (int)($latest[$target]['id'] ?? 0); $targets[$target] = $id; $replace = $replace || $id > 0;
             $copy = PayrollCopyService::forMonth($plan, $year, $target, $novelties);
-            $calc = MonthlyPayrollService::calculate($copy, $year, $target, $catalog);
+            $calc = MonthlyPayrollService::calculate($copy, $year, $target, $catalog,$this->uniformGroup);
             $rows[$target] = ['expected' => $id, 'people' => count($copy['people']), 'cost' => $calc['totals']['cost_fixed'], 'uniform' => $calc['totals']['uniform']];
         }
         $token = bin2hex(random_bytes(32));

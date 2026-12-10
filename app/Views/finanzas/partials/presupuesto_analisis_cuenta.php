@@ -18,7 +18,7 @@ $analysisFlags=JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_UNESCA
   <p class="small text-secondary">Identifica personas, terceros, servicios o actividades según la cuenta, con el soporte del importe y las observaciones que permitan revisar su presupuesto.</p>
   <?php require __DIR__.'/presupuesto_guia_cuenta.php'; ?>
   <?php require __DIR__.'/presupuesto_academia.php'; ?>
-  <?php if ($analysisIsPayroll): ?><div class="alert alert-info">Esta cuenta se alimenta desde nómina. Puedes documentar fundamento y observaciones aquí; los importes se editan en nómina y no se vuelven a sumar como detalle manual.</div><?php endif; ?>
+  <?php if ($analysisIsPayroll): ?><div class="alert alert-info"><?php echo isset($analysisPlan['uniform_headcount'])?'Esta cuenta se alimenta desde el presupuesto por planta proyectada.':'Esta cuenta se alimenta desde nómina.'; ?> Puedes documentar fundamento y observaciones aquí; los importes se editan en su configuración y se suman una sola vez.</div><?php endif; ?>
   <form method="post" id="account-analysis-form" novalidate>
     <?php foreach ($context as $key=>$value): ?><input type="hidden" name="<?php echo $h($key); ?>" value="<?php echo $h($value); ?>"><?php endforeach; ?>
     <input type="hidden" name="cuenta" value="<?php echo $h($accountCode); ?>"><input type="hidden" name="action" value="save_account_analysis"><input type="hidden" name="csrf" value="<?php echo $h($analysisCsrf); ?>"><input type="hidden" name="expected" value="<?php echo $analysisExpected; ?>"><input type="hidden" name="payload" id="account-analysis-payload">
