@@ -58,7 +58,7 @@ final class CartagenaIcaService
             $known[$m]=$cost;$months[$m]=$complete?$cost:null;$components[$m]=['base'=>$complete?round($baseKnown,2):null,'base_known'=>round($baseKnown,2),'ica'=>$complete?$ica:null,'bomberil'=>$complete?$bom:null,'avisos'=>$complete?$avisos:null,'auto'=>$complete?round($ica+$bom,2):null,'ica_known'=>$ica,'bomberil_known'=>$bom,'avisos_known'=>$avisos,'known'=>$cost];
         }
         $sum=static fn($a)=>in_array(null,$a,true)?null:round(array_sum($a),2);$periods=[];
-        for($b=1;$b<=6;$b++){$a=$b*2-1;$z=$b*2;$periods[$b]=CartagenaIcaFormService::liquidate($sum([$components[$a]['base'],$components[$z]['base']]),$sum([$components[$a]['auto'],$components[$z]['auto']]),$config['periods'][$b]);}
+        for($b=1;$b<=6;$b++){$a=$b*2-1;$z=$b*2;$periods[$b]=CartagenaIcaFormService::liquidate($sum([$components[$a]['base'],$components[$z]['base']]),$sum([$components[$a]['auto'],$components[$z]['auto']]),$config['periods'][$b]);$periods[$b]['known_base_exact']=round($components[$a]['base_known']+$components[$z]['base_known'],2);$periods[$b]['known_self_tax']=round($components[$a]['ica_known']+$components[$a]['bomberil_known']+$components[$z]['ica_known']+$components[$z]['bomberil_known'],2);}
         $result=['lines'=>[],'months'=>$months,'known_months'=>$known,'annual'=>$sum($months),'known_annual'=>round(array_sum($known),2),'components'=>$components,'detail'=>$detail,'periods'=>$periods,'issues'=>array_values(array_unique($issues))];
         $result['annual_return']=CartagenaIcaAnnualService::liquidate($config,$bases,$result);return $result;
     }

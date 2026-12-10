@@ -40,7 +40,7 @@ final class CartagenaIcaAnnualService
         $v[27]=0.;$v[28]=0.;$gross=0.;
         for($b=1;$b<=6;$b++){
             $self=$calculation['periods'][$b]['rows'][16]??null;$withheld=$calculation['periods'][$b]['rows'][18]??0.;
-            if($self===null){$complete=false;continue;}
+            if($self===null){$complete=false;$self=$r($calculation['periods'][$b]['known_self_tax']??0.);}
             $gross+=$self;$v[27]+=$withheld;$v[28]+=max(0.,$self-$withheld);
         }
         $annual=$config['annual']??self::defaults();foreach(['exemption'=>26,'prior_advance'=>29,'next_advance'=>30,'penalty'=>31,'prior_credit'=>32,'discount'=>36,'interest'=>37,'voluntary'=>39]as$key=>$n)$v[$n]=$r($annual[$key]);
