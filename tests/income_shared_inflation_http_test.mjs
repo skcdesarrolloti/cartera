@@ -8,7 +8,7 @@ const post=(page,plan)=>new URLSearchParams({area_id:'1',action:'save',csrf:hidd
 let bill=await req(path());let bp=data(bill.body).plan;
 for(const [i,pct]of [13.12,9.28,5.2,5.1,5.94,6.62].entries())bp.inflation[2076+i]={pct,kind:i===5?'assumption':'observed',notes:'Tasa sintética de prueba aislada, no referencia oficial'};
 let r=await req(path(),{method:'POST',body:post(bill,bp)});check(r.r.status===303,'Guarda fuente común en Facturación');bill=await req(r.r.headers.get('location'));const billVersion=hidden(bill.body,'expected');const ids={};
-for(const [code,growth]of [['41559501',15],['41559502',20]]){
+for(const [code,growth]of [['41559501',15],['41559503',20]]){
  let page=await req(path(code));let d=data(page.body);check(JSON.stringify(d.plan.inflation)===JSON.stringify(bp.inflation),'Hereda todas las tasas, tipos y fuentes '+code);
  check(d.sharedInflation,'Cuenta usa fuente común');check((page.body.match(/id="billing-growth"/g)||[]).length===1&&page.body.indexOf('id="billing-growth"')<page.body.indexOf('id="billing-forecast-steps"'),'Un solo campo visible encima de los cuatro pasos');check(page.body.includes('Guardar meta del analista'),'Botón explícito para guardar meta');
  let p=d.plan;for(const [date,row]of Object.entries(p.records))if(date.startsWith('2080-')){row.value=100000;row.kind=date.endsWith('-12')?'estimate':'real';row.notes='Datos sintéticos de prueba aislada';}

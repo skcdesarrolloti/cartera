@@ -1,6 +1,7 @@
 <h3 class="h5" tabindex="-1">1. Revisar la base y los supuestos</h3>
 <p id="billing-base-summary" class="border rounded p-3"></p>
 <p class="help">Comprueba el cierre del año base y la inflación antes de comparar los modelos.</p>
+<?php require __DIR__.'/facturacion_exclusion_presupuesto.php'; ?>
 <?php require __DIR__.'/facturacion_ajustes_presupuesto.php'; ?>
 <details class="border rounded p-3 mb-3"><summary class="fw-semibold">Históricos anuales de referencia</summary><div id="billing-yearly" class="table-responsive mt-3"></div></details><details class="border rounded p-3" id="billing-assumptions-accordion"><summary class="fw-semibold">Revisar inflación y cierre del año base</summary>
     <div class="row g-3 my-2">

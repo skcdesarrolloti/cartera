@@ -71,7 +71,7 @@ final class BillingAdvancedForecastService
         if(($plan['basis']??'billing')!=='billing')return ['models'=>[],'recommended'=>null,'reason'=>'Este análisis se aplica a facturación mensual, no a saldos.'];
         $records=array_replace(BillingForecastService::defaults($plan['base_year'])['records'],BillingBudgetAdjustmentService::records($plan));$hash=hash('sha256',json_encode([$records,$plan['base_year']]));
         if(!isset(self::$cache[$hash])){if(count(self::$cache)>3)self::$cache=[];self::$cache[$hash]=self::core($records,$plan['base_year']);}
-        $out=self::$cache[$hash];$base=$calculation['base_total'];$target=$calculation['models']['analyst']['annual'];$inflation=$calculation['target_inflation']['pct'];$best=INF;
+        $out=self::$cache[$hash];$base=$calculation['base_total'];$target=isset($calculation['commercial_budget'])?$calculation['selected']['annual']:$calculation['models']['analyst']['annual'];$inflation=$calculation['target_inflation']['pct'];$best=INF;
         foreach($out['models']as$key=>&$m){
             $m['growth_pct']=$m['annual']!==null&&$base!==null&&$base>0?($m['annual']/$base-1)*100:null;
             $m['real_growth_pct']=BillingInflationService::realGrowth($m['growth_pct'],$inflation);$m['signal']=BillingGrowthSignalService::classify($m['real_growth_pct']);
@@ -88,7 +88,7 @@ final class BillingAdvancedForecastService
             if($m['available']&&$m['annual_metrics']['n']>=6&&$m['annual_metrics']['rmse']<$best){$out['recommended']=$key;$best=$m['annual_metrics']['rmse'];}
         }unset($m);
         $out['goal_comparison']=self::goalComparison($out,$calculation['scenarios']);
-        $out['target']=$target;$out['target_growth_pct']=(float)$plan['growth_pct'];$out['target_year']=$plan['base_year']+1;$out['base_total']=$base;$out['base_estimated_months']=$calculation['base_estimated_months'];$out['inflation_pct']=$inflation;$out['schema']=1;
+        $out['target']=$target;$out['target_growth_pct']=isset($calculation['commercial_budget'])?$calculation['selected']['growth_pct']:(float)$plan['growth_pct'];$out['target_year']=$plan['base_year']+1;$out['base_total']=$base;$out['base_estimated_months']=$calculation['base_estimated_months'];$out['inflation_pct']=$inflation;$out['schema']=1;
         return $out;
     }
 }

@@ -6,6 +6,7 @@ final class BillingForecastAcademy
 {
     public static function decisionBasis(array $plan):string
     {
+        if(isset($plan['commercial_budget'])||($plan['no_budget']??false))return IncomeOpportunityBudgetService::basis($plan);
         $base=(int)$plan['base_year'];$label=self::methods($plan['basis']??'billing')[$plan['selected']]['base'];
         $distribution=($plan['allocation_mode']??'model')==='seasonal'
             ?'Promedio de las participaciones mensuales de los cuatro años más recientes, con igual peso por año.'

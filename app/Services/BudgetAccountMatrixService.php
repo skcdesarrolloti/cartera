@@ -97,7 +97,7 @@ final class BudgetAccountMatrixService
         foreach($incomeForecasts as$code=>$snapshot){
             $code=(string)$code;if(!str_starts_with($code,'4')||!isset($currentDetails[$code]))continue;
             $selected=$snapshot['calculation']['selected'];
-            foreach($selected['budget_months']as$month=>$amount)$values[$code][$month]=['value'=>$amount,'known'=>$amount??0.,'status'=>$amount===null?'parcial':'calculado','sources'=>['Pronóstico de ingresos adoptado · versión '.$snapshot['id']]];
+            foreach($selected['budget_months']as$month=>$amount)$values[$code][$month]=['value'=>$amount,'known'=>$amount??0.,'status'=>($snapshot['plan']['no_budget']??false)?'excluido':($amount===null?'parcial':'calculado'),'sources'=>[($snapshot['plan']['no_budget']??false)?'No se presupuesta · '.$snapshot['plan']['no_budget_reason']:'Presupuesto de ingresos · versión '.$snapshot['id']]];
         }
         $ordered=$analyses;
         uksort($ordered,static fn($a,$b)=>((int)!str_starts_with((string)$a,'4'))<=>((int)!str_starts_with((string)$b,'4')));
@@ -118,7 +118,8 @@ final class BudgetAccountMatrixService
                 if (self::category($code, $account['name']) !== $category) continue;
                 $months = [];
                 for ($month = 1; $month <= 12; $month++) $months[$month] = $values[$code][$month] ?? self::blank();
-                $leaves[$code] = ['code' => $code, 'name' => $account['name'], 'parent' => false, 'months' => $months, 'total' => self::combine($months)];
+                $total=self::combine($months);if(($months[1]['status']??'')==='excluido')$total['status']='excluido';
+                $leaves[$code] = ['code' => $code, 'name' => $account['name'], 'parent' => false, 'months' => $months, 'total' => $total];
             }
             $rows = $leaves;
             foreach ($catalog as $code => $account) {
