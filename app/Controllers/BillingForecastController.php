@@ -49,7 +49,7 @@ final class BillingForecastController
         }
         $plan=Forecast::validate($plan,$baseYear);if($isIncome){$plan['account_code']=$accountCode;$plan['account_name']=$accountName;} // Completa el quinto año sin guardar ni alterar versiones anteriores.
         if($isIncome&&!$readOnly)$plan['inflation']=$commonInflation;
-        $commercialView=$accountCode==='41559502'&&!$readOnly||isset($plan['commercial_budget']);if($commercialView)$plan['commercial_budget']??=\App\Services\IncomeOpportunityBudgetService::defaults();
+        $commercialView=\App\Services\IncomeOpportunityBudgetService::supports($accountCode)&&!$readOnly||isset($plan['commercial_budget']);if($commercialView)$plan['commercial_budget']??=\App\Services\IncomeOpportunityBudgetService::defaults();
         $_SESSION['billing_forecast_csrf']??=bin2hex(random_bytes(32));$csrf=$_SESSION['billing_forecast_csrf'];
         $json=str_contains((string)$this->request->server('HTTP_ACCEPT',''),'application/json');
         $base=rtrim(str_replace('\\','/',dirname((string)($_SERVER['SCRIPT_NAME']??'/index.php'))),'/');if($base==='.')$base='';
@@ -61,7 +61,7 @@ final class BillingForecastController
                 FinancialAreaScopeService::assertDestination($this->request->post('area_id'),$area);
                 $raw=$this->request->post('payload','');if(!is_string($raw)||strlen($raw)>500000)throw new \InvalidArgumentException('Propuesta demasiado extensa.');
                 $decoded=json_decode($raw,true,512,JSON_THROW_ON_ERROR);if(!is_array($decoded))throw new \InvalidArgumentException('Propuesta inválida.');
-                $plan=Forecast::validate($decoded,$baseYear);if($isIncome){if(($plan['account_code']??null)!==$accountCode||$plan['basis']!=='billing')throw new \InvalidArgumentException('La propuesta corresponde a otra cuenta o naturaleza.');$plan['account_name']=$accountName;$plan['inflation']=$commonInflation;if($accountCode==='41559502')$plan['commercial_budget']??=\App\Services\IncomeOpportunityBudgetService::defaults();}elseif(isset($plan['account_code']))throw new \InvalidArgumentException('La propuesta corresponde a otra cuenta.');$action=$this->request->post('action');
+                $plan=Forecast::validate($decoded,$baseYear);if($isIncome){if(($plan['account_code']??null)!==$accountCode||$plan['basis']!=='billing')throw new \InvalidArgumentException('La propuesta corresponde a otra cuenta o naturaleza.');$plan['account_name']=$accountName;$plan['inflation']=$commonInflation;if(\App\Services\IncomeOpportunityBudgetService::supports($accountCode))$plan['commercial_budget']??=\App\Services\IncomeOpportunityBudgetService::defaults();}elseif(isset($plan['account_code']))throw new \InvalidArgumentException('La propuesta corresponde a otra cuenta.');$action=$this->request->post('action');
                 if(in_array($action,['reset_closing','restore_closing','import_account','import_csv'],true))throw new \InvalidArgumentException('La carga y corrección de datos reales se realiza en el módulo de datos de Gestión Financiera.');
                 if($action==='import_billing'){
                     if(!$json)throw new \InvalidArgumentException('Importación inválida.');
