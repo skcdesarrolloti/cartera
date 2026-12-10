@@ -6,6 +6,7 @@ namespace App\Services;
 final class BusinessCommercialGapService
 {
     public const MODES=[
+        'auto_value'=>'Calcular captación total por valor de cánones',
         'auto_entries'=>'Calcular ocupaciones adicionales para cubrir la brecha',
         'auto_retention'=>'Calcular desocupaciones que debemos evitar',
         'auto_price'=>'Calcular incremento adicional equivalente de cánones',
@@ -49,9 +50,13 @@ final class BusinessCommercialGapService
         if($retention)foreach($result['counts']as$m=>$n)if($n>$model['months_count'][$m])return ['available'=>false,'reason'=>'La distribución de retención supera las salidas previstas de un mes.'];
         return ['available'=>true,'unit_canon'=>$canon,'available_months'=>array_sum(array_map(static fn($m,$n)=>(12-$m+.5)*$n,array_keys($result['counts']),array_values($result['counts'])))/max(1,$lo)]+$result;
     }
+    public static function capture(float $target,array $model,float $canon):array
+    {
+        $pricing=$model;$pricing['canon']=$canon*$model['count'];return self::required($target,$pricing,false);
+    }
     private static function percentage(?float $value,?float $base):?float{return $value!==null&&$base!==null&&$base>0?($value/$base-1)*100:null;}
 
-    public static function calculate(array $calculation,array $billing,string $mode):array
+    public static function calculate(array $calculation,array $billing,string $mode,array $capture=[]):array
     {
         $out=['available'=>false,'mode'=>$mode,'reason'=>'Falta un presupuesto de facturación guardado y su modelo de referencia.'];
         if(!is_numeric($billing['target']??null)||!is_numeric($billing['reference']??null))return$out;
@@ -62,8 +67,13 @@ final class BusinessCommercialGapService
         $entry=self::required($required,$models['entries'],false);$retention=self::required($required,$models['exits'],true);
         $pricePct=$billing['reference']>0?$required/$billing['reference']*100:null;
         $out['alternatives']=['entries'=>$entry,'retention'=>$retention,'price_pct'=>$pricePct];$out['models']=$models;
+        $capture=array_replace(BusinessCaptureValueService::defaults(),$capture);$out['capture']=BusinessCaptureValueService::calculate($required,$models['entries'],$capture);
+        $out['value_scenarios']=[];foreach(['model'=>null,'two_million'=>2000000.,'seven_million'=>7000000.]as$key=>$canon)$out['value_scenarios'][$key]=BusinessCaptureValueService::calculate($required,$models['entries'],['basis'=>$canon===null?'model':'average','average_canon'=>$canon,'segments'=>[]]);
         $selected=$models;$added=array_fill(1,12,0.);$avoided=$added;$extra=$added;$retained=$added;$price=$added;
-        if($mode==='auto_entries'||$mode==='auto_retention'){
+        if($mode==='auto_value'){
+            $scenario=$out['capture'];if(!$scenario['available'])return array_replace($out,['reason'=>$scenario['reason']]);
+            $selected['entries']['months_count']=$scenario['counts'];$selected['entries']['months_canon']=$scenario['canons'];$extra=$scenario['monthly_additional'];foreach($scenario['counts']as$m=>$n)$added[$m]=$n-$models['entries']['months_count'][$m];
+        }elseif($mode==='auto_entries'||$mode==='auto_retention'){
             $scenario=$mode==='auto_entries'?$entry:$retention;if(!$scenario['available'])return array_replace($out,['reason'=>$scenario['reason']]);
             $key=$mode==='auto_entries'?'entries':'exits';$sign=$key==='entries'?1:-1;
             foreach($scenario['counts']as$m=>$n){$selected[$key]['months_count'][$m]+=$sign*$n;$selected[$key]['months_canon'][$m]=round($selected[$key]['months_canon'][$m]+$sign*$scenario['canons'][$m],2);}

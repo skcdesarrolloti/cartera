@@ -2,12 +2,14 @@
 <div class="border rounded p-3 mb-3" id="commercial-goal">
 <label class="form-label" for="planning-mode">Cómo calcular el esfuerzo comercial</label>
 <select class="form-select mb-3" name="planning_mode" id="planning-mode" <?php if($readOnly)echo 'disabled'; ?>><?php foreach(\App\Services\BusinessCommercialGapService::MODES as$mode=>$label): ?><option value="<?php echo $mode; ?>" <?php if($planningMode===$mode)echo 'selected'; ?>><?php echo $h($label); ?></option><?php endforeach; ?></select>
+<?php require __DIR__.'/negocios_captacion_valor.php'; ?>
 <input type="hidden" name="expected_billing_version" value="<?php echo (int)($bridge['billing_version']??$billing['version']??0); ?>">
 <?php if(!$readOnly): ?><button class="btn btn-primary" name="action" value="calculate">Calcular meta necesaria</button><?php endif; ?>
 <p class="small mt-2 mb-0">El aplicativo calcula las cantidades y los porcentajes. Cada alternativa automática cubre la brecha con una sola acción; no se suman entre sí. Revisa y guarda la alternativa que decidas adoptar.</p>
 </div>
 <?php if(!$bridge||!isset($bridge['gap'])): ?><p class="alert alert-warning"><?php echo $h($bridge['reason']??'Falta una referencia de facturación guardada.'); ?></p><?php else: ?>
 <div class="kpis mb-3"><article>Meta de facturación <?php echo $year+1; ?><strong><?php echo $money($bridge['target']); ?></strong></article><article>Referencia <?php echo $h($bridge['reference_label']); ?><strong><?php echo $money($bridge['reference']); ?></strong></article><article>Brecha comercial anual<strong><?php echo $money($bridge['gap']); ?></strong></article></div>
+<?php require __DIR__.'/negocios_captacion_comparacion.php'; ?>
 <?php if(isset($bridge['alternatives'])):$a=$bridge['alternatives']; ?>
 <details><summary>Tres formas de cubrir la misma brecha · cálculo automático</summary><table class="table table-sm"><thead><tr><th>Alternativa independiente</th><th>Esfuerzo adicional calculado</th><th>Comparación con el modelo operativo</th></tr></thead><tbody>
 <tr><th>Nuevas ocupaciones</th><td><?php echo $a['entries']['available']?$n($a['entries']['count']).' contratos adicionales':$h($a['entries']['reason']); ?></td><td><?php echo $a['entries']['available']&&$bridge['models']['entries']['count']>0?$n(100*$a['entries']['count']/$bridge['models']['entries']['count'],2).' % más ocupaciones que el modelo':'Sin base comparable'; ?></td></tr>
