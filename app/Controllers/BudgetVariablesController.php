@@ -51,6 +51,7 @@ final class BudgetVariablesController
         $analysisRepository=new BudgetAccountAnalysisRepository($db);
         $analyses=$analysisRepository->latestByYear($area,$budgetYear);
         $incomeForecasts=(new \App\Repositories\BillingForecastRepository($db))->adoptedByYear($area,$budgetYear-1);
+        $incomeWorkStatus=(new \App\Repositories\BillingForecastRepository($db))->workStatusByYear($area,$budgetYear-1);
         $matrix = (new BudgetAccountMatrixService())->build($catalog, $rules, $payrollSnapshots, $budgetYear, $analyses, $incomeForecasts);
         $billingBudget = null;
         if ($this->request->query('vista') === 'resumen' && ($selectedCategory === null || $selectedCategory === 'ingresos')) {

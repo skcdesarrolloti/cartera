@@ -36,6 +36,12 @@ final class BillingForecastRepository
         $s->bind_param('ii',$area,$year);$s->execute();$out=[];
         foreach($s->get_result()->fetch_all(MYSQLI_ASSOC)as$row){$row['plan']=json_decode($row['contenido'],true,512,JSON_THROW_ON_ERROR);$row['calculation']=json_decode($row['resultado'],true,512,JSON_THROW_ON_ERROR);unset($row['contenido'],$row['resultado']);$out[$row['cuenta']]=$row;}$s->close();return $out;
     }
+    /** Estado de trabajo para distinguir borradores de cuentas sin diligenciar. */
+    public function workStatusByYear(int $area,int $year):array
+    {
+        $exists=$this->db->query("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='finanzas_facturacion_pronosticos'");if(!$exists->num_rows)return [];
+        $s=$this->db->prepare("SELECT p.id,p.cuenta,p.adopted FROM finanzas_facturacion_pronosticos p JOIN (SELECT cuenta,MAX(id) id FROM finanzas_facturacion_pronosticos WHERE area_id=? AND base_year=? AND LEFT(cuenta,1)='4' GROUP BY cuenta) latest ON latest.id=p.id");$s->bind_param('ii',$area,$year);$s->execute();$out=[];foreach($s->get_result()->fetch_all(MYSQLI_ASSOC)as$row)$out[$row['cuenta']]=$row;$s->close();return $out;
+    }
     public function append(int $area,int $year,array $plan,array $result,int $expected,bool $adopt):int
     {
         if(($this->account==='13802001'&&isset($plan['account_code']))||($this->account!=='13802001'&&($plan['account_code']??null)!==$this->account))throw new \InvalidArgumentException('La propuesta no corresponde a esta cuenta.');
