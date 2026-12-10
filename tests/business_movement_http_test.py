@@ -8,7 +8,7 @@ assert cfg['host']=='127.0.0.1' and str(cfg['port'])=='13317' and cfg['database'
 env=dict(os.environ)
 for k,v in {'HOST':'host','PORT':'port','USER':'user','PASS':'pass','NAME':'database'}.items():
     env['DB_'+k]=str(cfg[v]);env['DB_'+k+'_LOCAL']=str(cfg[v])
-seed=r'''require 'tests/business_movement_forecast_test.php'; $db=App\Infrastructure\Database::connection(); $p=Forecast::defaults(2098);$p['history']=fixture(2098);$p=Forecast::validate($p,2098);$r=Forecast::calculate($p,App\Services\BillingInflationService::defaults(2098));$repo=new App\Repositories\BusinessMovementBudgetRepository($db);$latest=$repo->versions(1,2098)[0]['id']??0;$repo->append(1,2098,$p,$r,(int)$latest,false);'''
+seed=r'''require 'tests/business_movement_forecast_test.php'; $db=App\Infrastructure\Database::connection(); $p=Forecast::defaults(2098);$p['planning_mode']='manual';$p['history']=fixture(2098);$p=Forecast::validate($p,2098);$r=Forecast::calculate($p,App\Services\BillingInflationService::defaults(2098));$repo=new App\Repositories\BusinessMovementBudgetRepository($db);$latest=$repo->versions(1,2098)[0]['id']??0;$repo->append(1,2098,$p,$r,(int)$latest,false);'''
 # Imports inside required scripts do not apply to the calling compilation unit.
 seed=seed.replace('Forecast::','App\\Services\\BusinessMovementForecastService::')
 subprocess.run(['C:/xampp/php/php.exe','-r',seed],cwd=root,env=env,check=True,capture_output=True)
@@ -51,4 +51,31 @@ status,summary=get('/finanzas/presupuesto-gestion/variables/ingresos?anio=2098&p
 check(status==200 and 'id="business-plan-summary"' in summary,'Adopted companion appears in annual income summary')
 check('no se suman otra vez al total de ingresos' in summary,'Explicit anti-double-counting statement')
 status,old=get(route+'&version='+version+'&tab=monthly');check(status==200 and 'Versión histórica de consulta' in old and 'name="action" value="adopt"' not in old,'History is read-only')
+seed_billing=r'''require 'app/autoload.php';$db=App\Infrastructure\Database::connection();$repo=new App\Repositories\BillingForecastRepository($db);$p=App\Services\BillingForecastService::defaults(2098);$p['selected']='analyst';$p['growth_pct']=15;$p['allocation_mode']='historical';foreach($p['records']as&$row)$row=['value'=>100000000.,'kind'=>'real','notes'=>'Fixture aislada'];unset($row);$r=App\Services\BillingForecastService::calculate($p);$r['advanced']=App\Services\BillingAdvancedForecastService::calculate($p,$r);$repo->append(1,2098,$p,$r,(int)($repo->versions(1,2098)[0]['id']??0),true);'''
+def seed_financial(code):
+    subprocess.run(['C:/xampp/php/php.exe','-r',code],cwd=root,env=env,check=True,capture_output=True)
+seed_financial(seed_billing)
+status,current=get(route+'&tab=forecast')
+payload.update({'area_id':1,'csrf':csrf,'expected':version,'planning_mode':'auto_entries','action':'calculate','expected_billing_version':re.search('name="expected_billing_version" value="([^"]+)"',current)[1]})
+status,automatic=post(payload)
+check(status==200 and 'id="calculated-goal-comparison"' in automatic,'Calculates required goal without analyst growth percentage')
+check('id="commercial-gap-monthly"' in automatic,'Monthly billing reconciliation appears')
+check('Warning:' not in automatic and 'Fatal error' not in automatic,'Automatic scenario has no runtime warnings')
+payload['expected_billing_version']=re.search('name="expected_billing_version" value="([^"]+)"',automatic)[1]
+payload['action']='adopt';status,adopted=post(payload)
+check(status==200 and 'Plan comercial guardado' in adopted,'Persists calculated commercial plan')
+auto_version=re.search('name="expected" value="([^"]+)"',adopted)[1]
+status,after_reload=get(route+'&tab=monthly')
+check('value="auto_entries" selected' in after_reload and 'id="commercial-gap-monthly"' in after_reload,'Automatic mode and monthly bridge survive normal refresh')
+verify=r'''require 'app/autoload.php';$db=App\Infrastructure\Database::connection();$r=(new App\Repositories\BusinessMovementBudgetRepository($db))->adopted(1,2098);$b=$r['calculation']['bridge'];if(!$b['covered']||$b['remaining']>0||$b['additional_entries']<=0||$b['comparison']['entries']['growth_vs_model']<=0||count($b['months'])!==12||$b['billing_version']!==(int)(new App\Repositories\BillingForecastRepository($db))->latestAdopted(1,2098)['id'])throw new RuntimeException('Persistencia de brecha incorrecta');echo 'OK';'''
+proof=subprocess.run(['C:/xampp/php/php.exe','-r',verify],cwd=root,env=env,check=True,capture_output=True)
+check(proof.stdout==b'OK','Database stores computed percentage, twelve months and exact billing source version')
+seed_financial(seed_billing.replace("$p['growth_pct']=15","$p['growth_pct']=16"))
+status,changed=get(route+'&tab=monthly')
+check('La facturación de referencia cambió después de guardar este plan' in changed,'Warns when financial source changes')
+old_bridge=re.search('id="commercial-gap-monthly".*?</table>',after_reload,re.S)[0]
+check(old_bridge==re.search('id="commercial-gap-monthly".*?</table>',changed,re.S)[0],'Saved monthly plan remains frozen after billing changes')
+payload.update({'expected':auto_version,'expected_billing_version':re.search('name="expected_billing_version" value="([^"]+)"',changed)[1]})
+status,stale_billing=post(payload)
+check(status==422 and 'facturación de referencia cambió' in stale_billing,'Blocks adopting a stale financial reference before recalculation')
 print(f'OK: {checks} comprobaciones HTTP de guardado, recarga, historial y resumen anual.')

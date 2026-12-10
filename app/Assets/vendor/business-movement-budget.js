@@ -3,7 +3,8 @@ function open(key){for(const b of document.querySelectorAll('[data-tab]')){const
 for(const b of document.querySelectorAll('[data-tab]'))b.addEventListener('click',()=>open(b.dataset.tab));
 for(const a of document.querySelectorAll('[data-open]'))a.addEventListener('click',e=>{e.preventDefault();open(a.dataset.open);});
 document.getElementById('history-year')?.addEventListener('change',e=>{for(const p of document.querySelectorAll('[data-history-year]'))p.hidden=p.dataset.historyYear!==e.target.value;});
-form?.addEventListener('input',()=>{dirty=true;document.getElementById('edit-status').textContent='Cambios sin calcular ni guardar. Pulsa Calcular propuesta.';});
+document.getElementById('planning-mode')?.addEventListener('change',e=>{for(const p of document.querySelectorAll('[data-manual-inputs]'))p.hidden=e.target.value!=='manual';document.getElementById('model-comparisons').open=e.target.value==='manual';});
+form?.addEventListener('input',()=>{dirty=true;document.getElementById('edit-status').textContent='Cambios sin calcular ni guardar. Pulsa Calcular meta necesaria.';});
 form?.addEventListener('submit',()=>{dirty=false;});
 document.getElementById('refresh-form')?.addEventListener('submit',e=>{if(dirty&&!confirm('Actualizar históricos descartará los cambios de meta que no hayas guardado. ¿Continuar?'))e.preventDefault();else dirty=false;});
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});

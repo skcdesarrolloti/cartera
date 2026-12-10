@@ -10,7 +10,7 @@ function fixture(int $year=2026):array{
  }return$history;
 }
 $checks=0;$check=static function($v,$label)use(&$checks){if(!$v)throw new RuntimeException($label);$checks++;};
-$plan=Forecast::defaults(2026);$plan['history']=fixture();$plan['flows']['entries']=['mode'=>'count','value'=>240,'selected'=>'analyst'];$plan['flows']['exits']=['mode'=>'growth','value'=>-10,'selected'=>'analyst'];$plan['observations']='Acciones comerciales de prueba';$plan=Forecast::validate($plan,2026);
+$plan=Forecast::defaults(2026);$plan['planning_mode']='manual';$plan['history']=fixture();$plan['flows']['entries']=['mode'=>'count','value'=>240,'selected'=>'analyst'];$plan['flows']['exits']=['mode'=>'growth','value'=>-10,'selected'=>'analyst'];$plan['observations']='Acciones comerciales de prueba';$plan=Forecast::validate($plan,2026);
 $ipc=BillingInflationService::defaults(2026);$ipc[2027]['pct']=6.62;$r=Forecast::calculate($plan,$ipc);
 $check(!str_contains(json_encode($plan),'NO COPIAR'),'El snapshot no copia datos personales');
 $check($r['flows']['entries']['last_real']==='2026-11','No entrena con diciembre parcial');

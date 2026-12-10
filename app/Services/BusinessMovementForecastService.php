@@ -8,7 +8,7 @@ final class BusinessMovementForecastService
     public static function defaults(int $year):array
     {
         $flows=[];foreach(self::FLOWS as$key=>$label)$flows[$key]=['mode'=>'growth','value'=>0.,'selected'=>'analyst'];
-        return ['base_year'=>$year,'history'=>null,'flows'=>$flows,'observations'=>''];
+        return ['base_year'=>$year,'history'=>null,'flows'=>$flows,'planning_mode'=>'auto_entries','observations'=>''];
     }
     public static function validate(array $raw,int $year):array
     {
@@ -19,6 +19,7 @@ final class BusinessMovementForecastService
             if($mode==='count'&&floor((float)$v)!=(float)$v)throw new \InvalidArgumentException('La meta anual de contratos debe ser un número entero.');
             $out['flows'][$key]=['mode'=>$mode,'value'=>(float)$v,'selected'=>$selected];
         }
+        $mode=$raw['planning_mode']??'manual';if(!is_string($mode)||!isset(BusinessCommercialGapService::MODES[$mode]))throw new \InvalidArgumentException('Modo del plan comercial inválido.');$out['planning_mode']=$mode;
         $notes=$raw['observations']??'';if(!is_string($notes)||mb_strlen($notes)>6000)throw new \InvalidArgumentException('Observaciones inválidas.');$out['observations']=trim($notes);return$out;
     }
     private static function series(array $history,int $year,string $metric,float $factor,array $inflation):array
@@ -68,6 +69,8 @@ final class BusinessMovementForecastService
             $selected=$cfg['selected']==='analyst'?$analyst:$models[$cfg['selected']];
             $out['flows'][$key]=['label'=>$label,'base_count'=>$counts['base'],'base_canon'=>$canons['base'],'reference_average_canon'=>$average,'estimated_base_months'=>max($counts['estimated'],$canons['estimated']),'last_real'=>$counts['advanced']['last_real'],'models'=>$models,'recommended'=>$best,'analyst'=>$analyst,'selected'=>$selected,'seasonality'=>$counts['profile'],'canon_seasonality'=>$canons['profile']];
         }
+        $out['bridge']=BusinessCommercialGapService::calculate($out,$billing,$plan['planning_mode']??'manual');
+        if(($plan['planning_mode']??'manual')!=='manual'&&$out['bridge']['available'])foreach(self::FLOWS as$key=>$label)$out['flows'][$key]['selected']=$out['bridge']['selected'][$key];
         $selected=[];$forecast=[];
         foreach(self::FLOWS as$key=>$label){$flow=$out['flows'][$key];$selected[$key]=$flow['selected'];$forecast[$key]=$flow['recommended']===null?null:$flow['models'][$flow['recommended']];}
         $rates=$history['years'][$year]['rates']??[];
