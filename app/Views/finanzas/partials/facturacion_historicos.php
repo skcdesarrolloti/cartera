@@ -1,0 +1,11 @@
+<section class="panel" data-billing-panel="history" id="billing-history" role="tabpanel" aria-labelledby="billing-tab-history">
+  <div class="d-flex flex-wrap justify-content-between gap-2 mb-3">
+    <h2 class="h5 mb-0">Históricos mensuales · COP</h2>
+    <a href="<?php echo $h($base.'/finanzas/subidas/otros-indicadores-mensual?'.http_build_query(['area_id'=>$area,'anio'=>$baseYear])); ?>">Ir a carga de datos de Gestión Financiera</a>
+  </div>
+  <p class="help" id="billing-source-notice"></p>
+  <?php if(!$readOnly): ?><button type="button" id="billing-monthly-source" class="btn btn-outline-primary mb-3">Actualizar desde los datos cargados</button><div id="billing-monthly-preview" class="mb-3" hidden></div><?php endif; ?>
+  <div class="year-cards mb-3" id="billing-coverage"></div>
+  <label class="form-label" for="billing-history-year">Año histórico a consultar</label><select class="form-select mb-3" id="billing-history-year"><?php for($y=$baseYear-4;$y<=$baseYear;$y++): ?><option value="<?php echo $y; ?>" <?php if($y===$baseYear)echo 'selected'; ?>><?php echo $y; ?></option><?php endfor; ?></select>
+  <div class="table-responsive"><table class="table forecast-table"><thead><tr><th>Mes</th><th id="billing-value-heading">Facturación del mes · COP</th><th>Tipo de dato</th><th>Origen / observaciones</th></tr></thead><tbody id="billing-history-rows"></tbody></table></div>
+</section>

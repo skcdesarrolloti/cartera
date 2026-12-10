@@ -38,22 +38,10 @@ final class BillingForecastController
                 $raw=$this->request->post('payload','');if(!is_string($raw)||strlen($raw)>500000)throw new \InvalidArgumentException('Propuesta demasiado extensa.');
                 $decoded=json_decode($raw,true,512,JSON_THROW_ON_ERROR);if(!is_array($decoded))throw new \InvalidArgumentException('Propuesta inválida.');
                 $plan=Forecast::validate($decoded,$baseYear);$action=$this->request->post('action');
-                if(in_array($action,['reset_closing','restore_closing'],true)){
-                    $exp=$this->request->post('expected');if($json||!is_scalar($exp)||filter_var($exp,FILTER_VALIDATE_INT)===false)throw new \InvalidArgumentException('Versión inválida.');
-                    $id=(new BillingClosingResetRepository($db))->run($area,$baseYear,(int)$exp,$action==='restore_closing');header('Location: '.$url.'&saved='.$id.'&tab=history',true,303);return;
-                }
+                if(in_array($action,['reset_closing','restore_closing','import_account','import_csv'],true))throw new \InvalidArgumentException('La carga y corrección de datos reales se realiza en el módulo de datos de Gestión Financiera.');
                 if($action==='import_billing'){
                     if(!$json)throw new \InvalidArgumentException('Importación inválida.');
                     $import=BillingMonthlyHistoryService::propose($plan,(new BillingMonthlyHistoryRepository($db))->read($area,$baseYear));header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');echo json_encode($import,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);return;
-                }
-                if($action==='import_account'){
-                    if(!$json)throw new \InvalidArgumentException('Importación inválida.');
-                    $import=BillingAccountHistoryService::fill($plan,(new BillingAccountHistoryRepository($db))->read($area,$baseYear,$profile));header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');echo json_encode($import,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);return;
-                }
-                if($action==='import_csv'){
-                    if(!$json)throw new \InvalidArgumentException('Importación inválida.');$file=$this->request->allFiles()['file']??null;
-                    if(!is_array($file)||($file['error']??UPLOAD_ERR_NO_FILE)!==UPLOAD_ERR_OK||($file['size']??0)>1048576||strtolower(pathinfo((string)$file['name'],PATHINFO_EXTENSION))!=='csv'||!is_uploaded_file($file['tmp_name']))throw new \InvalidArgumentException('Selecciona un CSV de máximo 1 MB.');
-                    $import=Forecast::csv($file['tmp_name'],$plan,$this->request->post('overwrite')==='1');header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');echo json_encode($import,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);return;
                 }
                 $calculation=Forecast::calculate($plan);
                 if($action==='calculate'){
@@ -61,7 +49,8 @@ final class BillingForecastController
                 }
                 if($json||!in_array($action,['save','adopt'],true))throw new \InvalidArgumentException('Acción inválida.');
                 $exp=$this->request->post('expected');if(!is_scalar($exp)||filter_var($exp,FILTER_VALIDATE_INT)===false||(int)$exp<0)throw new \InvalidArgumentException('Versión esperada inválida.');
-                if($action==='adopt'&&($calculation['selected']['annual']===null||in_array(null,$calculation['selected']['budget_months'],true)||mb_strlen($plan['foundation'])<8))throw new \InvalidArgumentException('Para guardar el presupuesto seleccionado, completa sus doce meses calculados y explica el fundamento (mínimo 8 caracteres).');
+                if($action==='adopt')$plan['foundation']=\App\Services\BillingForecastAcademy::decisionBasis($plan);
+                if($action==='adopt'&&($calculation['selected']['annual']===null||in_array(null,$calculation['selected']['budget_months'],true)))throw new \InvalidArgumentException('Para guardar el presupuesto seleccionado, completa sus doce meses calculados.');
                 $id=$repo->append($area,$baseYear,$plan,$calculation,(int)$exp,$action==='adopt');$returnTab=$this->request->post('return_tab','history');if(!in_array($returnTab,['history','forecasts','seasonality','academy','versions'],true))$returnTab='history';header('Location: '.$url.'&saved='.$id.'&tab='.$returnTab,true,303);return;
             }catch(\Throwable $e){
                 if($json){http_response_code(422);header('Content-Type: application/json; charset=utf-8');echo json_encode(['error'=>$e->getMessage()],JSON_UNESCAPED_UNICODE);return;}

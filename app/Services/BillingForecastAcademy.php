@@ -4,6 +4,17 @@ namespace App\Services;
 
 final class BillingForecastAcademy
 {
+    public static function decisionBasis(array $plan):string
+    {
+        $base=(int)$plan['base_year'];$label=self::methods($plan['basis']??'billing')[$plan['selected']]['base'];
+        $distribution=($plan['allocation_mode']??'model')==='seasonal'
+            ?'Promedio de las participaciones mensuales de los cuatro años más recientes, con igual peso por año.'
+            :'Distribución mensual del modelo seleccionado.';
+        $provisional=($plan['seasonality_basis']??'real_only')==='recent_four_provisional'
+            ?'Se admite diciembre estimado del año base; el promedio es provisional hasta contar con los doce reales.'
+            :'Se utilizan años completos reales para la participación histórica.';
+        return 'Metodología de facturación '.($base+1).'. Referencia histórica: '.($base-4).'–'.$base.'. Método: '.BillingForecastService::METHODS[$plan['selected']].'. Base: '.$label.' Meta nominal del analista: '.$plan['growth_pct'].' %. '.$distribution.' '.$provisional.' Los estimados se excluyen de la evaluación del error. Fuente de datos reales: Gestión Financiera.';
+    }
     public static function methods(string $basis='billing'): array
     {
         $methods=[

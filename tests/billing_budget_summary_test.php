@@ -32,7 +32,7 @@ $render=static function() use (&$billingBudget,&$budgetYear,$h,$link):string {
 };
 $html=$render();
 $check(str_contains($html,'Versión adoptada 19')&&str_contains($html,'Presupuesto anual de facturación 2027'),'Identifica año proyectado y versión adoptada');
-$check(str_contains($html,'25,00 %')&&str_contains($html,'2023, 2024, 2025'),'Meta y años completos reales, excluye estimado de estacionalidad');
+$check(str_contains($html,'25,00 %')&&str_contains($html,'tab=academy'),'Meta visible y acceso a una sola academia');
 preg_match_all('/<td class="budget-amount">([^<]+)<\/td>/',$html,$matches);
 $check(count($matches[1])===12,'Muestra los doce meses');
 $sum=0;
@@ -42,8 +42,8 @@ foreach ($matches[1] as $i=>$amount) {
     $sum+=$value;
 }
 $check(abs($sum-$calculation['selected']['annual'])<.001,'Doce meses reconcilian el total anual adoptado');
-$check(str_contains($html,'Meta comercial &lt;documentada&gt;')&&str_contains($html,'Comentario &amp; seguimiento'),'Fundamento y observaciones escapados');
-$check(str_contains($html,'No se suma al total')&&str_contains($html,'1 mes(es) estimado(s)'),'Aclara alcance, cierre provisional y evita doble contabilización');
+$check(!str_contains($html,'Meta comercial')&&!str_contains($html,'Comentario'),'No repite notas ni academia en el resumen');
+$check(!str_contains($html,'<details')&&str_contains($html,'Facturación presupuestada por mes'),'Resumen conserva cifras y retira explicaciones duplicadas');
 $billingBudget['plan']['growth_pct']=99;
 $check($render()===$html,'Lee resultado adoptado persistido, no recalcula el presupuesto con nuevos supuestos');
 $billingBudget=null;
