@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+const base=process.env.CARTERA_TEST_HTTP_BASE;if(base!=='http://127.0.0.1:8789')throw Error('Solo instancia local aislada');
+let checks=0;const check=(ok,label)=>{assert.ok(ok,label);checks++;};
+const income=await fetch(base+'/public/finanzas/presupuesto-gestion/variables/ingresos?anio=2026&presupuesto_anio=2027');const html=await income.text();
+check(income.status===200,'Abre ingresos');check(html.indexOf('business-mirror-entry')>html.indexOf('Abrir históricos y pronósticos de facturación'),'Acceso situado debajo de Facturación');
+check(html.includes('Abrir espejo de negocios'),'Acceso visible');
+const url=base+'/public/finanzas/presupuesto-gestion/variables/ingresos/negocios?anio=2026&presupuesto_anio=2027';
+const response=await fetch(url),mirror=await response.text();
+check(response.status===200&&mirror.includes('Negocios · Servicios Inmobiliarios'),'Abre espejo');check(response.headers.get('cache-control')==='no-store','No cachea información financiera');
+check((mirror.match(/data-mirror-tab="/g)||[]).length===5,'Cinco pestañas organizadas');check(mirror.includes('id="mirror-empty"')&&mirror.includes('id="mirror-results" hidden'),'Sin consulta no inventa datos');
+check(!mirror.includes('<iframe'),'No incrusta ni debilita la protección del origen');check(mirror.includes('event.origin!==source')&&mirror.includes('event.source!==popup')&&mirror.includes('message.channel!==channel'),'Valida origen, ventana y canal');
+const post=await fetch(url,{method:'POST'});check(post.status===405,'Rechaza operaciones de escritura');
+console.log(`OK: ${checks} comprobaciones HTTP del acceso, consulta y seguridad del espejo.`);
