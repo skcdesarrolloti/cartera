@@ -10,7 +10,7 @@ for(const [code,growth,reference]of [['41559501',15,1255800],['41559502',20,2958
  check(plan.account_code===code&&data(page.body).incomeAccount,'Identidad independiente');
  check(plan.records['2066-01'].value===(code==='41559501'?104100:24100),'Consulta resultado real de su propia cuenta, sin presupuesto de fuente: '+JSON.stringify(plan.records['2066-01']));
  check(page.body.includes('billing-academy-goals')&&page.body.includes('Control de esta cuenta')&&page.body.includes('id="billing-observations"'),'Academia y observaciones disponibles');
- plan.growth_pct=growth;plan.selected='analyst';plan.allocation_mode='seasonal';plan.close_mode='manual';plan.observations='Contratos de prueba '+code+' <texto> & seguimiento';
+ plan.budget_adjustments={};plan.growth_pct=growth;plan.selected='analyst';plan.allocation_mode='seasonal';plan.close_mode='manual';plan.observations='Contratos de prueba '+code+' <texto> & seguimiento';
  const post=(action,override={})=>new URLSearchParams({area_id:'1',action,csrf:hidden(page.body,'csrf'),expected:hidden(page.body,'expected'),payload:JSON.stringify(plan),return_tab:'forecasts',return_step:'review',...override});
  let calc=await req(path(code),{method:'POST',headers:{Accept:'application/json'},body:post('calculate')});check(calc.r.status===200,'Calcula sin guardar');const result=JSON.parse(calc.body);const total=Math.round(reference*(1+growth/100)*100)/100;check(result.selected.annual===total,'Meta sobre su año base');
  let r=await req(path(code),{method:'POST',body:post('adopt')});check(r.r.status===303&&r.r.headers.get('location').includes('cuenta='+code),'Guarda sin perder ámbito');page=await req(r.r.headers.get('location'));let stored=data(page.body);
@@ -30,7 +30,7 @@ check(summary.body.includes(new Intl.NumberFormat('es-CO',{minimumFractionDigits
 for(const invalid of ['4','41','51050605','1380','99999999'])check((await req(path(invalid))).r.status===404,'No permite padre, gasto ni cuenta ajena '+invalid);
 const billing=await req('/public/finanzas/presupuesto-gestion/variables/ingresos/facturacion?base_year=2066');check(data(billing.body).plan.records['2066-01'].value===null&&!data(billing.body).plan.account_code,'Facturación original no recibe datos ni versiones de ingresos');
 // Diciembre manual sobre meses reales compensados: no cambia los resultados cargados.
-const decemberPath=path('41559501').replace('2066','2070');let decemberPage=await req(decemberPath);let dp=data(decemberPage.body).plan;
+const decemberPath=path('41559501').replace('2066','2070');let decemberPage=await req(decemberPath);let dp=data(decemberPage.body).plan;dp.budget_adjustments={};
 check(decemberPage.body.includes('Ingresar diciembre estimado de 2070'),'Acceso visible a diciembre manual');
 for(let month=1;month<=11;month++){const key=`2070-${String(month).padStart(2,'0')}`;dp.records[key]={value:month===2?-110250:month===3?110250:0,kind:'real',notes:'Resultados sintéticos compensados de prueba aislada'};}
 const originals=JSON.stringify(Object.entries(dp.records).filter(([date])=>date.startsWith('2070-')&&!date.endsWith('-12')));

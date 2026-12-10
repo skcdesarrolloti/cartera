@@ -16,6 +16,7 @@ final class BillingForecastController
     {
         $result=Forecast::calculate($plan);
         $result['advanced']=\App\Services\BillingAdvancedForecastService::calculate($plan,$result);
+        if(isset($plan['account_code']))$result['shared_inflation']=$plan['inflation'];
         return $result;
     }
     private function importHistory(\mysqli $db,array $plan,int $area,int $year,string $profile,bool $income,string $code):array
@@ -36,7 +37,7 @@ final class BillingForecastController
             if(!str_starts_with($accountCode,'4')||!isset($details[$accountCode],$catalog[$accountCode])){http_response_code(404);echo 'Selecciona una cuenta de detalle de ingresos vigente.';return;}
             $accountName=$catalog[$accountCode]['name'];
         }
-        $repo=new BillingForecastRepository($db,$accountCode);$versions=$repo->versions($area,$baseYear);
+        $repo=new BillingForecastRepository($db,$accountCode);$commonInflation=$repo->inflationReference($area,$baseYear);$versions=$repo->versions($area,$baseYear);
         $expected=(int)($versions[0]['id']??0);$plan=$versions[0]['plan']??Forecast::defaults($baseYear);$calculation=$versions[0]['calculation']??$this->calculate($plan);$readOnly=false;$error='';
         if(!$versions&&$isIncome){$plan['close_mode']='manual';$plan['selected']='analyst';$plan['allocation_mode']='seasonal';$plan['account_code']=$accountCode;$plan['account_name']=$accountName;}
         if(!$versions&&$this->request->method()==='GET'){
@@ -47,6 +48,7 @@ final class BillingForecastController
             if(!$readOnly){http_response_code(404);echo 'Versión no encontrada.';return;}
         }
         $plan=Forecast::validate($plan,$baseYear);if($isIncome){$plan['account_code']=$accountCode;$plan['account_name']=$accountName;} // Completa el quinto año sin guardar ni alterar versiones anteriores.
+        if($isIncome&&!$readOnly)$plan['inflation']=$commonInflation;
         $_SESSION['billing_forecast_csrf']??=bin2hex(random_bytes(32));$csrf=$_SESSION['billing_forecast_csrf'];
         $json=str_contains((string)$this->request->server('HTTP_ACCEPT',''),'application/json');
         $base=rtrim(str_replace('\\','/',dirname((string)($_SERVER['SCRIPT_NAME']??'/index.php'))),'/');if($base==='.')$base='';
@@ -58,7 +60,7 @@ final class BillingForecastController
                 FinancialAreaScopeService::assertDestination($this->request->post('area_id'),$area);
                 $raw=$this->request->post('payload','');if(!is_string($raw)||strlen($raw)>500000)throw new \InvalidArgumentException('Propuesta demasiado extensa.');
                 $decoded=json_decode($raw,true,512,JSON_THROW_ON_ERROR);if(!is_array($decoded))throw new \InvalidArgumentException('Propuesta inválida.');
-                $plan=Forecast::validate($decoded,$baseYear);if($isIncome){if(($plan['account_code']??null)!==$accountCode||$plan['basis']!=='billing')throw new \InvalidArgumentException('La propuesta corresponde a otra cuenta o naturaleza.');$plan['account_name']=$accountName;}elseif(isset($plan['account_code']))throw new \InvalidArgumentException('La propuesta corresponde a otra cuenta.');$action=$this->request->post('action');
+                $plan=Forecast::validate($decoded,$baseYear);if($isIncome){if(($plan['account_code']??null)!==$accountCode||$plan['basis']!=='billing')throw new \InvalidArgumentException('La propuesta corresponde a otra cuenta o naturaleza.');$plan['account_name']=$accountName;$plan['inflation']=$commonInflation;}elseif(isset($plan['account_code']))throw new \InvalidArgumentException('La propuesta corresponde a otra cuenta.');$action=$this->request->post('action');
                 if(in_array($action,['reset_closing','restore_closing','import_account','import_csv'],true))throw new \InvalidArgumentException('La carga y corrección de datos reales se realiza en el módulo de datos de Gestión Financiera.');
                 if($action==='import_billing'){
                     if(!$json)throw new \InvalidArgumentException('Importación inválida.');

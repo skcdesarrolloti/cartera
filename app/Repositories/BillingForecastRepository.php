@@ -11,6 +11,15 @@ final class BillingForecastRepository
         $s=$this->db->prepare("SELECT id,contenido,resultado,adopted,created_at FROM finanzas_facturacion_pronosticos WHERE area_id=? AND base_year=? AND cuenta=? AND adopted=1 ORDER BY id DESC LIMIT 1");$s->bind_param('iis',$area,$year,$this->account);$s->execute();$row=$s->get_result()->fetch_assoc();$s->close();if(!$row)return null;
         $row['plan']=json_decode($row['contenido'],true,512,JSON_THROW_ON_ERROR);$row['calculation']=json_decode($row['resultado'],true,512,JSON_THROW_ON_ERROR);unset($row['contenido'],$row['resultado']);return $row;
     }
+    /** Referencia común: última inflación guardada en Facturación del mismo período. */
+    public function inflationReference(int $area,int $year):array
+    {
+        $exists=$this->db->query("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='finanzas_facturacion_pronosticos'");
+        if(!$exists->num_rows)return \App\Services\BillingInflationService::defaults($year);
+        $s=$this->db->prepare("SELECT contenido FROM finanzas_facturacion_pronosticos WHERE area_id=? AND base_year=? AND cuenta='13802001' ORDER BY id DESC LIMIT 1");$s->bind_param('ii',$area,$year);$s->execute();$row=$s->get_result()->fetch_assoc();$s->close();
+        $source=$row?json_decode($row['contenido'],true,512,JSON_THROW_ON_ERROR):[];
+        return \App\Services\BillingInflationService::validate($source['inflation']??[],$year);
+    }
     public function versions(int $area,int $year):array
     {
         $exists=$this->db->query("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='finanzas_facturacion_pronosticos'");
