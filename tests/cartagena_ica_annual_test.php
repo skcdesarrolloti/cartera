@@ -1,0 +1,20 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/cartagena_ica_test.php';
+use App\Services\CartagenaIcaAnnualService as Annual;
+use App\Services\CartagenaIcaService as Ica;
+$r=Ica::calculate($cfg,$bases);$a=$r['annual_return'];
+$check($a['complete'],'Conciliación completa con doce presupuestos');
+foreach([8=>1200000000.,9=>0.,16=>1200000000.,20=>8400000.,21=>1260000.,23=>588000.,25=>10248000.,27=>0.,28=>8988000.,33=>1260000.,38=>1260000.]as$n=>$expected)$near($a['rows'][$n],$expected,'Renglón anual '.$n.' calculado automáticamente');
+$near($a['rows'][28]+$a['rows'][38],$a['rows'][25],'Anticipos más saldo concilian impuesto, no duplican gasto');
+$check($a['credits_are_projected'],'Identifica anticipos como proyección, no pagos confirmados');
+$v=$cfg;$v['periods'][1]['withheld']=100000.;$v['periods'][1]['notes']='Certificado sintético de la misma vigencia';$a=Ica::calculate($v,$bases)['annual_return'];
+$near($a['rows'][27],100000,'Suma retención sufrida registrada en bimestre');$near($a['rows'][28],8888000,'Netea autorretención para evitar doble descuento');$near($a['rows'][38],1260000,'Mismo saldo anual sin doble utilización de certificado');
+$v['periods'][1]['services_base']=50000000.;$v['periods'][1]['services_tax']=350000.;$v['periods'][1]['penalty']=10000.;$v['periods'][1]['interest']=5000.;$next=Ica::calculate($v,$bases)['annual_return'];$near($next['rows'][28],$a['rows'][28],'Retenciones a proveedores y mora no se descuentan como autorretención propia');
+$v=$cfg;$v['annual']['prior_credit']=2000000.;$v['annual']['notes']='Saldo sintético disponible sin solicitud de devolución';$a=Ica::calculate($v,$bases)['annual_return'];$near($a['rows'][33],0,'Saldo a cargo no negativo');$near($a['rows'][34],740000,'Saldo a favor separado');$near($a['rows'][38],0,'No genera pago negativo');
+$v=$cfg;$v['annual']['discount']=10000.;$v['annual']['interest']=5000.;$v['annual']['voluntary']=20000.;$v['annual']['notes']='Descuento, mora y aporte decididos solo para prueba';$a=Ica::calculate($v,$bases)['annual_return'];$near($a['rows'][38],1255000,'Descuento y mora se aplican al pago');$near($a['rows'][41],1275000,'Pago voluntario separado del impuesto causado');
+$v=$cfg;$v['accounts']['41559501']['share_pct']=50.;$v['accounts']['41559501']['deductions']=array_fill(1,12,1000000.);$v['accounts']['41559501']['deduction_type']='returns';$v['accounts']['41559501']['notes']='Devoluciones y territorio de prueba';$a=Ica::calculate($v,$bases)['annual_return'];$near($a['rows'][9],600000000,'Territorialidad en renglón 9');$near($a['rows'][11],6000000,'Depuración atribuible a Cartagena en renglón 11');$near($a['rows'][16],594000000,'Base anual concilia con depuración territorial');
+$partial=$bases;$partial['41559501'][12]=null;$a=Ica::calculate($cfg,$partial)['annual_return'];$check(!$a['complete']&&$a['rows'][38]===null&&$a['known_rows'][25]>0,'Dato faltante no se transforma en declaración completa');
+$bad=Annual::defaults();$bad['exemption']=1000.;$reject(fn()=>Annual::validate($bad),'Exención exige soporte');
+$bad['notes']='Soporte sintético';$check(Annual::validate($bad)['exemption']===1000.,'Conserva soporte anual');
+echo "OK: $checks comprobaciones acumuladas de ICA y conciliación anual.\n";

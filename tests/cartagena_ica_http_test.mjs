@@ -21,6 +21,7 @@ check(calc.annual===10248000,'Gasto anual propio correcto');check(calc.periods[1
 check(hidden((await req(path)).body,'expected')===old,'Recalcular no crea versión');
 response=await req(path,{method:'POST',body:post('save')});check(response.r.status===303,'Guarda cuenta ICA');page=await req(response.r.headers.get('location'));let saved=json(page.body,'ica-data');
 check(page.body.includes('Presupuesto guardado')&&saved.plan.observations===plan.observations,'Confirma observaciones guardadas');
+check(saved.calculation.annual_return.known_rows[25]===10248000&&saved.calculation.annual_return.known_rows[27]===10000&&saved.calculation.annual_return.known_rows[28]===8978000,'Conciliación anual se guarda y evita doble descuento');
 check(saved.calculation.annual===10248000&&Object.values(saved.calculation.months).reduce((a,v)=>a+v,0)===10248000,'Doce meses reconcilian anual al recargar');
 check(JSON.stringify(saved.plan.cartagena_ica)===JSON.stringify(plan.cartagena_ica),'Configura tarifas, depuración y bimestres persistentes');
 let summary=await req('/public/finanzas/presupuesto-gestion/variables/costos-gastos?presupuesto_anio=2116&vista=resumen');check(summary.body.includes('10.248.000,00'),'Gasto aparece en resumen anual');
@@ -31,6 +32,7 @@ const id=hidden(page.body,'expected');const historical=await req(path+'&ica_vers
 response=await req(path+'&ica_version='+id,{method:'POST',headers:{Accept:'application/json'},body:post('save')});check(response.r.status===422,'Historial no editable');
 billing=await req(income);incomePlan.growth_pct=10;response=await req(income,{method:'POST',body:postIncome()});check(response.r.status===303,'Actualiza ingreso guardado aislado');
 const refreshed=await req(path),latest=json(refreshed.body,'ica-data');check(latest.calculation.annual===11272800&&hidden(refreshed.body,'expected')===id,'Cambio de ingresos recalcula ICA sin duplicar versión de impuesto');
+check(latest.calculation.annual_return.known_rows[25]===11273000&&latest.calculation.annual_return.rounding_difference===200,'Cambio de ingresos actualiza conciliación anual y separa redondeo');
 summary=await req('/public/finanzas/presupuesto-gestion/variables/costos-gastos?presupuesto_anio=2116&vista=resumen');check(summary.body.includes('11.272.800,00'),'Resumen anual sigue ingreso actualizado');
 const direct=await req('/public/finanzas/presupuesto-gestion/variables/costos-gastos?presupuesto_anio=2116&cuenta=51150505');check(direct.r.status===302&&direct.r.headers.get('location').includes('ica-cartagena'),'Cuenta vinculada abre su calculador');
 console.log(`OK: ${n} comprobaciones HTTP de cálculo, guardado real, recarga, resumen y seguridad ICA.`);

@@ -28,6 +28,7 @@ final class CartagenaIcaController
         if(trim($plan['foundation'])==='')$plan['foundation']='ICA Cartagena sobre ingresos propios gravados por actividad y territorio. Decreto 0810 de 2023, arts. 54–57, 61–63, 77–79, 138–139 y 265; Decreto 1339 de 2024, arts. 2 y 8, modificado por Decreto 1630 de 2024. Avisos y tableros incluidos según confirmación de la empresa.';
         $readOnly=false;$error='';$version=$this->request->query('ica_version','');
         if($version!==''){$found=false;foreach($versions as$entry)if((string)$entry['id']===(string)$version&&isset($entry['plan']['cartagena_ica'])){$plan=$entry['plan'];$found=$readOnly=true;break;}if(!$found){http_response_code(404);echo 'Versión ICA no encontrada.';return;}}
+        if(!$readOnly){$plan['cartagena_ica']['reference_activity']??='302';$plan['cartagena_ica']['annual']??=\App\Services\CartagenaIcaAnnualService::defaults();$plan['cartagena_ica']=CartagenaIcaService::validate($plan['cartagena_ica'],$income);}
         $_SESSION['cartagena_ica_csrf']??=bin2hex(random_bytes(32));$csrf=$_SESSION['cartagena_ica_csrf'];
         $base=rtrim(str_replace('\\','/',dirname((string)($_SERVER['SCRIPT_NAME']??'/index.php'))),'/');if($base==='.')$base='';
         $json=str_contains((string)$this->request->server('HTTP_ACCEPT',''),'application/json');

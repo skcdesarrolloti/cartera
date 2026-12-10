@@ -11,13 +11,21 @@ final class CartagenaIcaService
     {
         $accounts=[];foreach($catalog as$code=>$account){$code=(string)$code;if(!str_starts_with($code,'4'))continue;
             $activity=in_array($code,['41301003','41559501','41559502','41559503'],true)?'302':(in_array($code,['42100502','42100503'],true)?'principal':'');
-            $accounts[$code]=['treatment'=>'taxable','activity'=>$activity,'share_pct'=>100.,'deductions'=>array_fill(1,12,0.),'notes'=>''];
+            $accounts[$code]=['treatment'=>'taxable','activity'=>$activity,'share_pct'=>100.,'deductions'=>array_fill(1,12,0.),'deduction_type'=>'non_taxable','notes'=>''];
         }
-        return ['schema'=>1,'identity'=>['name'=>'','nit'=>'','address'=>'','phone'=>''],'avisos'=>true,'accounts'=>$accounts,'periods'=>array_fill(1,6,CartagenaIcaFormService::defaults())];
+        return ['schema'=>2,'identity'=>['name'=>'','nit'=>'','address'=>'','phone'=>''],'avisos'=>true,'reference_activity'=>'302','accounts'=>$accounts,'periods'=>array_fill(1,6,CartagenaIcaFormService::defaults()),'annual'=>CartagenaIcaAnnualService::defaults()];
+    }
+    public static function activity(array $config,array $row):string{return ($row['activity']??'')!==''?$row['activity']:($config['reference_activity']??'');}
+    public static function accounts(array $config,array $bases):array
+    {
+        $accounts=$config['accounts'];foreach($bases as$code=>$values)if($code!=='all'&&str_starts_with((string)$code,'4')&&!isset($accounts[$code]))$accounts[$code]=['treatment'=>isset($config['reference_activity'])?'taxable':'pending','activity'=>'','share_pct'=>100.,'deductions'=>array_fill(1,12,0.),'deduction_type'=>'non_taxable'];
+        return $accounts;
     }
     public static function validate(array $raw,array $catalog):array
     {
         $out=self::defaults([]);if(!is_bool($raw['avisos']??null))throw new \InvalidArgumentException('Define si aplica avisos y tableros.');$out['avisos']=$raw['avisos'];
+        $reference=$raw['reference_activity']??'302';if(!is_string($reference)||($reference!==''&&!isset(self::ACTIVITIES[$reference])))throw new \InvalidArgumentException('Actividad de referencia inválida.');$out['reference_activity']=$reference;
+        $out['annual']=CartagenaIcaAnnualService::validate($raw['annual']??[]);
         foreach($out['identity']as$key=>$_){$v=$raw['identity'][$key]??'';if(!is_string($v)||mb_strlen($v)>250)throw new \InvalidArgumentException('Identificación del contribuyente inválida.');$out['identity'][$key]=trim($v);}
         if(!is_array($raw['accounts']??null)||count($raw['accounts'])>300)throw new \InvalidArgumentException('Detalle tributario inválido.');
         $number=static function($v,float $min,float $max,string $label):float{if(!is_numeric($v)||!is_finite((float)$v)||(float)$v<$min||(float)$v>$max)throw new \InvalidArgumentException($label.' inválido.');return (float)$v;};
@@ -27,7 +35,8 @@ final class CartagenaIcaService
             $share=$number($row['share_pct']??100,0,100,'Porcentaje Cartagena');$deductions=[];
             for($m=1;$m<=12;$m++)$deductions[$m]=$number($row['deductions'][$m]??0,0,1e13,'Depuración mensual');
             if(($t==='excluded'||$share<100||array_sum($deductions)>0)&&mb_strlen(trim($notes))<8)throw new \InvalidArgumentException('Sustenta la exclusión, depuración o territorialidad de '.$code.' en observaciones.');
-            $out['accounts'][$code]=['treatment'=>$t,'activity'=>$activity,'share_pct'=>$share,'deductions'=>$deductions,'notes'=>trim($notes)];
+            $kind=$row['deduction_type']??'non_taxable';if(!in_array($kind,['returns','exports','fixed_assets','non_taxable','exempt'],true))throw new \InvalidArgumentException('Tipo de depuración anual inválido.');
+            $out['accounts'][$code]=['treatment'=>$t,'activity'=>$activity,'share_pct'=>$share,'deductions'=>$deductions,'deduction_type'=>$kind,'notes'=>trim($notes)];
         }
         if(!$out['accounts'])throw new \InvalidArgumentException('No hay cuentas de ingresos para calcular ICA.');
         for($b=1;$b<=6;$b++)$out['periods'][$b]=CartagenaIcaFormService::validate($raw['periods'][$b]??[]);
@@ -37,10 +46,10 @@ final class CartagenaIcaService
     {
         $months=[];$known=[];$detail=[];$issues=[];$components=[];
         // Una cuenta nueva sin decisión guardada permanece pendiente: no se omite silenciosamente.
-        $accounts=$config['accounts'];foreach($bases as$code=>$values)if($code!=='all'&&str_starts_with((string)$code,'4')&&!isset($accounts[$code])){$accounts[$code]=['treatment'=>'pending','activity'=>'','share_pct'=>100.,'deductions'=>array_fill(1,12,0.)];$issues[]='Cuenta nueva '.$code.': revisar tratamiento tributario.';}
+        $accounts=self::accounts($config,$bases);
         for($m=1;$m<=12;$m++){
             $baseKnown=0.;$ica=0.;$complete=true;$detail[$m]=[];
-            foreach($accounts as$code=>$row){if($row['treatment']==='excluded')continue;$v=$bases[$code][$m]??null;$deduction=$row['deductions'][$m]??0.;$rate=self::ACTIVITIES[$row['activity']][1]??null;
+            foreach($accounts as$code=>$row){if($row['treatment']==='excluded')continue;$v=$bases[$code][$m]??null;$deduction=$row['deductions'][$m]??0.;$rate=self::ACTIVITIES[self::activity($config,$row)][1]??null;
                 $valid=$row['treatment']==='taxable'&&$v!==null&&$v>=0&&$deduction<=$v&&($rate!==null||$v==0.);
                 if(!$valid){$complete=false;$issues[]=$code.' · mes '.$m.': falta ingreso, actividad o depuración válida.';$detail[$m][$code]=['base'=>null,'ica'=>null];continue;}
                 $base=round(($v-$deduction)*$row['share_pct']/100,2);$tax=$base*($rate??0.)/1000;$baseKnown+=$base;$ica+=$tax;$detail[$m][$code]=['base'=>$base,'rate_permille'=>$rate,'ica'=>round($tax,2)];
@@ -50,6 +59,7 @@ final class CartagenaIcaService
         }
         $sum=static fn($a)=>in_array(null,$a,true)?null:round(array_sum($a),2);$periods=[];
         for($b=1;$b<=6;$b++){$a=$b*2-1;$z=$b*2;$periods[$b]=CartagenaIcaFormService::liquidate($sum([$components[$a]['base'],$components[$z]['base']]),$sum([$components[$a]['auto'],$components[$z]['auto']]),$config['periods'][$b]);}
-        return ['lines'=>[],'months'=>$months,'known_months'=>$known,'annual'=>$sum($months),'known_annual'=>round(array_sum($known),2),'components'=>$components,'detail'=>$detail,'periods'=>$periods,'issues'=>array_values(array_unique($issues))];
+        $result=['lines'=>[],'months'=>$months,'known_months'=>$known,'annual'=>$sum($months),'known_annual'=>round(array_sum($known),2),'components'=>$components,'detail'=>$detail,'periods'=>$periods,'issues'=>array_values(array_unique($issues))];
+        $result['annual_return']=CartagenaIcaAnnualService::liquidate($config,$bases,$result);return $result;
     }
 }
