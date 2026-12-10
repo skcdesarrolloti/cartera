@@ -8,4 +8,5 @@
   <div class="year-cards mb-3" id="billing-coverage"></div>
   <label class="form-label" for="billing-history-year">Año histórico a consultar</label><select class="form-select mb-3" id="billing-history-year"><?php for($y=$baseYear-4;$y<=$baseYear;$y++): ?><option value="<?php echo $y; ?>" <?php if($y===$baseYear)echo 'selected'; ?>><?php echo $y; ?></option><?php endfor; ?></select>
   <div class="table-responsive"><table class="table forecast-table"><thead><tr><th>Mes</th><th id="billing-value-heading">Facturación del mes · COP</th><th>Tipo de dato</th><th>Origen / observaciones</th></tr></thead><tbody id="billing-history-rows"></tbody></table></div>
+<?php if(!$readOnly): ?><button class="btn btn-primary mt-3" type="submit" name="action" value="save" data-billing-save data-return-tab="history">Guardar históricos y supuestos</button><?php endif; ?>
 </section>
