@@ -29,4 +29,16 @@ for(const [code,entry]of Object.entries(saved)){check(summary.body.includes('Pro
 check(summary.body.includes(new Intl.NumberFormat('es-CO',{minimumFractionDigits:2}).format(sum)),'Sumatoria anual de ingresos correcta, sin borradores ni duplicación');
 for(const invalid of ['4','41','51050605','1380','99999999'])check((await req(path(invalid))).r.status===404,'No permite padre, gasto ni cuenta ajena '+invalid);
 const billing=await req('/public/finanzas/presupuesto-gestion/variables/ingresos/facturacion?base_year=2066');check(data(billing.body).plan.records['2066-01'].value===null&&!data(billing.body).plan.account_code,'Facturación original no recibe datos ni versiones de ingresos');
+// Diciembre manual sobre meses reales compensados: no cambia los resultados cargados.
+const decemberPath=path('41559501').replace('2066','2070');let decemberPage=await req(decemberPath);let dp=data(decemberPage.body).plan;
+check(decemberPage.body.includes('Ingresar diciembre estimado de 2070'),'Acceso visible a diciembre manual');
+for(let month=1;month<=11;month++){const key=`2070-${String(month).padStart(2,'0')}`;dp.records[key]={value:month===2?-110250:month===3?110250:0,kind:'real',notes:'Resultados sintéticos compensados de prueba aislada'};}
+const originals=JSON.stringify(Object.entries(dp.records).filter(([date])=>date.startsWith('2070-')&&!date.endsWith('-12')));
+dp.records['2070-12']={value:500000,kind:'estimate',notes:'Estimación manual de diciembre de esta cuenta'};dp.observations='Diciembre provisional y revisión comercial';dp.close_mode='manual';dp.selected='analyst';dp.growth_pct=15;dp.allocation_mode='model';
+const decemberPost=action=>new URLSearchParams({area_id:'1',action,csrf:hidden(decemberPage.body,'csrf'),expected:hidden(decemberPage.body,'expected'),payload:JSON.stringify(dp),return_tab:'history'});
+let decSaved=await req(decemberPath,{method:'POST',body:decemberPost('save')});check(decSaved.r.status===303,'Guarda estimado manual');let decReload=await req(decSaved.r.headers.get('location'));let dc=data(decReload.body);
+check(dc.plan.records['2070-12'].value===500000&&dc.plan.records['2070-12'].kind==='estimate'&&dc.plan.records['2070-12'].notes===dp.records['2070-12'].notes,'Conserva valor, condición estimada y observación de diciembre');
+check(JSON.stringify(Object.entries(dc.plan.records).filter(([date])=>date.startsWith('2070-')&&!date.endsWith('-12')))===originals,'Conserva los once reales incluyendo ajuste negativo y compensación');
+check(dc.calculation.base_total===500000&&dc.calculation.selected.annual===575000,'Cierre manual alimenta la proyección del año siguiente');
+const billAccess=await req('/public/finanzas/presupuesto-gestion/variables/ingresos/facturacion?base_year=2066');check(billAccess.body.includes('id="income-account"')&&billAccess.body.includes('41559501 ·'),'Selector de cuentas disponible también desde Facturación');
 console.log(`OK: ${n} comprobaciones HTTP de cuentas de ingresos, guardado, conflictos, observaciones y resumen anual.`);

@@ -30,9 +30,9 @@ final class BillingForecastController
         $profile=RequestContextService::resolveIncomeProfile($this->request);
         $accountCode=$this->request->query('cuenta','13802001');$isIncome=$accountCode!=='13802001';$accountName='Facturación';
         if(!is_string($accountCode)){http_response_code(404);echo 'Cuenta inválida.';return;}
-        if($isIncome){
-            $catalog=(new \App\Repositories\FinancialProjectionRepository($db))->catalog($area);$rules=(new \App\Repositories\AccountMatrixReadRepository($db))->rules($area);
+        $catalog=(new \App\Repositories\FinancialProjectionRepository($db))->catalog($area);$rules=(new \App\Repositories\AccountMatrixReadRepository($db))->rules($area);
             $details=(new \App\Services\BalanceMatrixService())->detailValues(array_fill_keys(array_keys($catalog),0.),$rules);
+        if($isIncome){
             if(!str_starts_with($accountCode,'4')||!isset($details[$accountCode],$catalog[$accountCode])){http_response_code(404);echo 'Selecciona una cuenta de detalle de ingresos vigente.';return;}
             $accountName=$catalog[$accountCode]['name'];
         }
