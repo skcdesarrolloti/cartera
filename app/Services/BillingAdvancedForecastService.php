@@ -19,6 +19,14 @@ final class BillingAdvancedForecastService
     {
         if(!$values)return null;sort($values,SORT_NUMERIC);$at=(count($values)-1)*$p;$i=(int)floor($at);return $values[$i]+($at-$i)*($values[min($i+1,count($values)-1)]-$values[$i]);
     }
+    public static function goalComparison(array $advanced,array $scenarios):array
+    {
+        $key=$advanced['recommended']??null;$model=$key!==null?($advanced['models'][$key]??null):null;
+        $valid=$model!==null&&($model['available']??false)&&$model['annual']!==null&&$model['growth_pct']!==null;
+        $reference=$valid?['key'=>$key,'label'=>$model['label'],'annual'=>$model['annual'],'growth_pct'=>$model['growth_pct'],'criterion'=>'Menor RMSE del total de doce meses en pruebas comunes']:null;
+        $rows=[];foreach($scenarios as$row){unset($row['gap_to_trend']);$row['gap_to_reference']=$valid&&$row['annual']!==null?round($row['annual']-$model['annual'],2):null;$row['gap_pct_points']=$valid?$row['pct']-$model['growth_pct']:null;$rows[]=$row;}
+        return ['reference'=>$reference,'rows'=>$rows];
+    }
     private static function core(array $records,int $baseYear):array
     {
         $rows=[];foreach($records as$date=>$r)$rows[]=$r+['date'=>$date];
@@ -78,6 +86,7 @@ final class BillingAdvancedForecastService
             }
             if($m['available']&&$m['annual_metrics']['n']>=6&&$m['annual_metrics']['rmse']<$best){$out['recommended']=$key;$best=$m['annual_metrics']['rmse'];}
         }unset($m);
+        $out['goal_comparison']=self::goalComparison($out,$calculation['scenarios']);
         $out['target']=$target;$out['target_growth_pct']=(float)$plan['growth_pct'];$out['target_year']=$plan['base_year']+1;$out['base_total']=$base;$out['base_estimated_months']=$calculation['base_estimated_months'];$out['inflation_pct']=$inflation;$out['schema']=1;
         return $out;
     }
