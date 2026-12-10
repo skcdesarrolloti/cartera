@@ -13,7 +13,7 @@ final class BillingForecastAcademy
         $provisional=($plan['seasonality_basis']??'real_only')==='recent_four_provisional'
             ?'Se admite diciembre estimado del año base; el promedio es provisional hasta contar con los doce reales.'
             :'Se utilizan años completos reales para la participación histórica.';
-        return (isset($plan['account_code'])?'Metodología de ingresos · '.$plan['account_code'].' · '.$plan['account_name'].' · ':'Metodología de facturación ').($base+1).'. Referencia histórica: '.($base-4).'–'.$base.'. Método: '.BillingForecastService::METHODS[$plan['selected']].'. Base: '.$label.' Meta nominal del analista: '.$plan['growth_pct'].' %. '.$distribution.' '.$provisional.' Los estimados se excluyen de la evaluación del error. Fuente de datos reales: Gestión Financiera.';
+        return (isset($plan['account_code'])?'Metodología de ingresos · '.$plan['account_code'].' · '.$plan['account_name'].' · ':'Metodología de facturación ').($base+1).'. Referencia histórica: '.($base-4).'–'.$base.'. Método: '.BillingForecastService::METHODS[$plan['selected']].'. Base: '.$label.' Meta nominal del analista: '.$plan['growth_pct'].' %. '.$distribution.' '.$provisional.' Los estimados se excluyen de la evaluación del error. Fuente de datos reales: Gestión Financiera.'.(!empty($plan['budget_adjustments'])?' Ajustes exclusivos de presupuesto: '.implode(' ',array_map(static fn($r)=>$r['date'].': real '.$r['actual'].'; base presupuestal '.$r['budget_value'].'. '.$r['reason'],BillingBudgetAdjustmentService::summary($plan))).' Los meses ajustados no se usan como objetivos de prueba; los históricos reales se conservan.':'');
     }
     public static function methods(string $basis='billing'): array
     {

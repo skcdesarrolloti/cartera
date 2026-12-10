@@ -51,8 +51,9 @@ final class BillingAdvancedForecastService
             $before=array_slice($history,0,$origin);$sample=array_slice($before,-BillingAdvancedModelService::WINDOW);$fits=[];$predictions=[];
             foreach($active as$key){try{$fits[$key]=BillingAdvancedModelService::fit($sample,$key);$predictions[$key]=BillingAdvancedModelService::predict($fits[$key],1,(int)substr($history[$origin]['date'],5));}catch(\RuntimeException $e){$fits=[];break;}}
             if(!$fits)continue;
-            if($origin>=$n-12){$commonMonthly[]=$history[$origin]['date'];foreach($active as$key)$models[$key]['monthly_errors'][]=['date'=>$history[$origin]['date'],'actual'=>$history[$origin]['value'],'prediction'=>$predictions[$key],'error'=>$history[$origin]['value']-$predictions[$key]];$benchmarkMonthly[]=['actual'=>$history[$origin]['value'],'error'=>$history[$origin]['value']-$history[$origin-12]['value']];}
+            if($origin>=$n-12&&empty($history[$origin]['budget_adjusted'])){$commonMonthly[]=$history[$origin]['date'];foreach($active as$key)$models[$key]['monthly_errors'][]=['date'=>$history[$origin]['date'],'actual'=>$history[$origin]['value'],'prediction'=>$predictions[$key],'error'=>$history[$origin]['value']-$predictions[$key]];$benchmarkMonthly[]=['actual'=>$history[$origin]['value'],'error'=>$history[$origin]['value']-$history[$origin-12]['value']];}
             if($startH===null||$origin+$startH+10>=$n)continue;
+            if(array_filter(array_slice($history,$origin+$startH-1,12),static fn($r)=>!empty($r['budget_adjusted'])))continue; // No evaluar contra un objetivo sustituido por el analista.
             $tests=[];$valid=true;
             foreach($active as$key){$detail=[];try{for($m=0;$m<12;$m++){$h=$startH+$m;$target=$history[$origin+$h-1];$pred=BillingAdvancedModelService::predict($fits[$key],$h,(int)substr($target['date'],5));$detail[]=['date'=>$target['date'],'actual'=>$target['value'],'prediction'=>$pred,'error'=>$target['value']-$pred,'horizon'=>$h];}}catch(\RuntimeException $e){$valid=false;break;}
                 $actual=array_sum(array_column($detail,'actual'));$pred=array_sum(array_column($detail,'prediction'));$tests[$key]=['origin'=>end($before)['date'],'start'=>$detail[0]['date'],'end'=>$detail[11]['date'],'train_start'=>$sample[0]['date'],'train_end'=>end($sample)['date'],'actual'=>$actual,'prediction'=>$pred,'error'=>$actual-$pred,'months'=>$detail];
@@ -68,7 +69,7 @@ final class BillingAdvancedForecastService
     public static function calculate(array $plan,array $calculation):array
     {
         if(($plan['basis']??'billing')!=='billing')return ['models'=>[],'recommended'=>null,'reason'=>'Este análisis se aplica a facturación mensual, no a saldos.'];
-        $records=array_replace(BillingForecastService::defaults($plan['base_year'])['records'],$plan['records']);$hash=hash('sha256',json_encode([$records,$plan['base_year']]));
+        $records=array_replace(BillingForecastService::defaults($plan['base_year'])['records'],BillingBudgetAdjustmentService::records($plan));$hash=hash('sha256',json_encode([$records,$plan['base_year']]));
         if(!isset(self::$cache[$hash])){if(count(self::$cache)>3)self::$cache=[];self::$cache[$hash]=self::core($records,$plan['base_year']);}
         $out=self::$cache[$hash];$base=$calculation['base_total'];$target=$calculation['models']['analyst']['annual'];$inflation=$calculation['target_inflation']['pct'];$best=INF;
         foreach($out['models']as$key=>&$m){

@@ -40,5 +40,11 @@ let decSaved=await req(decemberPath,{method:'POST',body:decemberPost('save')});c
 check(dc.plan.records['2070-12'].value===500000&&dc.plan.records['2070-12'].kind==='estimate'&&dc.plan.records['2070-12'].notes===dp.records['2070-12'].notes,'Conserva valor, condición estimada y observación de diciembre');
 check(JSON.stringify(Object.entries(dc.plan.records).filter(([date])=>date.startsWith('2070-')&&!date.endsWith('-12')))===originals,'Conserva los once reales incluyendo ajuste negativo y compensación');
 check(dc.calculation.base_total===500000&&dc.calculation.selected.annual===575000,'Cierre manual alimenta la proyección del año siguiente');
+const adjustedPlan=dc.plan;adjustedPlan.budget_adjustments={'2070-03':{value:100000,reason:'Normalización de prueba aislada, conserva el real contable'}};
+const adjustPost=new URLSearchParams({area_id:'1',action:'adopt',csrf:hidden(decReload.body,'csrf'),expected:hidden(decReload.body,'expected'),payload:JSON.stringify(adjustedPlan),return_tab:'forecasts',return_step:'base'});
+const adjustedSave=await req(decemberPath,{method:'POST',body:adjustPost});check(adjustedSave.r.status===303,'Guarda y adopta con ajuste separado');const adjustedReload=await req(adjustedSave.r.headers.get('location'));const ar=data(adjustedReload.body);
+check(ar.plan.records['2070-03'].value===110250&&ar.plan.budget_adjustments['2070-03'].value===100000,'Recarga conserva original y referencia separada');
+check(ar.calculation.base_total===489750&&ar.calculation.selected.annual===563212.5,'Guarda cálculo sobre base normalizada');
+const adjustedSummary=await req('/public/finanzas/presupuesto-gestion/variables/ingresos?presupuesto_anio=2071&vista=resumen');check(adjustedSummary.body.includes('563.212,50'),'Resumen anual usa presupuesto normalizado guardado');
 const billAccess=await req('/public/finanzas/presupuesto-gestion/variables/ingresos/facturacion?base_year=2066');check(billAccess.body.includes('id="income-account"')&&billAccess.body.includes('41559501 ·'),'Selector de cuentas disponible también desde Facturación');
 console.log(`OK: ${n} comprobaciones HTTP de cuentas de ingresos, guardado, conflictos, observaciones y resumen anual.`);
