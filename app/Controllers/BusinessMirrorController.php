@@ -22,6 +22,7 @@ final class BusinessMirrorController
         $profile=RequestContextService::resolveIncomeProfile($this->request);
         $context=['area_id'=>$area,'recaudos_area_id'=>$area,'anio'=>$year,'income_profile'=>$profile,'presupuesto_anio'=>$budgetYear];
         $sidebarSections=(new DashboardSidebarMenuBuilder())->build($year,12,$area,0,'','informe_anio','','','',$profile,$area,$budgetYear);
+        $bridgeAvailable=\App\Services\BusinessMirrorBridgeService::available();
         header('Cache-Control: no-store');
         require dirname(__DIR__).'/Views/finanzas/negocios_espejo.php';
     }
