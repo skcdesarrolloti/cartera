@@ -31,6 +31,7 @@ final class BillingAdvancedForecastService
             try{
                 if($startH===null||$startH<1||$startH>13)throw new \RuntimeException('Falta un corte real reciente para proyectar el año siguiente.');
                 $fit=BillingAdvancedModelService::fit($train,$key);$model['trace']=BillingAdvancedModelService::trace($fit);
+                if($key==='sarima'){$model['walkthrough']=BillingAdvancedModelService::sarimaWalkthrough($fit,$train,$startH+11);$model['conditional_components']=BillingSarimaUncertaintyService::components($fit,$startH);if(array_filter($model['walkthrough']['steps'],static fn($s)=>$s['raw_forecast']<0)){$model['conditional_components']['annual_sd']=null;$model['conditional_components']['status']='projection_truncated';}}
                 for($m=1;$m<=12;$m++)$model['months'][$m]=BillingAdvancedModelService::predict($fit,$startH+$m-1,$m);
                 $model['annual']=round(array_sum($model['months']),2);$model['available']=true;
                 try{$all=BillingAdvancedModelService::fit($history,$key);$values=[];for($m=1;$m<=12;$m++)$values[]=BillingAdvancedModelService::predict($all,$startH+$m-1,$m);$model['sensitivity_annual']=round(array_sum($values),2);}catch(\RuntimeException $e){/* Sensitivity is informational, never a substitute for the main fit. */}
@@ -47,6 +48,7 @@ final class BillingAdvancedForecastService
             $tests=[];$valid=true;
             foreach($active as$key){$detail=[];try{for($m=0;$m<12;$m++){$h=$startH+$m;$target=$history[$origin+$h-1];$pred=BillingAdvancedModelService::predict($fits[$key],$h,(int)substr($target['date'],5));$detail[]=['date'=>$target['date'],'actual'=>$target['value'],'prediction'=>$pred,'error'=>$target['value']-$pred,'horizon'=>$h];}}catch(\RuntimeException $e){$valid=false;break;}
                 $actual=array_sum(array_column($detail,'actual'));$pred=array_sum(array_column($detail,'prediction'));$tests[$key]=['origin'=>end($before)['date'],'start'=>$detail[0]['date'],'end'=>$detail[11]['date'],'train_start'=>$sample[0]['date'],'train_end'=>end($sample)['date'],'actual'=>$actual,'prediction'=>$pred,'error'=>$actual-$pred,'months'=>$detail];
+                if($key==='sarima')$tests[$key]['conditional_sd']=BillingSarimaUncertaintyService::components($fits[$key],$startH)['annual_sd'];
             }
             if($valid){$commonAnnual[]=$tests[$active[0]]['start'];foreach($active as$key)$models[$key]['annual_tests'][]=$tests[$key];$control=0.;for($m=0;$m<12;$m++)$control+=$history[$origin-12+(($startH+$m-1)%12)]['value'];$actual=$tests[$active[0]]['actual'];$benchmarkErrors[]=['actual'=>$actual,'prediction'=>$control,'error'=>$actual-$control];}
         }
@@ -69,6 +71,11 @@ final class BillingAdvancedForecastService
             $m['scenarios']=[];$totals=[];$success=0;
             if($m['available'])foreach($m['annual_tests']as$test){$total=0.;foreach($test['months']as$i=>$row)$total+=max(0.,$m['months'][$i+1]+$row['error']);$total=round($total,2);$totals[]=$total;$hit=$target!==null&&$total>=$target;if($hit)$success++;$m['scenarios'][]=['origin'=>$test['origin'],'annual'=>$total,'meets_target'=>$target===null?null:$hit];}
             $count=count($totals);$m['probability']=['status'=>$count>=6&&$target!==null?'exploratory':'insufficient','pct'=>$count>=6&&$target!==null?100*$success/$count:null,'successes'=>$success,'n'=>$count,'p10'=>self::quantile($totals,.1),'median'=>self::quantile($totals,.5),'p90'=>self::quantile($totals,.9),'target'=>$target];
+            if($key==='sarima'&&$m['available']){
+                $m['conditional_probability']=BillingSarimaUncertaintyService::evaluate($m['conditional_components'],$m['annual'],$target,$m['annual_metrics']['bias']);$coverage=['n'=>0,'inside80'=>0,'inside95'=>0];
+                foreach($m['annual_tests']as$t)if(($t['conditional_sd']??null)!==null){$coverage['n']++;if(abs($t['error'])<=1.281551565545*$t['conditional_sd'])$coverage['inside80']++;if(abs($t['error'])<=1.95996398454*$t['conditional_sd'])$coverage['inside95']++;}
+                $m['conditional_probability']['coverage']=$coverage;
+            }
             if($m['available']&&$m['annual_metrics']['n']>=6&&$m['annual_metrics']['rmse']<$best){$out['recommended']=$key;$best=$m['annual_metrics']['rmse'];}
         }unset($m);
         $out['target']=$target;$out['target_growth_pct']=(float)$plan['growth_pct'];$out['target_year']=$plan['base_year']+1;$out['base_total']=$base;$out['base_estimated_months']=$calculation['base_estimated_months'];$out['inflation_pct']=$inflation;$out['schema']=1;
