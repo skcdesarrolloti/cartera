@@ -12,14 +12,20 @@ final class BillingForecastController
 {
     public const PATH='/finanzas/presupuesto-gestion/variables/ingresos/facturacion';
     public function __construct(private Request $request){}
+    private function calculate(array $plan):array
+    {
+        $result=Forecast::calculate($plan);
+        $result['advanced']=\App\Services\BillingAdvancedForecastService::calculate($plan,$result);
+        return $result;
+    }
     public function handle():void
     {
         $db=Database::connection();$areas=(new AreaRepository($db))->allReadOnly();$area=FinancialAreaScopeService::forcedAreaId($areas);
         $baseYear=RequestContextService::resolvePositiveInt($this->request,'base_year',2026,2023,2198);$targetYear=$baseYear+1;
         $profile=RequestContextService::resolveIncomeProfile($this->request);$repo=new BillingForecastRepository($db);$versions=$repo->versions($area,$baseYear);
-        $expected=(int)($versions[0]['id']??0);$plan=$versions[0]['plan']??Forecast::defaults($baseYear);$calculation=$versions[0]['calculation']??Forecast::calculate($plan);$readOnly=false;$error='';
+        $expected=(int)($versions[0]['id']??0);$plan=$versions[0]['plan']??Forecast::defaults($baseYear);$calculation=$versions[0]['calculation']??$this->calculate($plan);$readOnly=false;$error='';
         if(!$versions&&$this->request->method()==='GET'){
-            $import=BillingMonthlyHistoryService::propose($plan,(new BillingMonthlyHistoryRepository($db))->read($area,$baseYear));$plan=$import['plan'];$calculation=Forecast::calculate($plan);
+            $import=BillingMonthlyHistoryService::propose($plan,(new BillingMonthlyHistoryRepository($db))->read($area,$baseYear));$plan=$import['plan'];$calculation=$this->calculate($plan);
         }
         $version=$this->request->query('version','');if($version!==''){
             foreach($versions as$v)if((string)$v['id']===(string)$version){$plan=$v['plan'];$calculation=$v['calculation'];$readOnly=true;break;}
@@ -43,7 +49,7 @@ final class BillingForecastController
                     if(!$json)throw new \InvalidArgumentException('Importación inválida.');
                     $import=BillingMonthlyHistoryService::propose($plan,(new BillingMonthlyHistoryRepository($db))->read($area,$baseYear));header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');echo json_encode($import,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);return;
                 }
-                $calculation=Forecast::calculate($plan);
+                $calculation=$this->calculate($plan);
                 if($action==='calculate'){
                     if(!$json)throw new \InvalidArgumentException('Cálculo inválido.');header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');echo json_encode($calculation,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);return;
                 }
@@ -57,7 +63,8 @@ final class BillingForecastController
                 http_response_code(422);$error=$e->getMessage();if(isset($exp)&&is_scalar($exp)&&filter_var($exp,FILTER_VALIDATE_INT)!==false)$expected=(int)$exp;
             }
         }
-        if(!$readOnly)$calculation=Forecast::calculate($plan);
+        if(!$readOnly)$calculation=$this->calculate($plan);
+        if($readOnly)$calculation['advanced']=\App\Services\BillingAdvancedForecastService::calculate($plan,$calculation);
         $calculation['diagnostics']=\App\Services\BillingDiagnosticService::build($plan['records'],$baseYear);
         $confirmed=$error===''&&!$readOnly&&$expected>0&&(string)$this->request->query('saved','')===(string)$expected;
         $adopted=$repo->latestAdopted($area,$baseYear);
