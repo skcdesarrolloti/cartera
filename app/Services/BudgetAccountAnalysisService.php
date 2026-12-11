@@ -22,6 +22,13 @@ final class BudgetAccountAnalysisService
         $out['foundation']=self::text($raw['foundation']??'',10000,'Fundamento');
         $out['observations']=self::text($raw['observations']??'',10000,'Observaciones');
         if (!$draft && mb_strlen($out['foundation'])<8) throw new \InvalidArgumentException('Explica el fundamento del presupuesto (mínimo 8 caracteres).');
+        if(isset($raw['interest_budget'])||isset($raw['interest_draft'])){
+            if($payroll||$account!==InterestBudgetService::ACCOUNT)throw new \InvalidArgumentException('El modelo de intereses corresponde a 53052005.');
+            $legacy=$raw;unset($legacy['interest_budget'],$legacy['interest_draft']);$out=self::validate($legacy,false,true,$account,$catalog);
+            if(isset($raw['interest_budget'])){if(!is_array($raw['interest_budget']))throw new \InvalidArgumentException('Modelo de intereses inválido.');$out['interest_budget']=InterestBudgetService::validate($raw['interest_budget']);}
+            if(isset($raw['interest_draft'])){$d=$raw['interest_draft'];if(!is_array($d)||!is_array($d['config']??null))throw new \InvalidArgumentException('Borrador de intereses inválido.');$out['interest_draft']=['config'=>InterestBudgetService::validate($d['config']),'foundation'=>self::text($d['foundation']??'',10000,'Fundamento'),'observations'=>self::text($d['observations']??'',10000,'Observaciones')];}
+            return $out;
+        }
         if(isset($raw['uniform_headcount'])){
             if($account!==PayrollUniformBudgetService::ACCOUNT||!is_array($raw['uniform_headcount']))throw new \InvalidArgumentException('La proyección de planta corresponde a 51055105.');
             $out['source']='detail';$out['uniform_headcount']=PayrollUniformBudgetService::headcount($raw['uniform_headcount']);return $out;
@@ -91,6 +98,7 @@ final class BudgetAccountAnalysisService
 
     public static function calculate(array $plan, array $incomeBases = []): array
     {
+        if(isset($plan['interest_budget']))return InterestBudgetService::calculate($plan['interest_budget']);
         if(isset($plan['uniform_headcount']))return PayrollUniformBudgetService::calculateHeadcount($plan['uniform_headcount']);
         if(isset($plan['cartagena_ica']))return CartagenaIcaService::calculate($plan['cartagena_ica'],$incomeBases);
         $months=array_fill(1,12,0.); $known=array_fill(1,12,0.); $lines=[];
