@@ -62,14 +62,23 @@ final class BudgetReviewService
             'MARGEN_NETO'=>['Margen neto','net','income_total',100.,'min','(C_UTILIDAD_NETA / C_INGRESOS_TOTALES) * 100','Revisar operación, carga financiera y provisión del impuesto.'],
             'COBERTURA_INTERESES'=>['Cobertura de intereses','ebitda','interest',1.,'min','C_EBITDA / C_INTERESES_FINANCIEROS','Mejorar EBITDA o revisar el costo de deuda; esta razón no mide el pago de capital.'],
             'PESO_GASTOS_FINANCIEROS_PCT'=>['Peso de gastos financieros y gravamen','financial','income_total',100.,'max','(C_COSTOS_FINANCIEROS_GRAVAMEN / C_INGRESOS_TOTALES) * 100','Revisar intereses, comisiones y transacciones que generan gravamen.'],
-        ];$out=[];$normalize=static fn($s)=>str_replace(['C_',' ','(',')'],['','','',''],strtoupper($s));
-        foreach($defs as$code=>[$name,$num,$den,$factor,$direction,$formula,$action]){$n=$report['dependencies'][$num];$d=$report['dependencies'][$den];$value=$n['value']!==null&&$d['value']!==null&&$d['value']>0?$n['value']/$d['value']*$factor:null;$partial=$d['known']>0?$n['known']/$d['known']*$factor:null;
-            $target=$targets[$code]??($code==='MARGEN_NETO'?($targets['MARGEN_UTILIDAD_NETA']??null):null);$goal=isset($target['meta'])?(float)$target['meta']:null;$source=$target['budget_source']??'Sin meta guardada';$tolerance=$goal!==null&&is_numeric($target['umbral_pct']??null)?abs($goal)*(float)$target['umbral_pct']/100:0.;$basis=$catalog[$code]['formula_text']??($code==='MARGEN_NETO'?($catalog['MARGEN_UTILIDAD_NETA']['formula_text']??''):'');$compatible=$basis===''||$normalize($basis)===$normalize($formula);$reason='';
+        ];$out=[];$normalize=static fn($s)=>str_replace(['C_',' ','(',')'],['','','',''],str_replace('INGRESOS_OPERACIONALES','INGRESOS_OPERATIVOS',strtoupper($s)));
+        foreach($defs as$code=>[$name,$num,$den,$factor,$direction,$formula,$action]){
+            $target=$targets[$code]??($code==='MARGEN_NETO'?($targets['MARGEN_UTILIDAD_NETA']??null):null);$goal=isset($target['meta'])?(float)$target['meta']:null;$source=$target['budget_source']??'Sin meta guardada';$tolerance=$goal!==null&&is_numeric($target['umbral_pct']??null)?abs($goal)*(float)$target['umbral_pct']/100:0.;$basis=$catalog[$code]['formula_text']??($code==='MARGEN_NETO'?($catalog['MARGEN_UTILIDAD_NETA']['formula_text']??''):'');
+            // Recognize the existing margin aliases and their explicit revenue base.
+            // Percent goals use percentage points even when the stored ratio omits * 100.
+            $equivalent=static function($a,$b)use($normalize,$factor){$a=$normalize($a);$b=$normalize($b);return $a===$b||($factor===100.&&$a===preg_replace('/\*100$/','',$b));};
+            if(in_array($code,['MARGEN_BRUTO','MARGEN_OPERACIONAL','MARGEN_EBITDA','MARGEN_NETO'],true)&&$basis!==''){
+                $operatingFormula=str_replace('C_INGRESOS_TOTALES','C_INGRESOS_OPERATIVOS',$formula);
+                if($equivalent($basis,$operatingFormula)){$den='income_op';$formula=$operatingFormula;}
+            }
+            $n=$report['dependencies'][$num];$d=$report['dependencies'][$den];$value=$n['value']!==null&&$d['value']!==null&&$d['value']>0?$n['value']/$d['value']*$factor:null;$partial=$d['known']>0?$n['known']/$d['known']*$factor:null;
+            $compatible=$basis===''||$equivalent($basis,$formula);$reason='';
             if($basis!==''&&!$compatible)$reason='La fórmula guardada del indicador usa una base distinta. Revisar equivalencia antes de comparar la meta.';
             $latest=null;foreach($plans as$version){$p=$version['plan'];if($p['code']===$code&&$p['effective_month']<=sprintf('%04d-12',$year))$latest=$version;}
             if($latest){$p=$latest['plan'];$month=sprintf('%04d-12',$year);$next=null;$previous=['month'=>$p['base_month'],'value'=>$p['base_value']];foreach($p['milestones']as$h){if($h['month']>=$month){$next=$h;break;}$previous=$h;}
                 if($next&&($next['month']===$month||$p['interpolation']==='linear')){
-                    if($normalize($p['formula'])!==$normalize($formula)||$p['unit']!==($factor===100.?'%':'veces')){$compatible=false;$reason='Plan vigente con fórmula o unidad distinta; requiere conciliación.';}
+                    if(!$equivalent($p['formula'],$formula)||$p['unit']!==($factor===100.?'%':'veces')){$compatible=false;$reason='Plan vigente con fórmula o unidad distinta; requiere conciliación.';}
                     else{$compatible=true;$reason='';$tolerance=(float)$p['tolerance'];$source='Plan vigente · versión '.$latest['id'].' · diciembre '.$year;$direction=match($p['direction']){'increase'=>'min','decrease'=>'max',default=>'range'};$index=static fn($s)=>(int)substr($s,0,4)*12+(int)substr($s,5,2);$ratio=($index($month)-$index($previous['month']))/max(1,$index($next['month'])-$index($previous['month']));$lerp=static fn($k)=>$next['month']===$month?$next[$k]:($previous[$k]??$next[$k])+($next[$k]-($previous[$k]??$next[$k]))*$ratio;if($direction==='range'){$goal=null;$lower=$lerp('lower');$upper=$lerp('upper');}else $goal=$lerp('value');}
                 }
             }
