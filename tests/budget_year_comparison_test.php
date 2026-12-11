@@ -19,7 +19,7 @@ $r=Comparison::compare([$row('41301005',95.)],$source,2026,20.,50.);$check($r['l
 unset($source[2026][12]['51100505']);
 $r=Comparison::compare([$row('51100505',110.)],$source,2026,20.,50.);
 $check($r['actual']['value']===null&&$r['actual']['known']===1100.&&$r['annual']['pct']===null,'Missing December never becomes an annual actual or extrapolation');
-$check(count($r['common'])===11&&$r['same']['pct']===10.&&$r['level']==='gris','Same-month comparison remains distinct from annual change');
+$check(count($r['common'])===11&&$r['same']['pct']===10.&&$r['level']==='amarillo','Same-month comparison remains provisional and marked incomplete');
 $r=Comparison::compare([$row('51100505',110.,'parcial')],$source,2026,20.,50.);
 $check($r['budget']['value']===null&&$r['budget']['known']===1320.&&$r['budget']['has_data'],'Partial budgets preserve known money without definitive annual growth');
 $r=Comparison::compare([$row('51100505',0.,'excluido')],$source,2026,20.,50.);$check($r['level']==='gris'&&str_contains($r['message'],'no presupuestar'),'Saved exclusion is distinct from missing budget');
@@ -30,4 +30,12 @@ $r=Comparison::compare([$row('51100505',110.)],$negative,2026,20.,50.);$check($r
 $r=Comparison::compare([$row('51100505',110.)],[],2026,20.,50.);$check(!$r['actual']['has_data']&&$r['actual']['value']===null,'No source is not zero execution');
 $pending=$row('53052005',100.,'parcial');$p=Comparison::pending($pending);$check(count($p['months'])===12&&str_contains($p['action'],'componentes'),'Interest pending action identifies component closure');
 $pending=$row('51051805',0.,'parcial');$pending['months'][1]['sources']=['Nómina · Comisiones · versión 9'];$p=Comparison::pending($pending);$check(str_contains($p['action'],'nómina'),'Payroll pending routes completion to payroll inputs');
+$sampleRows=[$row('51100505',110.),$row('51100506',70.)];
+$sampleSource=$source;for($m=1;$m<=12;$m++)unset($sampleSource[2026][$m]['51100506']);
+$r=Comparison::compare($sampleRows,$sampleSource,2026,20.,50.);
+$check($r['actual']['count']===0&&$r['actual']['observed_months']===11,'A missing account does not imply there are no months with actual data');
+$check($r['available']['cells']===11&&$r['available']['expected']===24&&$r['available']['accounts']===1,'Provisional group sample discloses paired coverage');
+$check($r['available']['actual']['value']===1100.&&$r['available']['budget']['value']===1210.&&$r['available']['change']['pct']===10.,'Paired comparison excludes unmatched accounts and months from both sides');
+$check($r['annual']['pct']===null&&$r['level']==='amarillo','Provisional sample never completes annual group growth and warns of missing data');
+$check(abs($r['budget']['progress_pct']-100.)<0.00001&&abs($r['actual']['progress_pct']-100*11/24)<0.00001,'Progress counts account/month cells rather than treating an incomplete group as zero progress');
 echo "OK: $checks comparison checks (coverage, monthly scope, signals, missing and zero bases, pending actions).\n";
