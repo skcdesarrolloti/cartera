@@ -23,7 +23,8 @@ final class TravelBudgetController
         $repository=new BudgetAccountAnalysisRepository($db);$versions=$repository->versions($area,$year,Travel::ACCOUNT);$expected=(int)($versions[0]['id']??0);$accountPlan=$versions[0]['plan']??BudgetAccountAnalysisService::defaults();$readOnly=false;$error='';
         $version=$this->request->query('travel_version','');if($version!==''){$found=false;foreach($versions as$row)if((string)$row['id']===(string)$version&&(isset($row['plan']['travel_draft'])||isset($row['plan']['travel_budget']))){$accountPlan=$row['plan'];$found=$readOnly=true;break;}if(!$found){http_response_code(404);echo 'Versión de viáticos no encontrada.';return;}}
         $draft=$accountPlan['travel_draft']??[];$config=$draft['config']??$accountPlan['travel_budget']??Travel::defaults($year);
-        $foundation=$draft['foundation']??($accountPlan['foundation']?:'Presupuesto de viáticos por mes, funcionario o grupo, destino y motivo. Cantidades por viaje y persona por tarifa, sin duplicar gastos presupuestados en otras cuentas.');$observations=$draft['observations']??$accountPlan['observations'];
+        if(!$readOnly)$config=Travel::validate($config);
+        $foundation=$draft['foundation']??($accountPlan['foundation']?:'Presupuesto de viáticos por mes, funcionario o grupo, destino y motivo. Cantidades por viaje y persona por tarifa, Todos los costos del viaje se consolidan exclusivamente en 51052105, sin volver a presupuestarlos en otras cuentas.');$observations=$draft['observations']??$accountPlan['observations'];
         $_SESSION['travel_budget_csrf']??=bin2hex(random_bytes(32));$csrf=$_SESSION['travel_budget_csrf'];
         $base=rtrim(str_replace('\\','/',dirname((string)($_SERVER['SCRIPT_NAME']??'/index.php'))),'/');if($base==='.')$base='';
         if($this->request->method()==='POST'){

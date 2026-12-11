@@ -32,8 +32,8 @@ final class BudgetAccountAnalysisService
         if(isset($raw['travel_budget'])||isset($raw['travel_draft'])){
             if($payroll||$account!==TravelBudgetService::ACCOUNT)throw new \InvalidArgumentException('El presupuesto de viáticos corresponde a 51052105.');
             $legacy=$raw;unset($legacy['travel_budget'],$legacy['travel_draft']);$out=self::validate($legacy,false,true,$account,$catalog);
-            if(isset($raw['travel_budget'])){if(!is_array($raw['travel_budget']))throw new \InvalidArgumentException('Modelo de viáticos inválido.');$out['travel_budget']=TravelBudgetService::validate($raw['travel_budget']);}
-            if(isset($raw['travel_draft'])){$d=$raw['travel_draft'];if(!is_array($d)||!is_array($d['config']??null))throw new \InvalidArgumentException('Borrador inválido.');$out['travel_draft']=['config'=>TravelBudgetService::validate($d['config']),'foundation'=>self::text($d['foundation']??'',10000,'Fundamento'),'observations'=>self::text($d['observations']??'',10000,'Observaciones')];}
+            if(isset($raw['travel_budget'])){if(!is_array($raw['travel_budget']))throw new \InvalidArgumentException('Modelo de viáticos inválido.');$out['travel_budget']=TravelBudgetService::validate($raw['travel_budget'],true);}
+            if(isset($raw['travel_draft'])){$d=$raw['travel_draft'];if(!is_array($d)||!is_array($d['config']??null))throw new \InvalidArgumentException('Borrador inválido.');$out['travel_draft']=['config'=>TravelBudgetService::validate($d['config'],true),'foundation'=>self::text($d['foundation']??'',10000,'Fundamento'),'observations'=>self::text($d['observations']??'',10000,'Observaciones')];}
             return $out;
         }
         if(isset($raw['uniform_headcount'])){

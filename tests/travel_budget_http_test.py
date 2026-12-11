@@ -20,7 +20,7 @@ def check(ok,label):
     assert ok,label;n+=1
 status,html=req();check(status==200 and 'travel-form' in html,'Module opens');check('Warning:' not in html and 'Fatal error' not in html,'No PHP errors');check(len(re.findall('data-travel-tab="',html))==6,'Six tabs')
 c=state(html);check(c['trips']==[] and c['status']=='pending','No example trip invented')
-items={k:{'quantity':0,'unit_price':None,'included':True} for k in ['breakfast','lunch','dinner','standard','executive','urban','other','air','land','fuel','tolls','parking','sea']}
+items={k:{'quantity':0,'unit_price':None,'included':True} for k in ['breakfast','lunch','dinner','standard','executive','urban','other','air','land','fuel','tolls','parking','sea','additional']}
 items['lunch']={'quantity':3,'unit_price':40000,'included':True};c['status']='included';c['trips']=[{'id':'http-trip','month':4,'name':'Funcionario de prueba','area':'Comercial','destination':'Destino sintético','objective':'Visita de prueba','nature':'occasional','journeys':2,'travelers':1,'items':items,'observations':'Nota por viaje <con soporte>'}]
 payload={'area_id':1,'csrf':hidden(html,'csrf'),'expected':hidden(html,'expected'),'action':'draft'}
 def send(action,c,observations='Observación guardada <de prueba>'):

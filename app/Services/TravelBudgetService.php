@@ -11,10 +11,11 @@ final class TravelBudgetService
         'urban'=>['Días de transporte urbano','Transporte terrestre',3.], 'other'=>['Días de otros gastos justificados','Otros',1.],
         'air'=>['Pasajes aéreos','Transporte aéreo',null], 'land'=>['Transporte intermunicipal','Transporte terrestre',null],
         'fuel'=>['Combustible','Combustible',null], 'tolls'=>['Peajes','Peajes',null], 'parking'=>['Parqueaderos','Parqueaderos',null], 'sea'=>['Marítimo / fluvial','Marítimo / fluvial',null],
+        'additional'=>['Otros costos del viaje por cotización','Otros',null],
     ];
     public static function defaults(int $year):array
     {
-        return ['year'=>$year,'status'=>'pending','reference_year'=>2026,'minimum'=>1750905.,'increase_pct'=>0.,'rates'=>array_map(fn($d)=>$d[2],array_filter(self::ITEMS,fn($d)=>$d[2]!==null)), 'trips'=>[], 'parameter_notes'=>'Referencia de la plantilla suministrada: SMMLV 2026. Topes internos propuestos, pendientes de aprobación. El incremento de proyección no equivale al salario mínimo legal del año futuro.'];
+        return ['allocation'=>'centralized_travel','year'=>$year,'status'=>'pending','reference_year'=>2026,'minimum'=>1750905.,'increase_pct'=>0.,'rates'=>array_map(fn($d)=>$d[2],array_filter(self::ITEMS,fn($d)=>$d[2]!==null)), 'trips'=>[], 'parameter_notes'=>'Referencia de la plantilla suministrada: SMMLV 2026. Topes internos propuestos, pendientes de aprobación. El incremento de proyección no equivale al salario mínimo legal del año futuro.'];
     }
     public static function text(mixed $v,int $max=4000):string {if(!is_string($v)||mb_strlen($v)>$max)throw new \InvalidArgumentException('Texto inválido o demasiado largo.');return trim($v);}
     private static function number(mixed $v,float $max,bool $integer=false):?float
@@ -23,9 +24,9 @@ final class TravelBudgetService
         if(!is_scalar($v)||!is_numeric($v)||!is_finite((float)$v)||(float)$v<0||(float)$v>$max||($integer&&floor((float)$v)!=(float)$v))throw new \InvalidArgumentException('Revisa cantidades, tarifas y porcentajes: deben ser números válidos no negativos.');
         return (float)$v;
     }
-    public static function validate(array $raw):array
+    public static function validate(array $raw,bool $preserveLegacyAllocation=false):array
     {
-        $year=$raw['year']??null;if(!is_int($year)||$year<2000||$year>2199)throw new \InvalidArgumentException('Año inválido.');$out=self::defaults($year);
+        $year=$raw['year']??null;if(!is_int($year)||$year<2000||$year>2199)throw new \InvalidArgumentException('Año inválido.');$out=self::defaults($year);$centralized=!$preserveLegacyAllocation||($raw['allocation']??'')==='centralized_travel';if(!$centralized)unset($out['allocation']);
         $status=$raw['status']??'pending';if(!in_array($status,['pending','none','included'],true))throw new \InvalidArgumentException('Estado inválido.');$out['status']=$status;
         $ref=self::number($raw['reference_year']??null,2199,true);if($ref===null||$ref<2000)throw new \InvalidArgumentException('Indica el año del salario de referencia.');$out['reference_year']=(int)$ref;
         $out['minimum']=self::number($raw['minimum']??null,1e9);$out['increase_pct']=self::number($raw['increase_pct']??null,300);$out['parameter_notes']=self::text($raw['parameter_notes']??'');
@@ -36,7 +37,7 @@ final class TravelBudgetService
             $r['month']=self::number($t['month']??null,12,true);if($r['month']===null||$r['month']<1)throw new \InvalidArgumentException('Selecciona el mes de cada viaje.');$r['month']=(int)$r['month'];
             foreach(['travelers','journeys']as$k)$r[$k]=self::number($t[$k]??null,10000,true);
             $r['nature']=$t['nature']??'review';if(!in_array($r['nature'],['review','occasional','permanent'],true))throw new \InvalidArgumentException('Naturaleza del viático inválida.');
-            $r['items']=[];foreach(self::ITEMS as$k=>$d){$i=$t['items'][$k]??[];if(!is_array($i))throw new \InvalidArgumentException('Concepto inválido.');$r['items'][$k]=['quantity'=>self::number($i['quantity']??null,10000), 'unit_price'=>self::number($i['unit_price']??null,1e10),'included'=>($i['included']??true)===true];}
+            $r['items']=[];foreach(self::ITEMS as$k=>$d){$i=$t['items'][$k]??['quantity'=>0,'unit_price'=>null];if(!is_array($i))throw new \InvalidArgumentException('Concepto inválido.');$r['items'][$k]=['quantity'=>self::number($i['quantity']??null,10000), 'unit_price'=>self::number($i['unit_price']??null,1e10),'included'=>$centralized||($i['included']??true)===true];}
             $out['trips'][]=$r;
         }
         return $out;
@@ -47,12 +48,12 @@ final class TravelBudgetService
         $reference=$c['minimum']===null||$c['increase_pct']===null?null:round($c['minimum']*(1+$c['increase_pct']/100),2);
         $sum=static fn($v)=>in_array(null,$v,true)?null:round(array_sum($v),2);
         foreach($c['trips']as$t){$values=[];$omitted=0.;$m=$t['month'];$factor=$t['travelers']===null||$t['journeys']===null?null:$t['travelers']*$t['journeys'];$detail=[];
-            foreach(self::ITEMS as$k=>$d){$i=$t['items'][$k];$qty=$i['quantity'];$price=$i['unit_price'];
+            foreach(self::ITEMS as$k=>$d){$i=$t['items'][$k]??['quantity'=>0,'unit_price'=>null,'included'=>true];$included=($c['allocation']??'')==='centralized_travel'||$i['included'];$qty=$i['quantity'];$price=$i['unit_price'];
                 if($price===null&&$d[2]!==null)$price=$reference===null||$c['rates'][$k]===null?null:round($reference*$c['rates'][$k]/100,0);
                 $amount=(($qty!==null&&(float)$qty===0.)||($factor!==null&&(float)$factor===0.))?0.:($qty===null||$factor===null||$price===null?null:round($qty*$factor*$price,2));
                 if($amount!==null&&$amount>1e13)throw new \InvalidArgumentException('Importe excesivo; revisa las cantidades.');
-                $detail[$k]=['quantity'=>$qty,'unit_price'=>$price,'amount'=>$amount,'included'=>$i['included']];
-                if(!$i['included']){$omitted+=$amount??0.;continue;}$values[]=$amount;$known[$m]=round($known[$m]+($amount??0.),2);
+                $detail[$k]=['quantity'=>$qty,'unit_price'=>$price,'amount'=>$amount,'included'=>$included];
+                if(!$included){$omitted+=$amount??0.;continue;}$values[]=$amount;$known[$m]=round($known[$m]+($amount??0.),2);
                 $groups[$d[1]][$m]=$groups[$d[1]][$m]===null||$amount===null?null:round($groups[$d[1]][$m]+$amount,2);
             }
             $annual=$sum($values);$months[$m]=$months[$m]===null||$annual===null?null:round($months[$m]+$annual,2);$excluded+=$omitted;
