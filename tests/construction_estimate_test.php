@@ -14,6 +14,8 @@ $cfg=Interest::defaults(2027);$cfg['financing_request']=$normalized;$cfg['loans_
 $reserved=Construction::defaults();$reserved['rows']=[$row,array_merge($row,['id'=>'rights','category'=>'additional','quantity'=>1,'unit_price'=>200,'apply_provisions'=>false])];$reserved=Construction::validate($reserved);$r=Construction::calculate($reserved);check($r['known_direct']===1200.&&$r['provision_base']===1000.&&$r['total']===1430.,'Rights stay in investment without technical, administration or contingency surcharges');
 $reserved['adjustment_pct']=10;$r=Construction::calculate($reserved);check($r['total']===1573.&&$r['provision_base']===1100.,'Price adjustment and excluded provision base use the same year');
 check(Construction::validate(['rows'=>[$row]])['rows'][0]['apply_provisions']===true,'Older saved rows retain existing provision behavior');
+$admin=Construction::defaults();$admin['rows']=[array_merge($row,['apply_admin'=>false])];$r=Construction::calculate(Construction::validate($admin));check($r['total']===1150.&&$r['admin_base']===0.&&$r['allowances']['technical_pct']===50.,'Administration included in benchmark is not charged twice; technical and contingency remain');
+check(Construction::validate(['rows'=>[$row]])['rows'][0]['apply_admin']===true,'Older rows preserve administration behavior');
 $bad=$c;$bad['rows'][]=$row;try{Construction::validate($bad);check(false,'Duplicate ID rejected');}catch(InvalidArgumentException){check(true,'Duplicate ID rejected');}
 $blank=Construction::calculate(Construction::defaults());check($blank['known_estimate']===null&&$blank['total']===null,'Empty estimate cannot masquerade as zero project cost');
 echo "OK: $checks comprobaciones de áreas, provisiones, partidas pendientes y vínculo de inversión.\n";
