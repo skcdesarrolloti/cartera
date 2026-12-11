@@ -5,19 +5,21 @@ namespace App\Services;
 /** Decision support only: never selects a quote or changes budget amounts. */
 final class FinancingDecisionService
 {
-    public const PURPOSES=[''=>'Selecciona el destino','working_capital'=>'Capital de trabajo / liquidez','property'=>'Compra o adecuación de inmueble','vehicle'=>'Compra de vehículo','equipment'=>'Maquinaria o equipos','technology'=>'Tecnología / software','refinancing'=>'Refinanciar obligaciones','other'=>'Otra inversión'];
+    public const PURPOSES=[''=>'Selecciona el destino','working_capital'=>'Capital de trabajo / liquidez','construction'=>'Construcción de edificación','property'=>'Compra o adecuación de inmueble','vehicle'=>'Compra de vehículo','equipment'=>'Maquinaria o equipos','technology'=>'Tecnología / software','refinancing'=>'Refinanciar obligaciones','other'=>'Otra inversión'];
     public static function defaults():array{return ['purpose'=>'','description'=>'','investment_cost'=>null,'own_funds'=>null,'requested_amount'=>null,'monthly_capacity'=>null,'max_term'=>null,'useful_life'=>null,'preferred_product'=>'any','priority'=>'cost','restrictions'=>'','observations'=>''];}
     public static function validate(array $raw):array
     {
         $r=self::defaults();foreach(['purpose'=>self::PURPOSES,'preferred_product'=>['any'=>'Cualquier producto']+InterestBudgetService::PRODUCTS,'priority'=>['cost'=>'Costo total','payment'=>'Pago mensual máximo']]as$key=>$options){$v=$raw[$key]??$r[$key];if(!is_string($v)||!isset($options[$v]))throw new \InvalidArgumentException('Opción de análisis de financiación inválida.');$r[$key]=$v;}
         foreach(['description'=>1000,'restrictions'=>2000,'observations'=>4000]as$key=>$max)$r[$key]=InterestBudgetService::text($raw[$key]??'',$max);
         foreach(['investment_cost','own_funds','requested_amount','monthly_capacity','max_term','useful_life']as$key){$max=in_array($key,['max_term','useful_life'],true)?1200:1e13;$r[$key]=InterestBudgetService::number($raw[$key]??null,$max);if($r[$key]!==null&&in_array($key,['max_term','useful_life'],true)&&($r[$key]<1||floor($r[$key])!==$r[$key]))throw new \InvalidArgumentException('Los plazos del análisis deben ser meses enteros positivos.');}
+        if(!is_array($raw['construction']??[]))throw new \InvalidArgumentException('Estimación de construcción inválida.');$r['construction']=ConstructionEstimateService::validate($raw['construction']??[]);if($r['purpose']==='construction'&&$r['construction']['use_as_investment']){$estimate=ConstructionEstimateService::calculate($r['construction']);if($estimate['known_estimate']===null)throw new \InvalidArgumentException('Completa las partidas y porcentajes de obra antes de vincular la estimación.');$r['investment_cost']=$estimate['known_estimate'];}
         if($r['investment_cost']!==null&&$r['own_funds']!==null&&$r['own_funds']>$r['investment_cost'])throw new \InvalidArgumentException('Los recursos propios no pueden superar el valor de la inversión.');return $r;
     }
     public static function analyze(array $r,array $quotes,?string $start):array
     {
         $r=self::validate($r);$suggested=$r['investment_cost']!==null&&$r['own_funds']!==null?round($r['investment_cost']-$r['own_funds'],2):null;$missing=[];
         if($r['purpose']==='')$missing[]='Destino de la financiación';if($r['description']==='')$missing[]='Descripción de la inversión';if(($r['requested_amount']??0)<=0)$missing[]='Monto a financiar positivo';if($r['monthly_capacity']===null)$missing[]='Caja mensual disponible';if($r['max_term']===null)$missing[]='Plazo máximo aceptado';if($start===null)$missing[]='Fecha prevista de inicio';
+        if($r['purpose']==='construction'&&$r['construction']['use_as_investment']&&ConstructionEstimateService::calculate($r['construction'])['missing'])$missing[]='Resolver partidas pendientes de la estimación de construcción antes de recomendar una financiación';
         $rows=[];$eligible=[];
         foreach($quotes as$q){$issues=$missing;$failed=[];$metrics=['term'=>null,'interest'=>null,'fees'=>null,'cost'=>null,'total'=>null,'peak'=>null,'headroom'=>null];$schedule=InterestBudgetService::schedule($q)['rows'];
             if(!$schedule||end($schedule)['balance']>.005)$issues[]='Tabla de amortización completa hasta cancelar el capital';
