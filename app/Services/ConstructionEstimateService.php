@@ -29,15 +29,17 @@ final class ConstructionEstimateService
         foreach($rows as$row){if(!is_array($row))throw new \InvalidArgumentException('Partida de obra inválida.');$id=InterestBudgetService::text($row['id']??'',70);if($id===''||isset($ids[$id]))throw new \InvalidArgumentException('Identificador de partida repetido o vacío.');$ids[$id]=true;$category=$row['category']??'additional';if(!is_string($category)||!isset(self::CATEGORIES[$category]))throw new \InvalidArgumentException('Componente de obra inválido.');$unit=$row['unit']??'m2';if(!in_array($unit,['m2','unit','global'],true))throw new \InvalidArgumentException('Unidad de obra inválida.');
             $r['rows'][]=['id'=>$id,'location'=>InterestBudgetService::text($row['location']??'',150),'description'=>InterestBudgetService::text($row['description']??'',300),'category'=>$category,'unit'=>$unit,'quantity'=>InterestBudgetService::number($row['quantity']??null,1e7),'unit_price'=>InterestBudgetService::number($row['unit_price']??null),'included'=>$category!=='void'&&($row['included']??true)===true,'source'=>InterestBudgetService::text($row['source']??'',1500),'observations'=>InterestBudgetService::text($row['observations']??'',3000)];
             $last=end($r['rows']);if($last['quantity']!==null&&$last['unit_price']!==null&&$last['quantity']*$last['unit_price']>1e13)throw new \InvalidArgumentException('El importe de una partida de obra supera el límite permitido.');
+            $r['rows'][array_key_last($r['rows'])]['apply_provisions']=($row['apply_provisions']??true)===true;
         }return $r;
     }
     public static function calculate(array $r):array
     {
-        $known=0.;$missing=[];$lines=[];$area=0.;$count=0;
+        $known=0.;$missing=[];$lines=[];$area=0.;$count=0;$provisionBase=0.;
         foreach($r['rows']as$row){$value=null;if($row['unit']==='m2'&&$row['quantity']!==null)$area+=$row['quantity'];if($row['included']){$count++;if($row['quantity']===null||$row['unit_price']===null)$missing[]=$row['description']?:'Partida sin nombre';else{$value=round($row['quantity']*$row['unit_price'],2);$known=round($known+$value,2);}}$lines[]=$row+['amount'=>$value];}
+        foreach($lines as$row)if($row['included']&&($row['apply_provisions']??true)&&$row['amount']!==null)$provisionBase=round($provisionBase+$row['amount'],2);
         foreach(['adjustment_pct','technical_pct','admin_pct','contingency_pct']as$key)if($r[$key]===null)$missing[]='Porcentaje de '.$key;
-        $adjusted=$r['adjustment_pct']===null?null:round($known*(1+$r['adjustment_pct']/100),2);$allowances=[];foreach(['technical_pct','admin_pct','contingency_pct']as$key)$allowances[$key]=$adjusted===null||$r[$key]===null?null:round($adjusted*$r[$key]/100,2);
+        $adjusted=$r['adjustment_pct']===null?null:round($known*(1+$r['adjustment_pct']/100),2);$adjustedBase=$r['adjustment_pct']===null?null:round($provisionBase*(1+$r['adjustment_pct']/100),2);$allowances=[];foreach(['technical_pct','admin_pct','contingency_pct']as$key)$allowances[$key]=$adjustedBase===null||$r[$key]===null?null:round($adjustedBase*$r[$key]/100,2);
         $estimate=$adjusted===null||in_array(null,$allowances,true)?null:round($adjusted+array_sum($allowances),2);if(!$count)$missing[]='Agregar partidas de obra incluidas';
-        return ['lines'=>$lines,'known_direct'=>$known,'adjusted_direct'=>$adjusted,'allowances'=>$allowances,'known_estimate'=>$count?$estimate:null,'total'=>!$missing?$estimate:null,'missing'=>$missing,'reported_area'=>round($area,2),'included_count'=>$count];
+        return ['lines'=>$lines,'known_direct'=>$known,'adjusted_direct'=>$adjusted,'provision_base'=>$adjustedBase,'allowances'=>$allowances,'known_estimate'=>$count?$estimate:null,'total'=>!$missing?$estimate:null,'missing'=>$missing,'reported_area'=>round($area,2),'included_count'=>$count];
     }
 }
