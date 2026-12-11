@@ -79,7 +79,7 @@ final class InterestBudgetService
         $closing=$start!==null&&$start>sprintf('%04d-12-31',$year)?0.:$loan['balance'];foreach($rows as$row){$date=$row['date'];$y=(int)substr($date,0,4);$m=(int)substr($date,5,2);if($y===$year){$paid[$m]=round($paid[$m]+$row['interest'],2);$capital[$m]=round($capital[$m]+$row['capital'],2);}if($date<=sprintf('%04d-12-31',$year))$closing=$row['balance'];
             if($period!==null){foreach(self::splitAccrual($period,$date,$row['interest'])as$key=>$amount)if((int)substr($key,0,4)===$year){$month=(int)substr($key,5,2);$known[$month]=round($known[$month]+$amount,2);}}$period=$date;
         }
-        if($start===null){$expense=self::months(null);$reason='Falta la fecha inicial del período para distribuir la causación; los pagos sí se conservan.';}
+        if($start===null&&$rows[0]['date']>sprintf('%04d-01-01',$year)){$expense=self::months(null);$reason='Falta la fecha inicial del período para distribuir la causación; los pagos sí se conservan.';}
         else{$expense=$known;$last=end($rows);if($last['balance']>0&&$last['date']<sprintf('%04d-12-31',$year)){for($m=1;$m<=12;$m++){$begin=sprintf('%04d-%02d-01',$year,$m);$end=(new \DateTimeImmutable($begin))->modify('last day of this month')->format('Y-m-d');if($end>=$last['date'])$expense[$m]=null;if($begin>$last['date']){$paid[$m]=null;$capital[$m]=null;}}$closing=null;$reason='La tabla termina con deuda pendiente: falta completar las cuotas posteriores.';}}
         return ['name'=>$loan['name'],'expense'=>$expense,'known'=>$known,'paid'=>$paid,'capital'=>$capital,'rows'=>$rows,'reason'=>$reason,'balance_end'=>$closing];
     }
