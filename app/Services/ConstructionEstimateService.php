@@ -31,6 +31,12 @@ final class ConstructionEstimateService
             $last=end($r['rows']);if($last['quantity']!==null&&$last['unit_price']!==null&&$last['quantity']*$last['unit_price']>1e13)throw new \InvalidArgumentException('El importe de una partida de obra supera el límite permitido.');
             $r['rows'][array_key_last($r['rows'])]['apply_provisions']=($row['apply_provisions']??true)===true;
             $r['rows'][array_key_last($r['rows'])]['apply_admin']=($row['apply_admin']??true)===true;
+            $key=array_key_last($r['rows']);
+            foreach(['chapter'=>120,'quote_supplier'=>200,'quote_reference'=>200,'quote_date'=>10]as$field=>$limit)$r['rows'][$key][$field]=InterestBudgetService::text($row[$field]??'',$limit);
+            $basis=$row['price_basis']??(stripos($row['source']??'','SISPAC')!==false?($category==='residential'?'sispac_adjusted':($category==='parking'?'sispac':'provision')):'provision');if(!in_array($basis,['sispac','sispac_adjusted','reference','provision','quote'],true))throw new \InvalidArgumentException('Origen del precio de obra inválido.');$r['rows'][$key]['price_basis']=$basis;
+            $date=$r['rows'][$key]['quote_date'];if($date!==''&&(!preg_match('/^\d{4}-\d{2}-\d{2}$/D',$date)||!($parsed=\DateTimeImmutable::createFromFormat('!Y-m-d',$date))||$parsed->format('Y-m-d')!==$date))throw new \InvalidArgumentException('Fecha de cotización de obra inválida.');
+            if($basis==='quote'&&($r['rows'][$key]['quote_supplier']===''||$r['rows'][$key]['quote_reference']===''||$date===''||$last['quantity']===null||$last['unit_price']===null))throw new \InvalidArgumentException('Para identificar una partida como cotizada, completa proveedor, referencia, fecha, cantidad y precio.');
+
         }return $r;
     }
     public static function calculate(array $r):array

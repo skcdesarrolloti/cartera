@@ -1,0 +1,11 @@
+'use strict';
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const ctx={};vm.createContext(ctx);vm.runInContext(fs.readFileSync(require('path').join(__dirname,'../app/Assets/vendor/construction-budget.js'),'utf8'),ctx);
+const {summarize,metadata}=ctx.ConstructionBudget;
+const row={included:true,chapter:'Obra',category:'residential',quantity:2,unit_price:100,price_basis:'sispac_adjusted',source:'SISPAC'};
+let rows=[row,{...row,price_basis:'provision',unit_price:50},{...row,price_basis:'quote',unit_price:25},{...row,unit_price:null},{...row,included:false,unit_price:999999}];
+const calc={known:350,adjusted:385,fees:{technical_pct:10,admin_pct:20,contingency_pct:30}};
+let groups=summarize(rows,calc),g=groups[0];assert.equal(g.sispac,200);assert.equal(g.provision,100);assert.equal(g.quote,50);assert.equal(g.known,350);assert.equal(g.to_quote,3);assert.equal(g.missing,1);assert.equal(groups.reduce((s,g)=>s+g.known,0),445);
+assert.equal(metadata({category:'residential',source:'SISPAC'}).price_basis,'sispac_adjusted');assert.equal(metadata({category:'parking',source:'SISPAC'}).price_basis,'sispac');assert.equal(metadata({category:'additional',source:'SISPAC',description:'Honorarios de construcción'}).price_basis,'provision');
+rows=[{...row,quantity:1,unit_price:0,price_basis:'quote'}];g=summarize(rows,{known:0,adjusted:0,fees:{}})[0];assert.equal(g.priced,1);assert.equal(g.missing,0);assert.equal(g.to_quote,0);
+console.log('OK: chapter totals reconcile, unknown is distinct from zero, quotes replace provisions, metadata does not change amounts.');
