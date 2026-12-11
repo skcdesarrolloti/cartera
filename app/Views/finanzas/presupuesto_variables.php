@@ -7,9 +7,10 @@ use App\Support\BudgetWorkspace;
 $h = static fn(mixed $value): string => htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
 $base = rtrim(str_replace('\\', '/', dirname((string)($_SERVER['SCRIPT_NAME'] ?? '/index.php'))), '/');
 if ($base === '.') $base = '';
-$budgetView = in_array($this->request->query('vista'),['resumen','academia'],true) ? $this->request->query('vista') : 'componentes';
+$budgetView = in_array($this->request->query('vista'),['resumen','academia','resultado'],true) ? $this->request->query('vista') : 'componentes';
 $budgetPath = BudgetWorkspace::PATH . ($selectedCategory ? '/' . $selectedCategory : '');
 $componentRows=[]; foreach ($matrix['groups'] as $key=>$group) if ($selectedCategory===null || $selectedCategory===$key) foreach ($group['rows'] as $row) if (!$row['parent']) $componentRows[]=$row;
+$componentRows=array_values(array_filter($componentRows,static fn($r)=>\App\Services\BudgetReviewService::matches($r,$budgetPrefix,$budgetStatus)));
 $accountEditorPath=static fn(string $code,string $fallback):string=>match(true){$code===\App\Services\TravelBudgetService::ACCOUNT=>\App\Controllers\TravelBudgetController::PATH,$code===\App\Services\InterestBudgetService::ACCOUNT=>\App\Controllers\InterestBudgetController::PATH,str_starts_with($code,'4')=>\App\Controllers\BillingForecastController::PATH,default=>$fallback};
 $link = static fn(string $path, array $extra = []): string => $base . $path . '?' . http_build_query(array_replace($context, $extra), '', '&', PHP_QUERY_RFC3986);
 ?>
@@ -53,18 +54,20 @@ $link = static fn(string $path, array $extra = []): string => $base . $path . '?
     </header>
     <form method="get" class="panel row g-3 align-items-end">
       <?php foreach ($context as $key=>$value): if ($key==='presupuesto_anio') continue; ?><input type="hidden" name="<?php echo $h($key); ?>" value="<?php echo $h($value); ?>"><?php endforeach; ?>
-      <input type="hidden" name="vista" value="<?php echo $budgetView; ?>"><?php if ($accountCode!==''): ?><input type="hidden" name="cuenta" value="<?php echo $h($accountCode); ?>"><?php endif; ?>
+      <input type="hidden" name="grupo4" value="<?php echo $h($budgetPrefix); ?>"><input type="hidden" name="estado" value="<?php echo $h($budgetStatus); ?>"><input type="hidden" name="vista" value="<?php echo $budgetView; ?>"><?php if ($accountCode!==''): ?><input type="hidden" name="cuenta" value="<?php echo $h($accountCode); ?>"><?php endif; ?>
       <div class="col-sm-4"><label class="form-label" for="budget-year">Año del presupuesto</label><input class="form-control" id="budget-year" name="presupuesto_anio" type="number" min="1900" max="2199" value="<?php echo $budgetYear; ?>" required></div><div class="col-sm-4"><button class="btn btn-outline-primary">Consultar año</button></div>
     </form>
     <nav class="nav nav-tabs mb-4" aria-label="Vistas del presupuesto">
-      <a class="nav-link <?php if ($budgetView==='componentes') echo 'active'; ?>" aria-current="<?php echo $budgetView==='componentes'?'page':'false'; ?>" href="<?php echo $h($link($budgetPath,['vista'=>'componentes','cuenta'=>$accountCode])); ?>">Componentes</a>
-      <a class="nav-link <?php if ($budgetView==='resumen') echo 'active'; ?>" aria-current="<?php echo $budgetView==='resumen'?'page':'false'; ?>" href="<?php echo $h($link($budgetPath,['vista'=>'resumen'])); ?>">Resumen de cuentas</a>
+      <a class="nav-link <?php if ($budgetView==='componentes') echo 'active'; ?>" aria-current="<?php echo $budgetView==='componentes'?'page':'false'; ?>" href="<?php echo $h($link($budgetPath,['vista'=>'componentes','cuenta'=>$accountCode,'grupo4'=>$budgetPrefix,'estado'=>$budgetStatus])); ?>">Componentes</a>
+      <a class="nav-link <?php if ($budgetView==='resumen') echo 'active'; ?>" aria-current="<?php echo $budgetView==='resumen'?'page':'false'; ?>" href="<?php echo $h($link($budgetPath,['vista'=>'resumen','grupo4'=>$budgetPrefix,'estado'=>$budgetStatus])); ?>">Resumen de cuentas</a>
       <a class="nav-link <?php if ($budgetView==='academia') echo 'active'; ?>" aria-current="<?php echo $budgetView==='academia'?'page':'false'; ?>" href="<?php echo $h($link($budgetPath,['vista'=>'academia','cuenta'=>''])); ?>">Academia de todas las cuentas</a>
+      <a class="nav-link <?php if($budgetView==='resultado')echo 'active'; ?>" href="<?php echo $h($link(BudgetWorkspace::PATH,['vista'=>'resultado'])); ?>">Resultado proyectado e indicadores</a>
     </nav>
-    <?php if($selectedCategory===null||$selectedCategory==='ingresos'): ?><section class="panel"><h2 class="h5">Facturación · 13802001</h2><p>Históricos mensuales, cierre estimado, comparación de pronósticos, estacionalidad y crecimiento del analista.</p><a class="btn btn-primary" href="<?php echo $h($link(\App\Controllers\BillingForecastController::PATH,['base_year'=>$budgetYear-1])); ?>">Abrir históricos y pronósticos de facturación</a></section><?php endif; ?>
+    <?php if(($selectedCategory===null||$selectedCategory==='ingresos')&&$budgetView==='componentes'): ?><section class="panel"><h2 class="h5">Facturación · 13802001</h2><p>Históricos mensuales, cierre estimado, comparación de pronósticos, estacionalidad y crecimiento del analista.</p><a class="btn btn-primary" href="<?php echo $h($link(\App\Controllers\BillingForecastController::PATH,['base_year'=>$budgetYear-1])); ?>">Abrir históricos y pronósticos de facturación</a></section><?php endif; ?>
     <?php if(($selectedCategory===null||$selectedCategory==='ingresos')&&$budgetView==='componentes'): ?><section class="panel" id="business-mirror-entry"><h2 class="h5">Negocios · Servicios Inmobiliarios</h2><p>Resumen anual y mensual, pronósticos, metas de ocupaciones y desocupaciones, y seguimiento contractual.</p><a class="btn btn-primary me-2" href="<?php echo $h($link(\App\Controllers\BusinessMovementBudgetController::PATH,['base_year'=>$budgetYear-1])); ?>">Resumen y presupuesto de negocios</a><a class="btn btn-outline-primary" href="<?php echo $h($link(\App\Controllers\BusinessMirrorController::PATH)); ?>">Abrir espejo de negocios</a></section><?php endif; ?>
     <?php if($selectedCategory==='costos-gastos'&&$budgetView==='componentes'): ?><section class="panel"><h2 class="h5">ICA de Cartagena · 51150505</h2><p>Ingresos propios gravados, ICA, bomberil, avisos y proyección bimestral de autorretención.</p><a class="btn btn-outline-primary" href="<?php echo $h($link(\App\Controllers\CartagenaIcaController::PATH)); ?>">Calcular ICA y RETEICA</a></section><?php endif; ?>
     <?php if(($selectedCategory===null||$selectedCategory==='financieros')&&$budgetView==='componentes'): ?><section class="panel"><h2 class="h5">Intereses · 53052005</h2><p>Créditos vigentes, traslados a propietarios y comparación del nuevo préstamo. P&G y pagos de caja separados.</p><a class="btn btn-primary" href="<?php echo $h($link(\App\Controllers\InterestBudgetController::PATH)); ?>">Abrir presupuesto de intereses</a> <a class="btn btn-outline-primary" href="<?php echo $h($link(\App\Controllers\InterestBudgetController::PATH,['tab'=>'owners'])); ?>">Intereses a propietarios</a></section><?php endif; ?>
+    <?php if(in_array($budgetView,['componentes','resumen'],true))require __DIR__.'/partials/presupuesto_filtros_grupo.php'; ?>
     <?php if ($budgetView==='componentes'): ?>
       <section class="panel" aria-labelledby="variables-heading"><h2 class="h5" id="variables-heading">Elegir componente a presupuestar</h2>
         <div class="d-flex gap-2 flex-wrap mb-3"><?php foreach (BudgetWorkspace::CATEGORIES as $key=>$category): ?><a class="btn btn-sm <?php echo $selectedCategory===$key?'btn-primary':'btn-outline-primary'; ?>" href="<?php echo $h($link(BudgetWorkspace::PATH.'/'.$key)); ?>"><?php echo $h($category['title']); ?></a><?php endforeach; ?></div>
@@ -74,13 +77,15 @@ $link = static fn(string $path, array $extra = []): string => $base . $path . '?
         <p class="small text-secondary mt-3 mb-0">Cada cuenta conserva su fundamento, conceptos, observaciones y versiones. El resumen reúne sus valores sin repetir las cuentas agrupadoras.</p>
       </section>
       <?php require __DIR__.'/partials/presupuesto_analisis_cuenta.php'; ?>
+    <?php elseif ($budgetView==='resultado'): ?>
+      <?php require __DIR__.'/partials/presupuesto_resultado_proyectado.php'; ?>
     <?php elseif ($budgetView==='academia'): ?>
       <?php require __DIR__.'/partials/presupuesto_academia_catalogo.php'; ?>
     <?php else: ?>
       <?php require __DIR__.'/partials/presupuesto_resumen_facturacion.php'; ?>
       <?php require __DIR__.'/partials/presupuesto_resumen_negocios.php'; ?>
       <?php require __DIR__.'/partials/presupuesto_cobertura_nomina.php'; ?>
-      <section class="panel"><h2 class="h5">Valor del presupuesto <?php echo $budgetYear; ?></h2><div class="row g-3"><?php foreach ($matrix['groups'] as $key=>$group): if ($selectedCategory!==null && $selectedCategory!==$key) continue; $complete=$group['total']['value']!==null; ?><div class="col-md-4"><strong><?php echo $h(BudgetWorkspace::CATEGORIES[$key]['title']); ?></strong><div class="h4 mt-2">$ <?php echo number_format($group['total']['known'],2,',','.'); ?></div><div class="small text-secondary"><?php echo $complete?'Total anual calculado':'Valor conocido; faltan cuentas o meses'; ?></div></div><?php endforeach; ?></div></section>
+      <section class="panel"><h2 class="h5"><?php echo $budgetPrefix!==''||$budgetStatus!=='todos'?'Valor de la selección de cuentas':'Valor del presupuesto'; ?> <?php echo $budgetYear; ?></h2><div class="row g-3"><?php foreach ($displayMatrix['groups'] as $key=>$group): if ($selectedCategory!==null && $selectedCategory!==$key) continue; if(!$group['count']&&($budgetPrefix!==''||$budgetStatus!=='todos'))continue; $complete=$group['total']['value']!==null; ?><div class="col-md-4"><strong><?php echo $h(BudgetWorkspace::CATEGORIES[$key]['title']); ?></strong><div class="h4 mt-2">$ <?php echo number_format($group['total']['known'],2,',','.'); ?></div><div class="small text-secondary"><?php echo $complete?'Total anual calculado':'Valor conocido; faltan cuentas o meses'; ?></div></div><?php endforeach; ?></div></section>
       <?php require __DIR__.'/partials/presupuesto_matriz.php'; ?>
     <?php endif; ?>
     <script>

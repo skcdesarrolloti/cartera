@@ -1,7 +1,8 @@
 <?php
 declare(strict_types=1);
 if(PHP_SAPI!=='cli'){http_response_code(404);exit;}
-require dirname(__DIR__).'/app/Support/BudgetWorkspace.php';
+require dirname(__DIR__).'/app/autoload.php';
+$accountEditorPath=static fn($code,$fallback)=>$fallback;
 $h=static fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');
 $link=static fn($path,$extra=[])=>$path.'?'.http_build_query($extra);
 $selectedCategory='costos-gastos';$budgetYear=2027;$analyses=[];

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+$tableMatrix=$displayMatrix??$matrix;
 $matrixMonths = [1=>'Enero',2=>'Febrero',3=>'Marzo',4=>'Abril',5=>'Mayo',6=>'Junio',7=>'Julio',8=>'Agosto',9=>'Septiembre',10=>'Octubre',11=>'Noviembre',12=>'Diciembre'];
 $matrixGroups = $selectedCategory === null ? array_keys(\App\Support\BudgetWorkspace::CATEGORIES) : [$selectedCategory];
 $renderBudgetCell = static function (array $cell) use ($h): void {
@@ -19,7 +20,7 @@ $renderBudgetCell = static function (array $cell) use ($h): void {
 <p class="small text-secondary">Valores guardados por mes. “—” significa sin alimentar y “+ pendiente” identifica un cálculo incompleto.</p>
 <div class="d-flex gap-3 flex-wrap mb-3 small" aria-label="Colores del presupuesto"><span class="budget-state budget-state-missing">Rojo: cuenta sin presupuestar</span><span class="budget-state budget-state-partial">Amarillo: cuenta incompleta, faltan meses o componentes</span><span class="budget-state budget-state-excluded">Gris: decisión de no presupuestar</span><span>Los valores cero guardados cuentan como presupuestados.</span></div>
 <?php if ($matrix['warnings']): ?><details class="mb-3"><summary>Advertencias de cuentas y componentes · <?php echo count($matrix['warnings']); ?></summary><?php foreach ($matrix['warnings'] as $warning): ?><div class="alert alert-warning small mt-2"><?php echo $h($warning); ?></div><?php endforeach; ?></details><?php endif; ?>
-<?php foreach ($matrixGroups as $groupKey): $group = $matrix['groups'][$groupKey]; ?>
+<?php foreach ($matrixGroups as $groupKey): $group = $tableMatrix['groups'][$groupKey];if(!$group['rows']&&(($budgetPrefix??'')!==''||($budgetStatus??'todos')!=='todos'))continue; ?>
 <section class="panel" aria-labelledby="matrix-<?php echo $h($groupKey); ?>">
   <div class="d-flex justify-content-between gap-3 flex-wrap mb-3"><div><div class="eyebrow">Presupuesto <?php echo $budgetYear; ?> · <?php echo $group['count']; ?> cuentas de detalle</div><h2 class="h5 mt-2" id="matrix-<?php echo $h($groupKey); ?>"><?php echo $h(\App\Support\BudgetWorkspace::CATEGORIES[$groupKey]['title']); ?> · Cuentas y meses</h2></div><?php if ($groupKey === 'costos-gastos'): ?><a class="btn btn-outline-primary align-self-start" href="<?php echo $h($link(\App\Support\BudgetWorkspace::PATH . '/costos-gastos/nomina', ['anio' => $budgetYear])); ?>">Alimentar desde nómina</a><?php endif; ?></div>
   <div class="budget-matrix-scroll" tabindex="0" role="region" aria-label="<?php echo $h('Cuentas y meses de ' . \App\Support\BudgetWorkspace::CATEGORIES[$groupKey]['title']); ?>">

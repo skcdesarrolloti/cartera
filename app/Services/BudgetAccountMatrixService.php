@@ -110,7 +110,7 @@ final class BudgetAccountMatrixService
             if (!isset($currentDetails[$code])) { $warnings[]='Análisis de cuenta '.$code.': revisar catálogo; no se agrega a subtotales.'; continue; }
             if (isset($payrollAccounts[$code])&&!($code===PayrollUniformBudgetService::ACCOUNT&&isset($plan['uniform_headcount']))) { $warnings[]='Cuenta '.$code.': se usa nómina; el detalle manual anterior no se suma para evitar duplicación.'; continue; }
             $calculated=BudgetAccountAnalysisService::calculate($plan,self::incomeBases($catalog,$currentDetails,$values));
-            foreach ($calculated['months'] as $month=>$amount) $values[$code][$month]=['value'=>$amount,'known'=>$calculated['known_months'][$month],'status'=>$amount===null?'parcial':'calculado','sources'=>['Análisis de cuenta · versión '.$snapshot['id']]];
+            foreach ($calculated['months'] as $month=>$amount) $values[$code][$month]=['value'=>$amount,'known'=>$calculated['known_months'][$month],'status'=>($plan['no_budget']??false)?'excluido':($amount===null?'parcial':'calculado'),'sources'=>['Análisis de cuenta · versión '.$snapshot['id']]];
         }
         $groups = [];
         foreach (['ingresos', 'costos-gastos', 'financieros'] as $category) {

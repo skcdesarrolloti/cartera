@@ -144,6 +144,15 @@ final class BudgetVariablesController
         }
         header('Cache-Control: no-store');
 
+        $budgetPrefix=$this->request->query('grupo4','');$budgetStatus=$this->request->query('estado','todos');
+        if(!is_string($budgetPrefix)||($budgetPrefix!==''&&!preg_match('/^[4-7][0-9]{3}$/D',$budgetPrefix))||!in_array($budgetStatus,['todos','pendientes','sin_presupuestar','incompletas','completas','excluidas'],true)){http_response_code(400);echo 'Selecciona un grupo de cuatro dígitos válido y un estado de presupuesto.';return;}
+        $budgetCoverage=\App\Services\BudgetReviewService::coverage($matrix,$catalog);$displayMatrix=\App\Services\BudgetReviewService::filterMatrix($matrix,$budgetPrefix,$budgetStatus);$projectedStatement=null;$projectedIndicators=[];$projectionGoalError='';
+        if($this->request->query('vista')==='resultado'){
+            $statementRules=(new AccountMatrixReadRepository($db))->rules($area,$profile);$projectedStatement=\App\Services\BudgetReviewService::statement($matrix,$statementRules,$profile);
+            try{$goalsRepo=new \App\Repositories\IndicadoresFinancierosRepository($db);$targets=$goalsRepo->indicatorTargets($area,$budgetYear,'presupuesto',$profile,true);foreach($targets as&$t)$t['budget_source']='Meta presupuestal guardada';unset($t);foreach($goalsRepo->indicatorTargets($area,$budgetYear,'resultado',$profile,true)as$c=>$t)if(!isset($targets[$c]))$targets[$c]=$t+['budget_source'=>'Meta de resultados guardada · referencia para presupuesto'];
+                $goalProfile=\App\Services\IndicatorGoalPolicyService::storageProfile($profile);$defs=(new \App\Repositories\IndicatorConfigurationRepository($db))->read($area,$budgetYear,'presupuesto',$goalProfile);$resultThresholds=(new \App\Repositories\IndicatorConfigurationRepository($db))->read($area,$budgetYear,'resultado',$goalProfile);$defs['thresholds']+=$resultThresholds['thresholds'];$plans=(new \App\Repositories\IndicatorGoalPlanRepository($db))->versions($area,$profile);$projectedIndicators=\App\Services\BudgetReviewService::indicators($projectedStatement,$targets,$defs['thresholds'],$defs['indicators'],$plans,$budgetYear);
+            }catch(\Throwable $e){error_log('Budget projected goals: '.$e->getMessage());$projectionGoalError='No se pudieron consultar todas las metas. No se asignan metas ni semáforos de cumplimiento por defecto.';$projectedIndicators=\App\Services\BudgetReviewService::indicators($projectedStatement,[],[],[],[],$budgetYear);}
+        }
         $movementBudget=($selectedCategory===null||$selectedCategory==='ingresos')&&$this->request->query('vista')==='resumen'?(new \App\Repositories\BusinessMovementBudgetRepository($db))->adopted($area,$budgetYear-1):null;
         require dirname(__DIR__) . '/Views/finanzas/presupuesto_variables.php';
     }
