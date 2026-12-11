@@ -40,6 +40,7 @@ final class InterestBudgetService
         $out['option_amount']=self::number($raw['option_amount']??null);$out['option_date']=self::date($raw['option_date']??null);
         $doc=$raw['document_id']??null;if($doc!==null&&(!is_scalar($doc)||!ctype_digit((string)$doc)||(int)$doc<1))throw new \InvalidArgumentException('Soporte PDF inválido.');$out['document_id']=$doc===null?null:(int)$doc;
         $out['pdf_reviewed']=($raw['pdf_reviewed']??false)===true;
+        foreach(['upfront_cost','monthly_cost']as$key)$out[$key]=self::number($raw[$key]??null);
         if($out['id']==='')throw new \InvalidArgumentException('Falta identificar la obligación.');if($type==='other'&&$out['product_other']==='')throw new \InvalidArgumentException('Describe el otro producto financiero.');if($out['terms']!==null&&($out['terms']<1||floor($out['terms'])!==$out['terms']))throw new \InvalidArgumentException('Las cuotas restantes deben ser enteras, entre 1 y 600.');
         if($mode==='schedule'&&$out['schedule_text']!=='')self::parseSchedule($out['schedule_text']);return$out;
     }
@@ -47,6 +48,7 @@ final class InterestBudgetService
     {
         $year=$raw['year']??null;if(!is_int($year)||$year<2000||$year>2199)throw new \InvalidArgumentException('Año del presupuesto inválido.');$out=self::defaults($year);
         $allocation=$raw['allocation']??'daily';if(!in_array($allocation,['daily','installment_month'],true))throw new \InvalidArgumentException('Criterio de asignación mensual inválido.');$out['allocation']=$allocation;
+        if(!is_array($raw['financing_request']??[]))throw new \InvalidArgumentException('Solicitud de financiación inválida.');$out['financing_request']=FinancingDecisionService::validate($raw['financing_request']??[]);
         foreach(['loans_status','owners_status']as$key){$v=$raw[$key]??'pending';if(!in_array($v,['pending','none','included'],true))throw new \InvalidArgumentException('Estado de componente inválido.');$out[$key]=$v;}
         $ids=[];foreach(['loans','quotes']as$key){$rows=$raw[$key]??[];if(!is_array($rows)||count($rows)>($key==='quotes'?10:60))throw new \InvalidArgumentException('Demasiadas obligaciones o cotizaciones.');foreach($rows as$row){if(!is_array($row))throw new \InvalidArgumentException('Obligación inválida.');$loan=self::loan($row,$key==='quotes');if(isset($ids[$loan['id']]))throw new \InvalidArgumentException('Las obligaciones deben tener identificadores distintos.');$ids[$loan['id']]=true;$out[$key][]=$loan;}}
         $rows=$raw['owners']??[];if(!is_array($rows)||count($rows)>100)throw new \InvalidArgumentException('Máximo 100 propietarios o grupos.');
@@ -115,6 +117,6 @@ final class InterestBudgetService
         $months=self::months();$known=self::months();$paid=self::months();$capital=self::months();foreach($groups as$group)foreach($months as$m=>$v){$known[$m]=round($known[$m]+$group['known'][$m],2);$months[$m]=$months[$m]===null||$group['months'][$m]===null?null:round($months[$m]+$group['months'][$m],2);$paid[$m]=$paid[$m]===null||$group['paid'][$m]===null?null:round($paid[$m]+$group['paid'][$m],2);$capital[$m]=$capital[$m]===null||$group['capital'][$m]===null?null:round($capital[$m]+$group['capital'][$m],2);}
         $cash=[];for($m=1;$m<=12;$m++)$cash[$m]=$paid[$m]===null||$capital[$m]===null?null:round($paid[$m]+$capital[$m],2);
         $inflow=self::months();if($config['selected_quote']===null||($config['selected_quote']!=='none'&&$config['new_start_date']===null))$inflow=self::months(null);elseif($config['selected_quote']!=='none'&&(int)substr($config['new_start_date'],0,4)===$year)foreach($config['quotes']as$q)if($q['id']===$config['selected_quote']&&!self::isLease($q['product_type']??'unspecified'))$inflow[(int)substr($config['new_start_date'],5,2)]=$q['balance'];$net=[];for($m=1;$m<=12;$m++)$net[$m]=$inflow[$m]===null||$cash[$m]===null?null:round($inflow[$m]-$cash[$m],2);
-        return ['lines'=>[],'groups'=>$groups,'quotes'=>$quotes,'months'=>$months,'known_months'=>$known,'annual'=>self::total($months),'known_annual'=>round(array_sum($known),2),'paid'=>$paid,'capital'=>$capital,'cash'=>$cash,'inflow'=>$inflow,'net_cash'=>$net,'paid_annual'=>self::total($paid),'capital_annual'=>self::total($capital),'cash_annual'=>self::total($cash)];
+        return ['lines'=>[],'groups'=>$groups,'quotes'=>$quotes,'financing_review'=>FinancingDecisionService::analyze($config['financing_request']??[],$config['quotes'],$config['new_start_date']),'months'=>$months,'known_months'=>$known,'annual'=>self::total($months),'known_annual'=>round(array_sum($known),2),'paid'=>$paid,'capital'=>$capital,'cash'=>$cash,'inflow'=>$inflow,'net_cash'=>$net,'paid_annual'=>self::total($paid),'capital_annual'=>self::total($capital),'cash_annual'=>self::total($cash)];
     }
 }
