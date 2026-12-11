@@ -29,6 +29,13 @@ final class BudgetAccountAnalysisService
             if(isset($raw['interest_draft'])){$d=$raw['interest_draft'];if(!is_array($d)||!is_array($d['config']??null))throw new \InvalidArgumentException('Borrador de intereses inválido.');$out['interest_draft']=['config'=>InterestBudgetService::validate($d['config']),'foundation'=>self::text($d['foundation']??'',10000,'Fundamento'),'observations'=>self::text($d['observations']??'',10000,'Observaciones')];}
             return $out;
         }
+        if(isset($raw['travel_budget'])||isset($raw['travel_draft'])){
+            if($payroll||$account!==TravelBudgetService::ACCOUNT)throw new \InvalidArgumentException('El presupuesto de viáticos corresponde a 51052105.');
+            $legacy=$raw;unset($legacy['travel_budget'],$legacy['travel_draft']);$out=self::validate($legacy,false,true,$account,$catalog);
+            if(isset($raw['travel_budget'])){if(!is_array($raw['travel_budget']))throw new \InvalidArgumentException('Modelo de viáticos inválido.');$out['travel_budget']=TravelBudgetService::validate($raw['travel_budget']);}
+            if(isset($raw['travel_draft'])){$d=$raw['travel_draft'];if(!is_array($d)||!is_array($d['config']??null))throw new \InvalidArgumentException('Borrador inválido.');$out['travel_draft']=['config'=>TravelBudgetService::validate($d['config']),'foundation'=>self::text($d['foundation']??'',10000,'Fundamento'),'observations'=>self::text($d['observations']??'',10000,'Observaciones')];}
+            return $out;
+        }
         if(isset($raw['uniform_headcount'])){
             if($account!==PayrollUniformBudgetService::ACCOUNT||!is_array($raw['uniform_headcount']))throw new \InvalidArgumentException('La proyección de planta corresponde a 51055105.');
             $out['source']='detail';$out['uniform_headcount']=PayrollUniformBudgetService::headcount($raw['uniform_headcount']);return $out;
@@ -98,6 +105,7 @@ final class BudgetAccountAnalysisService
 
     public static function calculate(array $plan, array $incomeBases = []): array
     {
+        if(isset($plan['travel_budget']))return TravelBudgetService::calculate($plan['travel_budget']);
         if(isset($plan['interest_budget']))return InterestBudgetService::calculate($plan['interest_budget']);
         if(isset($plan['uniform_headcount']))return PayrollUniformBudgetService::calculateHeadcount($plan['uniform_headcount']);
         if(isset($plan['cartagena_ica']))return CartagenaIcaService::calculate($plan['cartagena_ica'],$incomeBases);

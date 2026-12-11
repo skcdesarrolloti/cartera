@@ -60,6 +60,7 @@ $controllerRouteMap = [
   \App\Controllers\CartagenaIcaController::class => ['/finanzas/presupuesto-gestion/variables/costos-gastos/ica-cartagena'],
   \App\Controllers\PayrollUniformBudgetController::class => ['/finanzas/presupuesto-gestion/variables/costos-gastos/dotaciones'],
   \App\Controllers\BusinessMirrorController::class => ['/finanzas/presupuesto-gestion/variables/ingresos/negocios'],
+  \App\Controllers\TravelBudgetController::class => ['/finanzas/presupuesto-gestion/variables/costos-gastos/viaticos'],
   \App\Controllers\InterestBudgetController::class => ['/finanzas/presupuesto-gestion/variables/financieros/intereses'],
   \App\Controllers\BusinessMovementBudgetController::class => ['/finanzas/presupuesto-gestion/variables/ingresos/negocios/proyeccion'],
   \App\Controllers\BillingForecastController::class => ['/finanzas/presupuesto-gestion/variables/ingresos/facturacion'],

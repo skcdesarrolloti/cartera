@@ -1,0 +1,23 @@
+<?php
+require dirname(__DIR__).'/app/autoload.php';
+use App\Services\TravelBudgetService as T;
+use App\Services\BudgetAccountAnalysisService as A;
+$n=0;$check=function($ok,$label)use(&$n){if(!$ok)throw new RuntimeException($label);$n++;};$fail=function($fn,$label)use($check){try{$fn();}catch(InvalidArgumentException $e){$check(true,$label);return;}$check(false,$label);};
+$c=T::validate(T::defaults(2027));$check(T::calculate($c)['annual']===null,'Pending is not zero');$fail(fn()=>T::assertApplicable($c),'No pending publication');
+$c['status']='none';T::assertApplicable($c);$check(T::calculate($c)['annual']===0.,'Explicit no trips is zero');
+$items=[];foreach(T::ITEMS as$k=>$v)$items[$k]=['quantity'=>0,'unit_price'=>null,'included'=>true];
+$trip=['id'=>'test','name'=>'Funcionario sintético','area'=>'Comercial','destination'=>'Destino','objective'=>'Reunión comercial','observations'=>'Soporte de prueba','month'=>4,'journeys'=>2,'travelers'=>3,'nature'=>'occasional','items'=>$items];
+$trip['items']['lunch']=['quantity'=>3,'unit_price'=>40000,'included'=>true];$c['status']='included';$c['trips']=[$trip];$c=T::validate($c);T::assertApplicable($c);$r=T::calculate($c);
+$check($r['annual']===720000.&&$r['months'][4]===720000.&&$r['months'][5]===0.,'Journeys times people times meals times unit price in selected month');
+$check($r['groups']['Alimentación'][4]===720000.,'Concept group reconciles');
+$c['trips'][0]['items']['lunch']['unit_price']=null;$c['increase_pct']=10.;$r=T::calculate($c);$expected=round(1750905*1.1,2);$check($r['reference']===$expected,'Projected reference');$check($r['annual']===round($expected*.025,0)*18,'Policy tariff rounds to peso and multiplies');
+$c['trips'][0]['items']['lunch']['included']=false;$r=T::calculate($c);$check($r['annual']===0.&&$r['excluded']>0,'Excluded cost never charged to this account');
+$c['trips'][0]['items']['air']['quantity']=1;$r=T::calculate($c);$check($r['annual']===null,'Quoted cost missing is not zero');$fail(fn()=>T::assertApplicable($c),'Incomplete cannot publish');
+$c['trips'][0]['items']['air']['unit_price']=600000;$c['trips'][0]['nature']='permanent';$r=T::calculate($c);$check($r['annual']===3600000.&&count($r['warnings'])===1,'Permanent travel disclosed without inventing payroll loads');
+$other=$c['trips'][0];$other['id']='test2';$other['month']=8;$c['trips'][]=$other;$r=T::calculate($c);$check($r['annual']===7200000.&&array_sum($r['months'])===$r['annual'],'Two months and annual reconcile');
+$bad=$c;$bad['trips'][1]['id']='test';$fail(fn()=>T::validate($bad),'Duplicate trip rejected');$bad=$c;$bad['trips'][0]['month']=0;$fail(fn()=>T::validate($bad),'Invalid month');$bad=$c;$bad['trips'][0]['travelers']=-1;$fail(fn()=>T::validate($bad),'Negative people');$bad=$c;$bad['trips'][0]['journeys']=1.5;$fail(fn()=>T::validate($bad),'Fractional journeys');$bad=$c;$bad['trips'][0]['name']='';$fail(fn()=>T::assertApplicable(T::validate($bad)),'Identity required for publication');
+$legacy=A::defaults();$legacy['foundation']='Presupuesto anterior';$legacy['rows']=[['name'=>'Referencia','description'=>'Concepto sintético','method'=>'monthly','prior_amount'=>20,'months'=>range(1,12)]];$legacy=A::validate($legacy,false,false,T::ACCOUNT);$legacy['travel_draft']=['config'=>$c,'foundation'=>'Borrador de prueba','observations'=>'Nota guardada'];$legacy=A::validate($legacy,false,true,T::ACCOUNT);
+$check(A::calculate($legacy)['annual']===240.,'Draft preserves published legacy values');$legacy['travel_budget']=$c;$plan=A::validate($legacy,false,true,T::ACCOUNT);$check(A::calculate($plan)['annual']===7200000.,'Published model replaces legacy, never adds twice');$fail(fn()=>A::validate($legacy,false,true,'53052005'),'Account scope enforced');
+$bad=$c;$bad['status']='none';$fail(fn()=>T::assertApplicable($bad),'No-budget state cannot hide existing trips');
+$check(T::calculate(json_decode(json_encode($c),true))['annual']===7200000.,'JSON persisted integer zeros remain complete');
+echo "OK: $n travel checks\n";

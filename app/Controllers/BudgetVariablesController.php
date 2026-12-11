@@ -78,6 +78,7 @@ final class BudgetVariablesController
             $base=rtrim(str_replace('\\','/',dirname((string)($_SERVER['SCRIPT_NAME']??'/index.php'))),'/');if($base==='.')$base='';
             header('Location: '.$base.\App\Controllers\BillingForecastController::PATH.'?'.http_build_query(['area_id'=>$area,'base_year'=>$budgetYear-1,'income_profile'=>$profile,'cuenta'=>$accountCode]),true,302);return;
         }
+        if($this->request->method()==='GET'&&$accountCode===\App\Services\TravelBudgetService::ACCOUNT&&$this->request->query('analisis_version','')===''){$interestBase=rtrim(str_replace('\\','/',dirname((string)($_SERVER['SCRIPT_NAME']??'/index.php'))),'/');if($interestBase==='.')$interestBase='';header('Location: '.$interestBase.\App\Controllers\TravelBudgetController::PATH.'?'.http_build_query($context),true,302);return;}
         if($this->request->method()==='GET'&&$accountCode===\App\Services\InterestBudgetService::ACCOUNT&&$this->request->query('analisis_version','')===''){$interestBase=rtrim(str_replace('\\','/',dirname((string)($_SERVER['SCRIPT_NAME']??'/index.php'))),'/');if($interestBase==='.')$interestBase='';header('Location: '.$interestBase.\App\Controllers\InterestBudgetController::PATH.'?'.http_build_query($context),true,302);return;}
         if($this->request->method()==='GET'&&isset($analysisPlan['cartagena_ica'])&&$this->request->query('analisis_version','')===''){
             $icaBase=rtrim(str_replace('\\','/',dirname((string)($_SERVER['SCRIPT_NAME']??'/index.php'))),'/');if($icaBase==='.')$icaBase='';
@@ -86,6 +87,7 @@ final class BudgetVariablesController
         $analysisJson=str_contains((string)$this->request->server('HTTP_ACCEPT',''),'application/json');
         if ($this->request->method()==='POST') {
             try {
+                if($accountCode===\App\Services\TravelBudgetService::ACCOUNT)throw new \InvalidArgumentException('Edita esta cuenta desde el módulo de viáticos.');
                 if($accountCode===\App\Services\InterestBudgetService::ACCOUNT)throw new \InvalidArgumentException('Edita esta cuenta desde el módulo de intereses para conservar sus componentes.');
                 if(isset($incomeForecasts[$accountCode]))throw new \InvalidArgumentException('Esta cuenta usa el presupuesto de pronósticos. Abre la cuenta vigente en Ingresos para editarla.');
                 if (!$accountAnalysis||$analysisReadOnly) throw new \InvalidArgumentException('Selecciona la cuenta vigente antes de guardar.');
