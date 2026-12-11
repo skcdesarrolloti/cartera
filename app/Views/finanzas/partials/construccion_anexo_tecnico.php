@@ -1,6 +1,8 @@
 <details id="construction-technical-annex" class="border rounded p-3 my-3">
 <summary><strong>Anexo técnico · información y cotizaciones para cerrar la inversión</strong></summary>
 <p class="note mt-2">Guía de solicitud al arquitecto y sus especialistas. No agrega valores, no cierra las partidas pendientes ni define cuánto financiar. El arquitecto coordina la entrega; el estudio de suelos y el diseño estructural deben estar a cargo de los profesionales competentes.</p>
+<p><a class="btn btn-outline-primary" href="<?php echo $h($base.'/plantillas/solicitud_tecnica_cierre_inversion.pdf'); ?>" download="Solicitud_tecnica_y_cotizaciones_para_arquitecto.pdf">Descargar solicitud para el arquitecto · PDF</a></p>
+<p class="note">Incluye documentos, cantidades, requisitos de las ofertas y matriz de conciliación. Completa los datos del proyecto y la fecha de entrega antes de enviarla. La descarga no envía el documento ni modifica el presupuesto.</p>
 
 <details class="my-2"><summary>1. Información común que debe entregar el arquitecto</summary>
 <ul>
