@@ -1,0 +1,4 @@
+smalot/pdfparser v2.15.0
+Source: https://github.com/smalot/pdfparser
+Commit: 5554d3d8e075332e591b6f16923ebc8bc0823e07
+LGPL-3.0; original source included, no modifications.
