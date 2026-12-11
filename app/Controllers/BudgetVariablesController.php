@@ -153,6 +153,27 @@ final class BudgetVariablesController
                 $goalProfile=\App\Services\IndicatorGoalPolicyService::storageProfile($profile);$defs=(new \App\Repositories\IndicatorConfigurationRepository($db))->read($area,$budgetYear,'presupuesto',$goalProfile);$resultThresholds=(new \App\Repositories\IndicatorConfigurationRepository($db))->read($area,$budgetYear,'resultado',$goalProfile);$defs['thresholds']+=$resultThresholds['thresholds'];$plans=(new \App\Repositories\IndicatorGoalPlanRepository($db))->versions($area,$profile);$projectedIndicators=\App\Services\BudgetReviewService::indicators($projectedStatement,$targets,$defs['thresholds'],$defs['indicators'],$plans,$budgetYear);
             }catch(\Throwable $e){error_log('Budget projected goals: '.$e->getMessage());$projectionGoalError='No se pudieron consultar todas las metas. No se asignan metas ni semáforos de cumplimiento por defecto.';$projectedIndicators=\App\Services\BudgetReviewService::indicators($projectedStatement,[],[],[],[],$budgetYear);}
         }
+        $comparisonGroups=[];$comparisonError='';$comparisonPendingCount=0;
+        $comparisonNotice=20.;$comparisonCritical=50.;
+        if($this->request->query('vista')==='comparacion'){
+            $rawNotice=$this->request->query('alerta_pct','20');$rawCritical=$this->request->query('critico_pct','50');
+            if(!is_string($rawNotice)||!is_string($rawCritical)||!is_numeric(str_replace(',','.',$rawNotice))||!is_numeric(str_replace(',','.',$rawCritical))){http_response_code(400);echo 'Indica porcentajes de revisión válidos.';return;}
+            $comparisonNotice=(float)str_replace(',','.',$rawNotice);$comparisonCritical=(float)str_replace(',','.',$rawCritical);
+            if(!is_finite($comparisonNotice)||!is_finite($comparisonCritical)||$comparisonNotice<=0||$comparisonCritical<=$comparisonNotice||$comparisonCritical>10000){http_response_code(400);echo 'La alerta debe ser positiva y el umbral crítico mayor que la alerta (máximo 10.000 %).';return;}
+            $comparisonSource=[];
+            try{$comparisonSource=(new \App\Repositories\IndicatorPeriodSourceRepository($db))->read($area,$budgetYear-1,$budgetYear-1,$profile);}
+            catch(\Throwable $e){error_log('Budget execution comparison: '.$e->getMessage());$comparisonError='No se pudo consultar la ejecución anterior. Los presupuestos y pendientes se conservan visibles; no se sustituyen los datos por cero.';}
+            $comparisonRules=(new AccountMatrixReadRepository($db))->rules($area,$profile);
+            foreach($budgetCoverage as$group){
+                $eligible=array_values(array_filter($group['rows'],static fn($r)=>(int)($comparisonRules[$r['code']]['aplica_'.$profile]??2)!==0));
+                $comparisonPendingCount+=count(array_filter($eligible,static fn($r)=>$r['total']['value']===null));
+                $rows=array_values(array_filter($eligible,static fn($r)=>($selectedCategory===null||$r['category']===$selectedCategory)&&\App\Services\BudgetReviewService::matches($r,$budgetPrefix,$budgetStatus)));
+                if(!$rows)continue;
+                $group['rows']=$rows;$group['comparison']=\App\Services\BudgetYearComparisonService::compare($rows,$comparisonSource,$budgetYear-1,$comparisonNotice,$comparisonCritical);
+                foreach($group['rows']as&$r){$r['comparison']=\App\Services\BudgetYearComparisonService::compare([$r],$comparisonSource,$budgetYear-1,$comparisonNotice,$comparisonCritical);$r['pending_detail']=\App\Services\BudgetYearComparisonService::pending($r);}unset($r);
+                $comparisonGroups[]=$group;
+            }
+        }
         $movementBudget=($selectedCategory===null||$selectedCategory==='ingresos')&&$this->request->query('vista')==='resumen'?(new \App\Repositories\BusinessMovementBudgetRepository($db))->adopted($area,$budgetYear-1):null;
         require dirname(__DIR__) . '/Views/finanzas/presupuesto_variables.php';
     }

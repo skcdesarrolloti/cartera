@@ -1,0 +1,33 @@
+<?php
+declare(strict_types=1);
+require dirname(__DIR__).'/app/autoload.php';
+use App\Services\BudgetYearComparisonService as Comparison;
+$checks=0;
+$check=static function(bool $ok,string $message)use(&$checks){if(!$ok)throw new RuntimeException($message);$checks++;};
+$row=static function(string $code,float $value,string $status='calculado'):array{
+    $months=[];for($m=1;$m<=12;$m++)$months[$m]=['value'=>$status==='parcial'?null:$value,'known'=>$value,'status'=>$status,'sources'=>['Fuente guardada']];
+    return ['code'=>$code,'months'=>$months,'total'=>['value'=>$status==='parcial'?null:12*$value,'known'=>12*$value,'status'=>$status]];
+};
+$source=[];for($m=1;$m<=12;$m++)$source[2026][$m]=['51100505'=>['value'=>100.],'51100506'=>['value'=>50.],'41301005'=>['value'=>100.]];
+$r=Comparison::compare([$row('51100505',110.)],$source,2026,20.,50.);
+$check($r['actual']['value']===1200.&&$r['budget']['value']===1320.,'Annual totals use twelve real and saved months');
+$check($r['annual']['pct']===10.&&$r['annual']['delta']===120.&&$r['level']==='verde','Annual growth and within-band signal');
+$r=Comparison::compare([$row('51100505',110.),$row('51100506',70.)],$source,2026,20.,50.);
+$check($r['actual']['value']===1800.&&$r['budget']['value']===2160.&&$r['level']==='amarillo','Group sums details and flags exact notice boundary');
+$r=Comparison::compare([$row('51100505',150.)],$source,2026,20.,50.);$check($r['level']==='rojo','Large expense increase requires priority review');
+$r=Comparison::compare([$row('41301005',95.)],$source,2026,20.,50.);$check($r['level']==='rojo','Declining income is flagged independently of magnitude');
+unset($source[2026][12]['51100505']);
+$r=Comparison::compare([$row('51100505',110.)],$source,2026,20.,50.);
+$check($r['actual']['value']===null&&$r['actual']['known']===1100.&&$r['annual']['pct']===null,'Missing December never becomes an annual actual or extrapolation');
+$check(count($r['common'])===11&&$r['same']['pct']===10.&&$r['level']==='gris','Same-month comparison remains distinct from annual change');
+$r=Comparison::compare([$row('51100505',110.,'parcial')],$source,2026,20.,50.);
+$check($r['budget']['value']===null&&$r['budget']['known']===1320.&&$r['budget']['has_data'],'Partial budgets preserve known money without definitive annual growth');
+$r=Comparison::compare([$row('51100505',0.,'excluido')],$source,2026,20.,50.);$check($r['level']==='gris'&&str_contains($r['message'],'no presupuestar'),'Saved exclusion is distinct from missing budget');
+$zero=$source;for($m=1;$m<=12;$m++)$zero[2026][$m]['51100505']=['value'=>0.];
+$r=Comparison::compare([$row('51100505',110.)],$zero,2026,20.,50.);$check($r['annual']['pct']===null&&$r['annual']['delta']===1320.,'Zero prior base preserves absolute delta, never infinite growth');
+$negative=$zero;for($m=1;$m<=12;$m++)$negative[2026][$m]['51100505']=['value'=>-10.];
+$r=Comparison::compare([$row('51100505',110.)],$negative,2026,20.,50.);$check($r['annual']['pct']===null&&$r['actual']['value']===-120.,'Negative execution keeps sign and blocks percentage');
+$r=Comparison::compare([$row('51100505',110.)],[],2026,20.,50.);$check(!$r['actual']['has_data']&&$r['actual']['value']===null,'No source is not zero execution');
+$pending=$row('53052005',100.,'parcial');$p=Comparison::pending($pending);$check(count($p['months'])===12&&str_contains($p['action'],'componentes'),'Interest pending action identifies component closure');
+$pending=$row('51051805',0.,'parcial');$pending['months'][1]['sources']=['Nómina · Comisiones · versión 9'];$p=Comparison::pending($pending);$check(str_contains($p['action'],'nómina'),'Payroll pending routes completion to payroll inputs');
+echo "OK: $checks comparison checks (coverage, monthly scope, signals, missing and zero bases, pending actions).\n";
