@@ -5,6 +5,7 @@
 <h3 class="h5 mt-3">Presupuesto de construcción por capítulos</h3>
 <p class="note">SISPAC es una referencia, no una cotización. Los valores provisionales permanecen por cotizar aunque tengan importe. «Sin valor» identifica alcances incluidos todavía sin cuantificar. Despliega cada capítulo para consultar fundamento y observaciones; el ajuste general de precios se muestra por separado.</p>
 <div id="construction-chapters" class="scroll"></div>
+<?php require __DIR__.'/construccion_anexo_tecnico.php'; ?>
 <details id="construction-editor"><summary>Editar partidas y registrar cotizaciones</summary>
 <div class="scroll"><table class="table table-sm" id="construction-lines"><thead><tr><th>Ubicación</th><th>Descripción</th><th>Componente / alcance</th><th>Cantidad</th><th>Unidad</th><th>Valor unitario base · COP</th><th>Subtotal base · COP</th><th>Incluir</th><th>Acción</th></tr></thead><tbody></tbody></table></div>
 <button type="button" class="btn btn-outline-primary my-2" id="construction-add">Agregar partida de obra</button>
