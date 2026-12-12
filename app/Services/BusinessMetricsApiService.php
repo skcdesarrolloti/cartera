@@ -41,6 +41,7 @@ final class BusinessMetricsApiService
             catch (\RuntimeException $error) { if ($report==='contratos') throw $error; $out['errors'][] = ($report==='crecimiento'?'Aumentos: ':'Costos: ').$error->getMessage(); }
         }
         $out['statistics']=BusinessNewDealsStatisticsService::build($out['reports']['contratos']['data'],$out['reports']['costo_entrega_recibo']['data']??null);
+        $out['queried_at']=(new \DateTimeImmutable('now',new \DateTimeZone('UTC')))->format(DATE_ATOM);
         return $out;
     }
 }

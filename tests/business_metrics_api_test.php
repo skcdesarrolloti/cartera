@@ -24,6 +24,7 @@ try{
  };
  $api=new Api($secret,$transport);$snapshot=$api->snapshot(2026,null);
  $check(count($snapshot['reports'])===3&&!$snapshot['endings_available'],'Tres reportes; no inventa vencimientos');
+ $check(is_string($snapshot['queried_at'])&&strtotime($snapshot['queried_at'])!==false,'Fecha confirmada por el servidor al finalizar la consulta');
  $check($snapshot['reports']['contratos']['data']['resumen']['balance']===59,'Conserva saldo oficial');
  $check(!str_contains(json_encode($snapshot),$secret),'Nunca devuelve el token en snapshot');
  $api->report('contratos',2026,11);$check(str_contains(end($seen),'mes=2026-11')&&!str_contains(end($seen),'anio='),'Mes exacto en origen');

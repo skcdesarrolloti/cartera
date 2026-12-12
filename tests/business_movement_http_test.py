@@ -31,7 +31,7 @@ status,html=get(route)
 check(status==200 and 'Resumen por año' in html,'Annual and monthly view loads')
 check('Warning:' not in html and 'Fatal error' not in html,'No runtime errors')
 check(len(re.findall('data-tab="',html))==7,'Seven organized tabs including business analysis')
-check('id="pane-statistics"' in html and 'id="mirror-body-stats-employees"' in html and 'Actualizar análisis de negocios' in html,'Statistics are integrated into budgeting rather than another window')
+check('id="pane-statistics"' in html and 'id="mirror-body-stats-employees"' in html and 'id="statistics-updated"' in html,'Statistics are integrated into budgeting rather than another window')
 check(html.index('id="pane-statistics"')<html.index('id="plan-form"'),'Statistics controls remain outside budget save form')
 csrf=re.search('name="csrf" value="([^"]+)"',html)[1];expected=re.search('name="expected" value="([^"]+)"',html)[1]
 payload={'csrf':csrf,'expected':expected,'area_id':1,'action':'calculate','flows[entries][mode]':'count','flows[entries][value]':240,'flows[entries][selected]':'analyst','flows[exits][mode]':'count','flows[exits][value]':96,'flows[exits][selected]':'analyst','observations':'Plan probado: captación y retención <sin ejecutar>.'}
