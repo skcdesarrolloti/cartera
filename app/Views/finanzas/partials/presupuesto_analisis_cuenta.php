@@ -27,6 +27,7 @@ $analysisFlags=JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_UNESCA
     <fieldset <?php if ($analysisReadOnly) echo 'disabled'; ?>>
     <?php if(!$analysisReadOnly): ?><label class="form-check mb-3"><input type="checkbox" class="form-check-input" name="next_account" value="1" checked> Después de guardar, abrir la siguiente cuenta pendiente. Desmarca para permanecer en esta cuenta.</label><?php endif; ?>
     <label for="account-foundation" class="form-label">Fundamento y criterio para presupuestar</label><textarea class="form-control mb-3" id="account-foundation" maxlength="10000" rows="3" required minlength="8" placeholder="Alcance, soporte, base de referencia, método, incremento, vigencia y criterio de imputación de esta cuenta."></textarea>
+    <?php if($accountCode===\App\Services\PermitBudgetService::ACCOUNT): ?><p class="small text-secondary">Fundamento: explica qué trámites asumirá la empresa, por qué corresponden a esta cuenta, de qué soportes salen las bases y qué año tienen las tarifas. Conserva el texto ya digitado y completa únicamente lo que falte documentar.</p><?php endif; ?>
     <?php if (!$analysisIsPayroll): ?>
       <label class="form-check mb-3"><input class="form-check-input" id="account-no-budget" type="checkbox"> Sin presupuesto para este año · se registran $0 en los doce meses, con fundamento</label>
       <button type="button" class="btn btn-outline-primary mb-3" id="add-account-line">+ Agregar nombre / concepto</button>
@@ -36,6 +37,7 @@ $analysisFlags=JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_UNESCA
       <p class="small text-secondary">Elige el método de cada concepto. Los costos mensuales, los pagos anuales y las cantidades se calculan sobre bases diferentes. La periodicidad de pago es informativa y no multiplica otra vez el gasto presupuestado.</p>
     <?php endif; ?>
     <label for="account-observations" class="form-label">Observaciones libres</label><textarea class="form-control mb-3" id="account-observations" maxlength="10000" rows="4" placeholder="Supuestos, cambios, soportes, responsables y comentarios de seguimiento."></textarea>
+    <?php if($accountCode===\App\Services\PermitBudgetService::ACCOUNT): ?><p class="small text-secondary">Observaciones generales: registra decisiones comunes, responsable de confirmar, cotizaciones pendientes y cómo evitarás duplicar costos incluidos en construcción u otra cuenta. Los detalles de cada trámite se anotan en las observaciones de su propio concepto.</p><?php endif; ?>
     <?php if (!$analysisReadOnly): ?><button type="submit" class="btn btn-primary" id="save-account-analysis" data-save-account>Guardar cuenta</button><span id="account-analysis-status" class="small ms-2" role="status"></span><p class="small text-secondary mt-2 mb-0">Los cambios quedan guardados cuando aparezca «Presupuesto guardado». Calcular en pantalla no guarda la cuenta.</p><?php endif; ?>
     </fieldset>
   </form>

@@ -55,6 +55,14 @@ final class BudgetAccountAcademy
                 'example'=>'Una suscripción de $1.200.000 al año, sin aumento: doce meses de $100.000. Si seleccionas solo marzo, el $1.200.000 completo queda en marzo.',
                 'scope'=>'La distribución es una decisión del presupuesto; no acredita un pago ni define por sí sola su tratamiento contable o tributario.',
             ],
+            'annual_payment'=>[
+                'definition'=>'El importe de todo el año se presupuesta completo en un único mes elegido.',
+                'use'=>'SOAT, pólizas, renovaciones, afiliaciones y otros pagos anuales con mes de pago conocido. Está disponible en todos los selectores del editor de cuentas.',
+                'formula'=>'Importe del mes elegido = valor anual de referencia × (1 + incremento / 100) × participación / 100, redondeado a centavos. Los otros once meses quedan en cero. No se divide entre doce.',
+                'fields'=>'Valor anual: total de la póliza, factura o cotización, no su cuota mensual. Mes de pago: fecha prevista de renovación o pago; por ejemplo abril si el SOAT vence en abril. Incremento: proyección sobre el valor anual. Participación: parte del costo que asume la empresa.',
+                'example'=>'SOAT de referencia $1.000.000, incremento 7 %, participación 100 % y pago en abril: abril $1.070.000, los otros once meses $0; total anual $1.070.000. Es un ejemplo de presupuesto, no una tarifa oficial de SOAT.',
+                'scope'=>'Una fila por póliza, vehículo u obligación cuando tengan importes o vencimientos diferentes. Este método programa el presupuesto solicitado en el mes de pago; no crea un pago ni un asiento contable. Contabilidad define la causación y el tratamiento de pagos anticipados.',
+            ],
             'quantity_monthly'=>[
                 'definition'=>'Una cantidad recurrente de unidades, multiplicada por la tarifa de una unidad, cada mes.',
                 'use'=>'Líneas telefónicas, licencias por usuario o sesiones presupuestadas por mes.',

@@ -4,7 +4,7 @@ namespace App\Services;
 
 final class BudgetAccountAnalysisService
 {
-    public const METHODS = ['monthly'=>'Mensual con incremento','annual'=>'Valor anual a distribuir','quantity_monthly'=>'Cantidad × tarifa por mes','quantity_annual'=>'Cantidad × tarifa del año','percentage_monthly'=>'Porcentaje de una base mensual','percentage_annual'=>'Porcentaje de una base anual','depreciation'=>'Depreciación por saldo y vida restante'];
+    public const METHODS = ['monthly'=>'Mensual con incremento','annual'=>'Valor anual a distribuir','annual_payment'=>'Pago anual en un mes específico','quantity_monthly'=>'Cantidad × tarifa por mes','quantity_annual'=>'Cantidad × tarifa del año','percentage_monthly'=>'Porcentaje de una base mensual','percentage_annual'=>'Porcentaje de una base anual','depreciation'=>'Depreciación por saldo y vida restante'];
     public static function defaults(string $source = 'detail'): array
     {
         return ['schema'=>2,'source'=>$source,'foundation'=>'','observations'=>'','no_budget'=>false,'rows'=>[]];
@@ -85,11 +85,16 @@ final class BudgetAccountAnalysisService
                 'payment_frequency'=>self::text($row['payment_frequency']??'monthly',20,'Periodicidad de pago')];
             if($permit!==null)$item['permit']=$permit;
             if (!in_array($item['payment_frequency'],['monthly','quarterly','semiannual','annual','other'],true)) throw new \InvalidArgumentException('Periodicidad de pago inválida.');
+            if($method==='annual_payment'){
+                $month=$number($row['payment_month']??null,1,12,'Mes de pago anual');
+                if($month!==null&&floor($month)!==$month)throw new \InvalidArgumentException('El mes del pago anual debe ser entero.');
+                $item['payment_month']=$month===null?null:(int)$month;$item['payment_frequency']='annual';
+            }
             $item['participation_pct']=$number($row['participation_pct']??100,0,100,'Participación');
             $item['increase_pct']=$number($row['increase_pct']??0,-100,300,'Incremento');
             $item['adjust_from']=$number($row['adjust_from']??1,1,12,'Mes de ajuste');
             if ($item['adjust_from']!==null&&floor($item['adjust_from'])!==$item['adjust_from']) throw new \InvalidArgumentException('El mes de ajuste debe ser entero.');
-            $required=match($method){'monthly','annual'=>['prior_amount'], 'quantity_monthly','quantity_annual'=>['quantity','unit_price'], 'percentage_monthly','percentage_annual'=>['rate_pct'], 'depreciation'=>['asset_cost','accumulated_depreciation','residual_value','remaining_months','asset_start_month']};
+            $required=match($method){'monthly','annual','annual_payment'=>['prior_amount'], 'quantity_monthly','quantity_annual'=>['quantity','unit_price'], 'percentage_monthly','percentage_annual'=>['rate_pct'], 'depreciation'=>['asset_cost','accumulated_depreciation','residual_value','remaining_months','asset_start_month']};
             $item['base_source']=$row['base_source']??'manual';
             if (!in_array($item['base_source'],['manual','income_budget'],true)) throw new \InvalidArgumentException('Origen de base inválido.');
             if (str_starts_with($method,'percentage')) {
@@ -109,6 +114,7 @@ final class BudgetAccountAnalysisService
             }
             if ($method==='depreciation'&&$item['asset_cost']!==null&&$item['accumulated_depreciation']!==null&&$item['residual_value']!==null&&$item['accumulated_depreciation']+$item['residual_value']>$item['asset_cost']) throw new \InvalidArgumentException('Depreciación acumulada más residual supera el costo del activo.');
             $months=$row['months']??[];
+            if($method==='annual_payment')$months=$item['payment_month']===null?[]:[$item['payment_month']];
             if (!is_array($months)||(!$draft&&!$incompletePermit&&!$months)||count($months)>12) throw new \InvalidArgumentException('Selecciona los meses de cada renglón.');
             $selected=[];
             foreach ($months as $month) {
@@ -134,20 +140,21 @@ final class BudgetAccountAnalysisService
             $permitCalculation=null;
             if(isset($row['permit']['calculator'])&&$row['permit']['calculator']['model']!=='manual'){$permitCalculation=PermitChargeCalculator::calculate($row['permit']['calculator'],$plan['rows']);$row['prior_amount']=$permitCalculation['amount'];$row['method']='annual';}
             $method=$row['method']??'monthly'; $selected=$row['months']; $values=array_fill(1,12,0.); $rate=$row['increase_pct']??null; $share=$row['participation_pct']??100.;
+            if($method==='annual_payment'){$payment=$row['payment_month']??null;$selected=is_numeric($payment)&&$payment>=1&&$payment<=12&&floor((float)$payment)==(float)$payment?[(int)$payment]:[];$row['months']=$selected;}
             $product=static function(array $factors):?float {
                 if (in_array(null,$factors,true)) return null;
                 $value=array_product($factors);
                 if (!is_finite((float)$value)||abs($value)>1e13) throw new \InvalidArgumentException('El importe calculado supera el límite permitido. Revisa cantidades, tarifas y bases.');
                 return (float)$value;
             };
-            $base=match($method){'monthly','annual'=>$row['prior_amount']??null,'quantity_monthly','quantity_annual'=>$product([$row['quantity']??null,$row['unit_price']??null]),default=>null};
+            $base=match($method){'monthly','annual','annual_payment'=>$row['prior_amount']??null,'quantity_monthly','quantity_annual'=>$product([$row['quantity']??null,$row['unit_price']??null]),default=>null};
             $percentage=str_starts_with($method,'percentage');
             $rateDivisor=($row['permit']['rate_unit']??'percent')==='permille'?1000:100;
             $linked=$percentage&&($row['base_source']??'manual')==='income_budget';
             $income=$incomeBases[$row['base_account']??'all']??array_fill(1,12,null);
             if ($percentage&&!$linked) $base=$product([$row['base_amount']??null,($row['rate_pct']??null)===null?null:$row['rate_pct']/$rateDivisor]);
             if ($method==='percentage_annual'&&$linked) $base=$product([$sum(array_values($income)),($row['rate_pct']??null)===null?null:$row['rate_pct']/$rateDivisor]);
-            $annual=in_array($method,['annual','quantity_annual','percentage_annual'],true);
+            $annual=in_array($method,['annual','annual_payment','quantity_annual','percentage_annual'],true);
             if ($annual) {
                 $amount=$product([$base,$rate===null?null:1+$rate/100,$share===null?null:$share/100]);
                 $cents=$amount===null?null:(int)round($amount*100); $count=count($selected);
