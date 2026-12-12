@@ -88,7 +88,7 @@ final class InvestmentBudgetService
         $today??=(new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota')))->format('Y-m-d');$rows=[];$totals=[];$known=[];
         foreach(['gross','cash','withholding','fees','capital','net']as$key)$totals[$key]=$known[$key]=array_fill(1,12,0.);
         foreach($config['instruments']as$r){$c=self::instrument($r,$config['year'],$today);$rows[$r['id']]=$c;if($config['status']==='none')continue;foreach($totals as$key=>$_)for($m=1;$m<=12;$m++){if($c[$key][$m]===null)$totals[$key][$m]=null;else{$known[$key][$m]+=$c[$key][$m];if($totals[$key][$m]!==null)$totals[$key][$m]=round($totals[$key][$m]+$c[$key][$m],2);}}}
-        if($config['status']==='included'&&!$config['instruments'])$totals['gross']=array_fill(1,12,null);
+        if($config['status']==='included'&&!$config['instruments'])foreach($totals as$key=>$_)$totals[$key]=array_fill(1,12,null);
         $annual=[];foreach($totals as$key=>$months)$annual[$key]=in_array(null,$months,true)?null:round(array_sum($months),2);
         return ['instruments'=>$rows,'totals'=>$totals,'known'=>$known,'annual'=>$annual,'selected'=>['label'=>'Rendimientos por instrumento financiero','annual'=>$annual['gross'],'months'=>$totals['gross'],'budget_months'=>$totals['gross']],'calculated_at'=>$today];
     }
