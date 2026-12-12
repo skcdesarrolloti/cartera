@@ -50,15 +50,24 @@ final class BudgetAccountAnalysisService
         $out['no_budget']=!$payroll&&($raw['no_budget']??false)===true;
         if (($payroll||$out['no_budget'])&&$rows) throw new \InvalidArgumentException('Esta cuenta no admite importes manuales: proviene de nómina o se declaró sin presupuesto.');
         if (!$draft&&!$payroll&&!$out['no_budget']&&!$rows) throw new \InvalidArgumentException('Agrega el detalle o marca expresamente Sin presupuesto.');
+        $permitKeys=[];
         foreach ($rows as $row) {
             if (!is_array($row)) throw new \InvalidArgumentException('Detalle inválido.');
+            $permit=null;
+            if(isset($row['permit'])){
+                if($payroll||$account!==PermitBudgetService::ACCOUNT)throw new \InvalidArgumentException('El modelo de trámites corresponde a 51401505.');
+                $permit=PermitBudgetService::metadata($row['permit']);
+                if($permit['key']!==''){if(isset($permitKeys[$permit['key']]))throw new \InvalidArgumentException('Hay un concepto de trámite repetido. Usa Agregar concepto para obligaciones adicionales.');$permitKeys[$permit['key']]=true;}
+                if(PermitBudgetService::excluded($permit)&&trim((string)($row['observations']??''))==='')throw new \InvalidArgumentException('Explica en observaciones por qué el trámite no se carga al gasto de esta cuenta.');
+            }
+            $incompletePermit=$permit!==null&&PermitBudgetService::incomplete($permit);
             $name=self::text($row['name']??'',200,'Nombre');
             $description=self::text($row['description']??'',2000,'Concepto / soporte');
             if (!$draft&&($name===''||$description==='')) throw new \InvalidArgumentException('Cada renglón necesita nombre y concepto / soporte.');
             $method=$row['method']??'monthly';
             if (!is_string($method)||!isset(self::METHODS[$method])) throw new \InvalidArgumentException('Método de cálculo inválido.');
-            $number=static function(mixed $value,float $min,float $max,string $label)use($draft):?float {
-                if ($draft&&($value===null||$value==='')) return null;
+            $number=static function(mixed $value,float $min,float $max,string $label)use($draft,$incompletePermit):?float {
+                if (($draft||$incompletePermit)&&($value===null||$value==='')) return null;
                 if (!is_scalar($value)||!is_numeric($value)||!is_finite((float)$value)||(float)$value<$min||(float)$value>$max) throw new \InvalidArgumentException($label.' inválido. Diligencia un número; 0 es un valor definido.');
                 return (float)$value;
             };
@@ -66,6 +75,7 @@ final class BudgetAccountAnalysisService
                 'variable'=>self::text($row['variable']??'',100,'Nombre de variable'),
                 'observations'=>self::text($row['observations']??'',4000,'Observaciones del concepto'),
                 'payment_frequency'=>self::text($row['payment_frequency']??'monthly',20,'Periodicidad de pago')];
+            if($permit!==null)$item['permit']=$permit;
             if (!in_array($item['payment_frequency'],['monthly','quarterly','semiannual','annual','other'],true)) throw new \InvalidArgumentException('Periodicidad de pago inválida.');
             $item['participation_pct']=$number($row['participation_pct']??100,0,100,'Participación');
             $item['increase_pct']=$number($row['increase_pct']??0,-100,300,'Incremento');
@@ -84,14 +94,14 @@ final class BudgetAccountAnalysisService
             }
             foreach ($required as $key) {
                 $default=in_array($key,['accumulated_depreciation','residual_value'],true)?0:($key==='asset_start_month'?1:null);
-                $max=match($key){'rate_pct'=>100,'remaining_months'=>1200,'asset_start_month'=>12,default=>1e10};
+                $max=match($key){'rate_pct'=>($permit['rate_unit']??'percent')==='permille'?1000:100,'remaining_months'=>1200,'asset_start_month'=>12,default=>1e10};
                 $min=in_array($key,['remaining_months','asset_start_month'],true)?1:0;
                 $item[$key]=$number($row[$key]??$default,$min,$max,$key);
                 if ($item[$key]!==null&&in_array($key,['remaining_months','asset_start_month'],true)&&floor($item[$key])!==$item[$key]) throw new \InvalidArgumentException('Meses de depreciación deben ser enteros.');
             }
             if ($method==='depreciation'&&$item['asset_cost']!==null&&$item['accumulated_depreciation']!==null&&$item['residual_value']!==null&&$item['accumulated_depreciation']+$item['residual_value']>$item['asset_cost']) throw new \InvalidArgumentException('Depreciación acumulada más residual supera el costo del activo.');
             $months=$row['months']??[];
-            if (!is_array($months)||(!$draft&&!$months)||count($months)>12) throw new \InvalidArgumentException('Selecciona los meses de cada renglón.');
+            if (!is_array($months)||(!$draft&&!$incompletePermit&&!$months)||count($months)>12) throw new \InvalidArgumentException('Selecciona los meses de cada renglón.');
             $selected=[];
             foreach ($months as $month) {
                 if (!is_int($month)||$month<1||$month>12) throw new \InvalidArgumentException('Mes de detalle inválido.');
@@ -121,10 +131,11 @@ final class BudgetAccountAnalysisService
             };
             $base=match($method){'monthly','annual'=>$row['prior_amount']??null,'quantity_monthly','quantity_annual'=>$product([$row['quantity']??null,$row['unit_price']??null]),default=>null};
             $percentage=str_starts_with($method,'percentage');
+            $rateDivisor=($row['permit']['rate_unit']??'percent')==='permille'?1000:100;
             $linked=$percentage&&($row['base_source']??'manual')==='income_budget';
             $income=$incomeBases[$row['base_account']??'all']??array_fill(1,12,null);
-            if ($percentage&&!$linked) $base=$product([$row['base_amount']??null,($row['rate_pct']??null)===null?null:$row['rate_pct']/100]);
-            if ($method==='percentage_annual'&&$linked) $base=$product([$sum(array_values($income)),($row['rate_pct']??null)===null?null:$row['rate_pct']/100]);
+            if ($percentage&&!$linked) $base=$product([$row['base_amount']??null,($row['rate_pct']??null)===null?null:$row['rate_pct']/$rateDivisor]);
+            if ($method==='percentage_annual'&&$linked) $base=$product([$sum(array_values($income)),($row['rate_pct']??null)===null?null:$row['rate_pct']/$rateDivisor]);
             $annual=in_array($method,['annual','quantity_annual','percentage_annual'],true);
             if ($annual) {
                 $amount=$product([$base,$rate===null?null:1+$rate/100,$share===null?null:$share/100]);
@@ -140,7 +151,7 @@ final class BudgetAccountAnalysisService
                     if ($start===null||$life===null||$balance===null) $amount=null;
                     else { $elapsed=$month-(int)$start; $regular=round($balance/$life,2); $amount=$elapsed<0||$elapsed>=$life?0.:($elapsed===(int)$life-1?max(0.,$balance-$regular*($life-1)):min($regular,max(0.,$balance-$regular*$elapsed))); }
                 } else {
-                    $monthBase=$linked?$product([$income[$month]??null,($row['rate_pct']??null)===null?null:$row['rate_pct']/100]):$base;
+                    $monthBase=$linked?$product([$income[$month]??null,($row['rate_pct']??null)===null?null:$row['rate_pct']/$rateDivisor]):$base;
                     $from=$row['adjust_from']??1;
                     $amount=$product([$monthBase,$rate===null||$from===null?null:($month<$from?1:1+$rate/100)]);
                 }
@@ -148,9 +159,14 @@ final class BudgetAccountAnalysisService
                 $values[$month]=$amount===null?null:round($amount,2);
             }
             if (!$selected) $values=array_fill(1,12,null);
-            $total=$selected?$sum($values):null;
+            $referenceAnnual=$sum($values);
+            if(isset($row['permit'])){
+                if(PermitBudgetService::excluded($row['permit']))$values=array_fill(1,12,0.);
+                elseif(PermitBudgetService::incomplete($row['permit']))$values=array_fill(1,12,null);
+            }
+            $total=$selected||isset($row['permit'])?$sum($values):null;
             foreach ($values as $month=>$amount) { $known[$month]=round($known[$month]+($amount??0.),2); $months[$month]=$months[$month]===null||$amount===null?null:round($months[$month]+$amount,2); }
-            $lines[]=$row+['monthly'=>$total===null?null:round($total/count($selected),2),'annual'=>$total,'months_values'=>$values];
+            $lines[]=$row+['monthly'=>$total===null?null:($selected?round($total/count($selected),2):0.),'annual'=>$total,'months_values'=>$values,'reference_annual'=>$referenceAnnual];
         }
         if (!$plan['rows']&&!($plan['no_budget']??false)) $months=array_fill(1,12,null);
         return ['lines'=>$lines,'months'=>$months,'known_months'=>$known,'annual'=>$sum($months),'known_annual'=>round(array_sum($known),2)];

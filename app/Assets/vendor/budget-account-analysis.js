@@ -30,9 +30,17 @@
       if(monthly)monthly.textContent=money(line?.monthly);if(annual)annual.textContent=money(line?.annual);
       if(title)title.textContent=row.name||`Concepto ${i+1}`;
       if(summary)summary.textContent=`Total año: ${money(line?.annual)}`;
+      const permitStatus=document.getElementById(`permit-status-${i}`);
+      if(permitStatus){const p=row.permit,excluded=p.status==='not_applicable'||['investment','third_party'].includes(p.destination),pending=p.status==='pending'||p.destination==='pending'||line?.annual==null;permitStatus.className=`badge ${excluded?'bg-secondary':pending?'bg-warning text-dark':p.status==='estimated'?'bg-info text-dark':'bg-success'} ms-2`;permitStatus.textContent=excluded?'Fuera del gasto de esta cuenta':pending?'Faltan datos':p.status==='estimated'?'Estimación presupuestal':'Cotizado / liquidado';}
       if(warning)warning.textContent=line?.annual===null?(row.base_source==='income_budget'?'Base de ingresos pendiente o cálculo incompleto.':'Completa los datos requeridos del cálculo.'):'';
       const explanation=document.getElementById(`account-line-explanation-${i}`);
       if(explanation){
+        if(row.permit){
+          const p=row.permit,excluded=p.status==='not_applicable'||['investment','third_party'].includes(p.destination);
+          const formula=row.method.startsWith('quantity')?`${money(row.quantity)} × $ ${money(row.unit_price)}`:row.method.startsWith('percentage')?`base ${row.base_source==='income_budget'?'de ingresos guardados':`$ ${money(row.base_amount)}`} × ${money(row.rate_pct)} / ${p.rate_unit==='permille'?'1.000':'100'}`:`referencia $ ${money(row.prior_amount)}`;
+          explanation.textContent=`Cálculo: ${formula}; incremento ${money(row.increase_pct)} %; participación ${money(row.participation_pct)} %. Referencia calculada: $ ${money(line?.reference_annual)}. ${excluded?'Este concepto aporta $0 al gasto de esta cuenta. Revisa el destino y las observaciones.':`Aporte anual a 51401505: $ ${money(line?.annual)}. Meses: ${row.months.map(m=>names[m-1]).join(', ')||'por definir'}. Los métodos anuales distribuyen el total; los mensuales repiten el cálculo en cada mes seleccionado.`}`;
+          continue;
+        }
         const frequency=({monthly:'mensual',quarterly:'trimestral',semiannual:'semestral',annual:'anual',other:'otra, descrita en observaciones'})[row.payment_frequency];
         const schedule=`Periodicidad de pago: ${frequency} (informativa). Meses del presupuesto: ${row.months.map(m=>names[m-1]).join(', ')||'ninguno'}. La periodicidad no multiplica el importe ni cambia los meses seleccionados.`;
         if(row.method==='annual'&&line?.annual!==null&&line?.annual!==undefined){
@@ -97,6 +105,7 @@
       row.method??='monthly';row.months??=Array.from({length:12},(_,i)=>i+1);row.increase_pct??=0;row.participation_pct??=100;row.adjust_from??=1;row.base_source??='manual';row.base_account??='all';row.payment_frequency??='monthly';
       const card=el('details');card.className='account-line';card.open=i===opened;
       const header=el('summary');const title=el('span',row.name||`Concepto ${i+1}`);title.id=`account-line-name-${i}`;const value=el('span','');value.id=`account-line-value-${i}`;value.className='account-result ms-3';header.append(title,value);card.append(header);
+      if(row.permit){const badge=el('span');badge.id=`permit-status-${i}`;header.append(badge);}
       if(!data.readOnly){
         const actions=el('span');actions.className='d-inline-flex gap-2 ms-3';
         const edit=el('button','Editar concepto'),remove=el('button','Eliminar concepto');edit.type=remove.type='button';edit.className='btn btn-sm btn-outline-primary';remove.className='btn btn-sm btn-outline-danger';
@@ -109,13 +118,19 @@
       card.append(el('p',data.readOnly?'Versión histórica: los campos son de solo consulta.':'Modifica los campos y pulsa Guardar cuenta para actualizar el presupuesto. Los cambios conservan las versiones anteriores.'));
       const fields=el('div');fields.className='account-fields mt-3';
       fields.append(inputField(row,'name','Nombre / accionista / tercero','text',{required:true}),inputField(row,'variable','Nombre de variable (opcional)','text',{maxLength:100}),inputField(row,'description','Concepto y soporte','textarea',{required:true}),inputField(row,'method','Método de cálculo','text',{choices:Object.entries(data.methods),rerender:true,index:i}));
+      const permitOptional=row.permit&&(row.permit.status==='pending'||row.permit.status==='not_applicable'||row.permit.destination!=='expense');
+      if(row.permit){
+        const p=row.permit;
+        fields.append(inputField(p,'authority','Entidad / periódico / ERA','text'),inputField(p,'project','Trámite, proyecto o titular','text'),inputField(p,'reference','Referencia, fecha y fuente de tarifa','textarea'),inputField(p,'status','Estado del soporte','text',{choices:[['pending','Pendiente · faltan datos'],['estimated','Estimado'],['quoted','Cotizado / liquidado'],['not_applicable','No aplica este año']],rerender:true,index:i}),inputField(p,'destination','Destino del costo','text',{choices:[['pending','Por definir'],['expense','Gasto de la cuenta 51401505'],['investment','Inversión / construcción · fuera de esta cuenta'],['third_party','A cargo de un tercero · fuera de esta cuenta']],rerender:true,index:i}));
+      }
       const method=row.method;
-      if(['monthly','annual'].includes(method))fields.append(inputField(row,'prior_amount',method==='annual'?'Valor anual de referencia':'Valor mensual de referencia','number',{required:true}));
-      if(method.startsWith('quantity'))fields.append(inputField(row,'quantity',method==='quantity_annual'?'Cantidad total del año':'Cantidad por mes','number',{required:true}),inputField(row,'unit_price','Precio por unidad','number',{required:true}));
+      if(['monthly','annual'].includes(method))fields.append(inputField(row,'prior_amount',method==='annual'?'Valor anual de referencia':'Valor mensual de referencia','number',{required:!permitOptional}));
+      if(method.startsWith('quantity'))fields.append(inputField(row,'quantity',method==='quantity_annual'?'Cantidad total del año':'Cantidad por mes','number',{required:!permitOptional}),inputField(row,'unit_price','Precio por unidad','number',{required:!permitOptional}));
       if(method.startsWith('percentage')){
-        fields.append(inputField(row,'base_source','Origen de la base','text',{choices:[['manual','Base definida en este concepto'],['income_budget','Presupuesto de ingresos guardado']],rerender:true,index:i}),inputField(row,'rate_pct','Porcentaje sobre la base','number',{max:100,required:true}));
+        if(row.permit)fields.append(inputField(row.permit,'rate_unit','Unidad de la tarifa','text',{choices:[['percent','Porcentaje (%)'],['permille','Por mil (‰)']],rerender:true,index:i}));
+        fields.append(inputField(row,'base_source','Origen de la base','text',{choices:[['manual','Base definida en este concepto'],['income_budget','Presupuesto de ingresos guardado']],rerender:true,index:i}),inputField(row,'rate_pct',row.permit?'Tarifa sobre la base':'Porcentaje sobre la base','number',{max:row.permit?.rate_unit==='permille'?1000:100,required:!permitOptional}));
         if(row.base_source==='income_budget')fields.append(inputField(row,'base_account','Cuenta de ingresos base','text',{choices:[['all','Todos los ingresos'],...data.incomeAccounts.map(a=>[a.code,`${a.code} - ${a.name}`])]}));
-        else fields.append(inputField(row,'base_amount',method==='percentage_annual'?'Base anual':'Base de cada mes','number',{required:true}));
+        else fields.append(inputField(row,'base_amount',method==='percentage_annual'?'Base anual':'Base de cada mes','number',{required:!permitOptional}));
       }
       if(method==='depreciation'){
         row.accumulated_depreciation??=0;row.residual_value??=0;row.asset_start_month??=1;
@@ -128,7 +143,7 @@
       fields.append(inputField(row,'participation_pct','Participación % (100 si es todo el costo)','number',{max:100,required:true}),inputField(row,'payment_frequency','Periodicidad de pago (informativa)','text',{choices:[['monthly','Mensual'],['quarterly','Trimestral'],['semiannual','Semestral'],['annual','Anual'],['other','Otra: describir en observaciones']]}));
       card.append(fields);
       const lesson=data.methodAcademy?.[method];
-      if(lesson){
+      if(lesson&&!row.permit){
         const academy=el('details');academy.className='border rounded p-3 mt-3';academy.append(el('summary','Academia de este método · definición, fórmula y ejemplo'));
         const dl=el('dl');dl.className='small mt-3 mb-0';
         for(const [key,label]of Object.entries({definition:'Definición',use:'Cuándo usarlo',formula:'Fórmula',fields:'Qué significan los campos',example:'Ejemplo',scope:'Alcance y límites'}))dl.append(el('dt',label),el('dd',lesson[key]));
@@ -137,13 +152,23 @@
       const months=el('div');months.className='d-flex gap-3 flex-wrap my-3';months.append(el('strong',['annual','quantity_annual','percentage_annual'].includes(method)?'Distribuir el total en:':'Meses presupuestados:'));
       names.forEach((name,index)=>{const label=el('label'),check=el('input');check.type='checkbox';check.disabled=data.readOnly||noBudget.checked;check.checked=row.months.includes(index+1);check.addEventListener('change',()=>{row.months=check.checked?[...row.months,index+1].sort((a,b)=>a-b):row.months.filter(m=>m!==index+1);changed();});label.append(check,document.createTextNode(' '+name));months.append(label);});card.append(months);
       card.append(inputField(row,'observations','Observaciones del concepto','textarea'));
+      if(row.permit){const help=el('a','Consultar academia de trámites y licencias');help.href='#permit-academy';help.addEventListener('click',()=>{document.getElementById('permit-academy').open=true;});card.append(help);}
       const results=el('div');results.className='d-flex gap-4 flex-wrap mt-3';const monthly=el('strong'),annual=el('strong');monthly.id=`account-monthly-${i}`;annual.id=`account-annual-${i}`;const m=el('span','Promedio por mes activo: '),a=el('span','Total año: ');m.append(monthly);a.append(annual);results.append(m,a);card.append(results);
       const explanation=el('p');explanation.id=`account-line-explanation-${i}`;explanation.className='small mt-3 mb-0';card.append(explanation);
       const warning=el('p','');warning.id=`account-line-warning-${i}`;warning.className='small text-warning mt-2';card.append(warning);
       body.append(card);
     });
   }
-  document.getElementById('add-account-line')?.addEventListener('click',()=>{if(plan.rows.length>=100)return;noBudget.checked=false;removedConcept=null;document.getElementById('account-concept-feedback').hidden=true;plan.rows.push({name:'',description:'',observations:'',method:'monthly',prior_amount:null,increase_pct:0,months:Array.from({length:12},(_,i)=>i+1)});render(plan.rows.length-1);changed();});
+  document.getElementById('add-account-line')?.addEventListener('click',()=>{if(plan.rows.length>=100)return;noBudget.checked=false;removedConcept=null;document.getElementById('account-concept-feedback').hidden=true;const row={name:'',description:'',observations:'',method:'monthly',prior_amount:null,increase_pct:0,months:Array.from({length:12},(_,i)=>i+1)};if(data.account==='51401505')row.permit={key:'',authority:'',project:'',reference:'',status:'pending',destination:'pending',rate_unit:'percent'};plan.rows.push(row);render(plan.rows.length-1);changed();});
+  document.getElementById('add-permit-model')?.addEventListener('click',()=>{
+    const keys=new Set(plan.rows.map(r=>r.permit?.key).filter(Boolean)),missing=data.permitTemplates.filter(r=>!keys.has(r.permit.key));
+    const status=document.getElementById('permit-model-status');
+    if(plan.rows.length+missing.length>100){status.textContent='El modelo superaría el máximo de 100 conceptos.';return;}
+    if(!missing.length){status.textContent='Los conceptos del modelo ya están agregados. Puedes editarlos.';return;}
+    noBudget.checked=false;const start=plan.rows.length;plan.rows.push(...JSON.parse(JSON.stringify(missing)));
+    if(!foundation.value.trim())foundation.value='Trámites y licencias de la empresa por obligación, entidad, vigencia y soporte. Se calcula cada concepto por valor anual, cantidad por tarifa o base por tarifa; solo el destino Gasto de esta cuenta se incorpora al P&G. Inversiones y costos de terceros se documentan sin duplicarlos.';
+    status.textContent=`${missing.length} conceptos agregados sin importes asumidos. Completa los datos y guarda la cuenta.`;render(start);changed();
+  });
   foundation.addEventListener('input',changed);observations.addEventListener('input',changed);noBudget?.addEventListener('change',()=>{render();changed();});
   form.addEventListener('submit',event=>{
     if(saving||data.readOnly){event.preventDefault();return;}
