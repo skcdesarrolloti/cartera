@@ -23,4 +23,8 @@ $bad=$data;$bad['detalle'][]=$entry('A','2026-03-01',999999,10,20);$s=Stats::bui
 $bad=$data;$bad['detalle'][0]['funcionario']='';$bad['detalle'][0]['nombre_funcionario']='';$s=Stats::build($bad,$cost);$check(in_array('unassigned',array_column($s['employees'],'key'),true),'Unassigned business stays visible rather than being attributed to someone');
 $bad=$cost;$bad['resumen']['ingresos']=900000;$s=Stats::build($data,$bad);$check($s['reconciliation']['reference_income']['delta']===50000.&&count($s['warnings'])===1,'Reports official discrepancy without automatic adjustment');
 $empty=$data;$empty['detalle']=[];$empty['resumen']['ocupaciones']['cantidad']=0;$s=Stats::build($empty,null);$check($s['total']['count']===0&&$s['total']['average_canon']===null,'No deals yields no invented average');
+$s=Stats::build($data,$cost);
+$check(count($s['trace'])===3&&$s['trace'][0]['commission']===100000.&&$s['trace'][0]['rights']===200000.,'Contract trace reproduces the exact aggregation calculations');
+$check(array_sum(array_column($s['trace'],'reference_income'))===$s['total']['reference_income']['value'],'Contract trace sums reconcile with selected total');
+$check(count($s['definitions'])===10&&str_contains($s['definitions']['commission']['source'],'porcentaje_administracion')&&str_contains($s['definitions']['weighted_admin_pct']['formula'],'× 100'),'Each result has its source and exact calculation definition');
 echo "OK: $checks new-deal statistics checks (grouping, monthly totals, rates, missing data, cutoffs and reconciliation).\n";
