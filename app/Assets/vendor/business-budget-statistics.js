@@ -7,10 +7,10 @@
  const pct=n=>Number.isFinite(n)?new Intl.NumberFormat('es-CO',{maximumFractionDigits:2}).format(n)+' %':'Sin dato';
  const amount=c=>c?money(c.known)+(c.missing?' + pendiente ('+c.missing+')':''):'Sin dato';
  const node=(tag,text)=>{const n=document.createElement(tag);n.textContent=String(text??'Sin dato');return n;};
- function table(key,headers,rows,notes=[]){
+ function table(key,headers,rows,notes=[],cellNotes=[]){
   const head=$('mirror-head-'+key),body=$('mirror-body-'+key),tr=node('tr','');head.replaceChildren();body.replaceChildren();
-  for(const [i,title] of headers.entries()){const th=node('th',title);th.scope='col';if(notes[i]){th.title=notes[i];th.setAttribute('aria-description',notes[i]);th.tabIndex=0;}tr.append(th);}head.append(tr);
-  for(const values of rows){const row=node('tr','');for(const value of values)row.append(node('td',value));body.append(row);}
+  for(const [i,title] of headers.entries()){const th=node('th',title);th.scope='col';if(notes[i]){th.title=notes[i];th.setAttribute('aria-description',notes[i]);th.tabIndex=0;if(title==='Administración · % ponderado'||title==='Administración · % media simple'){th.removeAttribute('title');window.BusinessDealsStatistics.help(th,title,notes[i]);}}tr.append(th);}head.append(tr);
+  for(const [ri,values] of rows.entries()){const row=node('tr','');for(const [ci,value] of values.entries()){const cell=node('td',value);if(cellNotes[ri]?.[ci])window.BusinessDealsStatistics.help(cell,headers[ci],cellNotes[ri][ci]);row.append(cell);}body.append(row);}
   if(!rows.length){const row=node('tr',''),cell=node('td','No hay registros en el período consultado.');cell.colSpan=headers.length;row.append(cell);body.append(row);}
  }
  function kpis(values){$('statistics-summary').replaceChildren(...values.map(([label,value,help,origin])=>{const card=node('article','');card.append(node('span',label),node('strong',value),node('small',help));if(origin){const badge=node('span',origin.label);badge.className='badge text-bg-light border mt-2';badge.title=origin.description;badge.setAttribute('aria-description',origin.description);card.append(badge);}return card;}));}

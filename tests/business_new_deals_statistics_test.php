@@ -27,4 +27,5 @@ $s=Stats::build($data,$cost);
 $check(count($s['trace'])===3&&$s['trace'][0]['commission']===100000.&&$s['trace'][0]['rights']===200000.,'Contract trace reproduces the exact aggregation calculations');
 $check(array_sum(array_column($s['trace'],'reference_income'))===$s['total']['reference_income']['value'],'Contract trace sums reconcile with selected total');
 $check(count($s['definitions'])===10&&str_contains($s['definitions']['commission']['source'],'porcentaje_administracion')&&str_contains($s['definitions']['weighted_admin_pct']['formula'],'× 100'),'Each result has its source and exact calculation definition');
+$check($s['monthly'][0]['admin_pct_sum']===15.&&$s['monthly'][0]['mean_admin_pct']===7.5,'Simple-average tooltip exposes the original rate sum and count, not a reconstructed rounded percentage');
 echo "OK: $checks new-deal statistics checks (grouping, monthly totals, rates, missing data, cutoffs and reconciliation).\n";
