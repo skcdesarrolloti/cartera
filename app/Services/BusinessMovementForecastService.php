@@ -8,7 +8,7 @@ final class BusinessMovementForecastService
     public static function defaults(int $year):array
     {
         $flows=[];foreach(self::FLOWS as$key=>$label)$flows[$key]=['mode'=>'growth','value'=>0.,'selected'=>'analyst'];
-        return ['base_year'=>$year,'history'=>null,'flows'=>$flows,'planning_mode'=>'auto_entries','capture'=>BusinessCaptureValueService::defaults(),'observations'=>''];
+        return ['base_year'=>$year,'history'=>null,'flows'=>$flows,'planning_mode'=>'occupations','capture'=>BusinessCaptureValueService::defaults(),'observations'=>''];
     }
     public static function validate(array $raw,int $year):array
     {
@@ -20,6 +20,7 @@ final class BusinessMovementForecastService
             $out['flows'][$key]=['mode'=>$mode,'value'=>(float)$v,'selected'=>$selected];
         }
         $mode=$raw['planning_mode']??'manual';if(!is_string($mode)||!isset(BusinessCommercialGapService::MODES[$mode]))throw new \InvalidArgumentException('Modo del plan comercial inválido.');$out['planning_mode']=$mode;
+        $out['occupation_exits_snapshot']=$raw['occupation_exits_snapshot']??null;
         $out['capture']=BusinessCaptureValueService::validate($raw['capture']??BusinessCaptureValueService::defaults(),$mode==='auto_value');
         $notes=$raw['observations']??'';if(!is_string($notes)||mb_strlen($notes)>6000)throw new \InvalidArgumentException('Observaciones inválidas.');$out['observations']=trim($notes);return$out;
     }
@@ -70,6 +71,7 @@ final class BusinessMovementForecastService
             $selected=$cfg['selected']==='analyst'?$analyst:$models[$cfg['selected']];
             $out['flows'][$key]=['label'=>$label,'base_count'=>$counts['base'],'base_canon'=>$canons['base'],'reference_average_canon'=>$average,'estimated_base_months'=>max($counts['estimated'],$canons['estimated']),'last_real'=>$counts['advanced']['last_real'],'models'=>$models,'recommended'=>$best,'analyst'=>$analyst,'selected'=>$selected,'seasonality'=>$counts['profile'],'canon_seasonality'=>$canons['profile']];
         }
+        if(($plan['planning_mode']??'')==='occupations'&&is_array($plan['occupation_exits_snapshot']??null))$out['flows']['exits']['selected']=$plan['occupation_exits_snapshot'];
         $out['bridge']=BusinessCommercialGapService::calculate($out,$billing,$plan['planning_mode']??'manual',$plan['capture']??[]);
         if(($plan['planning_mode']??'manual')!=='manual'&&$out['bridge']['available'])foreach(self::FLOWS as$key=>$label)$out['flows'][$key]['selected']=$out['bridge']['selected'][$key];
         $selected=[];$forecast=[];

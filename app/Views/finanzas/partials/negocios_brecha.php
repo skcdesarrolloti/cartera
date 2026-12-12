@@ -2,6 +2,7 @@
 <div class="border rounded p-3 mb-3" id="commercial-goal">
 <label class="form-label" for="planning-mode">Cómo calcular el esfuerzo comercial</label>
 <select class="form-select mb-3" name="planning_mode" id="planning-mode" <?php if($readOnly)echo 'disabled'; ?>><?php foreach(\App\Services\BusinessCommercialGapService::MODES as$mode=>$label): ?><option value="<?php echo $mode; ?>" <?php if($planningMode===$mode)echo 'selected'; ?>><?php echo $h($label); ?></option><?php endforeach; ?></select>
+<div id="occupation-canon-config" <?php if($planningMode!=='occupations')echo 'hidden'; ?>><label class="form-label" for="occupation-canon">Canon mensual por negocio adicional · COP</label><input id="occupation-canon" class="form-control" type="number" name="capture[average_canon]" min="0.01" max="100000000000" step="0.01" value="<?php echo $h($captureDraft['average_canon']??$plan['capture']['average_canon']??2000000); ?>" <?php if($planningMode!=='occupations')echo 'disabled';if($readOnly)echo ' readonly'; ?>><p class="small">Referencia inicial: $2.000.000. Solo se aplica a los negocios adicionales; el pronóstico normal conserva sus valores.</p></div>
 <?php require __DIR__.'/negocios_captacion_valor.php'; ?>
 <input type="hidden" name="expected_billing_version" value="<?php echo (int)($bridge['billing_version']??$billing['version']??0); ?>">
 <?php if(!$readOnly): ?><button class="btn btn-primary" name="action" value="calculate">Calcular meta necesaria</button><?php endif; ?>
@@ -9,6 +10,7 @@
 </div>
 <?php if(!$bridge||!isset($bridge['gap'])): ?><p class="alert alert-warning"><?php echo $h($bridge['reason']??'Falta una referencia de facturación guardada.'); ?></p><?php else: ?>
 <div class="kpis mb-3"><article>Meta de facturación <?php echo $year+1; ?><strong><?php echo $money($bridge['target']); ?></strong></article><article>Referencia <?php echo $h($bridge['reference_label']); ?><strong><?php echo $money($bridge['reference']); ?></strong></article><article>Brecha comercial anual<strong><?php echo $money($bridge['gap']); ?></strong></article></div>
+<?php if($planningMode==='occupations'){require __DIR__.'/negocios_ocupaciones_resultado.php';return;} ?>
 <?php require __DIR__.'/negocios_captacion_comparacion.php'; ?>
 <?php if(isset($bridge['alternatives'])):$a=$bridge['alternatives']; ?>
 <details><summary>Tres formas de cubrir la misma brecha · cálculo automático</summary><table class="table table-sm"><thead><tr><th>Alternativa independiente</th><th>Esfuerzo adicional calculado</th><th>Comparación con el modelo operativo</th></tr></thead><tbody>
