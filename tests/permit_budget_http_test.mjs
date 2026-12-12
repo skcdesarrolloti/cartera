@@ -19,6 +19,12 @@ plan=d.plan;plan.rows=[plan.rows[0]];Object.assign(plan.rows[0],{quantity:2,unit
 saved=await post('save_account_analysis',plan);check(saved.r.status===303,'Guarda cálculo diligenciado');
 page=await request(saved.r.headers.get('location'));d=data(page.html);check(d.calculation.annual===300000&&d.calculation.months['3']===150000&&d.calculation.months['9']===150000,'Meses y total guardados coinciden');
 check(d.plan.rows[0].observations===plan.rows[0].observations,'Observación de concepto persistida');
-let summary=await request(path+'?presupuesto_anio=2039&vista=resumen');check(summary.r.status===200&&summary.html.includes('51401505')&&summary.html.includes('300.000'),'Resumen anual incluye presupuesto');
+assert.deepEqual(d.plan.rows[0].permit.calculator,plan.rows[0].permit.calculator);check(true,'Bases del periódico conservadas sin cambios');
+let summary=await request(path+'?presupuesto_anio=2039&vista=resumen');let summaryRow=summary.html.split(/<tr\b[^>]*>/).find(s=>s.includes('<th scope="row">51401505</th>'));check(summary.r.status===200&&summaryRow?.includes('300.000'),'Fila de la cuenta en resumen anual incluye presupuesto');
+plan=d.plan;const curator=structuredClone(d.permitTemplates[1]);Object.assign(curator.permit,{status:'estimated',destination:'expense',authority:'Curaduría sintética',reference:'Ensayo de fórmula, no liquidación real'});Object.assign(curator.permit.calculator,{nonrecoverable_vat_pct:0,segments:[{use:'housing',stratum:4,area:100}]});curator.months=[4,8,12];curator.observations='Área sintética según planos de prueba · conservar al actualizar';plan.rows.push(curator);
+saved=await post('save_account_analysis',plan);check(saved.r.status===303,'Guarda bases normativas de curaduría');page=await request(saved.r.headers.get('location'));d=data(page.html);
+assert.deepEqual(d.plan.rows[1].permit.calculator,curator.permit.calculator);check(d.plan.rows[1].observations===curator.observations,'Conserva área, estrato, UVT, factores e IVA con observaciones');
+check(Math.abs(d.calculation.annual-1644736.49)<.001&&Math.abs(Object.values(d.calculation.months).reduce((a,b)=>a+b,0)-1644736.49)<.001,'Doce meses concilian publicaciones y fórmula de curaduría');
+summary=await request(path+'?presupuesto_anio=2039&vista=resumen');summaryRow=summary.html.split(/<tr\b[^>]*>/).find(s=>s.includes('<th scope="row">51401505</th>'));check(summaryRow?.includes('1.644.736,49'),'Resumen anual concilia total calculado de ambos conceptos');
 const old=await request(url+'&analisis_version=1');check(old.r.status===404,'No permite consultar versión de otra cuenta');
 console.log(`OK: ${n} verificaciones HTTP de trámites y licencias.`);
