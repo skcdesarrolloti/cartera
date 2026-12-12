@@ -67,6 +67,8 @@ final class BillingForecastController
                     if(!$json)throw new \InvalidArgumentException('Importación inválida.');
                     $import=$this->importHistory($db,$plan,$area,$baseYear,$profile,$isIncome,$accountCode);header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');echo json_encode($import,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);return;
                 }
+                // Saving the analyst's target is an explicit budget decision, not a draft.
+                if($action==='save_target'){$plan['selected']='analyst';$action='adopt';}
                 $calculation=$this->calculate($plan);
                 if($action==='calculate'){
                     if(!$json)throw new \InvalidArgumentException('Cálculo inválido.');header('Content-Type: application/json; charset=utf-8');header('Cache-Control: no-store');echo json_encode($calculation,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);return;
