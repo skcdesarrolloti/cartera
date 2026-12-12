@@ -1,0 +1,45 @@
+<?php
+declare(strict_types=1);
+namespace App\Controllers;
+use App\Http\Request;
+use App\Infrastructure\Database;
+use App\Repositories\{AreaRepository,FinancialProjectionRepository,BillingForecastRepository,InvestmentDocumentRepository};
+use App\Services\{InvestmentBudgetService as Investments,BillingForecastService,FinancialAreaScopeService,RequestContextService};
+use App\Navigation\DashboardSidebarMenuBuilder;
+
+final class InvestmentBudgetController
+{
+    public const PATH='/finanzas/presupuesto-gestion/variables/ingresos/inversiones';
+    public function __construct(private Request $request){}
+    public function handle():void
+    {
+        header('Cache-Control: no-store');if(!in_array($this->request->method(),['GET','POST'],true)){http_response_code(405);return;}
+        $db=Database::connection();$area=FinancialAreaScopeService::forcedAreaId((new AreaRepository($db))->allReadOnly());$year=RequestContextService::resolvePositiveInt($this->request,'presupuesto_anio',2027,2024,2199);$profile=RequestContextService::resolveIncomeProfile($this->request);
+        $catalog=(new FinancialProjectionRepository($db))->catalog($area);if(!isset($catalog[Investments::ACCOUNT])){http_response_code(404);echo 'La cuenta 42100503 no está disponible.';return;}
+        $base=rtrim(str_replace('\\','/',dirname((string)($_SERVER['SCRIPT_NAME']??'/index.php'))),'/');if($base==='.')$base='';$context=['area_id'=>$area,'recaudos_area_id'=>$area,'anio'=>$year-1,'presupuesto_anio'=>$year,'income_profile'=>$profile];$url=$base.self::PATH.'?'.http_build_query($context);
+        $files=new InvestmentDocumentRepository($db);$download=$this->request->query('document','');if($download!==''){if(!is_scalar($download)||!ctype_digit((string)$download)||!($file=$files->find($area,(int)$download))){http_response_code(404);return;}header('Content-Type: application/pdf');header('X-Content-Type-Options: nosniff');header('Content-Security-Policy: sandbox');header('Content-Disposition: attachment; filename="Inversion_soporte_v'.(int)$file['id'].'.pdf"');echo $file['contenido'];return;}
+        $repo=new BillingForecastRepository($db,Investments::ACCOUNT);$versions=$repo->versions($area,$year-1);$expected=(int)($versions[0]['id']??0);$source=$versions[0]['plan']??BillingForecastService::defaults($year-1);$source['account_code']=Investments::ACCOUNT;$source['account_name']=$catalog[Investments::ACCOUNT]['name'];$source['basis']='billing';$source['no_budget']=false;
+        $config=$source['investment_budget']??Investments::defaults($year);$readOnly=false;$error='';$version=$this->request->query('investment_version','');
+        if($version!==''){foreach($versions as$v)if((string)$v['id']===(string)$version&&isset($v['plan']['investment_budget'])){$config=$v['plan']['investment_budget'];$readOnly=true;break;}if(!$readOnly){http_response_code(404);echo 'Versión de inversiones no encontrada.';return;}}
+        $previousConfig=null;$copied=false;if(!$readOnly&&!isset($source['investment_budget'])&&$year>2024){foreach($repo->versions($area,$year-2)as$prior)if(isset($prior['plan']['investment_budget'])){$previousConfig=$prior['plan']['investment_budget'];break;}if($previousConfig&&$this->request->method()==='GET'&&$this->request->query('copy_previous','')==='1'){$config=$previousConfig;$config['year']=$year;foreach($config['instruments']as&$instrument)$instrument['months']=[];unset($instrument);$copied=true;}}
+        $_SESSION['investment_budget_csrf']??=bin2hex(random_bytes(32));$csrf=$_SESSION['investment_budget_csrf'];$adopted=$repo->latestAdopted($area,$year-1);
+        if($this->request->method()==='POST')try{
+            if($readOnly)throw new \InvalidArgumentException('Abre la versión vigente para editar.');$token=$this->request->post('csrf');if(!is_string($token)||!hash_equals($csrf,$token))throw new \InvalidArgumentException('La sesión venció. Actualiza antes de guardar.');FinancialAreaScopeService::assertDestination($this->request->post('area_id'),$area);
+            $posted=$this->request->post('expected');if(!is_scalar($posted)||!ctype_digit((string)$posted)||(int)$posted!==$expected)throw new \RuntimeException('Existe una versión más reciente. No se sobrescribió el portafolio.');
+            $action=$this->request->post('action');if(!in_array($action,['calculate','draft','apply','upload'],true))throw new \InvalidArgumentException('Acción inválida.');
+            $payload=$this->request->post('payload','');if(!is_string($payload)||strlen($payload)>1500000)throw new \InvalidArgumentException('Formulario demasiado extenso.');$raw=json_decode($payload,true,64,JSON_THROW_ON_ERROR);if(!is_array($raw))throw new \InvalidArgumentException('Portafolio inválido.');$config=Investments::validate($raw,$year);
+            if($action==='upload'){
+                $instrument=$this->request->post('instrument','');if(!is_string($instrument)||!in_array($instrument,array_column($config['instruments'],'id'),true))throw new \InvalidArgumentException('Selecciona la inversión del soporte.');
+                $f=$this->request->allFiles()['support_pdf']??null;if(!is_array($f)||($f['error']??UPLOAD_ERR_NO_FILE)!==UPLOAD_ERR_OK||!is_string($f['tmp_name']??null)||!is_uploaded_file($f['tmp_name'])||!is_string($f['name']??null))throw new \InvalidArgumentException('Selecciona un PDF válido, máximo 2 MB.');$bytes=file_get_contents($f['tmp_name']);if($bytes===false)throw new \InvalidArgumentException('No se pudo leer el PDF.');$notes=\App\Services\InterestBudgetService::text($this->request->post('document_notes',''),2000);$files->append($area,$instrument,$bytes,$f['name'],$notes);header('Content-Type: application/json; charset=utf-8');echo json_encode(['ok'=>true,'documents'=>$files->versions($area)],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);return;
+            }
+            $calculation=Investments::calculate($config);
+            if($action!=='calculate'){
+                if($action==='apply'&&$calculation['selected']['annual']===null)throw new \InvalidArgumentException('Completa las bases y los doce meses de rendimientos brutos antes de aplicar al presupuesto.');
+                $source['investment_budget']=$config;$source['observations']=$config['observations'];$source['foundation']='Rendimientos brutos causados por instrumento financiero. Capital, retenciones, comisiones y caja se controlan separados.';
+                $id=$repo->append($area,$year-1,$source,$calculation,$expected,$action==='apply');header('Location: '.$url.'&saved='.$id.'&tab=summary',true,303);return;
+            }
+        }catch(\Throwable $e){http_response_code(422);$error=$e instanceof \mysqli_sql_exception?'No se pudo guardar en el servidor.':$e->getMessage();if($this->request->post('action')==='upload'){header('Content-Type: application/json; charset=utf-8');echo json_encode(['ok'=>false,'error'=>$error],JSON_UNESCAPED_UNICODE);return;}}
+        try{$config=Investments::validate($config,$year);$calculation=Investments::calculate($config);}catch(\Throwable $e){$error=$error?:$e->getMessage();$calculation=Investments::calculate(Investments::defaults($year));}$documents=$files->versions($area);$sidebarSections=(new DashboardSidebarMenuBuilder())->build($year-1,12,$area,0,'','informe_anio','','','',$profile,$area,$year);
+        require dirname(__DIR__).'/Views/finanzas/inversiones_presupuesto.php';
+    }
+}

@@ -37,6 +37,7 @@ final class BillingForecastController
             if(!str_starts_with($accountCode,'4')||!isset($details[$accountCode],$catalog[$accountCode])){http_response_code(404);echo 'Selecciona una cuenta de detalle de ingresos vigente.';return;}
             $accountName=$catalog[$accountCode]['name'];
         }
+        if($accountCode===\App\Services\InvestmentBudgetService::ACCOUNT&&$this->request->method()==='GET'&&$this->request->query('version','')===''){ $investmentBase=rtrim(str_replace('\\','/',dirname((string)($_SERVER['SCRIPT_NAME']??'/index.php'))),'/');if($investmentBase==='.')$investmentBase='';header('Location: '.$investmentBase.\App\Controllers\InvestmentBudgetController::PATH.'?'.http_build_query(['area_id'=>$area,'presupuesto_anio'=>$targetYear,'income_profile'=>$profile]),true,302);return;}
         $repo=new BillingForecastRepository($db,$accountCode);$commonInflation=$repo->inflationReference($area,$baseYear);$versions=$repo->versions($area,$baseYear);
         $expected=(int)($versions[0]['id']??0);$plan=$versions[0]['plan']??Forecast::defaults($baseYear);$calculation=$versions[0]['calculation']??$this->calculate($plan);$readOnly=false;$error='';
         if(!$versions&&$isIncome){$plan['close_mode']='manual';$plan['selected']='analyst';$plan['allocation_mode']='seasonal';$plan['account_code']=$accountCode;$plan['account_name']=$accountName;}
@@ -47,6 +48,7 @@ final class BillingForecastController
             foreach($versions as$v)if((string)$v['id']===(string)$version){$plan=$v['plan'];$calculation=$v['calculation'];$readOnly=true;break;}
             if(!$readOnly){http_response_code(404);echo 'Versión no encontrada.';return;}
         }
+        if($readOnly&&$accountCode===\App\Services\InvestmentBudgetService::ACCOUNT&&isset($plan['investment_budget'])&&$this->request->method()==='GET'){ $investmentBase=rtrim(str_replace('\\','/',dirname((string)($_SERVER['SCRIPT_NAME']??'/index.php'))),'/');if($investmentBase==='.')$investmentBase='';header('Location: '.$investmentBase.\App\Controllers\InvestmentBudgetController::PATH.'?'.http_build_query(['area_id'=>$area,'presupuesto_anio'=>$targetYear,'income_profile'=>$profile,'investment_version'=>$version]),true,302);return;}
         $plan=Forecast::validate($plan,$baseYear);if($isIncome){$plan['account_code']=$accountCode;$plan['account_name']=$accountName;} // Completa el quinto año sin guardar ni alterar versiones anteriores.
         if($isIncome&&!$readOnly)$plan['inflation']=$commonInflation;
         $commercialView=\App\Services\IncomeOpportunityBudgetService::supports($accountCode)&&!$readOnly||isset($plan['commercial_budget']);if($commercialView)$plan['commercial_budget']??=\App\Services\IncomeOpportunityBudgetService::defaults();

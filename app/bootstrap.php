@@ -62,6 +62,7 @@ $controllerRouteMap = [
   \App\Controllers\BusinessMirrorController::class => ['/finanzas/presupuesto-gestion/variables/ingresos/negocios'],
   \App\Controllers\TravelBudgetController::class => ['/finanzas/presupuesto-gestion/variables/costos-gastos/viaticos'],
   \App\Controllers\InterestBudgetController::class => ['/finanzas/presupuesto-gestion/variables/financieros/intereses'],
+  \App\Controllers\InvestmentBudgetController::class => ['/finanzas/presupuesto-gestion/variables/ingresos/inversiones'],
   \App\Controllers\BusinessMovementBudgetController::class => ['/finanzas/presupuesto-gestion/variables/ingresos/negocios/proyeccion'],
   \App\Controllers\BillingForecastController::class => ['/finanzas/presupuesto-gestion/variables/ingresos/facturacion'],
   \App\Controllers\MonthlyPayrollController::class => ['/finanzas/presupuesto-gestion/variables/costos-gastos/nomina'],
