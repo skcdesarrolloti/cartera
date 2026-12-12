@@ -11,10 +11,10 @@ $normalize=static fn($rows)=>Analysis::validate(['foundation'=>'Trámites operat
 $templates=Permit::templates();$plan=$normalize($templates);$c=Analysis::calculate($plan);
 $check(count($plan['rows'])===5&&$c['annual']===null,'Plantilla no inventa importes ni cero completo');
 $check($plan['rows'][0]['months']===[],'No inventa mes de pago');
-$publication=$templates[0];$publication['permit']['status']='estimated';$publication['permit']['destination']='expense';$publication['quantity']=2;$publication['unit_price']=150000;$publication['months']=[3,9];$publication['observations']='Dos publicaciones previstas, referencia no cotizada';
+$publication=$templates[0];$publication['method']='quantity_annual';$publication['permit']['calculator']=['model'=>'manual'];$publication['permit']['status']='estimated';$publication['permit']['destination']='expense';$publication['quantity']=2;$publication['unit_price']=150000;$publication['months']=[3,9];$publication['observations']='Dos publicaciones previstas, referencia no cotizada';
 $p=$normalize([$publication]);$c=Analysis::calculate($p);
 $check($c['annual']===300000.&&$c['months'][3]===150000.&&$c['months'][9]===150000.&&$c['months'][1]===0.,'Cantidad anual distribuida sin repetir');
-$pct=$templates[3];$pct['permit']['status']='estimated';$pct['permit']['destination']='expense';$pct['base_amount']=10000000;$pct['rate_pct']=5;$pct['months']=[4];
+$pct=$templates[3];$pct['method']='percentage_annual';$pct['permit']['calculator']=['model'=>'manual'];$pct['permit']['status']='estimated';$pct['permit']['destination']='expense';$pct['base_amount']=10000000;$pct['rate_pct']=5;$pct['months']=[4];
 $check(Analysis::calculate($normalize([$pct]))['annual']===500000.,'Porcentaje divide entre 100');
 $pct['permit']['rate_unit']='permille';$check(Analysis::calculate($normalize([$pct]))['annual']===50000.,'Por mil divide entre 1000');
 $pct['rate_pct']=1000;$check(Analysis::calculate($normalize([$pct]))['annual']===10000000.,'Admite mil por mil con validación explícita');$pct['rate_pct']=5;

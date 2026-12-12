@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+const base=process.env.CARTERA_TEST_HTTP_BASE;if(base!=='http://127.0.0.1:8789')throw Error('Solo instancia temporal local');
+// Fixture: monthly actuals 2089-12, assets 520m less contra-assets 20m, liabilities 300m, equity 200m.
+const path='/public/finanzas/presupuesto-gestion/variables/costos-gastos',url=path+'?presupuesto_anio=2090&cuenta=51401005';let cookie='',n=0;
+const check=(ok,m)=>{assert.ok(ok,m);n++;};
+async function request(url,opts={}){const r=await fetch(base+url,{...opts,redirect:'manual',headers:{...(cookie?{Cookie:cookie}:{}),...opts.headers}});const s=r.headers.get('set-cookie');if(s)cookie=s.split(';')[0];return {r,html:await r.text()};}
+const hidden=(h,k)=>h.match(new RegExp(`name="${k}" value="([^"]*)"`))[1];const data=h=>JSON.parse(h.match(/id="account-analysis-data">([\s\S]*?)<\/script>/)[1]);
+let page=await request(url);check(page.r.status===200&&page.html.includes('id="mercantile-fields"'),'Calculador visible dentro de cuenta');let d=data(page.html),plan=d.plan;check(hidden(page.html,'expected')==='0','Vigencia sintética vacía');
+check(plan.mercantile_budget.balance.assets===500000000&&plan.mercantile_budget.balance.difference===0,'Saldo real neto con contraactivos, no presupuesto');check(plan.mercantile_budget.balance.year===2089&&plan.mercantile_budget.balance.month===12,'Año previo y corte correctos');
+Object.assign(plan.mercantile_budget,{uvb:12110,minimum:1750905,parameter_status:'estimated',parameter_reference:'Ejemplo sintético con parámetros 2026; no tarifa de 2090',forms:1,certificates:1});plan.mercantile_budget.establishments[0].jurisdiction='same';plan.observations='Sociedad y SuCasa · ejemplo de prueba con notas';
+async function post(action,p){const b=new URLSearchParams({presupuesto_anio:'2090',cuenta:'51401005',area_id:'1',csrf:hidden(page.html,'csrf'),expected:hidden(page.html,'expected'),action,payload:JSON.stringify(p)});return request(url,{method:'POST',body:b,headers:action==='calculate_account_analysis'?{Accept:'application/json'}:{}});}
+let tampered=structuredClone(plan);tampered.mercantile_budget.balance.assets=1;let r=await post('calculate_account_analysis',tampered);check(r.r.status===200&&JSON.parse(r.html).annual===1812600,'Servidor sustituye activos alterados por fuente autorizada');
+tampered.mercantile_budget.balance.id='fake';r=await post('calculate_account_analysis',tampered);check(r.r.status===422,'Rechaza fuente de balance inventada');
+r=await post('save_account_analysis',plan);check(r.r.status===303,'Guarda cálculo mercantil');page=await request(r.r.headers.get('location'));d=data(page.html);check(d.calculation.annual===1812600&&d.calculation.months['3']===1812600,'Recarga conserva total y mes');check(d.plan.observations===plan.observations&&d.plan.mercantile_budget.balance.id===plan.mercantile_budget.balance.id,'Conserva observaciones y huella de base');
+let summary=await request(path+'?presupuesto_anio=2090&vista=resumen');check(summary.r.status===200&&summary.html.includes('1.812.600'),'Resumen anual usa cálculo guardado');
+plan=d.plan;plan.mercantile_budget.allocation='monthly';r=await post('save_account_analysis',plan);page=await request(r.r.headers.get('location'));d=data(page.html);check(d.calculation.annual===1812600&&Object.values(d.calculation.months).reduce((a,b)=>a+b,0)===1812600,'Reparto conserva total sin duplicar fuente');
+console.log(`OK: ${n} verificaciones HTTP del cálculo mercantil.`);

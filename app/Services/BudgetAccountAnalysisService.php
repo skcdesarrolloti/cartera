@@ -22,6 +22,10 @@ final class BudgetAccountAnalysisService
         $out['foundation']=self::text($raw['foundation']??'',10000,'Fundamento');
         $out['observations']=self::text($raw['observations']??'',10000,'Observaciones');
         if (!$draft && mb_strlen($out['foundation'])<8) throw new \InvalidArgumentException('Explica el fundamento del presupuesto (mínimo 8 caracteres).');
+        if(isset($raw['mercantile_budget'])){
+            if($payroll||$account!==MercantileBudgetService::ACCOUNT||!is_array($raw['mercantile_budget']))throw new \InvalidArgumentException('El cálculo mercantil corresponde a 51401005.');
+            $out['mercantile_budget']=MercantileBudgetService::validate($raw['mercantile_budget']);return $out;
+        }
         if(isset($raw['interest_budget'])||isset($raw['interest_draft'])){
             if($payroll||$account!==InterestBudgetService::ACCOUNT)throw new \InvalidArgumentException('El modelo de intereses corresponde a 53052005.');
             $legacy=$raw;unset($legacy['interest_budget'],$legacy['interest_draft']);$out=self::validate($legacy,false,true,$account,$catalog);
@@ -61,6 +65,10 @@ final class BudgetAccountAnalysisService
                 if(PermitBudgetService::excluded($permit)&&trim((string)($row['observations']??''))==='')throw new \InvalidArgumentException('Explica en observaciones por qué el trámite no se carga al gasto de esta cuenta.');
             }
             $incompletePermit=$permit!==null&&PermitBudgetService::incomplete($permit);
+            if(isset($permit['calculator'])&&$permit['calculator']['model']!=='manual'){
+                if((float)($row['increase_pct']??0)!==0.)throw new \InvalidArgumentException('Ajusta la UVT, tarifa o incremento del propio modelo; no agregues otro incremento al total.');
+                $derived=PermitChargeCalculator::calculate($permit['calculator'],$rows);$row['method']='annual';$row['prior_amount']=$derived['amount'];$incompletePermit=$incompletePermit||$derived['amount']===null;
+            }
             $name=self::text($row['name']??'',200,'Nombre');
             $description=self::text($row['description']??'',2000,'Concepto / soporte');
             if (!$draft&&($name===''||$description==='')) throw new \InvalidArgumentException('Cada renglón necesita nombre y concepto / soporte.');
@@ -115,6 +123,7 @@ final class BudgetAccountAnalysisService
 
     public static function calculate(array $plan, array $incomeBases = []): array
     {
+        if(isset($plan['mercantile_budget']))return MercantileBudgetService::calculate($plan['mercantile_budget']);
         if(isset($plan['travel_budget']))return TravelBudgetService::calculate($plan['travel_budget']);
         if(isset($plan['interest_budget']))return InterestBudgetService::calculate($plan['interest_budget']);
         if(isset($plan['uniform_headcount']))return PayrollUniformBudgetService::calculateHeadcount($plan['uniform_headcount']);
@@ -122,6 +131,8 @@ final class BudgetAccountAnalysisService
         $months=array_fill(1,12,0.); $known=array_fill(1,12,0.); $lines=[];
         $sum=static fn(array $values):?float=>in_array(null,$values,true)?null:round(array_sum($values),2);
         foreach ($plan['rows'] as $row) {
+            $permitCalculation=null;
+            if(isset($row['permit']['calculator'])&&$row['permit']['calculator']['model']!=='manual'){$permitCalculation=PermitChargeCalculator::calculate($row['permit']['calculator'],$plan['rows']);$row['prior_amount']=$permitCalculation['amount'];$row['method']='annual';}
             $method=$row['method']??'monthly'; $selected=$row['months']; $values=array_fill(1,12,0.); $rate=$row['increase_pct']??null; $share=$row['participation_pct']??100.;
             $product=static function(array $factors):?float {
                 if (in_array(null,$factors,true)) return null;
@@ -166,7 +177,7 @@ final class BudgetAccountAnalysisService
             }
             $total=$selected||isset($row['permit'])?$sum($values):null;
             foreach ($values as $month=>$amount) { $known[$month]=round($known[$month]+($amount??0.),2); $months[$month]=$months[$month]===null||$amount===null?null:round($months[$month]+$amount,2); }
-            $lines[]=$row+['monthly'=>$total===null?null:($selected?round($total/count($selected),2):0.),'annual'=>$total,'months_values'=>$values,'reference_annual'=>$referenceAnnual];
+            $lines[]=$row+['monthly'=>$total===null?null:($selected?round($total/count($selected),2):0.),'annual'=>$total,'months_values'=>$values,'reference_annual'=>$referenceAnnual,'permit_calculation'=>$permitCalculation];
         }
         if (!$plan['rows']&&!($plan['no_budget']??false)) $months=array_fill(1,12,null);
         return ['lines'=>$lines,'months'=>$months,'known_months'=>$known,'annual'=>$sum($months),'known_annual'=>round(array_sum($known),2)];

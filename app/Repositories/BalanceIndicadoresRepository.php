@@ -770,6 +770,23 @@ final class BalanceIndicadoresRepository
     return $this->resolveSnapshotMonthFromMonthly($areaId, $year, $preferDecember);
   }
 
+  /** Company-level monthly ledger only. No global annual or consolidated fallback. */
+  public function mercantileBalance(int $area,int $year):array
+  {
+    for($month=12;$month>=1;$month--){
+      $values=$this->valuesFromMonthlyByAreaYearMonth($area,$year,$month,true);
+      if(!$values||!$this->hasMeaningfulValues($values))continue;
+      $rules=$this->matrixRules($area,'');$values=(new \App\Services\BalanceMatrixService())->detailValues($values,$rules,'');
+      $values=array_filter($values,static fn($code)=>in_array(substr((string)$code,0,1),['1','2','3'],true),ARRAY_FILTER_USE_KEY);
+      if(!$values)continue;$totals=['1'=>0.,'2'=>0.,'3'=>0.];$present=[];
+      foreach($values as$code=>$v){$class=substr((string)$code,0,1);$totals[$class]+=(float)$v;$present[$class]=true;}
+      if(!isset($present['1']))continue;
+      $id=hash('sha256',json_encode([$area,$year,$month,$values],JSON_THROW_ON_ERROR|JSON_PRESERVE_ZERO_FRACTION));
+      return ['area'=>$area,'year'=>$year,'month'=>$month,'assets'=>round($totals['1'],2),'liabilities'=>isset($present['2'])?round($totals['2'],2):null,'equity'=>isset($present['3'])?round($totals['3'],2):null,'difference'=>isset($present['2'],$present['3'])?round($totals['1']-$totals['2']-$totals['3'],2):null,'id'=>$id,'unit'=>'COP','reference'=>'Gestión Financiera · cuentas_proyeccion_mensual · corte '.sprintf('%04d-%02d',$year,$month).' · saldos netos de detalle sin duplicar agrupadoras','state'=>'Corte disponible; cierre y aprobación contable por confirmar'];
+    }
+    return ['area'=>$area,'year'=>$year,'month'=>null,'assets'=>null,'liabilities'=>null,'equity'=>null,'difference'=>null,'id'=>'missing-'.$area.'-'.$year,'unit'=>'COP','reference'=>'No hay balance mensual confirmado de la empresa para '.$year,'state'=>'Sin datos'];
+  }
+
   /** Fotografia de un solo corte para graficas, sin mezclar jerarquias de otros anios. */
   public function chartSnapshot(int $areaId, int $year, int $month, string $incomeProfile = '', bool $actualOnly = false): array
   {

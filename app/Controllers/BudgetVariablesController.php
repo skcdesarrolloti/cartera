@@ -84,6 +84,15 @@ final class BudgetVariablesController
             $icaBase=rtrim(str_replace('\\','/',dirname((string)($_SERVER['SCRIPT_NAME']??'/index.php'))),'/');if($icaBase==='.')$icaBase='';
             header('Location: '.$icaBase.\App\Controllers\CartagenaIcaController::PATH.'?'.http_build_query($context),true,302);return;
         }
+        $mercantileDefaults=null;
+        if($accountCode===\App\Services\MercantileBudgetService::ACCOUNT){
+            $mercantileBalance=(new \App\Repositories\BalanceIndicadoresRepository($db))->mercantileBalance($area,$budgetYear-1);
+            $mercantileDefaults=\App\Services\MercantileBudgetService::defaults($budgetYear,$mercantileBalance);
+            if(!$analysisReadOnly&&!isset($analysisPlan['mercantile_budget'])&&!$analysisPlan['rows']){
+                $analysisPlan['mercantile_budget']=$mercantileDefaults;
+                if(trim($analysisPlan['foundation'])==='')$analysisPlan['foundation']='Renovación mercantil de la sociedad y de SuCasa Inmobiliaria según activos ordinarios del propietario, tabla del Decreto 045 de 2024 y tarifas de la vigencia. Base de Gestión Financiera identificada por corte y huella; estimación hasta confirmar cierre contable y parámetros oficiales.';
+            }
+        }
         $analysisJson=str_contains((string)$this->request->server('HTTP_ACCEPT',''),'application/json');
         if ($this->request->method()==='POST') {
             try {
@@ -98,6 +107,14 @@ final class BudgetVariablesController
                 if (!is_string($raw)||strlen($raw)>1000000) throw new \InvalidArgumentException('Análisis demasiado grande.');
                 $decoded=json_decode($raw,true,512,JSON_THROW_ON_ERROR);
                 if (!is_array($decoded)) throw new \InvalidArgumentException('Análisis inválido.');
+                if(isset($decoded['mercantile_budget'])){
+                    if($accountCode!==\App\Services\MercantileBudgetService::ACCOUNT)throw new \InvalidArgumentException('Cuenta mercantil inválida.');
+                    $candidate=$decoded['mercantile_budget']['balance']['id']??'';$allowed=[$mercantileBalance];
+                    if(isset($analysisVersions[0]['plan']['mercantile_budget']['balance']))$allowed[]=$analysisVersions[0]['plan']['mercantile_budget']['balance'];
+                    $found=false;foreach($allowed as$source)if(($source['id']??null)===$candidate){$decoded['mercantile_budget']['balance']=$source;$found=true;break;}
+                    if(!$found)throw new \InvalidArgumentException('La base de balance cambió. Actualiza la cuenta y revisa el nuevo corte.');
+                    if((int)($decoded['mercantile_budget']['year']??0)!==$budgetYear)throw new \InvalidArgumentException('La vigencia del cálculo no coincide con el presupuesto.');
+                }
                 $expected=$this->request->post('expected');
                 if (!is_scalar($expected)||filter_var($expected,FILTER_VALIDATE_INT)===false||(int)$expected<0) throw new \InvalidArgumentException('Versión esperada inválida.');
                 $calculate=$this->request->post('action')==='calculate_account_analysis';
