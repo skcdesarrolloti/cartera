@@ -5,13 +5,14 @@ namespace App\Services;
 /** Total annual capture plan valued by rent, relative to the normal capture forecast. */
 final class BusinessCaptureValueService
 {
-    public static function defaults():array{return ['basis'=>'model','average_canon'=>null,'segments'=>[]];}
+    public static function defaults():array{return ['basis'=>'model','average_canon'=>null,'segments'=>[],'scenarios'=>[],'scenarios_initialized'=>false];}
     /** Safe rendering of an invalid form; never used for calculation or persistence. */
     public static function formValues(array $raw):array
     {
         $out=self::defaults();$out['basis']=in_array($raw['basis']??null,['model','average','mix'],true)?$raw['basis']:'model';
         $text=static fn($v,$n)=>is_scalar($v)?mb_substr((string)$v,0,$n):'';
-        $out['average_canon']=$text($raw['average_canon']??'',40);
+        $out['average_canon']=$text($raw['average_canon']??'',40);$out['scenarios_initialized']=($raw['scenarios_initialized']??false)===true||(string)($raw['scenarios_present']??'')==='1'||!empty($raw['scenarios']);
+        foreach(array_slice(is_array($raw['scenarios']??null)?$raw['scenarios']:[],0,24)as$r)if(is_array($r)){$scenario=[];foreach(['name','date','notes','canon','months','count']as$key)$scenario[$key]=$text($r[$key]??'', $key==='notes'?2000:80);$out['scenarios'][]=$scenario;}
         foreach(array_slice(is_array($raw['segments']??null)?$raw['segments']:[],0,8)as$r)if(is_array($r))$out['segments'][]=['name'=>$text($r['name']??'',80),'canon'=>$text($r['canon']??'',40),'share'=>$text($r['share']??'',40)];
         return$out;
     }
@@ -21,6 +22,7 @@ final class BusinessCaptureValueService
         if(!is_array($raw))throw new \InvalidArgumentException('Configuración de cánones inválida.');
         $out=self::defaults();$basis=$raw['basis']??'model';
         if(!in_array($basis,['model','average','mix'],true))throw new \InvalidArgumentException('Selecciona una base válida para valorar la captación.');
+        $out['scenarios']=BusinessOccupationScenarioService::validate($raw['scenarios']??[]);$out['scenarios_initialized']=($raw['scenarios_initialized']??false)===true||(string)($raw['scenarios_present']??'')==='1'||$out['scenarios']!==[];
         $out['basis']=$basis;$value=$raw['average_canon']??null;
         if($value!==null&&$value!==''){
             if(!is_numeric($value)||!is_finite((float)$value)||(float)$value<=0||(float)$value>1e11)throw new \InvalidArgumentException('El canon mensual debe ser positivo y no superar $100.000 millones.');

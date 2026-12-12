@@ -75,6 +75,7 @@ final class BusinessMovementForecastService
         }
         if(($plan['planning_mode']??'')==='occupations'&&is_array($plan['occupation_exits_snapshot']??null))$out['flows']['exits']['selected']=$plan['occupation_exits_snapshot'];
         $out['bridge']=BusinessCommercialGapService::calculate($out,$billing,$plan['planning_mode']??'manual',$plan['capture']??[]);
+        $out['occupation_scenarios']=BusinessOccupationScenarioService::calculate($plan['capture']['scenarios']??[],$billing);
         if(($plan['planning_mode']??'manual')!=='manual'&&$out['bridge']['available'])foreach(self::FLOWS as$key=>$label)$out['flows'][$key]['selected']=$out['bridge']['selected'][$key];
         $selected=[];$forecast=[];
         foreach(self::FLOWS as$key=>$label){$flow=$out['flows'][$key];$selected[$key]=$flow['selected'];$forecast[$key]=$flow['recommended']===null?null:$flow['models'][$flow['recommended']];}
