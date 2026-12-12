@@ -1,6 +1,16 @@
 <?php declare(strict_types=1); ?>
 <h3 class="h5">Calcular Cámara de Comercio · sociedad y establecimiento</h3>
 <p>La base se consulta del balance de Gestión Financiera del año anterior; las tarifas se calculan por tramos. Revisa el corte, los parámetros y la jurisdicción de SuCasa antes de guardar.</p>
+<div class="border rounded p-3 mb-3" id="mercantile-analyst-guide">
+<strong>Qué necesita el analista antes de diligenciar</strong>
+<ol class="mb-2 mt-2">
+<li><strong>Balance:</strong> lo consulta el sistema. Contabilidad revisa su corte y confirma si es cierre aprobado o una base preliminar.</li>
+<li><strong>Parámetros:</strong> si va a presupuestar <?php echo $budgetYear; ?> sin parámetros oficiales verificados, puede pulsar «Usar parámetros 2026 como estimación». Se cargan los valores de referencia y la explicación; no representan un reajuste ni una tarifa oficial de <?php echo $budgetYear; ?>.</li>
+<li><strong>Sociedad y SuCasa:</strong> tenga a mano sus certificados o el recibo anterior de renovación para identificar la matrícula y la Cámara que los registra. No necesita inventar un valor para renovar: lo calcula el modelo con los activos y el tramo.</li>
+<li><strong>Extras y pago:</strong> confirme cuántos formularios y certificados cobrarán, cuáles necesita la empresa, y en qué mes prevé pagar. En <strong>Fundamento</strong> documente el criterio y el origen de la base; en <strong>Observaciones</strong>, anote qué está estimado, el soporte consultado y qué falta confirmar. Después revise el total antes de pulsar «Guardar cuenta».</li>
+</ol>
+<p class="small mb-0">Cada campo explica qué dato colocar y de dónde obtenerlo. Si falta soporte, conserve «Por confirmar» o «Estimados»; no marque una verificación que aún no se ha realizado. El analista diligencia y guarda la propuesta.</p>
+</div>
 <?php if(!$analysisReadOnly): ?><button type="button" id="activate-mercantile" class="btn btn-outline-primary mb-3">Usar calculador mercantil</button><button type="button" id="refresh-mercantile-balance" class="btn btn-outline-secondary mb-3">Tomar último balance disponible</button><button type="button" id="mercantile-reference-2026" class="btn btn-outline-secondary mb-3">Usar parámetros 2026 como estimación</button><?php endif; ?>
 <div id="mercantile-fields" class="account-fields"></div>
 <div id="mercantile-base" class="alert alert-info mt-3"></div>
