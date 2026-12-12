@@ -50,9 +50,11 @@ final class BusinessMovementForecastService
     {
         $year=$plan['base_year'];$history=$plan['history'];$out=['base_year'=>$year,'target_year'=>$year+1,'flows'=>[],'yearly'=>[],'billing'=>$billing,'inflation_pct'=>$inflation[$year+1]['pct']??null];
         foreach($history['years']as$y=>$annual){$s=$annual['summary'];$out['yearly'][$y]=['year'=>(int)$y,'cutoff'=>$annual['cutoff'],'complete'=>count(array_filter($annual['months'],static fn($r)=>$r['kind']==='real'))===12,'entries'=>$s['ocupaciones']['cantidad'],'exits'=>$s['desocupaciones']['cantidad'],'net'=>$s['balance'],'entries_canon'=>$s['ocupaciones']['canon'],'exits_canon'=>$s['desocupaciones']['canon'],'net_canon'=>$s['canon_neto']];}
+        $adjustment=BusinessEntryAdjustmentService::apply($history);$out['entry_adjustment']=$adjustment['audit'];$modelHistory=$adjustment['history'];
         foreach(self::FLOWS as$key=>$label){
             // Los contratos se amplifican antes del ajuste para conservar estabilidad en los motores monetarios existentes.
-            $counts=self::series($history,$year,$key.'_count',1e6,$inflation);$canons=self::series($history,$year,$key.'_canon',1.,$inflation);$cfg=$plan['flows'][$key];
+            $flowHistory=$key==='entries'?$modelHistory:$history;
+            $counts=self::series($flowHistory,$year,$key.'_count',1e6,$inflation);$canons=self::series($flowHistory,$year,$key.'_canon',1.,$inflation);$cfg=$plan['flows'][$key];
             $average=$counts['base']!==null&&$counts['base']>0&&$canons['base']!==null?$canons['base']/$counts['base']:null;
             $targetCount=$targetCanon=null;
             if($cfg['mode']==='growth'){$targetCount=$counts['base']===null?null:max(0.,round($counts['base']*(1+$cfg['value']/100)));$targetCanon=$canons['base']===null?null:round($canons['base']*(1+$cfg['value']/100),2);}
@@ -76,7 +78,7 @@ final class BusinessMovementForecastService
         if(($plan['planning_mode']??'manual')!=='manual'&&$out['bridge']['available'])foreach(self::FLOWS as$key=>$label)$out['flows'][$key]['selected']=$out['bridge']['selected'][$key];
         $selected=[];$forecast=[];
         foreach(self::FLOWS as$key=>$label){$flow=$out['flows'][$key];$selected[$key]=$flow['selected'];$forecast[$key]=$flow['recommended']===null?null:$flow['models'][$flow['recommended']];}
-        $rates=$history['years'][$year]['rates']??[];
+        $rates=$modelHistory['years'][$year]['rates']??[];
         $out['selected_impact']=self::impact($selected,$rates);$out['forecast_impact']=self::impact($forecast,$rates);
         $out['selected_net_count']=($selected['entries']['count']??null)===null||($selected['exits']['count']??null)===null?null:$selected['entries']['count']-$selected['exits']['count'];
         $out['rates']=$rates;return$out;
