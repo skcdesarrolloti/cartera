@@ -1,0 +1,35 @@
+(()=>{
+ 'use strict';
+ const root=document.getElementById('pane-statistics');if(!root)return;
+ const $=id=>document.getElementById(id),button=$('statistics-load'),configured=!button.disabled;let snapshot=null,sequence=0;
+ const money=n=>Number.isFinite(n)?'$ '+new Intl.NumberFormat('es-CO',{maximumFractionDigits:2}).format(n):'Sin dato';
+ const count=n=>Number.isFinite(n)?new Intl.NumberFormat('es-CO').format(n):'Sin dato';
+ const pct=n=>Number.isFinite(n)?new Intl.NumberFormat('es-CO',{maximumFractionDigits:2}).format(n)+' %':'Sin dato';
+ const amount=c=>c?money(c.known)+(c.missing?' + pendiente ('+c.missing+')':''):'Sin dato';
+ const node=(tag,text)=>{const n=document.createElement(tag);n.textContent=String(text??'Sin dato');return n;};
+ function table(key,headers,rows){
+  const head=$('mirror-head-'+key),body=$('mirror-body-'+key),tr=node('tr','');head.replaceChildren();body.replaceChildren();
+  for(const title of headers){const th=node('th',title);th.scope='col';tr.append(th);}head.append(tr);
+  for(const values of rows){const row=node('tr','');for(const value of values)row.append(node('td',value));body.append(row);}
+  if(!rows.length){const row=node('tr',''),cell=node('td','No hay registros en el período consultado.');cell.colSpan=headers.length;row.append(cell);body.append(row);}
+ }
+ function kpis(values){$('statistics-summary').replaceChildren(...values.map(([label,value,help])=>{const card=node('article','');card.append(node('span',label),node('strong',value),node('small',help));return card;}));}
+ function render(){if(snapshot)window.BusinessDealsStatistics.render(snapshot.statistics,$('mirror-employee').value,{table,kpis,money,count,pct,amount});}
+ async function load(){
+  if(button.disabled)return;const id=++sequence;button.disabled=true;$('statistics-results').hidden=true;$('statistics-warning').hidden=true;$('statistics-status').textContent='Consultando los datos reales del año base…';
+  const url=new URL(root.dataset.endpoint,location.origin);url.searchParams.set('action','data');url.searchParams.set('anio',root.dataset.year);url.searchParams.set('mes',$('statistics-month').value);
+  try{
+   const response=await fetch(url,{cache:'no-store',headers:{Accept:'application/json'}});let result;try{result=await response.json();}catch{throw Error('La sesión o la respuesta no son válidas. Actualiza e intenta de nuevo.');}
+   if(id!==sequence)return;if(!response.ok||!result.success||!result.data.statistics)throw Error(result.message||'No se pudo consultar el análisis de negocios.');
+   snapshot=result.data;const old=$('mirror-employee').value,options=[node('option','Todos los funcionarios')];options[0].value='';
+   for(const employee of snapshot.statistics.employees){const option=node('option',employee.label);option.value=employee.key;options.push(option);}$('mirror-employee').replaceChildren(...options);if(options.some(o=>o.value===old))$('mirror-employee').value=old;
+   render();$('statistics-results').hidden=false;
+   const period=snapshot.statistics.period;$('statistics-status').textContent='Datos reales: '+period.desde+' a '+period.hasta+'. El mes abierto es parcial. El plan guardado conserva sus valores.';
+   const warnings=[...(snapshot.errors||[]),...snapshot.statistics.warnings];$('statistics-warning').textContent=warnings.join(' ');$('statistics-warning').hidden=!warnings.length;
+  }catch(error){if(id===sequence){snapshot=null;$('statistics-status').textContent=error.message;}}finally{if(id===sequence)button.disabled=false;}
+ }
+ button.addEventListener('click',load);$('mirror-employee').addEventListener('change',render);
+ $('statistics-month').addEventListener('change',()=>{sequence++;snapshot=null;if(configured){button.disabled=false;load();}});
+ document.addEventListener('business-budget-tab',event=>{if(event.detail==='statistics'&&!snapshot)load();});
+ if(!root.hidden)load();
+})();
