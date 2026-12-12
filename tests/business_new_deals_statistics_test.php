@@ -1,0 +1,26 @@
+<?php
+declare(strict_types=1);
+require dirname(__DIR__).'/app/autoload.php';
+use App\Services\BusinessNewDealsStatisticsService as Stats;
+$checks=0;$check=static function(bool $ok,string $message)use(&$checks){if(!$ok)throw new RuntimeException($message);$checks++;};
+$entry=static fn($id,$date,$canon,$rate,$rights)=>['movimiento'=>'ocupacion','ingreso'=>$date,'funcionario'=>$id,'nombre_funcionario'=>'Funcionario '.$id,'canon'=>$canon,'admin'=>50000,'porcentaje_administracion'=>$rate,'porcentaje_derechos'=>$rights];
+$data=['periodo'=>['desde'=>'2026-01-01','hasta'=>'2026-02-15'],'resumen'=>['ocupaciones'=>['cantidad'=>3]],'mensual'=>[['mes'=>'2026-01'],['mes'=>'2026-02']],'detalle'=>[$entry('A','2026-01-10',1000000,10,20),$entry('B','2026-01-11',3000000,5,10),$entry('A','2026-02-01',2000000,10,0),['movimiento'=>'desocupacion','canon'=>999999999]]];
+$cost=['resumen'=>['comision'=>450000,'derechos'=>500000,'ingresos'=>950000]];
+$s=Stats::build($data,$cost);$t=$s['total'];
+$check($t['count']===3,'Only delivered occupation events are counted, not exits');
+$check($t['canon']['value']===6000000.&&$t['average_canon']===2000000.,'Total canon and arithmetic average');
+$check($t['commission']['value']===450000.&&$t['rights']['value']===500000.&&$t['reference_income']['value']===950000.,'Reference income is one commission plus rights; excludes property admin');
+$check(abs($t['weighted_admin_pct']-7.5)<0.0001&&abs($t['mean_admin_pct']-25/3)<0.0001,'Weighted and simple rates are distinct');
+$check(count($s['employees'])===2&&$s['employees'][0]['key']==='id:A'&&$s['employees'][0]['count']===2,'Groups by stable employee ID');
+$check(array_sum(array_column($s['monthly'],'count'))===3&&array_sum(array_column($s['employee_monthly'],'count'))===3,'Monthly and employee-month tables reconcile to total');
+$check($s['monthly'][0]['reference_income']['value']===750000.&&$s['monthly'][1]['reference_income']['value']===200000.,'Reference fees appear only in their delivery month, not multiplied by twelve');
+$check($s['reconciliation']['reference_income']['delta']===0.&&$s['warnings']===[],'Conciliates against official delivery report');
+$bad=$data;$bad['detalle'][0]['porcentaje_administracion']=null;$s=Stats::build($bad,$cost);
+$check($s['total']['commission']['value']===null&&$s['total']['commission']['known']===350000.,'Missing percentage preserves known sum but does not invent a zero');
+$check($s['total']['weighted_admin_pct']===null&&$s['total']['reference_income']['missing']===1,'Incomplete rates block definitive weighted percent and reference income');
+$bad=$data;$bad['detalle'][0]['canon']=null;$s=Stats::build($bad,$cost);$check($s['total']['average_canon']===null&&$s['total']['canon']['missing']===1,'Missing canon does not dilute average');
+$bad=$data;$bad['detalle'][]=$entry('A','2026-03-01',999999,10,20);$s=Stats::build($bad,$cost);$check($s['total']['count']===3&&count($s['warnings'])===1,'Dates outside requested cut are excluded with warning');
+$bad=$data;$bad['detalle'][0]['funcionario']='';$bad['detalle'][0]['nombre_funcionario']='';$s=Stats::build($bad,$cost);$check(in_array('unassigned',array_column($s['employees'],'key'),true),'Unassigned business stays visible rather than being attributed to someone');
+$bad=$cost;$bad['resumen']['ingresos']=900000;$s=Stats::build($data,$bad);$check($s['reconciliation']['reference_income']['delta']===50000.&&count($s['warnings'])===1,'Reports official discrepancy without automatic adjustment');
+$empty=$data;$empty['detalle']=[];$empty['resumen']['ocupaciones']['cantidad']=0;$s=Stats::build($empty,null);$check($s['total']['count']===0&&$s['total']['average_canon']===null,'No deals yields no invented average');
+echo "OK: $checks new-deal statistics checks (grouping, monthly totals, rates, missing data, cutoffs and reconciliation).\n";

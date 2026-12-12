@@ -9,7 +9,7 @@ check(html.includes('Abrir espejo de negocios'),'Acceso visible');
 const url=base+'/public/finanzas/presupuesto-gestion/variables/ingresos/negocios?anio=2026&presupuesto_anio=2027';
 const response=await fetch(url),mirror=await response.text();
 check(response.status===200&&mirror.includes('Negocios · Servicios Inmobiliarios'),'Abre espejo');check(response.headers.get('cache-control')==='no-store','No cachea información financiera');
-check((mirror.match(/data-mirror-tab="/g)||[]).length===7,'Siete pestañas organizadas');check(mirror.includes('id="mirror-empty"')&&mirror.includes('id="mirror-results" hidden'),'Sin consulta no inventa datos');
+check((mirror.match(/data-mirror-tab="/g)||[]).length===8,'Ocho pestañas organizadas, incluidas estadísticas');check(mirror.includes('id="mirror-employee"')&&mirror.includes('id="mirror-body-stats-monthly"')&&mirror.includes('id="mirror-body-stats-employees"'),'Estadísticas mensuales y por funcionario');check(mirror.includes('id="mirror-empty"')&&mirror.includes('id="mirror-results" hidden'),'Sin consulta no inventa datos');
 check(!mirror.includes('<iframe')&&!mirror.includes('window.open('),'Consulta sin ventanas ni iframe');
 check(mirror.includes('name="api_token" type="password"')&&mirror.includes('Guardar conexión API'),'Configuración privada con contraseña');
 check(!mirror.includes('X-Api-Key:')&&!mirror.includes('Authorization: Bearer'),'Nunca construye encabezados secretos en navegador');

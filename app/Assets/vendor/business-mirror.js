@@ -1,9 +1,11 @@
 (()=>{
  'use strict';
- const $=id=>document.getElementById(id),keys=['entries','exits','balance','growth','costs','endings','academy'];
+ const $=id=>document.getElementById(id),keys=['stats','entries','exits','balance','growth','costs','endings','academy'];
  const money=n=>Number.isFinite(n)?'$ '+new Intl.NumberFormat('es-CO',{maximumFractionDigits:2}).format(n):'Sin dato';
+ const pct=n=>Number.isFinite(n)?new Intl.NumberFormat('es-CO',{maximumFractionDigits:2}).format(n)+' %':'Sin dato';
+ const amount=c=>c?money(c.known)+(c.missing?' + pendiente ('+c.missing+')':''):'Sin dato';
  const count=n=>Number.isFinite(n)?new Intl.NumberFormat('es-CO').format(n):'Sin dato';
- let snapshot=null,active='entries',sequence=0;
+ let snapshot=null,active='stats',sequence=0;
  const states={entregado:'Entregado',por_recibir:'Por recibir',recibido:'Recibido'};
  function hasValues(value){return typeof value==='number'?value>0:Array.isArray(value)?value.length>0:value&&typeof value==='object'?Object.values(value).some(hasValues):false;}
  function node(tag,text){const n=document.createElement(tag);n.textContent=String(text??'Sin dato');return n;}
@@ -15,7 +17,8 @@
   if(!snapshot)return;
   const reports=snapshot.reports,c=reports.contratos.data,s=c.resumen,period=c.periodo.desde+' a '+c.periodo.hasta;
   kpis([['Ocupaciones',count(s.ocupaciones?.cantidad),period],['Desocupaciones',count(s.desocupaciones?.cantidad),period],['Saldo de contratos',count(s.balance),'Entradas menos salidas'],['Saldo de cánones',money(s.canon_neto),'Referencia mensual; no ingreso anual']]);
-  const warnings=[...(snapshot.errors||[])];
+  const warnings=[...(snapshot.errors||[]),...(snapshot.statistics?.warnings||[])];
+  renderStatistics();
   if(active==='endings'){
    kpis([['Inventario al cierre',count(s.inventario_arrendado_al_cierre),c.periodo.hasta],['Por recibir hoy',count(s.por_desocupar_hoy),'Estado actual; no vencimientos futuros']]);
    panel('endings','Contratos por terminar','La API aún no entrega el listado completo de vencimientos ni las probabilidades de renovación. Consúltalos en Servicios Inmobiliarios; no se calculan a partir de los movimientos del período.',['Información'],[['Pendiente de incorporar el reporte contractual a la API.']]);
@@ -50,6 +53,21 @@
   }else panel('costs','Entregas y recibos','No fue posible consultar este reporte. Actualiza para intentarlo nuevamente.',['Estado'],[['Sin datos confirmados.']]);
   $('mirror-warning').hidden=!warnings.length;$('mirror-warning').textContent=warnings.join(' ');
  }
+ function renderStatistics(){
+  const stats=snapshot?.statistics;if(!stats)return;
+  const selected=$('mirror-employee').value;
+  const total=selected?stats.employees.find(r=>r.key===selected):stats.total;
+  if(!total)return;
+  const headers=['Negocios','Cánones mensuales incorporados','Canon promedio','Administración · % ponderado','Administración · % media simple','Derechos · % ponderado','Comisión mensual nominal','Derechos de nuevos contratos','Ingreso de referencia entregas','Cuota administración inmueble'];
+  const values=r=>[count(r.count),amount(r.canon),money(r.average_canon),pct(r.weighted_admin_pct),pct(r.mean_admin_pct),pct(r.weighted_rights_pct),amount(r.commission),amount(r.rights),amount(r.reference_income),amount(r.property_admin)];
+  const monthly=selected?stats.employee_monthly.filter(r=>r.key===selected):stats.monthly;
+  table('stats-monthly',['Mes',...headers],monthly.map(r=>[r.month||r.label,...values(r)]));
+  table('stats-employees',['Funcionario',...headers],stats.employees.filter(r=>!selected||r.key===selected).map(r=>[r.label,...values(r)]));
+  table('stats-employee-monthly',['Mes','Funcionario',...headers],stats.employee_monthly.filter(r=>!selected||r.key===selected).map(r=>[r.month,r.label,...values(r)]));
+  const names={commission:'Comisión de un mes',rights:'Derechos',reference_income:'Ingreso de referencia entregas'};
+  table('stats-check',['Concepto','Suma de contratos','Reporte de entregas','Diferencia · contratos menos reporte'],Object.entries(stats.reconciliation).map(([k,r])=>[names[k],money(r.calculated),money(r.reported),money(r.delta)]));
+  if(active==='stats')kpis([['Nuevos negocios',count(total.count),total.label],['Canon promedio',money(total.average_canon),'Solo contratos del período'],['Comisión mensual nominal incorporada',amount(total.commission),'No es toda la facturación recurrente del período'],['Derechos',amount(total.rights),'Una vez por contrato entregado'],['Ingreso de referencia de entregas',amount(total.reference_income),'Una comisión de un mes + derechos'],['Administración ponderada',pct(total.weighted_admin_pct),'Comisión / cánones × 100']]);
+ }
  async function load(){
   if(!$('mirror-year').reportValidity()||$('mirror-connect').disabled)return;
   const id=++sequence;snapshot=null;select(active);$('mirror-updated').textContent='';$('mirror-status').textContent='Consultando Servicios Inmobiliarios…';$('mirror-connect').disabled=true;
@@ -57,10 +75,11 @@
   try{
    const response=await fetch(url,{cache:'no-store',headers:{Accept:'application/json'}});let result;try{result=await response.json();}catch{throw Error('No se recibió una respuesta válida. Comprueba tu sesión y vuelve a actualizar.');}
    if(id!==sequence)return;if(!response.ok||!result.success)throw Error(result.message||'No fue posible consultar el espejo.');
-   snapshot=result.data;select(active);$('mirror-updated').textContent='Consultado en origen: '+new Date(snapshot.reports.contratos.generated_at).toLocaleString('es-CO',{timeZone:'America/Bogota'});$('mirror-status').textContent='Espejo actualizado · corte '+snapshot.reports.contratos.data.periodo.hasta+'.';
+   snapshot=result.data;const previousEmployee=$('mirror-employee').value;const options=[node('option','Todos los funcionarios')];options[0].value='';for(const employee of snapshot.statistics?.employees||[]){const option=node('option',employee.label);option.value=employee.key;options.push(option);}$('mirror-employee').replaceChildren(...options);if(options.some(o=>o.value===previousEmployee))$('mirror-employee').value=previousEmployee;select(active);$('mirror-updated').textContent='Consultado en origen: '+new Date(snapshot.reports.contratos.generated_at).toLocaleString('es-CO',{timeZone:'America/Bogota'});$('mirror-status').textContent='Espejo actualizado · corte '+snapshot.reports.contratos.data.periodo.hasta+'.';
   }catch(error){if(id===sequence)$('mirror-status').textContent=error.message;}finally{if(id===sequence)$('mirror-connect').disabled=false;}
  }
  document.querySelectorAll('[data-mirror-tab]').forEach(n=>n.addEventListener('click',()=>select(n.dataset.mirrorTab)));
  for(const id of ['mirror-year','mirror-month'])$(id).addEventListener('change',()=>{sequence++;snapshot=null;select(active);$('mirror-updated').textContent='';$('mirror-status').textContent='Período cambiado. Pulsa Actualizar espejo.';$('mirror-connect').disabled=$('mirror-connect').dataset.configured!=='1';});
- $('mirror-connect').addEventListener('click',load);select('entries');
+ $('mirror-employee').addEventListener('change',render);$('mirror-stats-academy').addEventListener('click',event=>{event.preventDefault();select('academy');});
+ $('mirror-connect').addEventListener('click',load);select('stats');
 })();

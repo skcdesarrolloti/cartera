@@ -40,6 +40,7 @@ final class BusinessMetricsApiService
             try { $out['reports'][$report] = $this->report($report, $year, $month); }
             catch (\RuntimeException $error) { if ($report==='contratos') throw $error; $out['errors'][] = ($report==='crecimiento'?'Aumentos: ':'Costos: ').$error->getMessage(); }
         }
+        $out['statistics']=BusinessNewDealsStatisticsService::build($out['reports']['contratos']['data'],$out['reports']['costo_entrega_recibo']['data']??null);
         return $out;
     }
 }
