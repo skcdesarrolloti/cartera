@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const source=readFileSync(new URL('../app/Assets/vendor/budget-account-analysis.js',import.meta.url),'utf8');
+const start=source.indexOf("    const cells=document.getElementById('account-analysis-months');"),end=source.indexOf('    for(const [i,row]of plan.rows.entries())',start);
+assert.ok(start>=0&&end>start);const render=new Function('data','calculation','document','money','el',source.slice(start,end));
+const cells={children:[],replaceChildren(){this.children=[];},append(v){this.children.push(v);}},document={getElementById(){return cells;}},money=v=>v==null?'Pendiente':new Intl.NumberFormat('es-CO',{maximumFractionDigits:2}).format(v),el=(tag,text)=>({tag,text});
+const partial={value:null,known:999600,status:'parcial'},empty={value:null,known:0,status:'sin_fuente'},complete={value:1199520,known:1199520,status:'calculado'};
+render({payroll:true,months:{1:partial,2:complete,3:empty},total:{value:null,known:2199120,status:'parcial'}},null,document,money,el);
+assert.equal(cells.children[0].text,'999.600 + pendiente');assert.equal(cells.children[1].text,'1.199.520');assert.equal(cells.children[2].text,'Pendiente');assert.equal(cells.children[3].text,'2.199.120 + pendiente');
+render({payroll:false},{months:{1:50,2:70},annual:120},document,money,el);assert.deepEqual(cells.children.map(c=>c.text),['50','70','120']);
+console.log('OK: importes conocidos de nómina visibles por mes y año, pendientes explícitos y cálculo manual conservado.');
