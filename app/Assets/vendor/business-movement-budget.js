@@ -43,6 +43,6 @@ form?.addEventListener('input',e=>{dirty=true;document.getElementById('edit-stat
 form?.addEventListener('submit',()=>{dirty=false;});
 document.getElementById('refresh-form')?.addEventListener('submit',e=>{if(dirty&&!confirm('Actualizar históricos descartará los cambios de meta que no hayas guardado. ¿Continuar?'))e.preventDefault();else dirty=false;});
 document.getElementById('commercial-control-form')?.addEventListener('input',()=>{controlDirty=true;});
-document.getElementById('commercial-control-form')?.addEventListener('submit',e=>{if(dirty){e.preventDefault();document.getElementById('control-save-status').textContent='Guarda primero los cambios del plan comercial; después prepara el control para enviar.';}});
+document.getElementById('commercial-control-form')?.addEventListener('submit',e=>{if(dirty){e.preventDefault();document.getElementById('control-save-status').textContent='Guarda primero los cambios del plan comercial; después prepara el control para enviar.';}else controlDirty=false;});
 window.addEventListener('beforeunload',e=>{if(dirty||controlDirty){e.preventDefault();e.returnValue='';}});
 })();
