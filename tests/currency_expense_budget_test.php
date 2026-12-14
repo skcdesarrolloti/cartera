@@ -1,0 +1,20 @@
+<?php
+declare(strict_types=1);
+require dirname(__DIR__).'/app/autoload.php';
+use App\Services\{CurrencyExpenseBudgetService as C,BudgetAccountAnalysisService as A,BudgetAccountMatrixService as Matrix};
+$n=0;$check=static function($ok,$label)use(&$n){$n++;if(!$ok)throw new RuntimeException($label);};
+$row=static fn($id,$currency,$amount)=>['id'=>$id,'name'=>'Concepto '.$id,'category'=>'Servicios','currency'=>$currency,'months'=>array_fill(1,12,$amount),'observations'=>'Contrato y renovación'];
+$p=C::defaults();$p['annual_fx']=4000;$p['rows']=[$row('cop','COP',200000),$row('usd','USD',100)];$p=C::validate($p);$c=C::calculate($p);
+$check($c['months'][1]===600000.,'Convierte dólares y suma COP');$check($c['usd_months'][1]===150.,'USD equivalente del mismo gasto');$check($c['annual']===7200000.&&$c['usd_annual']===1800.,'Suma doce meses sin duplicar moneda');
+$q=$p;$q['monthly_fx'][2]=5000.;$r=C::calculate($q);$check($r['months'][2]===700000.&&$r['usd_months'][2]===140.,'Tasa específica solo modifica su mes');$check($r['annual']===7300000.&&$r['usd_annual']===1790.,'No divide el total anual por una sola tasa');
+$q=$p;$q['annual_fx']=null;$r=C::calculate($q);$check($r['annual']===null&&$r['known_annual']===2400000.,'USD sin tasa queda pendiente, conserva COP conocidos');
+$q['rows']=[$row('solo-cop','COP',200000.)];$r=C::calculate($q);$check($r['annual']===2400000.&&$r['usd_annual']===null,'COP sin tasa sigue presupuestado');
+$q['rows'][0]['months'][1]=null;$check(C::calculate($q)['annual']===null,'Vacío no se convierte en cero');$q['rows'][0]['months']=array_fill(1,12,0.);$r=C::calculate($q);$check($r['annual']===0.&&$r['usd_annual']===0.,'Cero explícito no requiere tasa');
+$q=$p;$q['rows'][1]['months']=array_fill(1,12,0.);$q['rows'][1]['months'][12]=100.;$r=C::calculate($q);$check($r['lines'][1]['months_values'][12]===400000.&&$r['lines'][1]['months_values'][1]===0.,'Pago anual se asigna al mes elegido');
+foreach([['annual_fx'=>0],['rows'=>[$row('bad','EUR',10)]],['rows'=>[$row('duplicate','USD',10),$row('duplicate','COP',10)]],['rows'=>[['id'=>'bad','name'=>'Concepto','currency'=>'COP','months'=>[13=>1]]]]]as$bad){try{C::validate(array_replace($p,$bad));$check(false,'Debe rechazar dato inválido');}catch(InvalidArgumentException){$check(true,'Rechaza datos inválidos');}}
+$plan=A::defaults();$plan['foundation']='Presupuesto soportado en contratos';$plan['observations']='Observación general';$plan['currency_expense']=$p;$plan=A::validate($plan,false,false,'51951505');$check(A::calculate($plan)['annual']===7200000.,'Integración con análisis de cuenta');
+try{A::validate($plan,false,false,'51100505');$check(false,'Restringe calculador');}catch(InvalidArgumentException){$check(true,'Solo dos cuentas autorizadas');}
+$catalog=['51357005'=>['name'=>'TECNOLOGÍA'],'51951505'=>['name'=>'PUBLICIDAD']];$matrix=(new Matrix())->build($catalog,[],[],2027,['51951505'=>['id'=>7,'plan'=>$plan]]);$find=static function($mat,$code){foreach($mat['groups']['costos-gastos']['rows']as$r)if($r['code']===$code)return$r;};$check($find($matrix,'51951505')['total']['value']===7200000.,'Resumen anual utiliza solo COP');$check($find($matrix,'51357005')['total']['value']===null,'No modifica la otra cuenta');
+$legacy=A::defaults();$legacy['foundation']='Fuente anterior';$legacy['rows']=[['name'=>'Suscripción anterior','description'=>'Software','observations'=>'Renovación confirmada','method'=>'annual_payment','prior_amount'=>1200000,'increase_pct'=>0,'participation_pct'=>100,'payment_month'=>4,'months'=>[4]]];$old=json_encode($legacy);$converted=C::fromLegacy($legacy);$check(C::calculate($converted)['months']===A::calculate($legacy)['months'],'Conserva importes mensuales al traer formato anterior');$check(json_encode($legacy)===$old&&$converted['rows'][0]['currency']==='COP','No cambia el historial de origen');
+$check(C::calculate($p,true)['annual']===0.,'Exclusión expresa tiene cero');
+echo "OK: $n comprobaciones de COP/USD, tasas, meses, migración y resumen anual.\n";

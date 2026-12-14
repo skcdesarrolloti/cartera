@@ -22,6 +22,10 @@ final class BudgetAccountAnalysisService
         $out['foundation']=self::text($raw['foundation']??'',10000,'Fundamento');
         $out['observations']=self::text($raw['observations']??'',10000,'Observaciones');
         if (!$draft && mb_strlen($out['foundation'])<8) throw new \InvalidArgumentException('Explica el fundamento del presupuesto (mínimo 8 caracteres).');
+        if(isset($raw['currency_expense'])){
+            if($payroll||!CurrencyExpenseBudgetService::supports($account)||!is_array($raw['currency_expense']))throw new \InvalidArgumentException('El cuadro COP/USD corresponde a publicidad y tecnología.');
+            $out['no_budget']=($raw['no_budget']??false)===true;$out['currency_expense']=CurrencyExpenseBudgetService::validate($raw['currency_expense'],$draft||$out['no_budget']);return $out;
+        }
         if(isset($raw['mercantile_budget'])){
             if($payroll||$account!==MercantileBudgetService::ACCOUNT||!is_array($raw['mercantile_budget']))throw new \InvalidArgumentException('El cálculo mercantil corresponde a 51401005.');
             $out['mercantile_budget']=MercantileBudgetService::validate($raw['mercantile_budget']);return $out;
@@ -129,6 +133,7 @@ final class BudgetAccountAnalysisService
 
     public static function calculate(array $plan, array $incomeBases = []): array
     {
+        if(isset($plan['currency_expense']))return CurrencyExpenseBudgetService::calculate($plan['currency_expense'],($plan['no_budget']??false)===true);
         if(isset($plan['mercantile_budget']))return MercantileBudgetService::calculate($plan['mercantile_budget']);
         if(isset($plan['travel_budget']))return TravelBudgetService::calculate($plan['travel_budget']);
         if(isset($plan['interest_budget']))return InterestBudgetService::calculate($plan['interest_budget']);

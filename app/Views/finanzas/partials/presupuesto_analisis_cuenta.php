@@ -4,6 +4,7 @@ use App\Support\BudgetWorkspace;
 if ($accountAnalysis===null) return;
 $analysisIsPayroll=$analysisReadOnly?($analysisPlan['source']??'')==='payroll':$payrollAccount;
 $analysisFlags=JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE;
+if(\App\Services\CurrencyExpenseBudgetService::supports($accountCode)&&!$analysisIsPayroll&&(!$analysisReadOnly||isset($analysisPlan['currency_expense']))){require __DIR__.'/presupuesto_moneda.php';return;}
 ?>
 <section class="panel" id="account-analysis" aria-labelledby="account-analysis-title">
   <h2 class="h4" id="account-analysis-title">Análisis de cuenta <?php echo $h($accountCode); ?> · <?php echo $h($accountAnalysis['name']); ?></h2>
