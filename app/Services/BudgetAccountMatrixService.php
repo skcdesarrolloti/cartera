@@ -89,7 +89,7 @@ final class BudgetAccountMatrixService
                 }
                 $cell = $values[$code][$month] ?? self::blank();
                 $first = $cell['status'] === 'sin_fuente';
-                $cell['known'] = round($cell['known'] + ($component['amount'] ?? 0.), 2);
+                $cell['known'] = round($cell['known'] + ($component['known'] ?? $component['amount'] ?? 0.), 2);
                 $complete = $component['amount'] !== null && ($first || $cell['value'] !== null);
                 $cell['value'] = $complete ? $cell['known'] : null;
                 $cell['status'] = $complete ? 'calculado' : 'parcial';

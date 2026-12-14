@@ -20,4 +20,14 @@ $legacy=\App\Services\BudgetAccountAnalysisService::defaults();$legacy['no_budge
 $overridden=(new Matrix())->build($catalog,[],$snaps,2027,['51950505'=>['id'=>99,'plan'=>$legacy]],['41559503'=>$snapshot]);$check($find($overridden,'51950505')['total']['value']===72000000.,'Fuente externa reemplaza análisis anterior sin sumarlo');
 $none=$p;$none['status']='none';$zero=S::calculate($none);$check($zero['annual']['gross']===0.&&$zero['employees']['p1'][1]===0.,'Cero explícito excluye comisiones vinculadas');
 $badPlan=$plan;$badPlan['people'][0]['benefits_override']=1000000;$calc=P::calculate($badPlan,2027,1,$catalog,null,$snapshot);$check($calc['components']['prima']['amount']===null,'Base manual posterior queda pendiente en vez de omitir cargas');
+// Una comisión pendiente de otro funcionario no oculta lo ya calculado del asesor de ventas.
+$partial=$plan;$pending=$partial['people'][0];$pending['id']='p2';$pending['name']='Otro funcionario pendiente';$pending['commission_amount']=null;$pending['commission_pending']=true;$partial['people'][]=$pending;
+$partialCalc=P::calculate($partial,2027,1,$catalog,null,$snapshot);
+$check($partialCalc['components']['comisiones']['amount']===null&&$partialCalc['components']['comisiones']['known']===6000000.,'Componente parcial conserva comisión laboral conocida');
+$partialSnaps=[];for($m=1;$m<=12;$m++)$partialSnaps[$m]=['id'=>$m,'plan'=>$partial];
+$partialMatrix=(new Matrix())->build($catalog,[],$partialSnaps,2027,[],['41559503'=>$snapshot]);$commission=$find($partialMatrix,'51051805');
+$check($commission['months'][1]['value']===null&&$commission['months'][1]['known']===6000000.,'51051805 muestra importe conocido y pendiente separado');
+$check($commission['total']['value']===null&&$commission['total']['known']===72000000.,'Acumula comisión laboral conocida sin declarar cierre completo');
+$check($find($partialMatrix,'51950505')['total']['value']===72000000.,'Mantiene separados consultores externos');
+$check($partialMatrix===(new Matrix())->build($catalog,[],$partialSnaps,2027,[],['41559503'=>$snapshot]),'Recalcular importes conocidos no duplica comisiones');
 echo "OK: $n comprobaciones de comisiones de venta, nómina y matriz anual.\n";

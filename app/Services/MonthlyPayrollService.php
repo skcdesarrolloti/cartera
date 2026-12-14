@@ -321,7 +321,7 @@ final class MonthlyPayrollService
             if($key==='dotacion'&&$uniformGroup!==null)$status='Presupuesto global por planta';
             if (!$valid) $missing++;
             if ($valid) $linked[$code][] = $key;
-            $rows[$key] = ['label' => $label, 'kind' => $kind, 'code' => $code, 'account_name' => $valid ? $catalog[$code]['name'] : '', 'amount' => $value, 'status' => $status];
+            $rows[$key] = ['label' => $label, 'kind' => $kind, 'code' => $code, 'account_name' => $valid ? $catalog[$code]['name'] : '', 'amount' => $value, 'known' => $key==='dotacion'&&$uniformGroup!==null?($groupAmount??0.):round(array_sum(array_filter($componentValues[$key],static fn($v)=>$v!==null)),2), 'status' => $status];
         }
         $unlinked = [];
         foreach ($catalog as $code => $account) {
