@@ -1,0 +1,10 @@
+import fs from 'node:fs';import vm from 'node:vm';import assert from 'node:assert/strict';
+const context={window:{},Intl};vm.runInNewContext(fs.readFileSync(new URL('../app/Assets/vendor/advertising-expense-calculators.js',import.meta.url),'utf8'),context);const A=context.window.AdvertisingExpenseCalculators;let n=0;const check=(v,m)=>{assert.ok(v,m);n++;};
+const row=(id,type)=>({id,name:id,currency:'COP',months:Object.fromEntries(Array.from({length:12},(_,i)=>[i+1,0])),calculator:A.defaults(type)}),p={annual_fx:4000,monthly_fx:{},rows:[]};
+const digital=row('meta','digital');for(const d of Object.values(digital.calculator.drivers))d.quantity=0;digital.calculator.drivers[1]={price:10000,quantity:20,campaigns:2};p.rows=[digital];A.resolve(p);check(digital.months[1]===400000&&digital.months[2]===0,'Diario y ceros explícitos');
+for(const[mode,price,quantity,total]of [['cpc',1000,200,200000],['cpl',5000,20,100000],['cpm',10000,2000,20000]]){digital.calculator.digital_mode=mode;digital.calculator.drivers[1]={price,quantity,campaigns:1};A.resolve(p);check(digital.months[1]===total,mode);}
+const portal=row('portal','portal');Object.assign(portal.calculator,{description:'Paquete',properties:100,featured:10,start:2,frequency:'quarterly',price:1450000});p.rows=[portal];A.resolve(p);check(Object.values(portal.months).reduce((a,b)=>a+b,0)===5800000,'Paquete trimestral sin multiplicar por inmuebles');
+const reserve=row('reserve','reserve');reserve.calculator.reserve_pct=10;reserve.calculator.reserve_months=[11];p.rows.push(reserve);A.resolve(p);check(reserve.reserve_base_cop===5800000&&reserve.months[11]===580000,'Reserva no se suma a su base');
+portal.currency='USD';portal.calculator.price=100;p.annual_fx=5000;A.resolve(p);check(reserve.reserve_base_cop===2000000&&reserve.months[11]===200000,'Dólar recalcula base de reserva');
+portal.calculator.enabled=false;A.resolve(p);check(reserve.reserve_base_cop===0&&reserve.months[11]===0,'Exclusión conserva factores y recalcula reserva');
+console.log(`OK: ${n} comprobaciones del cálculo inmediato en JavaScript.`);

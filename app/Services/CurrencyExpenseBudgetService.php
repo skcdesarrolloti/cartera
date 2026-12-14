@@ -16,13 +16,14 @@ final class CurrencyExpenseBudgetService
         foreach(['monthly_fx','rows']as$k)if(isset($raw[$k])&&!is_array($raw[$k]))throw new \InvalidArgumentException('Estructura de moneda inválida.');
         foreach(array_keys($raw['monthly_fx']??[])as$m)if(!ctype_digit((string)$m)||(int)$m<1||(int)$m>12)throw new \InvalidArgumentException('Mes de dólar proyectado inválido.');
         for($m=1;$m<=12;$m++)$p['monthly_fx'][$m]=$number($raw['monthly_fx'][$m]??null,1e6,true);
-        $rows=$raw['rows']??[];if(count($rows)>100)throw new \InvalidArgumentException('Máximo 100 conceptos por cuenta.');$ids=[];
+        $reserves=0;$rows=$raw['rows']??[];if(count($rows)>100)throw new \InvalidArgumentException('Máximo 100 conceptos por cuenta.');$ids=[];
         foreach($rows as$r){if(!is_array($r))throw new \InvalidArgumentException('Concepto inválido.');$id=$text($r['id']??'',64);if(!preg_match('/^[a-zA-Z0-9_-]{1,64}$/D',$id)||isset($ids[$id]))throw new \InvalidArgumentException('Identificador de concepto vacío o repetido.');$ids[$id]=true;
             $currency=$r['currency']??'COP';if(!in_array($currency,['COP','USD'],true))throw new \InvalidArgumentException('Selecciona COP o USD.');$name=$text($r['name']??'',200);if(!$draft&&$name==='')throw new \InvalidArgumentException('Completa el nombre de cada concepto.');
             $a=['id'=>$id,'name'=>$name,'category'=>$text($r['category']??'',160),'currency'=>$currency,'observations'=>$text($r['observations']??'',8000),'months'=>[]];if(!is_array($r['months']??[]))throw new \InvalidArgumentException('Meses del concepto inválidos.');
             foreach(array_keys($r['months']??[])as$m)if(!ctype_digit((string)$m)||(int)$m<1||(int)$m>12)throw new \InvalidArgumentException('Mes inválido.');
-            for($m=1;$m<=12;$m++)$a['months'][$m]=$number($r['months'][$m]??null,1e10);$p['rows'][]=$a;
-        }return $p;
+            if(isset($r['calculator'])){if(!is_array($r['calculator']))throw new \InvalidArgumentException('Calculador de publicidad inválido.');$a['calculator']=AdvertisingExpenseCalculator::validate($r['calculator']);if($a['calculator']['type']==='reserve'){if($currency!=='COP')throw new \InvalidArgumentException('La reserva se calcula en COP sobre los gastos convertidos.');if(++$reserves>1)throw new \InvalidArgumentException('Consolida la reserva en un solo concepto para evitar duplicarla.');}}
+            for($m=1;$m<=12;$m++)$a['months'][$m]=isset($a['calculator'])?null:$number($r['months'][$m]??null,1e10);$p['rows'][]=$a;
+        }return AdvertisingExpenseCalculator::resolve($p);
     }
     /** La última versión compartida es la única referencia editable del año y área. */
     public static function sharedReference(array $analyses):?array
@@ -37,6 +38,7 @@ final class CurrencyExpenseBudgetService
     }
     public static function calculate(array $p,bool $excluded=false):array
     {
+        $p=self::validate($p,true);
         $sum=static fn($v)=>in_array(null,$v,true)?null:round(array_sum($v),2);$months=$known=$usd=$usdKnown=$sourceCop=$sourceUsd=array_fill(1,12,0.);$fx=[];$lines=[];
         for($m=1;$m<=12;$m++)$fx[$m]=$p['monthly_fx'][$m]??$p['annual_fx'];
         if(!$excluded)foreach($p['rows']as$r){$cop=$dollars=[];
