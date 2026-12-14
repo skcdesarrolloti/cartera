@@ -8,6 +8,12 @@ final class MonthlyPayrollRepository
 {
     public function __construct(private \mysqli $db) {}
 
+    private function withRentalHistory(array $plan,int $area,int $year):array
+    {
+        $plan['rental_payroll_snapshot']=\App\Services\RentalAdvisorPayrollService::frozen((new BusinessAdvisorAllocationRepository($this->db))->latestPayrollApplied($area,$year));
+        return $plan;
+    }
+
     public function versions(int $area, int $year, int $month, int $limit = 100): array
     {
         $exists = $this->db->query("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='finanzas_presupuesto_nomina_mensual'");
@@ -38,7 +44,7 @@ final class MonthlyPayrollRepository
         try {
             $latest = $this->versions($area, $year, $month, 1);
             if ((int)($latest[0]['id'] ?? 0) !== $expected) throw new \RuntimeException('Existe una versión más reciente de este mes. Conserva tu propuesta y recarga para compararla antes de guardar.');
-            $json = json_encode($plan, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+            $json = json_encode($this->withRentalHistory($plan,$area,$year), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
             $statement = $this->db->prepare('INSERT INTO finanzas_presupuesto_nomina_mensual(area_id,anio,mes,motivo,contenido) VALUES(?,?,?,?,?)');
             $statement->bind_param('iiiss', $area, $year, $month, $reason, $json);
             $statement->execute(); $id = (int)$statement->insert_id; $statement->close();
@@ -74,7 +80,7 @@ final class MonthlyPayrollRepository
             foreach ($months as $month) {
                 $plan = $targets[$month]['plan'];
                 $plan['copy_source'] = ['month' => $sourceMonth, 'year' => $year, 'version' => $sourceVersion, 'include_novelties' => $includeNovelties];
-                $json = json_encode($plan, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+                $json = json_encode($this->withRentalHistory($plan,$area,$year), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
                 $statement = $this->db->prepare('INSERT INTO finanzas_presupuesto_nomina_mensual(area_id,anio,mes,motivo,contenido) VALUES(?,?,?,?,?)');
                 $statement->bind_param('iiiss', $area, $year, $month, $reason, $json); $statement->execute(); $ids[$month] = (int)$statement->insert_id; $statement->close();
             }
@@ -113,7 +119,7 @@ final class MonthlyPayrollRepository
                 if ((int)($latest[0]['id'] ?? 0) !== $target['expected']) throw new \RuntimeException('Cambió el mes ' . $month . '. No se guardó ningún mes; recarga el cuadro anual.');
             }
             foreach ($targets as $month => $target) {
-                $json = json_encode($target['plan'], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+                $json = json_encode($this->withRentalHistory($target['plan'],$area,$year), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
                 $statement = $this->db->prepare('INSERT INTO finanzas_presupuesto_nomina_mensual(area_id,anio,mes,motivo,contenido) VALUES(?,?,?,?,?)');
                 $statement->bind_param('iiiss', $area, $year, $month, $reason, $json); $statement->execute(); $ids[(int)$month] = (int)$statement->insert_id; $statement->close();
             }

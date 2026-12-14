@@ -5,14 +5,17 @@ namespace App\Services;
 /** Reparto operativo: conserva la meta global y nunca modifica ingresos ni contratos. */
 final class BusinessAdvisorAllocationService
 {
-    public static function defaults():array{return ['mode'=>'balanced','advisors'=>[],'manual'=>[],'notes'=>'','statistics'=>null];}
+    public static function defaults():array{return ['mode'=>'balanced','advisors'=>[],'manual'=>[],'notes'=>'','statistics'=>null,'payroll_account'=>'','payroll_notes'=>''];}
     public static function validate(array $raw):array
     {
         $p=self::defaults();$p['mode']=$raw['mode']??'balanced';if(!in_array($p['mode'],['balanced','remainder','manual'],true))throw new \InvalidArgumentException('Método de reparto inválido.');
         $p['notes']=InterestBudgetService::text($raw['notes']??'',6000);$p['statistics']=$raw['statistics']??null;
+        $p['payroll_account']=InterestBudgetService::text($raw['payroll_account']??'',24);$p['payroll_notes']=InterestBudgetService::text($raw['payroll_notes']??'',4000);$employees=[];
         $rows=$raw['advisors']??[];if(!is_array($rows)||count($rows)>20)throw new \InvalidArgumentException('Máximo 20 asesores.');$ids=[];$sources=[];
         foreach($rows as$r){if(!is_array($r))throw new \InvalidArgumentException('Asesor inválido.');$id=InterestBudgetService::text($r['id']??'',64);if(!preg_match('/^[A-Za-z0-9_-]{1,64}$/D',$id)||isset($ids[$id]))throw new \InvalidArgumentException('Identificador de asesor vacío o repetido.');$ids[$id]=true;
             $a=['id'=>$id,'name'=>InterestBudgetService::text($r['name']??'',160),'new'=>($r['new']??false)===true,'source_id'=>InterestBudgetService::text($r['source_id']??'',64),'notes'=>InterestBudgetService::text($r['notes']??'',2000)];
+            $a['payroll_pct']=InterestBudgetService::number($r['payroll_pct']??null,100);$a['payroll_employee_id']=InterestBudgetService::text($r['payroll_employee_id']??'',64);
+            if($a['payroll_employee_id']!==''){if(!preg_match('/^[A-Za-z0-9_-]{1,64}$/D',$a['payroll_employee_id'])||isset($employees[$a['payroll_employee_id']]))throw new \InvalidArgumentException('Vinculación de nómina inválida o repetida.');$employees[$a['payroll_employee_id']]=true;}
             if($a['source_id']!==''){if(isset($sources[$a['source_id']]))throw new \InvalidArgumentException('Un responsable de la API no puede estar dos veces en el equipo.');$sources[$a['source_id']]=true;}
             foreach(['start'=>12,'end'=>12,'reference_count'=>100000,'reference_canon'=>1e11,'effort_pct'=>500]as$k=>$max){$a[$k]=InterestBudgetService::number($r[$k]??null,$max);if(in_array($k,['start','end'],true)&&$a[$k]!==null){if($a[$k]<1||floor($a[$k])!==$a[$k])throw new \InvalidArgumentException('Usa meses entre 1 y 12.');$a[$k]=(int)$a[$k];}}
             if($a['start']!==null&&$a['end']!==null&&$a['start']>$a['end'])throw new \InvalidArgumentException('El mes final no puede ser anterior al inicial.');$p['advisors'][]=$a;

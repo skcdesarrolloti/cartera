@@ -15,6 +15,7 @@ final class MonthlyPayrollController
 {
     private ?array $uniformGroup=null;
     private ?array $salesSnapshot=null;
+    private ?array $rentalSnapshot=null;
     public function __construct(private Request $request) {}
 
     public function handle(): void
@@ -53,6 +54,8 @@ final class MonthlyPayrollController
         $salesSnapshot=$readOnly?null:(new \App\Repositories\BillingForecastRepository($db,\App\Services\SalesCommissionBudgetService::ACCOUNT))->latestAdopted($area,$year-1);
         if(!isset($salesSnapshot['plan']['sales_commission_budget']))$salesSnapshot=null;
         $this->salesSnapshot=$salesSnapshot;
+        $rentalSnapshot=$readOnly?($plan['rental_payroll_snapshot']??null):(new \App\Repositories\BusinessAdvisorAllocationRepository($db))->latestPayrollApplied($area,$year);$this->rentalSnapshot=$rentalSnapshot;
+        $rentalAmounts=\App\Services\RentalAdvisorPayrollService::amounts($rentalSnapshot);
         $salesCommissions=$salesSnapshot?\App\Services\SalesCommissionBudgetService::calculate($salesSnapshot['plan']['sales_commission_budget'])['employees']:[];
         $_SESSION['monthly_payroll_csrf'] ??= bin2hex(random_bytes(32));
         $csrf = (string)$_SESSION['monthly_payroll_csrf'];
@@ -92,7 +95,7 @@ final class MonthlyPayrollController
                     $_SESSION['monthly_payroll_inputs_result'] = ['area' => $area, 'year' => $year, 'month' => $month, 'months' => array_keys($ids)];
                     header('Location: ' . $link(['monthly_saved' => 1]) . '#monthly-inputs-panel', true, 303); return;
                 }
-                $calculation = MonthlyPayrollService::calculate($plan, $year, $month, $catalog,$this->uniformGroup,$this->salesSnapshot);
+                $calculation = MonthlyPayrollService::calculate($plan, $year, $month, $catalog,$this->uniformGroup,$this->salesSnapshot,$this->rentalSnapshot);
                 if ($action === 'preview_copy') $copyPreview = $this->previewCopy($repository, $catalog, $area, $year, $month, $expected, $plan);
                 if ($jsonRequest) {
                     header('Content-Type: application/json; charset=utf-8'); header('Cache-Control: no-store');
@@ -172,7 +175,7 @@ final class MonthlyPayrollController
             $monthlyInputsSaved = true;
             unset($_SESSION['monthly_payroll_inputs_result']);
         }
-        $calculation = MonthlyPayrollService::calculate($plan, $year, $month, $catalog,$this->uniformGroup,$this->salesSnapshot);
+        $calculation = MonthlyPayrollService::calculate($plan, $year, $month, $catalog,$this->uniformGroup,$this->salesSnapshot,$this->rentalSnapshot);
         $sidebarSections = (new DashboardSidebarMenuBuilder())->build($year, $month, $context['recaudos_area_id'], 0, '', 'informe_anio', '', '', '', $profile, $area, $year);
         header('Cache-Control: no-store');
         require dirname(__DIR__) . '/Views/finanzas/presupuesto_nomina.php';
@@ -193,7 +196,7 @@ final class MonthlyPayrollController
         foreach ($months as $target) {
             $id = (int)($latest[$target]['id'] ?? 0); $targets[$target] = $id; $replace = $replace || $id > 0;
             $copy = PayrollCopyService::forMonth($plan, $year, $target, $novelties);
-            $calc = MonthlyPayrollService::calculate($copy, $year, $target, $catalog,$this->uniformGroup,$this->salesSnapshot);
+            $calc = MonthlyPayrollService::calculate($copy, $year, $target, $catalog,$this->uniformGroup,$this->salesSnapshot,$this->rentalSnapshot);
             $rows[$target] = ['expected' => $id, 'people' => count($copy['people']), 'cost' => $calc['totals']['cost_fixed'], 'uniform' => $calc['totals']['uniform']];
         }
         $token = bin2hex(random_bytes(32));

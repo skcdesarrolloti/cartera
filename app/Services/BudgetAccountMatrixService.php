@@ -54,7 +54,7 @@ final class BudgetAccountMatrixService
         return $out;
     }
 
-    public function build(array $catalog, array $rules, array $snapshots, int $year, array $analyses = [], array $incomeForecasts = []): array
+    public function build(array $catalog, array $rules, array $snapshots, int $year, array $analyses = [], array $incomeForecasts = [], ?array $rentalSnapshot = null): array
     {
         $zeroes = array_fill_keys(array_keys($catalog), 0.);
         $details = array_intersect_key($catalog, (new BalanceMatrixService())->detailValues($zeroes, $rules));
@@ -70,7 +70,7 @@ final class BudgetAccountMatrixService
             // Se calcula contra el catalogo guardado y el actual: conserva trazabilidad de cuentas retiradas.
             $sourceCatalog = $details;
             foreach ($plan['accounts'] as $key => $code) if ($code !== '' && !isset($sourceCatalog[$code])) $sourceCatalog[$code] = ['name' => $catalog[$code]['name'] ?? ('Cuenta de nómina ' . $code . ' · revisar catálogo')];
-            $calculation = MonthlyPayrollService::calculate(MonthlyPayrollService::forBudget($plan, $sourceCatalog, $year), $year, (int)$month, $sourceCatalog);
+            $calculation = MonthlyPayrollService::calculate(MonthlyPayrollService::forBudget($plan, $sourceCatalog, $year), $year, (int)$month, $sourceCatalog,null,null,$rentalSnapshot);
             foreach ($calculation['components'] as $key => $component) {
                 if($key==='dotacion'&&$uniformGrouped)continue; // Una sola fuente: planta proyectada, sin importar el detalle individual anterior.
                 if ($component['kind'] !== 'gasto' || $calculation['totals']['people'] === 0) continue;
@@ -95,11 +95,13 @@ final class BudgetAccountMatrixService
                 $cell['status'] = $complete ? 'calculado' : 'parcial';
                 $cell['sources'][] = 'Nómina · ' . $component['label'] . ' · versión ' . $snapshot['id'];
                 if($salesSnapshot&&$key==='comisiones')$cell['sources'][]='Incluye comisiones de venta · versión '.$salesSnapshot['id'];
+                if($rentalSnapshot&&$key==='extras')$cell['sources'][]='Incluye sobresueldos de arriendos · versión '.$rentalSnapshot['id'];
                 if ($calculation['simulation']) $cell['sources'][] = 'Incluye escala de salud simulada';
                 $values[$code][$month] = $cell;
             }
         }
         $payrollAccounts=BudgetAccountAnalysisService::payrollAccounts($snapshots);
+        if($rentalSnapshot&&($rentalSnapshot['plan']['payroll_account']??'')!=='')$payrollAccounts[$rentalSnapshot['plan']['payroll_account']]=true;
         foreach($incomeForecasts as$code=>$snapshot){
             $code=(string)$code;if(!str_starts_with($code,'4')||!isset($currentDetails[$code]))continue;
             $selected=$snapshot['calculation']['selected'];
@@ -123,6 +125,11 @@ final class BudgetAccountMatrixService
             foreach($payrollIssues as$issue)$warnings[]='Comisiones de venta: '.$issue;
             // Una vinculación perdida después de aplicar no convierte la comisión en cero.
             foreach($sales['employees']as$id=>$amounts)foreach($amounts as$m=>$amount){$people=array_column($snapshots[$m]['plan']['people']??[],null,'id');if($amount!==0.&&!isset($people[$id])&&isset($currentDetails['51051805'])){$cell=$values['51051805'][$m]??self::blank();$cell['value']=null;$cell['status']='parcial';$cell['sources'][]='Falta funcionario vinculado a comisiones de venta';$values['51051805'][$m]=$cell;}}
+        }
+        if($rentalSnapshot){
+            foreach(RentalAdvisorPayrollService::payrollIssues($rentalSnapshot['plan'],$rentalSnapshot['result'],$snapshots,$year) as $issue)$warnings[]='Sobresueldos de arriendos: '.$issue;
+            $account=$rentalSnapshot['plan']['payroll_account'];
+            foreach(RentalAdvisorPayrollService::amounts($rentalSnapshot) as $id=>$amounts)foreach($amounts as $m=>$amount){$people=array_column($snapshots[$m]['plan']['people']??[],null,'id');if($amount!==0.&&!isset($people[$id])&&isset($currentDetails[$account])){$cell=$values[$account][$m]??self::blank();$cell['value']=null;$cell['status']='parcial';$cell['sources'][]='Falta funcionario vinculado a sobresueldos de arriendos';$values[$account][$m]=$cell;}}
         }
         $groups = [];
         foreach (['ingresos', 'costos-gastos', 'financieros'] as $category) {

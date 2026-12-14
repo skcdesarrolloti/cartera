@@ -19,7 +19,7 @@ final class CartagenaIcaController
         $context=['area_id'=>$area,'recaudos_area_id'=>$area,'anio'=>$year-1,'presupuesto_anio'=>$year,'income_profile'=>$profile];
         $catalog=(new FinancialProjectionRepository($db))->catalog($area);$rules=(new AccountMatrixReadRepository($db))->rules($area);
         $repository=new BudgetAccountAnalysisRepository($db);$analyses=$repository->latestByYear($area,$year);unset($analyses[CartagenaIcaService::ACCOUNT]);
-        $matrix=(new BudgetAccountMatrixService())->build($catalog,$rules,(new MonthlyPayrollRepository($db))->latestByYear($area,$year),$year,$analyses,(new BillingForecastRepository($db))->adoptedByYear($area,$year-1));
+        $matrix=(new BudgetAccountMatrixService())->build($catalog,$rules,(new MonthlyPayrollRepository($db))->latestByYear($area,$year),$year,$analyses,(new BillingForecastRepository($db))->adoptedByYear($area,$year-1),(new \App\Repositories\BusinessAdvisorAllocationRepository($db))->latestPayrollApplied($area,$year));
         $income=[];foreach($matrix['groups']['ingresos']['rows']as$row)if(!$row['parent'])$income[$row['code']]=$row;
         $taxDetail=false;foreach($matrix['groups']['costos-gastos']['rows']as$row)if(!$row['parent']&&$row['code']===CartagenaIcaService::ACCOUNT)$taxDetail=true;
         if(!$taxDetail){http_response_code(404);echo 'La cuenta 51150505 no está en el catálogo.';return;}

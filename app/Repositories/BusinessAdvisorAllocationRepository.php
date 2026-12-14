@@ -4,6 +4,12 @@ namespace App\Repositories;
 final class BusinessAdvisorAllocationRepository
 {
     public function __construct(private \mysqli $db){}
+    public function latestPayrollApplied(int $area,int $year):?array
+    {
+        if(!$this->db->query("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='finanzas_negocios_asesores'")->num_rows)return null;
+        $s=$this->db->prepare("SELECT id,contenido,resultado,created_at FROM finanzas_negocios_asesores WHERE area_id=? AND anio=? AND JSON_UNQUOTE(JSON_EXTRACT(contenido,'$.payroll_applied'))='true' ORDER BY id DESC LIMIT 1");$s->bind_param('ii',$area,$year);$s->execute();$r=$s->get_result()->fetch_assoc();$s->close();if(!$r)return null;
+        $r['plan']=json_decode($r['contenido'],true,512,JSON_THROW_ON_ERROR);$r['result']=json_decode($r['resultado'],true,512,JSON_THROW_ON_ERROR);unset($r['contenido'],$r['resultado']);return $r;
+    }
     public function versions(int $area,int $year):array
     {
         if(!$this->db->query("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='finanzas_negocios_asesores'")->num_rows)return [];

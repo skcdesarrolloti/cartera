@@ -10,7 +10,7 @@ final class MonthlyPayrollService
     public const TRAINING_RATE = 1.;
     public const COMPONENTS = [
         'salario' => ['Salario básico', 'gasto', '51050605'],
-        'extras' => ['Otros pagos salariales / recargos', 'gasto', ''],
+        'extras' => ['Sobresueldos / otros pagos salariales', 'gasto', ''],
         'transporte' => ['Auxilio de transporte / conectividad', 'gasto', '51052701'],
         'no_salarial' => ['Otros pagos no salariales', 'gasto', ''],
         'comisiones' => ['Comisiones', 'gasto', '51051805'],
@@ -213,9 +213,11 @@ final class MonthlyPayrollService
         return in_array(null, $values, true) ? null : round(array_sum($values), 2);
     }
 
-    public static function calculate(array $plan, int $year, int $month, array $catalog, ?array $uniformGroup = null, ?array $salesSnapshot = null): array
+    public static function calculate(array $plan, int $year, int $month, array $catalog, ?array $uniformGroup = null, ?array $salesSnapshot = null, ?array $rentalSnapshot = null): array
     {
         if($salesSnapshot)$plan=SalesCommissionBudgetService::payroll($plan,$salesSnapshot,$month);
+        $rentalAmounts=RentalAdvisorPayrollService::amounts($rentalSnapshot);
+        if($rentalSnapshot)$plan['accounts']['extras']=$rentalSnapshot['plan']['payroll_account'];
         $plan = PayrollUniformService::upgrade($plan);
         $groupAmount=$uniformGroup===null?null:PayrollUniformBudgetService::calculateHeadcount($uniformGroup)['months'][$month];
         if($uniformGroup!==null)$plan['accounts']['dotacion']=PayrollUniformBudgetService::ACCOUNT;
@@ -225,6 +227,8 @@ final class MonthlyPayrollService
         $lines = []; $componentValues = array_fill_keys(array_keys(self::COMPONENTS), []);
         foreach ($plan['people'] as $person) {
             $issues = []; $components = []; $days = PayrollCopyService::days($person, $year, $month, (float)$person['days']);
+            $rental=null;$rentalManaged=array_key_exists($person['id'],$rentalAmounts);
+            if($rentalManaged){$rental=$rentalAmounts[$person['id']][$month];$person['extras']=self::sum([$person['extras'],$rental]);$issues[]='Sobresueldo de arriendos desde versión '.$rentalSnapshot['id'].': base mensual de cánones nuevos × porcentaje anual. Se agrega una sola vez a otros pagos salariales.';}
             $salary = self::salary($person, $p);
             $apply = static fn(?float $base, ?float $rate): ?float => $base === null || $rate === null ? null : round($base * $rate / 100, 2);
             $basic = $salary === null ? null : round($salary * $days / 30, 2);
@@ -247,6 +251,7 @@ final class MonthlyPayrollService
                 $issues[]='Comisión de venta incorporada desde versión '.$person['sales_commission_source'].': sustituye la comisión manual de este funcionario.';
                 if($commission!==0.)foreach(['ibc_override'=>'ibc','benefits_override'=>'benefits','vacations_override'=>'vacations']as$override=>$baseName)if($person[$override]!==null){$$baseName=null;$issues[]='Base manual pendiente de revisar para incorporar la comisión de venta: '.$override;}
             }
+            if($rentalManaged&&$rental!==0.)foreach(['ibc_override'=>'ibc','benefits_override'=>'benefits','vacations_override'=>'vacations']as$override=>$baseName)if($person[$override]!==null){$$baseName=null;$issues[]='Revisa la base manual para incluir el sobresueldo de arriendos: '.$override;}
             // DIAN 7196/2025: el umbral del art. 114-1 compara pagos salariales,
             // sin pagos genuinamente no salariales ni el exceso incorporado solo al IBC.
             $eligible = $minimum === null || $salarial === null ? null : $salarial < 10 * $minimum;
@@ -306,7 +311,7 @@ final class MonthlyPayrollService
                 'ibc' => $ibc, 'benefits_base' => $benefits, 'vacations_base' => $vacations, 'gross_fixed' => $gross,
                 'deductions' => $deductions, 'net_fixed' => $net, 'cost_fixed' => $costFixed,
                 'employer_contributions' => $employerContributions, 'provisions' => $provisions, 'payments_base' => $paymentsBase, 'uniform_status' => $uniform['status'],
-                'cost_total' => $commissionPending ? null : $costFixed, 'commission_pending' => $commissionPending, 'issues' => array_values(array_unique($issues))];
+                'cost_total' => $commissionPending ? null : $costFixed, 'commission_pending' => $commissionPending, 'rental_payroll'=>$rentalManaged?$rental:0., 'issues' => array_values(array_unique($issues))];
         }
         $rows = []; $linked = []; $missing = 0;
         foreach (self::COMPONENTS as $key => [$label, $kind]) {
