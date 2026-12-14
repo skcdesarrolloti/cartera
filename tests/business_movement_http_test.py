@@ -30,7 +30,7 @@ def check(ok,label):
 status,html=get(route)
 check(status==200 and 'Resumen por año' in html,'Annual and monthly view loads')
 check('Warning:' not in html and 'Fatal error' not in html,'No runtime errors')
-check(len(re.findall('data-tab="',html))==7,'Seven organized tabs including business analysis')
+check(len(re.findall('data-tab="',html))==10,'Sequential financial and operating steps with supporting tabs')
 check('id="pane-statistics"' in html and 'id="mirror-body-stats-employees"' in html and 'id="statistics-updated"' in html,'Statistics are integrated into budgeting rather than another window')
 check(html.index('id="pane-statistics"')<html.index('id="plan-form"'),'Statistics controls remain outside budget save form')
 csrf=re.search('name="csrf" value="([^"]+)"',html)[1];expected=re.search('name="expected" value="([^"]+)"',html)[1]

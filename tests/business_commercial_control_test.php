@@ -1,0 +1,27 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/business_movement_forecast_test.php';
+use App\Services\BusinessCommercialControlService as Control;
+use App\Services\BillingSeasonalityService as Allocation;
+$checks=0;
+$weights=array_fill(1,12,1/12);$financial=['version'=>12,'reference_label'=>'SARIMA','reference'=>18000000000.,'target'=>18144000000.,'reference_months'=>Allocation::allocate(18000000000.,$weights),'target_months'=>Allocation::allocate(18144000000.,$weights)];
+$p=App\Services\BusinessMovementForecastService::defaults(2026);$p['history']=fixture();$p['planning_mode']='occupations';$p['capture']['average_canon']=2000000.;
+$c=App\Services\BusinessMovementForecastService::calculate($p,App\Services\BillingInflationService::defaults(2026),$financial);$before=serialize([$c,$financial]);$control=Control::build($c,$financial,3);
+$check($control['available'],'Complete three contexts');
+$check($control['exits']['count']===$c['flows']['exits']['models'][$c['flows']['exits']['recommended']]['count'],'Exit reference uses minimum annual RMSE');
+$check($control['exits_effect']===0.,'Normal exits not deducted twice');
+$check(abs($control['entries_effect']-$c['bridge']['contribution'])<.02,'Same incremental capture bridge');
+foreach(['billing_reference','billing_target','entries_effect','exits_effect','explained','remaining']as$key)$check(abs(array_sum(array_column($control['months'],$key))-$control[$key])<.02,'Reconciles twelve months '.$key);
+$check(serialize([$c,$financial])===$before,'Does not mutate financial, advisor or payroll data');
+$normal=array_fill(1,12,10000000.);$ref=array_fill(1,12,100000000.);$neutral=Control::deviation($ref,$normal,$normal,$normal,$normal);
+$check($neutral['explained']===1200000000.,'Normal entries and exits leave financial reference unchanged');
+$entries=$exits=$normal;$entries[1]-=2000000.;$exits[1]-=2000000.;$offset=Control::deviation($ref,$normal,$normal,$entries,$exits);
+$check($offset['explained']===$neutral['explained']&&$offset['entries_effect']===-23000000.&&$offset['exits_effect']===23000000.,'Lower departures offset lower capture with same dates and canon');
+$exits=$normal;$exits[1]-=2000000.;$exits[2]+=2000000.;$delay=Control::deviation($ref,$normal,$normal,$normal,$exits);
+$check($delay['exits_effect']===2000000.,'One month delayed exit gives only one month contribution');
+unset($exits[2]);$unknown=Control::deviation($ref,$normal,$normal,$normal,$exits);$check($unknown['explained']===null&&$unknown['months'][2]['explained']===null&&$unknown['months'][12]['explained']===null,'Unknown actuals remain unknown');
+$bad=$financial;$bad['target_months'][1]+=1;$check(!Control::build($c,$bad,3)['available'],'Inconsistent totals rejected');
+$bad=$c;$bad['flows']['exits']['recommended']=null;$check(!Control::build($bad,$financial,3)['available'],'Missing exit model not invented');
+$pdf=App\Services\BusinessCommercialControlPdf::render(['id'=>1,'created_at'=>'2026-12-14 12:00:00','control'=>$control]);$check(str_starts_with($pdf,'%PDF-1.4')&&substr_count($pdf,'/Type /Page ')===3,'Three independent handoff pages');
+if(getenv('CONTROL_TEST_PDF'))file_put_contents(getenv('CONTROL_TEST_PDF'),$pdf);
+echo "OK: $checks comprobaciones de control comercial.\n";

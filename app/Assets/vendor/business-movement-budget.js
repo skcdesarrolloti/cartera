@@ -1,4 +1,4 @@
-(()=>{'use strict';let dirty=false;const form=document.getElementById('plan-form');
+(()=>{'use strict';let dirty=false,controlDirty=false;const form=document.getElementById('plan-form');
 const helpButtons=[...document.querySelectorAll('[data-occupation-help]')];
 if(helpButtons.length){
  const style=document.createElement('style');style.textContent='.occupation-help{display:inline-flex;align-items:center;justify-content:center;width:21px;height:21px;margin-left:4px;border:1px solid #41698d;border-radius:50%;background:#fff;color:#164b7b;font-size:13px;font-weight:700;cursor:help;vertical-align:middle}.occupation-help:focus-visible{outline:3px solid #8bbafa;outline-offset:2px}#occupation-column-tooltip{position:fixed;z-index:10000;max-width:370px;padding:14px 16px;border:1px solid #7d9ab5;border-radius:9px;background:#fff;color:#143454;box-shadow:0 4px 18px #163b5f33;font-size:14px;line-height:1.5;white-space:normal}';document.head.append(style);
@@ -9,7 +9,7 @@ if(helpButtons.length){
  for(const button of helpButtons){button.addEventListener('mouseenter',()=>{if(!pinned)show(button);});button.addEventListener('mouseleave',()=>{if(!pinned)hideTimer=setTimeout(hide,180);});button.addEventListener('focus',()=>{if(!pinned)show(button);});button.addEventListener('blur',()=>{if(!pinned)hide();});button.addEventListener('click',()=>{if(pinned&&owner===button)hide();else{show(button);pinned=true;}});}
  popup.addEventListener('mouseenter',()=>clearTimeout(hideTimer));popup.addEventListener('mouseleave',()=>{if(!pinned)hide();});document.addEventListener('click',e=>{if(owner&&!owner.contains(e.target)&&!popup.contains(e.target))hide();});document.addEventListener('keydown',e=>{if(e.key==='Escape')hide();});window.addEventListener('scroll',hide,true);window.addEventListener('resize',hide);
 }
-function open(key){for(const b of document.querySelectorAll('[data-tab]')){const active=b.dataset.tab===key;b.setAttribute('aria-selected',String(active));b.classList.toggle('btn-primary',active);b.classList.toggle('btn-outline-primary',!active);}for(const p of document.querySelectorAll('[role=tabpanel]'))p.hidden=p.id!=='pane-'+key;const u=new URL(location.href);u.searchParams.set('tab',key);history.replaceState(null,'',u);document.dispatchEvent(new CustomEvent('business-budget-tab',{detail:key}));}
+function open(key){for(const b of document.querySelectorAll('[data-tab]')){const active=b.dataset.tab===key;b.setAttribute('aria-selected',String(active));if(active&&b.closest('details'))b.closest('details').open=true;b.classList.toggle('btn-primary',active);b.classList.toggle('btn-outline-primary',!active);}for(const p of document.querySelectorAll('[role=tabpanel]'))p.hidden=p.id!=='pane-'+key;const u=new URL(location.href);u.searchParams.set('tab',key);history.replaceState(null,'',u);document.dispatchEvent(new CustomEvent('business-budget-tab',{detail:key}));}
 for(const b of document.querySelectorAll('[data-tab]'))b.addEventListener('click',()=>open(b.dataset.tab));
 for(const a of document.querySelectorAll('[data-open]'))a.addEventListener('click',e=>{e.preventDefault();open(a.dataset.open);});
 document.getElementById('history-year')?.addEventListener('change',e=>{for(const p of document.querySelectorAll('[data-history-year]'))p.hidden=p.dataset.historyYear!==e.target.value;});
@@ -42,5 +42,7 @@ if(scenarioPanel&&scenarioBody){
 form?.addEventListener('input',e=>{dirty=true;document.getElementById('edit-status').textContent=e.target.closest?.('#occupation-annual-scenarios')?'Escenarios actualizados en pantalla, sin guardar. Pulsa Guardar escenarios anuales.':'Cambios sin calcular ni guardar. Pulsa Calcular meta necesaria.';});
 form?.addEventListener('submit',()=>{dirty=false;});
 document.getElementById('refresh-form')?.addEventListener('submit',e=>{if(dirty&&!confirm('Actualizar históricos descartará los cambios de meta que no hayas guardado. ¿Continuar?'))e.preventDefault();else dirty=false;});
-window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
+document.getElementById('commercial-control-form')?.addEventListener('input',()=>{controlDirty=true;});
+document.getElementById('commercial-control-form')?.addEventListener('submit',e=>{if(dirty){e.preventDefault();document.getElementById('control-save-status').textContent='Guarda primero los cambios del plan comercial; después prepara el control para enviar.';}});
+window.addEventListener('beforeunload',e=>{if(dirty||controlDirty){e.preventDefault();e.returnValue='';}});
 })();
