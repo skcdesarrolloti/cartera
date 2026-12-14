@@ -18,3 +18,5 @@
 <details><summary>Estadísticas por funcionario: fórmulas, fuentes y alcance</summary>
 <?php require __DIR__.'/negocios_estadisticas_academia.php'; ?>
 </details>
+
+<details><summary>Riesgo de metas en negocios nuevos</summary><p>En Pronósticos y meta, abre «Simulación de negocios nuevos · cantidad y valor». Compara las metas financieras del 12 al 15 % traducidas a ocupaciones adicionales. Se conservan emparejados los errores históricos de cantidad y cánones; se evalúan las dos metas por separado y juntas. La distribución empírica es exploratoria y conserva la relación histórica: no demuestra que la estrategia comercial tenga esa probabilidad de éxito. Las desocupaciones quedan fuera, sin retención ni aplazamientos asumidos como ahorro permanente. La facturación 1380 y las ocupaciones tienen alcances y modelos diferentes; sus resultados no se suman ni se multiplican como si fueran probabilidades independientes.</p></details>
