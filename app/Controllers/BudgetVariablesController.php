@@ -27,7 +27,7 @@ final class BudgetVariablesController
         // Mantiene el control de acceso existente y consulta solo el catalogo de areas.
         $db = Database::connection();
         $areas = (new AreaRepository($db))->allReadOnly();
-        if ($this->request->method() !== 'GET' && !($this->request->method() === 'POST' && in_array($this->request->post('action'),['save_account_analysis','calculate_account_analysis'],true))) {
+        if ($this->request->method() !== 'GET' && !($this->request->method() === 'POST' && in_array($this->request->post('action'),['save_account_analysis','calculate_account_analysis','save_shared_dollar'],true))) {
             http_response_code(409);
             header('Content-Type: text/plain; charset=utf-8');
             echo 'La planeación anterior está en pausa. Recarga Presupuesto y gestión para comenzar con las variables del presupuesto. No se guardaron cambios.';
@@ -122,6 +122,16 @@ final class BudgetVariablesController
                 }
                 $expected=$this->request->post('expected');
                 if (!is_scalar($expected)||filter_var($expected,FILTER_VALIDATE_INT)===false||(int)$expected<0) throw new \InvalidArgumentException('Versión esperada inválida.');
+                $currencyAccount=\App\Services\CurrencyExpenseBudgetService::supports($accountCode);
+                if($this->request->post('action')==='save_shared_dollar'){
+                    if(!$currencyAccount||$payrollAccount)throw new \InvalidArgumentException('El dólar compartido corresponde a publicidad y tecnología.');
+                    $fxRaw=$decoded['currency_expense']??null;if(!is_array($fxRaw))throw new \InvalidArgumentException('Parámetro del dólar inválido.');
+                    $fx=\App\Services\CurrencyExpenseBudgetService::validate(['annual_fx'=>$fxRaw['annual_fx']??null,'fx_notes'=>$fxRaw['fx_notes']??''],true);if($fx['annual_fx']===null)throw new \InvalidArgumentException('Digita un dólar proyectado mayor que cero.');
+                    $peer=$this->request->post('peer_expected');if(!is_scalar($peer)||!ctype_digit((string)$peer))throw new \InvalidArgumentException('Falta la versión de la cuenta vinculada. Recarga antes de guardar.');
+                    $current=$analysisVersions[0]['plan']??BudgetAccountAnalysisService::defaults();$current['currency_expense']=\App\Services\CurrencyExpenseBudgetService::fromLegacy($current,BudgetAccountMatrixService::basesFromMatrix($matrix));$current['currency_expense']['annual_fx']=$fx['annual_fx'];$current['currency_expense']['fx_notes']=$fx['fx_notes'];
+                    $ids=$analysisRepository->appendCurrencyPair($area,$budgetYear,$accountCode,$current,(int)$expected,(int)$peer,BudgetAccountMatrixService::basesFromMatrix($matrix));
+                    header('Content-Type: application/json; charset=utf-8');echo json_encode(['ok'=>true,'versions'=>$ids,'message'=>'Dólar común guardado. Publicidad y tecnología recalculadas en el resumen anual.'],JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);return;
+                }
                 $calculate=$this->request->post('action')==='calculate_account_analysis';
                 if ($analysisJson&&!$calculate) throw new \InvalidArgumentException('Acción JSON inválida.');
                 $detailCatalog=[];
@@ -132,7 +142,13 @@ final class BudgetVariablesController
                     echo json_encode(BudgetAccountAnalysisService::calculate($normalized,BudgetAccountMatrixService::basesFromMatrix($matrix)),JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE); return;
                 }
                 BudgetAccountAnalysisService::calculate($normalized,BudgetAccountMatrixService::basesFromMatrix($matrix));
-                $id=$analysisRepository->append($area,$budgetYear,$accountCode,$normalized,(int)$expected);
+                if($currencyAccount&&isset($normalized['currency_expense'])){
+                    $peer=$this->request->post('peer_expected');if(!is_scalar($peer)||!ctype_digit((string)$peer))throw new \InvalidArgumentException('Falta la versión de la cuenta vinculada. Recarga antes de guardar.');
+                    $ids=$analysisRepository->appendCurrencyPair($area,$budgetYear,$accountCode,$normalized,(int)$expected,(int)$peer,BudgetAccountMatrixService::basesFromMatrix($matrix));$id=$ids[$accountCode];
+                }else{
+                    if($currencyAccount&&\App\Services\CurrencyExpenseBudgetService::sharedReference($analyses)!==null)throw new \InvalidArgumentException('Abre el cuadro COP/USD vigente para conservar el dólar común de ambas cuentas.');
+                    $id=$analysisRepository->append($area,$budgetYear,$accountCode,$normalized,(int)$expected);
+                }
                 $base=rtrim(str_replace('\\','/',dirname((string)($_SERVER['SCRIPT_NAME']??'/index.php'))),'/'); if ($base==='.') $base='';
                 if($this->request->post('next_account')==='1'){
                     $next=\App\Services\BudgetAccountNavigation::next($matrix,$selectedCategory,$accountCode,BudgetAccountAnalysisService::payrollAccounts($payrollSnapshots));

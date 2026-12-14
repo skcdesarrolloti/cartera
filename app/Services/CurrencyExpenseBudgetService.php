@@ -24,6 +24,11 @@ final class CurrencyExpenseBudgetService
             for($m=1;$m<=12;$m++)$a['months'][$m]=$number($r['months'][$m]??null,1e10);$p['rows'][]=$a;
         }return $p;
     }
+    /** La última versión compartida es la única referencia editable del año y área. */
+    public static function sharedReference(array $analyses):?array
+    {
+        $found=null;foreach(self::ACCOUNTS as$code){$s=$analyses[$code]??null;if(!$s||!isset($s['plan']['currency_shared_fx'],$s['plan']['currency_expense']))continue;if($found===null||(int)$s['id']>$found['version'])$found=['version'=>(int)$s['id'],'annual_fx'=>$s['plan']['currency_expense']['annual_fx'],'fx_notes'=>$s['plan']['currency_expense']['fx_notes']];}return $found;
+    }
     /** Migra solo en la propuesta visible. El historial anterior se conserva íntegro. */
     public static function fromLegacy(array $plan,array $incomeBases=[]):array
     {
