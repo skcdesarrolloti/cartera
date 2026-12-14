@@ -27,7 +27,7 @@ final class BudgetVariablesController
         // Mantiene el control de acceso existente y consulta solo el catalogo de areas.
         $db = Database::connection();
         $areas = (new AreaRepository($db))->allReadOnly();
-        if ($this->request->method() !== 'GET' && !($this->request->method() === 'POST' && in_array($this->request->post('action'),['save_account_analysis','calculate_account_analysis','save_shared_dollar'],true))) {
+        if ($this->request->method() !== 'GET' && !($this->request->method() === 'POST' && in_array($this->request->post('action'),['save_account_analysis','calculate_account_analysis','save_shared_dollar','import_technology_excel'],true))) {
             http_response_code(409);
             header('Content-Type: text/plain; charset=utf-8');
             echo 'La planeación anterior está en pausa. Recarga Presupuesto y gestión para comenzar con las variables del presupuesto. No se guardaron cambios.';
@@ -108,6 +108,17 @@ final class BudgetVariablesController
                 $token=$this->request->post('csrf');
                 if (!is_string($token)||!hash_equals($analysisCsrf,$token)) throw new \InvalidArgumentException('La sesión venció. Recarga antes de guardar.');
                 FinancialAreaScopeService::assertDestination($this->request->post('area_id'),$area);
+                if($this->request->post('action')==='import_technology_excel'){
+                    if($accountCode!==\App\Services\TechnologyExpenseCalculator::ACCOUNT||$payrollAccount)throw new \InvalidArgumentException('El Excel se importa desde Tecnología · 51357005.');
+                    $expected=$this->request->post('expected');if(!is_scalar($expected)||!ctype_digit((string)$expected))throw new \InvalidArgumentException('Recarga la versión antes de importar.');
+                    $file=$_FILES['technology_excel']??null;
+                    if(!is_array($file)||($file['error']??-1)!==UPLOAD_ERR_OK||!is_uploaded_file($file['tmp_name']??'')||($file['size']??0)>2000000||strtolower(pathinfo($file['name']??'',PATHINFO_EXTENSION))!=='xlsx')throw new \InvalidArgumentException('Sube el libro XLSX de tecnología, máximo 2 MB.');
+                    $draft=\App\Services\TechnologyExpenseImportService::read($file['tmp_name'],basename($file['name']),$budgetYear);
+                    $current=$analysisVersions[0]['plan']??BudgetAccountAnalysisService::defaults();
+                    $current['technology_draft']=$draft;
+                    $id=$analysisRepository->append($area,$budgetYear,$accountCode,$current,(int)$expected);
+                    header('Content-Type: application/json; charset=utf-8');echo json_encode(['ok'=>true,'id'=>$id,'message'=>'Propuesta importada para revisión. No cambió el presupuesto aplicado ni el dólar común.'],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);return;
+                }
                 $raw=$this->request->post('payload','');
                 if (!is_string($raw)||strlen($raw)>1000000) throw new \InvalidArgumentException('Análisis demasiado grande.');
                 $decoded=json_decode($raw,true,512,JSON_THROW_ON_ERROR);
@@ -137,6 +148,10 @@ final class BudgetVariablesController
                 $detailCatalog=[];
                 foreach ($matrix['groups'] as $group) foreach ($group['rows'] as $row) if (!$row['parent']) $detailCatalog[$row['code']]=$row;
                 $normalized=BudgetAccountAnalysisService::validate($decoded,$payrollAccount,$calculate,$accountCode,$detailCatalog);
+                if($accountCode===\App\Services\TechnologyExpenseCalculator::ACCOUNT&&isset($normalized['currency_expense'])){
+                    $reference=$analysisVersions[0]['plan']['technology_draft']['reference']??$analysisVersions[0]['plan']['technology_reference']??null;
+                    if($reference!==null)$normalized['technology_reference']=$reference;
+                }
                 if ($calculate) {
                     header('Content-Type: application/json; charset=utf-8'); header('Cache-Control: no-store');
                     echo json_encode(BudgetAccountAnalysisService::calculate($normalized,BudgetAccountMatrixService::basesFromMatrix($matrix)),JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE); return;

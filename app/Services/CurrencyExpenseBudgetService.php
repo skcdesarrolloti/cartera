@@ -21,9 +21,10 @@ final class CurrencyExpenseBudgetService
             $currency=$r['currency']??'COP';if(!in_array($currency,['COP','USD'],true))throw new \InvalidArgumentException('Selecciona COP o USD.');$name=$text($r['name']??'',200);if(!$draft&&$name==='')throw new \InvalidArgumentException('Completa el nombre de cada concepto.');
             $a=['id'=>$id,'name'=>$name,'category'=>$text($r['category']??'',160),'currency'=>$currency,'observations'=>$text($r['observations']??'',8000),'months'=>[]];if(!is_array($r['months']??[]))throw new \InvalidArgumentException('Meses del concepto inválidos.');
             foreach(array_keys($r['months']??[])as$m)if(!ctype_digit((string)$m)||(int)$m<1||(int)$m>12)throw new \InvalidArgumentException('Mes inválido.');
+            if(isset($r['technology'])){if(!is_array($r['technology'])||isset($r['calculator']))throw new \InvalidArgumentException('Usa una sola fórmula por concepto.');$a['technology']=TechnologyExpenseCalculator::validate($r['technology']);}
             if(isset($r['calculator'])){if(!is_array($r['calculator']))throw new \InvalidArgumentException('Calculador de publicidad inválido.');$a['calculator']=AdvertisingExpenseCalculator::validate($r['calculator']);if($a['calculator']['type']==='reserve'){if($currency!=='COP')throw new \InvalidArgumentException('La reserva se calcula en COP sobre los gastos convertidos.');if(++$reserves>1)throw new \InvalidArgumentException('Consolida la reserva en un solo concepto para evitar duplicarla.');}}
-            for($m=1;$m<=12;$m++)$a['months'][$m]=isset($a['calculator'])?null:$number($r['months'][$m]??null,1e10);$p['rows'][]=$a;
-        }return AdvertisingExpenseCalculator::resolve($p);
+            for($m=1;$m<=12;$m++)$a['months'][$m]=(isset($a['calculator'])||isset($a['technology']))?null:$number($r['months'][$m]??null,1e10);$p['rows'][]=$a;
+        }foreach($p['rows']as&$row)if(isset($row['technology']))$row['months']=TechnologyExpenseCalculator::months($row['technology']);unset($row);return AdvertisingExpenseCalculator::resolve($p);
     }
     /** La última versión compartida es la única referencia editable del año y área. */
     public static function sharedReference(array $analyses):?array

@@ -19,6 +19,20 @@ final class XlsxReaderService
     return self::readSheetsFromZip($xlsxPath);
   }
 
+  /** Celdas tipadas y fórmulas identificadas: permite importar bases sin ejecutar el libro. */
+  public static function readInputSheet(string $xlsxPath,string $wanted):array
+  {
+    if(!class_exists(ZipArchive::class)||!is_file($xlsxPath))throw new RuntimeException('No se puede leer el archivo XLSX.');
+    $zip=new ZipArchive();if($zip->open($xlsxPath)!==true)throw new RuntimeException('XLSX inválido.');
+    try{
+      if($zip->numFiles>1000)throw new RuntimeException('El libro contiene demasiados componentes.');$size=0;for($i=0;$i<$zip->numFiles;$i++){$stat=$zip->statIndex($i);$size+=(int)$stat['size'];if($size>20000000)throw new RuntimeException('El libro descomprimido supera 20 MB.');}
+      $map=self::resolveSheetMap($zip);$norm=static fn($v)=>strtolower((string)iconv('UTF-8','ASCII//TRANSLIT//IGNORE',$v));$path=null;$name='';foreach($map as$n=>$p)if($norm($n)===$norm($wanted)){$path=$p;$name=$n;break;}if($path===null)throw new RuntimeException('Falta la hoja '.$wanted.'.');
+      $xml=$zip->getFromName($path);if(!is_string($xml)||strlen($xml)>5000000)throw new RuntimeException('Hoja demasiado extensa.');$doc=self::safeXmlLoad($xml);if(!$doc)throw new RuntimeException('Hoja XLSX inválida.');$doc->registerXPathNamespace('a','http://schemas.openxmlformats.org/spreadsheetml/2006/main');$strings=self::loadSharedStrings($zip);$out=[];
+      foreach($doc->xpath('//a:sheetData/a:row/a:c')as$c){$attrs=$c->attributes();$ref=(string)$attrs['r'];if(!preg_match('/^([A-Z]+)([1-9][0-9]*)$/D',$ref,$match))continue;if((int)$match[2]>2000)throw new RuntimeException('Máximo 2.000 filas en la hoja de entrada.');$type=(string)($attrs['t']??'');$raw=self::extractCellValue($c,$type,$strings);$c->registerXPathNamespace('a','http://schemas.openxmlformats.org/spreadsheetml/2006/main');$formula=$c->xpath('./a:f');$v=$raw;if(in_array($type,['','n'],true))$v=$raw===''?null:(is_numeric($raw)?(float)$raw:$raw);elseif($type==='b')$v=$raw==='1';$out[$ref]=['value'=>$v,'formula'=>$formula?'='.(string)$formula[0]:null];}
+      return ['name'=>$name,'cells'=>$out];
+    }finally{$zip->close();}
+  }
+
   /**
    * @return array<mixed>
    */

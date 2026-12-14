@@ -1,0 +1,5 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';import vm from 'node:vm';
+const context={window:{},Intl};vm.createContext(context);vm.runInContext(fs.readFileSync(new URL('../app/Assets/vendor/technology-expense-calculators.js',import.meta.url),'utf8'),context);
+const t=context.window.TechnologyExpenseCalculators,c=t.defaults();let n=0;const check=(v,m)=>{assert.ok(v,m);n++;};
+check(t.months(c)[1]===null,'Vacío pendiente');Object.assign(c,{price:100000,quantity:2,payment_months:[2,6,10],increase_pct:10,increase_from:6});let m=t.months(c);check(m[1]===0&&m[2]===200000&&m[6]===220000&&m[10]===220000,'Calendario y aumento');c.frequency='quarterly';c.start=2;m=t.months(c);check(m[5]===200000&&m[8]===220000&&m[6]===0,'Trimestral');c.mode='usage';c.monthly_quantities=Object.fromEntries(Array.from({length:12},(_,i)=>[i+1,0]));c.monthly_quantities[7]=3;check(t.months(c)[7]===330000,'Consumos');c.scope='review';check(t.months(c)[7]===null,'Revisión pendiente');c.scope='company';c.enabled=false;check(t.months(c)[7]===0,'Excluido conserva');console.log(`OK: ${n} comprobaciones JS de tecnología.`);
