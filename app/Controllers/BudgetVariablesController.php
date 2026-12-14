@@ -74,6 +74,11 @@ final class BudgetVariablesController
                 if (!$analysisReadOnly) { http_response_code(404); echo 'Versión de análisis no encontrada.'; return; }
             }
         }
+        if($accountCode===\App\Services\SalesCommissionBudgetService::EXTERNAL_ACCOUNT&&$this->request->query('analisis_version','')===''){
+            $salesBase=rtrim(str_replace('\\','/',dirname((string)($_SERVER['SCRIPT_NAME']??'/index.php'))),'/');if($salesBase==='.')$salesBase='';
+            if($this->request->method()==='GET'){header('Location: '.$salesBase.\App\Controllers\SalesCommissionBudgetController::PATH.'?'.http_build_query($context),true,302);return;}
+            if(isset($incomeForecasts[\App\Services\SalesCommissionBudgetService::ACCOUNT]['plan']['sales_commission_budget'])){http_response_code(409);echo 'Edita las comisiones externas desde Comisiones de venta por asesor.';return;}
+        }
         if($this->request->method()==='GET'&&$accountAnalysis!==null&&str_starts_with($accountCode,'4')&&$this->request->query('analisis_version','')===''){
             $base=rtrim(str_replace('\\','/',dirname((string)($_SERVER['SCRIPT_NAME']??'/index.php'))),'/');if($base==='.')$base='';
             header('Location: '.$base.\App\Controllers\BillingForecastController::PATH.'?'.http_build_query(['area_id'=>$area,'base_year'=>$budgetYear-1,'income_profile'=>$profile,'cuenta'=>$accountCode]),true,302);return;

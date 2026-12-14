@@ -60,10 +60,13 @@ final class BudgetAccountMatrixService
         $details = array_intersect_key($catalog, (new BalanceMatrixService())->detailValues($zeroes, $rules));
         $currentDetails = $details;
         $values = []; $warnings = [];
+        $salesSnapshot=$incomeForecasts[SalesCommissionBudgetService::ACCOUNT]??null;
+        if(!isset($salesSnapshot['plan']['sales_commission_budget']))$salesSnapshot=null;
         $uniformGrouped=isset($analyses[PayrollUniformBudgetService::ACCOUNT]['plan']['uniform_headcount']);
         foreach ($snapshots as $month => $snapshot) {
             if ($month < 1 || $month > 12) continue;
             $plan = $snapshot['plan'];
+            if($salesSnapshot)$plan=SalesCommissionBudgetService::payroll($plan,$salesSnapshot,(int)$month);
             // Se calcula contra el catalogo guardado y el actual: conserva trazabilidad de cuentas retiradas.
             $sourceCatalog = $details;
             foreach ($plan['accounts'] as $key => $code) if ($code !== '' && !isset($sourceCatalog[$code])) $sourceCatalog[$code] = ['name' => $catalog[$code]['name'] ?? ('Cuenta de nómina ' . $code . ' · revisar catálogo')];
@@ -91,6 +94,7 @@ final class BudgetAccountMatrixService
                 $cell['value'] = $complete ? $cell['known'] : null;
                 $cell['status'] = $complete ? 'calculado' : 'parcial';
                 $cell['sources'][] = 'Nómina · ' . $component['label'] . ' · versión ' . $snapshot['id'];
+                if($salesSnapshot&&$key==='comisiones')$cell['sources'][]='Incluye comisiones de venta · versión '.$salesSnapshot['id'];
                 if ($calculation['simulation']) $cell['sources'][] = 'Incluye escala de salud simulada';
                 $values[$code][$month] = $cell;
             }
@@ -111,6 +115,14 @@ final class BudgetAccountMatrixService
             if (isset($payrollAccounts[$code])&&!($code===PayrollUniformBudgetService::ACCOUNT&&isset($plan['uniform_headcount']))) { $warnings[]='Cuenta '.$code.': se usa nómina; el detalle manual anterior no se suma para evitar duplicación.'; continue; }
             $calculated=BudgetAccountAnalysisService::calculate($plan,self::incomeBases($catalog,$currentDetails,$values));
             foreach ($calculated['months'] as $month=>$amount) $values[$code][$month]=['value'=>$amount,'known'=>$calculated['known_months'][$month],'status'=>($plan['no_budget']??false)?'excluido':($amount===null?'parcial':'calculado'),'sources'=>['Análisis de cuenta · versión '.$snapshot['id']]];
+        }
+        if($salesSnapshot){
+            $sales=SalesCommissionBudgetService::calculate($salesSnapshot['plan']['sales_commission_budget']);
+            foreach($sales['totals']['external']as$m=>$amount)if(isset($currentDetails[SalesCommissionBudgetService::EXTERNAL_ACCOUNT]))$values[SalesCommissionBudgetService::EXTERNAL_ACCOUNT][$m]=['value'=>$amount,'known'=>$amount??0.,'status'=>$amount===null?'parcial':'calculado','sources'=>['Consultores externos · comisiones de venta · versión '.$salesSnapshot['id']]];
+            $payrollIssues=SalesCommissionBudgetService::payrollIssues($salesSnapshot['plan']['sales_commission_budget'],$snapshots,$year);
+            foreach($payrollIssues as$issue)$warnings[]='Comisiones de venta: '.$issue;
+            // Una vinculación perdida después de aplicar no convierte la comisión en cero.
+            foreach($sales['employees']as$id=>$amounts)foreach($amounts as$m=>$amount){$people=array_column($snapshots[$m]['plan']['people']??[],null,'id');if($amount!==0.&&!isset($people[$id])&&isset($currentDetails['51051805'])){$cell=$values['51051805'][$m]??self::blank();$cell['value']=null;$cell['status']='parcial';$cell['sources'][]='Falta funcionario vinculado a comisiones de venta';$values['51051805'][$m]=$cell;}}
         }
         $groups = [];
         foreach (['ingresos', 'costos-gastos', 'financieros'] as $category) {

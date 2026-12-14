@@ -67,6 +67,7 @@
       const increase = input(`${prefix}.increase_pct`, 'Aumento individual en porcentaje', 'number', 300); increase.disabled = readOnly || !increaseMode;
       const increaseCell = append(increase, 'grid-percent'); const increaseSource = el('small', '', 'help'); increaseSource.id = `increase-source-${person.id}`; increaseCell.append(increaseSource); output('salary');
       const commission = input(`${prefix}.commission_amount`, 'Comisión del mes, vacío significa pendiente'); commission.placeholder = 'Pendiente';
+      if (Object.hasOwn(data.salesCommissions || {}, person.id)) {commission.value=data.salesCommissions[person.id]??'';commission.disabled=true;commission.title='Calculada en Comisiones de venta por asesor; sustituye el valor manual.';}
       append(commission, 'grid-input'); output('transporte'); output('salud_empresa'); output('pension_empresa');
       const arl = input(`${prefix}.arl`, 'Tarifa ARL individual en porcentaje', 'number', 100); arl.setAttribute('list', 'payroll-arl-rates');
       const arlCell = append(arl, 'grid-input'); arlCell.append(resultNode(person, 'arl'));

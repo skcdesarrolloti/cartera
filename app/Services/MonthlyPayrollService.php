@@ -213,8 +213,9 @@ final class MonthlyPayrollService
         return in_array(null, $values, true) ? null : round(array_sum($values), 2);
     }
 
-    public static function calculate(array $plan, int $year, int $month, array $catalog, ?array $uniformGroup = null): array
+    public static function calculate(array $plan, int $year, int $month, array $catalog, ?array $uniformGroup = null, ?array $salesSnapshot = null): array
     {
+        if($salesSnapshot)$plan=SalesCommissionBudgetService::payroll($plan,$salesSnapshot,$month);
         $plan = PayrollUniformService::upgrade($plan);
         $groupAmount=$uniformGroup===null?null:PayrollUniformBudgetService::calculateHeadcount($uniformGroup)['months'][$month];
         if($uniformGroup!==null)$plan['accounts']['dotacion']=PayrollUniformBudgetService::ACCOUNT;
@@ -242,6 +243,10 @@ final class MonthlyPayrollService
             if ($ibc === null && $salarial !== null && $minimum !== null) $ibc = round(min(25 * $minimum * $days / 30, max($minimum * $days / 30, $salarial + $nonSalaryExcess)), 2);
             $benefits = $person['benefits_override'] ?? self::sum([$salarial, $transport]);
             $vacations = $person['vacations_override'] ?? $salarial;
+            if(isset($person['sales_commission_source'])){
+                $issues[]='Comisión de venta incorporada desde versión '.$person['sales_commission_source'].': sustituye la comisión manual de este funcionario.';
+                if($commission!==0.)foreach(['ibc_override'=>'ibc','benefits_override'=>'benefits','vacations_override'=>'vacations']as$override=>$baseName)if($person[$override]!==null){$$baseName=null;$issues[]='Base manual pendiente de revisar para incorporar la comisión de venta: '.$override;}
+            }
             // DIAN 7196/2025: el umbral del art. 114-1 compara pagos salariales,
             // sin pagos genuinamente no salariales ni el exceso incorporado solo al IBC.
             $eligible = $minimum === null || $salarial === null ? null : $salarial < 10 * $minimum;

@@ -168,7 +168,8 @@ $latestSavedUrl = $link();
   <?php require __DIR__ . '/partials/nomina_copiar_meses.php'; ?>
   </div>
   <noscript><div class="alert alert-warning">Activa JavaScript para ingresar funcionarios y calcular la nómina.</div></noscript>
-  <script type="application/json" id="monthly-payroll-data"><?php echo json_encode(['plan' => $rejectedPayload ?? $plan, 'calculation' => $calculation, 'catalog' => $catalog, 'components' => MonthlyPayrollService::COMPONENTS, 'academy' => PayrollComponentAcademy::all($plan+['uniform_headcount'=>$groupUniformPlan]), 'uniformGrouped'=>$groupUniformPlan!==null,'readOnly' => $readOnly, 'rejected' => isset($rejectedPayload), 'year' => $year], $flags); ?></script>
+  <?php if($salesSnapshot): ?><p class="alert alert-info">Las comisiones de los asesores vinculados provienen de <a href="<?php echo $h($base.\App\Controllers\SalesCommissionBudgetController::PATH.'?'.http_build_query(['area_id'=>$area,'presupuesto_anio'=>$year])); ?>">Comisiones de venta por asesor</a>, versión <?php echo (int)$salesSnapshot['id']; ?>. Reemplazan su comisión manual y recalculan sus cargas. Los demás funcionarios conservan sus valores.</p><?php endif; ?>
+  <script type="application/json" id="monthly-payroll-data"><?php echo json_encode(['plan' => $rejectedPayload ?? $plan, 'calculation' => $calculation, 'catalog' => $catalog, 'components' => MonthlyPayrollService::COMPONENTS, 'academy' => PayrollComponentAcademy::all($plan+['uniform_headcount'=>$groupUniformPlan]), 'uniformGrouped'=>$groupUniformPlan!==null,'salesCommissions'=>array_map(static fn($v)=>$v[$month],$salesCommissions),'readOnly' => $readOnly, 'rejected' => isset($rejectedPayload), 'year' => $year], $flags); ?></script>
   <script><?php readfile(dirname(__DIR__, 2) . '/Assets/vendor/monthly-payroll.js'); ?></script>
   <script><?php readfile(dirname(__DIR__, 2) . '/Assets/vendor/payroll-workspace.js'); ?></script>
 </main></div></body></html>
