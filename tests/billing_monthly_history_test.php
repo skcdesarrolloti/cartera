@@ -17,6 +17,12 @@ $zeroSource=$source;$zeroSource['2026-11']=['value'=>0.,'kind'=>'real','notes'=>
 $pending=F::defaults(2026);$pending['records']['2026-12']['notes']='La fuente contiene cero; se mantiene sin dato hasta confirmación del analista.';$pendingSource=['2026-12'=>['value'=>0.,'kind'=>'real','notes'=>'Fuente aún en cero']];$check(H::propose($pending,$pendingSource)['plan']['records']['2026-12']===$pending['records']['2026-12'],'No convierte cero pendiente en diciembre real al refrescar');
 $pending['records']['2026-12']=['value'=>100.,'kind'=>'estimate','notes'=>'Cierre estimado manual'];$check(H::propose($pending,$pendingSource)['plan']['records']['2026-12']===$pending['records']['2026-12'],'Cero de fuente sin confirmar no pisa cierre estimado');
 $pendingSource['2026-12']=['value'=>120.,'kind'=>'real','notes'=>'Cierre real cargado'];$check(H::propose($pending,$pendingSource)['plan']['records']['2026-12']===$pendingSource['2026-12'],'Diciembre real cargado sustituye estimación en vista previa');
+$replacement=H::propose($pending,$pendingSource)['plan'];$twice=H::propose($replacement,$pendingSource);
+$check(count($twice['changes'])===0&&$twice['plan']===$replacement,'Repetir diciembre real es idempotente, no agrega filas ni valores');
+$full=F::defaults(2026);for($m=1;$m<=11;$m++)$full['records'][sprintf('2026-%02d',$m)]=['value'=>10.,'kind'=>'real','notes'=>'Real'];$full['records']['2026-12']=['value'=>100.,'kind'=>'estimate','notes'=>'Estimado'];
+$closed=H::propose($full,$pendingSource)['plan'];$closedCalculation=F::calculate($closed);
+$check($closedCalculation['base_total']===230.&&$closedCalculation['base_estimated_months']===0,'Cierre suma once reales más diciembre real; nunca estimado más real');
+$check(count($closed['records'])===60&&H::propose($closed,$pendingSource)['plan']===$closed,'Permanece una clave por mes al recargar');
 $check(H::propose($p,[])['plan']===$p,'Sin fuente no vacía datos ni cambia naturaleza');
 $calc=F::calculate($import['plan']);$check($calc['coverage'][2025]['real']===12&&$calc['coverage'][2025]['annual']===array_sum(array_column(array_slice($source,24,12),'value')),'Cobertura y suma anual sobre doce valores facturados');
 $check(count($calc['origins'])===12&&$calc['recommended']!==null,'36 meses reales permiten comparar métodos sin datos inventados');

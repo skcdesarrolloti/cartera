@@ -24,4 +24,9 @@ $check(!isset($r['income_total']),'No genera una suma duplicada a ingresos');
 $plan['flows']['entries']=['mode'=>'canon','value'=>300000000.,'selected'=>'analyst'];$r2=Forecast::calculate($plan,$ipc);$check($r2['flows']['entries']['analyst']['count']===200.,'Meta en COP convierte cantidad');
 $plan['history']['years'][2026]['rates']['entries']['commission_pct']=null;$r3=Forecast::calculate($plan,$ipc);$check($r3['selected_impact']['own_annual']===null,'No inventa comisión ausente');
 foreach([['count',1.5],['count',-1],['growth',-101],['canon',-1]]as[$mode,$value]){$bad=$plan;$bad['flows']['entries']['mode']=$mode;$bad['flows']['entries']['value']=$value;try{Forecast::validate($bad,2026);$check(false,'Debía rechazar meta');}catch(InvalidArgumentException){$check(true,'Rechaza meta inválida');}}
+$closedPlan=$plan;$closedPlan['history']['years'][2026]['months'][12]['kind']='real';$closedPlan['history']['years'][2026]['months'][12]['entries_count']=31;$closedPlan['history']['years'][2026]['months'][12]['entries_canon']=93000000.;
+$closedResult=Forecast::calculate($closedPlan,$ipc);$baseRows=$closedPlan['history']['years'][2026]['months'];
+$check($closedResult['flows']['entries']['base_count']==array_sum(array_column($baseRows,'entries_count')),'Diciembre real reemplaza referencia estimada de negocios sin sumar ambas');
+$check($closedResult['flows']['entries']['base_canon']==array_sum(array_column($baseRows,'entries_canon'))&&$closedResult['flows']['entries']['estimated_base_months']===0,'Cierre real monetario conserva doce meses y elimina estimación');
+$check($closedResult===Forecast::calculate($closedPlan,$ipc),'Repetir actualización real de movimientos no acumula valores');
 echo "OK: $checks comprobaciones de proyección de movimientos.\n";

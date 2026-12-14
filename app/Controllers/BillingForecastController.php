@@ -16,6 +16,7 @@ final class BillingForecastController
     {
         $result=Forecast::calculate($plan);
         $result['advanced']=\App\Services\BillingAdvancedForecastService::calculate($plan,$result);
+        if(!isset($plan['account_code']))$result['advanced']['growth_risk']=\App\Services\BillingGrowthRiskService::compare($result['advanced']);
         if(isset($plan['account_code']))$result['shared_inflation']=$plan['inflation'];
         return $result;
     }
@@ -90,6 +91,7 @@ final class BillingForecastController
         }
         if(!$readOnly)$calculation=$this->calculate($plan);
         if($readOnly)$calculation['advanced']=\App\Services\BillingAdvancedForecastService::calculate($plan,$calculation);
+        if(!$isIncome&&!isset($calculation['advanced']['growth_risk']))$calculation['advanced']['growth_risk']=\App\Services\BillingGrowthRiskService::compare($calculation['advanced']);
         $calculation['diagnostics']=\App\Services\BillingDiagnosticService::build($plan['records'],$baseYear);
         $confirmed=$error===''&&!$readOnly&&$expected>0&&(string)$this->request->query('saved','')===(string)$expected;
         $adopted=$repo->latestAdopted($area,$baseYear);
