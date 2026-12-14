@@ -23,7 +23,7 @@ final class BusinessAdvisorForecastService
 
     private static function engine(array $records,int $year,?float $base,float $factor,int $estimated):array
     {
-        $p=BillingForecastService::defaults($year);$p['records']=$records;
+        $p=BillingForecastService::defaults($year);$p['records']=$records;$p['defer_busy_forecast']=true;
         $c=['base_total'=>$base===null?null:$base*$factor,'base_estimated_months'=>$estimated,'target_inflation'=>['pct'=>null],'models'=>['analyst'=>['annual'=>$base===null?null:$base*$factor]],'scenarios'=>[]];
         return BillingAdvancedForecastService::calculate($p,$c);
     }

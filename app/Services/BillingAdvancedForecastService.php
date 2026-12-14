@@ -69,8 +69,8 @@ final class BillingAdvancedForecastService
     public static function calculate(array $plan,array $calculation):array
     {
         if(($plan['basis']??'billing')!=='billing')return ['models'=>[],'recommended'=>null,'reason'=>'Este análisis se aplica a facturación mensual, no a saldos.'];
-        $records=array_replace(BillingForecastService::defaults($plan['base_year'])['records'],BillingBudgetAdjustmentService::records($plan));$hash=hash('sha256',json_encode([$records,$plan['base_year']]));
-        if(!isset(self::$cache[$hash])){if(count(self::$cache)>3)self::$cache=[];self::$cache[$hash]=self::core($records,$plan['base_year']);}
+        $records=array_replace(BillingForecastService::defaults($plan['base_year'])['records'],BillingBudgetAdjustmentService::records($plan));$hash=hash('sha256',json_encode([$records,$plan['base_year'],hash_file('sha256',__FILE__),hash_file('sha256',__DIR__.'/BillingAdvancedModelService.php'),hash_file('sha256',__DIR__.'/BillingSarimaUncertaintyService.php')]));
+        if(!isset(self::$cache[$hash])){if(count(self::$cache)>11)self::$cache=[];self::$cache[$hash]=(new ForecastCalculationCache())->remember($hash,static fn()=>self::core($records,$plan['base_year']),(bool)($plan['defer_busy_forecast']??false));}
         $out=self::$cache[$hash];$base=$calculation['base_total'];$target=isset($calculation['commercial_budget'])?$calculation['selected']['annual']:$calculation['models']['analyst']['annual'];$inflation=$calculation['target_inflation']['pct'];$best=INF;
         foreach($out['models']as$key=>&$m){
             $m['growth_pct']=$m['annual']!==null&&$base!==null&&$base>0?($m['annual']/$base-1)*100:null;

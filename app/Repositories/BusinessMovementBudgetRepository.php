@@ -6,10 +6,10 @@ namespace App\Repositories;
 final class BusinessMovementBudgetRepository
 {
     public function __construct(private \mysqli $db){}
-    public function versions(int $area,int $year,bool $onlyAdopted=false):array
+    public function versions(int $area,int $year,bool $onlyAdopted=false,int $limit=60):array
     {
         if(!$this->db->query("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='finanzas_negocios_presupuesto'")->num_rows)return[];
-        $s=$this->db->prepare('SELECT id,contenido,resultado,adopted,created_at FROM finanzas_negocios_presupuesto WHERE area_id=? AND base_year=?'.($onlyAdopted?' AND adopted=1':'').' ORDER BY id DESC LIMIT '.($onlyAdopted?'1':'60'));$s->bind_param('ii',$area,$year);$s->execute();$rows=$s->get_result()->fetch_all(MYSQLI_ASSOC);$s->close();
+        $s=$this->db->prepare('SELECT id,contenido,resultado,adopted,created_at FROM finanzas_negocios_presupuesto WHERE area_id=? AND base_year=?'.($onlyAdopted?' AND adopted=1':'').' ORDER BY id DESC LIMIT '.($onlyAdopted?1:max(1,min(60,$limit))));$s->bind_param('ii',$area,$year);$s->execute();$rows=$s->get_result()->fetch_all(MYSQLI_ASSOC);$s->close();
         foreach($rows as&$row){$row['plan']=json_decode($row['contenido'],true,512,JSON_THROW_ON_ERROR);$row['calculation']=json_decode($row['resultado'],true,512,JSON_THROW_ON_ERROR);unset($row['contenido'],$row['resultado']);}unset($row);return$rows;
     }
     public function adopted(int $area,int $year):?array{return $this->versions($area,$year,true)[0]??null;}

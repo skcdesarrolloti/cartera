@@ -32,7 +32,7 @@ final class BusinessAdvisorAllocationService
         $out=array_fill_keys(array_keys($weights),0);$sum=array_sum($weights);if($total<=0||$sum<=0)return $out;$fractions=[];$used=0;
         foreach($weights as$id=>$w){$v=$total*$w/$sum;$out[$id]=(int)floor($v);$used+=$out[$id];if($w>0){$fractions[$id]=$v-$out[$id];$credits[$id]=($credits[$id]??0)+$fractions[$id];}}uksort($fractions,static function($a,$b)use($fractions,$credits){$difference=$fractions[$b]-$fractions[$a];return abs($difference)>1e-9?($difference<=>0):(($credits[$b]??0)<=>($credits[$a]??0));});$keys=array_keys($fractions);for($i=0;$i<$total-$used;$i++){$id=$keys[$i%count($keys)];$out[$id]++;$credits[$id]--;}return $out;
     }
-    public static function calculate(array $p,array $target):array
+    public static function calculate(array $p,array $target,bool $includeForecasts=true):array
     {
         $issues=[];$rows=[];$monthTotals=[];$reference=0.;$assignedCount=0;$assignedCanon=0.;$missingCount=0;$missingCanon=0.;
         if(!$p['advisors'])$issues[]='Agrega el equipo comercial.';
@@ -53,6 +53,6 @@ final class BusinessAdvisorAllocationService
             $monthTotals[$m]=['count'=>$mc,'canon'=>$mv,'count_gap'=>$dc,'canon_gap'=>$dv];$assignedCount+=$mc;$assignedCanon=round($assignedCanon+$mv,2);$missingCount+=$dc;$missingCanon=round($missingCanon+$dv,2);
         }
         foreach($rows as&$r){$r['canon_average']=$r['count']>0?$r['canon']/$r['count']:null;$r['growth_vs_reference']=$r['reference_annual']>0?100*($r['count']/$r['reference_annual']-1):null;}unset($r);
-        return ['target'=>$target,'complete'=>!$issues,'issues'=>array_values(array_unique($issues)),'advisors'=>$rows,'months'=>$monthTotals,'count'=>$assignedCount,'canon'=>$assignedCanon,'count_gap'=>$missingCount,'canon_gap'=>$missingCanon,'reference_capacity'=>$reference,'required_growth'=>$reference>0?100*($target['count']/$reference-1):null,'forecasts'=>BusinessAdvisorForecastService::calculate($p,$target)];
+        $result=['target'=>$target,'complete'=>!$issues,'issues'=>array_values(array_unique($issues)),'advisors'=>$rows,'months'=>$monthTotals,'count'=>$assignedCount,'canon'=>$assignedCanon,'count_gap'=>$missingCount,'canon_gap'=>$missingCanon,'reference_capacity'=>$reference,'required_growth'=>$reference>0?100*($target['count']/$reference-1):null];if($includeForecasts)$result['forecasts']=BusinessAdvisorForecastService::calculate($p,$target);return $result;
     }
 }
