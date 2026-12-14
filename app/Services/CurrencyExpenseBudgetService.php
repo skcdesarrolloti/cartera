@@ -16,6 +16,11 @@ final class CurrencyExpenseBudgetService
         foreach(['monthly_fx','rows']as$k)if(isset($raw[$k])&&!is_array($raw[$k]))throw new \InvalidArgumentException('Estructura de moneda inválida.');
         foreach(array_keys($raw['monthly_fx']??[])as$m)if(!ctype_digit((string)$m)||(int)$m<1||(int)$m>12)throw new \InvalidArgumentException('Mes de dólar proyectado inválido.');
         for($m=1;$m<=12;$m++)$p['monthly_fx'][$m]=$number($raw['monthly_fx'][$m]??null,1e6,true);
+        if(isset($raw['advertising_categories'])){
+            if(!is_array($raw['advertising_categories'])||count($raw['advertising_categories'])>50)throw new \InvalidArgumentException('Máximo 50 categorías propias de publicidad.');
+            $p['advertising_categories']=[];$categoryKeys=[];
+            foreach($raw['advertising_categories']as$category){$category=$text($category,160);if($category==='')throw new \InvalidArgumentException('Escribe el nombre de la categoría de publicidad.');$key=mb_strtolower($category);if(!isset($categoryKeys[$key])){$p['advertising_categories'][]=$category;$categoryKeys[$key]=true;}}
+        }
         $reserves=0;$rows=$raw['rows']??[];if(count($rows)>100)throw new \InvalidArgumentException('Máximo 100 conceptos por cuenta.');$ids=[];
         foreach($rows as$r){if(!is_array($r))throw new \InvalidArgumentException('Concepto inválido.');$id=$text($r['id']??'',64);if(!preg_match('/^[a-zA-Z0-9_-]{1,64}$/D',$id)||isset($ids[$id]))throw new \InvalidArgumentException('Identificador de concepto vacío o repetido.');$ids[$id]=true;
             $currency=$r['currency']??'COP';if(!in_array($currency,['COP','USD'],true))throw new \InvalidArgumentException('Selecciona COP o USD.');$name=$text($r['name']??'',200);if(!$draft&&$name==='')throw new \InvalidArgumentException('Completa el nombre de cada concepto.');
