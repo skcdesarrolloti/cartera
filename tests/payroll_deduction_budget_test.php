@@ -12,6 +12,7 @@ $accounts=['salud_trabajador'=>'23700601','pension_trabajador'=>'23803001','soli
 foreach($accounts as $code)$catalog[$code]=['name'=>'Pasivo de prueba'];
 $saved=$monthly;
 foreach($saved as &$s){$s['plan']['people'][0]['salary_mode']='directo';$s['plan']['people'][0]['salary']=9000000.;$s['plan']['people'][0]['withholding']=12345.;}unset($s);
+$saved=json_decode(json_encode($saved,JSON_THROW_ON_ERROR),true,512,JSON_THROW_ON_ERROR);
 $candidates=Deductions::candidates($saved,2027,$catalog,null,$salesSnap,$snapshot);
 $check(isset($candidates['p1']),'Candidate based on effective IBC including commissions');
 $choices=array_fill_keys(array_keys($candidates),'provisional_reform');

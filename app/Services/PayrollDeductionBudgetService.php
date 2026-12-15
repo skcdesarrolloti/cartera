@@ -26,7 +26,7 @@ final class PayrollDeductionBudgetService
             $p=MonthlyPayrollService::forBudget($snapshots[$m]['plan'],$catalog,$year);
             $before=MonthlyPayrollService::calculate($p,$year,$m,$catalog,$uniform,$sales,$rental);
             // Do not replace tax scenarios, rates or individual manual deductions silently.
-            if($p['parameters']['health']['enabled']||$p['parameters']['rates']['salud_trabajador']!==4.||$p['parameters']['rates']['pension_trabajador']!==4.)throw new \InvalidArgumentException('Mes '.$m.': revisa la simulación o tasas de salud y pensión antes de aplicar el cuadro estándar.');
+            if($p['parameters']['health']['enabled']||(float)$p['parameters']['rates']['salud_trabajador']!==4.||(float)$p['parameters']['rates']['pension_trabajador']!==4.)throw new \InvalidArgumentException('Mes '.$m.': revisa la simulación o tasas de salud y pensión antes de aplicar el cuadro estándar.');
             foreach(self::KEYS as $k=>$label)$p['accounts'][$k]=(string)$accounts[$k];
             foreach($p['people'] as &$person)if(isset($regimes[$person['id']])){
                 $regime=$regimes[$person['id']];
