@@ -28,6 +28,7 @@ final class RentalAdvisorProvisionalPayrollService
                     foreach(['extras','non_salary','withholding','deductions','training']as$k)$v[$k]=0.;
                     foreach(['transport_override','ibc_override','benefits_override','vacations_override','solidarity_override','uniform_override','uniform_budget_amount']as$k)$v[$k]=null;
                     $v['transport_mode']='auto';$v['commission_amount']=0.;$v['commission_pending']=false;$v['uniform_budget_enabled']=false;$v['uniform_type']='mujer';$v['uniform_policy']='legal';
+                    $v['solidarity_regime']='pending';
                     $v['notes']='Puesto provisional presupuestado. Ingreso '.$start.'. Salario, ARL y exoneración tomados como hipótesis editable de '.$template['name'].'. Comisiones desde su fuente de arriendos; no digitarlas otra vez. Cambiar el nombre conservando el código interno al contratar.';
                     $p['people'][]=$v;$people[$id]=$v;
                 }

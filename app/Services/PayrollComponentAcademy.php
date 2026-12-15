@@ -102,7 +102,7 @@ final class PayrollComponentAcademy
             'arl'=>'Tarifa individual: referencias de 0,522 %, 1,044 %, 2,436 %, 4,350 % o 6,960 % según riesgo confirmado',
             'dotacion'=>'30 % anual del mínimo base incrementado, dividido en tres, si se activa; alternativamente costo manual por entrega',
             'capacitacion'=>$percent(MonthlyPayrollService::TRAINING_RATE) . ' · política presupuestal de empresa',
-            'solidaridad'=>'Escala de referencia de 0 %, 1 %, 1,2 %, 1,4 %, 1,6 %, 1,8 % o 2 %; revisar régimen y vigencia',
+            'solidaridad'=>'Según IBC y régimen: escala anterior o Ley 2381 desde abril 2027; tarifa individual manual prevalece',
             'retencion'=>'Sin porcentaje único: retención tributaria depurada según el procedimiento aplicable',
             'deducciones'=>'Sin porcentaje único: importe autorizado y límites legales de cada concepto',
         ];
