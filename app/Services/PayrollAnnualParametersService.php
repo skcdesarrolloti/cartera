@@ -44,7 +44,7 @@ final class PayrollAnnualParametersService
                         $rate=$input[$type.'_arl']??null;
                         if(!is_numeric($rate)||!is_finite((float)$rate)||!in_array((float)$rate,[.522,1.044,2.436,4.35,6.96],true))throw new \InvalidArgumentException('Tarifa ARL de revisión inválida.');
                         $person['arl']=(float)$rate;
-                        $note=$type==='consultants'?'ARL presupuestal: consultoría, promoción y comercialización inmobiliaria (referencia Decreto 768/2022, 6820-01, clase I, tarifa inicial 0,522 %).':'ARL presupuestal: auxiliar de mantenimiento, escenario conservador de reparaciones locativas e instalaciones (referencias Decreto 768/2022, 4330/4322, clase V, tarifa inicial 6,960 %).';
+                        $note=$type==='consultants'?'ARL presupuestal: consultoría, promoción y comercialización inmobiliaria (referencia Decreto 768/2022, 6820-01, clase I, tarifa inicial 0,522 %).':'ARL presupuestal: auxiliar de mantenimiento, escenario conservador de reparaciones locativas y acabados (referencias Decreto 768/2022, 4330 (acabados, pintura, puertas y ventanas), clase V, tarifa inicial 6,960 %).';
                         $note.=' Tarifa aplicada '.(float)$rate.' %. Hipótesis por naturaleza del cargo; validar funciones, centro de trabajo y clasificación con SST/ARL antes de liquidar. No es certificación de afiliación.';
                         if(!str_contains($person['notes'],$note))$person['notes']=trim($person['notes'].' '.$note);
                     }
