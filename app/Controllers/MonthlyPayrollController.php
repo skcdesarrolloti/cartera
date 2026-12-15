@@ -89,7 +89,7 @@ final class MonthlyPayrollController
                 if (!is_scalar($expectedRaw) || filter_var($expectedRaw, FILTER_VALIDATE_INT) === false || (int)$expectedRaw < 0) throw new \InvalidArgumentException('Versión esperada inválida.');
                 $expected = (int)$expectedRaw; $plan = $submitted;
                 if ($action === 'save_monthly_inputs') {
-                    foreach($monthlyChanges as$m=>$rows)foreach($rows as$id=>$values)if(isset($salesCommissions[$id])&&array_key_exists('commission',$values))throw new \InvalidArgumentException('Esta comisión se edita en Comisiones de venta por asesor, no se suma manualmente en nómina.');
+                    foreach($monthlyChanges as$m=>$rows)foreach($rows as$id=>$values)if((isset($salesCommissions[$id])||(($rentalSnapshot['plan']['payroll_account']??'')==='51051805'&&isset($rentalAmounts[$id])))&&array_key_exists('commission',$values))throw new \InvalidArgumentException('Esta comisión se edita en su fuente de ventas o arriendos; no se suma manualmente en nómina.');
                     $targets = PayrollMonthlyInputsService::prepare($repository->latestByYear($area, $year), $month, $expected, $plan, $monthlyChanges, $monthlyExpected, $year, $catalog);
                     $ids = $repository->updateMonthlyInputs($area, $year, $month, $expected, $targets, 'Cuadro anual de comisiones y dotación · ' . $year);
                     $_SESSION['monthly_payroll_inputs_result'] = ['area' => $area, 'year' => $year, 'month' => $month, 'months' => array_keys($ids)];
@@ -168,6 +168,7 @@ final class MonthlyPayrollController
         $copyDestinations = !$readOnly ? $repository->latestByYear($area, $year) : [];
         $monthlyInputs = PayrollMonthlyInputsService::table($copyDestinations, $month);
         foreach($monthlyInputs['people']as&$person)if(isset($salesCommissions[$person['id']]))foreach($person['months']as$m=>&$cell){$cell['commission']=$salesCommissions[$person['id']][$m];$cell['commission_sales']=true;}unset($person,$cell);
+        if(($rentalSnapshot['plan']['payroll_account']??'')==='51051805')foreach($monthlyInputs['people']as&$person)if(isset($rentalAmounts[$person['id']]))foreach($person['months']as$m=>&$cell){$r=$rentalAmounts[$person['id']][$m];$v=$salesCommissions[$person['id']][$m]??0.;$cell['commission']=$r===null||$v===null?null:round($r+$v,2);$cell['commission_sales']=true;$cell['commission_rental']=true;}unset($person,$cell);
         $monthlyInputsSaved = false;
         $inputsResult = $_SESSION['monthly_payroll_inputs_result'] ?? null;
         if ($this->request->query('monthly_saved') === '1' && is_array($inputsResult) && $inputsResult['area'] === $area && $inputsResult['year'] === $year && $inputsResult['month'] === $month) {

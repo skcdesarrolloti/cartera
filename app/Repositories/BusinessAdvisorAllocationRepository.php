@@ -34,4 +34,24 @@ final class BusinessAdvisorAllocationRepository
         try{if((int)($this->index($area,$year)[0]['id']??0)!==$expected)throw new \RuntimeException('Existe una versión más reciente; recarga antes de guardar.');$json=json_encode($plan,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);$calc=json_encode($result,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);$s=$this->db->prepare('INSERT INTO finanzas_negocios_asesores(area_id,anio,contenido,resultado)VALUES(?,?,?,?)');$s->bind_param('iiss',$area,$year,$json,$calc);$s->execute();$id=(int)$s->insert_id;$s->close();return $id;}
         finally{$s=$this->db->prepare('SELECT RELEASE_LOCK(?)');$s->bind_param('s',$lock);$s->execute();$s->close();}
     }
+    /** Commits provisional positions and their commission source together, preserving every prior version. */
+    public function applyWithPayroll(int $area,int $year,array $plan,array $result,int $expected,array $targets):int
+    {
+        if($area<1||$year<2024||$year>2101||$expected<1||count($targets)!==12||!($result['complete']??false))throw new \InvalidArgumentException('Aplicación anual inválida.');
+        foreach(range(1,12)as$m)if(!isset($targets[$m]['plan'])||!is_int($targets[$m]['expected'])||$targets[$m]['expected']<1)throw new \InvalidArgumentException('Falta una nómina mensual guardada.');
+        $locks=[];$transaction=false;
+        try{
+            foreach(['business-advisors-'.$area.'-'.$year,...array_map(static fn($m)=>'budget-payroll-month-'.$area.'-'.$year.'-'.$m,range(1,12))]as$lock){$s=$this->db->prepare('SELECT GET_LOCK(?,5) ok');$s->bind_param('s',$lock);$s->execute();$ok=(int)$s->get_result()->fetch_assoc()['ok'];$s->close();if($ok!==1)throw new \RuntimeException('Otro analista está guardando nómina o consultores.');$locks[]=$lock;}
+            $this->db->begin_transaction();$transaction=true;
+            if((int)($this->index($area,$year)[0]['id']??0)!==$expected)throw new \RuntimeException('Cambió el reparto. No se guardó ningún puesto.');
+            $payroll=new MonthlyPayrollRepository($this->db);foreach($targets as$m=>$t)if((int)($payroll->versions($area,$year,(int)$m,1)[0]['id']??0)!==$t['expected'])throw new \RuntimeException('Cambió la nómina del mes '.$m.'. No se guardó ningún cambio.');
+            $plan['payroll_applied']=true;$plan['edit_kind']='allocation';$json=json_encode($plan,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);$calc=json_encode($result,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
+            $s=$this->db->prepare('INSERT INTO finanzas_negocios_asesores(area_id,anio,contenido,resultado)VALUES(?,?,?,?)');$s->bind_param('iiss',$area,$year,$json,$calc);$s->execute();$id=(int)$s->insert_id;$s->close();
+            $frozen=\App\Services\RentalAdvisorPayrollService::frozen(['id'=>$id,'plan'=>$plan,'result'=>$result]);
+            $reason='Puestos provisionales de consultoras y comisiones automáticas de arriendos · fuente '.$id.'. Se conservan las comisiones de ventas.';
+            foreach($targets as$m=>$t){$p=$t['plan'];$p['rental_payroll_snapshot']=$frozen;$body=json_encode($p,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);$s=$this->db->prepare('INSERT INTO finanzas_presupuesto_nomina_mensual(area_id,anio,mes,motivo,contenido)VALUES(?,?,?,?,?)');$s->bind_param('iiiss',$area,$year,$m,$reason,$body);$s->execute();$s->close();}
+            $this->db->commit();$transaction=false;return $id;
+        }catch(\Throwable $e){if($transaction)$this->db->rollback();throw $e;}
+        finally{foreach(array_reverse($locks)as$lock){$s=$this->db->prepare('SELECT RELEASE_LOCK(?)');$s->bind_param('s',$lock);$s->execute();$s->close();}}
+    }
 }

@@ -95,7 +95,7 @@ final class BudgetAccountMatrixService
                 $cell['status'] = $complete ? 'calculado' : 'parcial';
                 $cell['sources'][] = 'Nómina · ' . $component['label'] . ' · versión ' . $snapshot['id'];
                 if($salesSnapshot&&$key==='comisiones')$cell['sources'][]='Incluye comisiones de venta · versión '.$salesSnapshot['id'];
-                if($rentalSnapshot&&$key==='extras')$cell['sources'][]='Incluye sobresueldos de arriendos · versión '.$rentalSnapshot['id'];
+                if($rentalSnapshot&&$key===($rentalSnapshot['plan']['payroll_account']==='51051805'?'comisiones':'extras'))$cell['sources'][]='Incluye sobresueldos de arriendos · versión '.$rentalSnapshot['id'];
                 if ($calculation['simulation']) $cell['sources'][] = 'Incluye escala de salud simulada';
                 $values[$code][$month] = $cell;
             }

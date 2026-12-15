@@ -68,6 +68,7 @@
       const increaseCell = append(increase, 'grid-percent'); const increaseSource = el('small', '', 'help'); increaseSource.id = `increase-source-${person.id}`; increaseCell.append(increaseSource); output('salary');
       const commission = input(`${prefix}.commission_amount`, 'Comisión del mes, vacío significa pendiente'); commission.placeholder = 'Pendiente';
       if (Object.hasOwn(data.salesCommissions || {}, person.id)) {commission.value=data.salesCommissions[person.id]??'';commission.disabled=true;commission.title='Calculada en Comisiones de venta por asesor; sustituye el valor manual.';}
+      if(data.rentalAccount==='51051805'&&Object.hasOwn(data.rentalAmounts||{},person.id)){const r=data.rentalAmounts[person.id],v=Object.hasOwn(data.salesCommissions||{},person.id)?data.salesCommissions[person.id]:0;commission.value=r===null||v===null?'':Math.round((r+v)*100)/100;commission.disabled=true;commission.title='Comisión automática desde el reparto de arriendos; no volver a digitarla.';}
       append(commission, 'grid-input'); output('transporte'); output('salud_empresa'); output('pension_empresa');
       const arl = input(`${prefix}.arl`, 'Tarifa ARL individual en porcentaje', 'number', 100); arl.setAttribute('list', 'payroll-arl-rates');
       const arlCell = append(arl, 'grid-input'); arlCell.append(resultNode(person, 'arl'));
@@ -94,7 +95,7 @@
         field('Fecha de retiro, si aplica', input(`${prefix}.employment_end`, 'Fecha de retiro', 'date')), field(person.uniform_budget_enabled ? 'Dotación presupuestada de este mes' : 'Dotación: COP por entrega individual', input(`${prefix}.${person.uniform_budget_enabled ? 'uniform_budget_amount' : 'uniform_override'}`, 'Costo individual por entrega de dotación')));
       const fields = [['extras', 'Otros pagos salariales'], ['non_salary', 'Otros pagos no salariales'], ['transport_override', 'Auxilio manual del mes'], ['ibc_override', 'IBC manual, vacío = automático'], ['benefits_override', 'Base mensual de prestaciones, vacío = automática'], ['vacations_override', 'Base mensual de vacaciones, vacío = automática'], ['solidarity_override', 'Solidaridad %, vacío = escala'], ['withholding', 'Retención del mes'], ['deductions', 'Otras deducciones del mes']];
       for (const [key, label] of fields) grid.append(field(label, input(`${prefix}.${key}`, label, 'number', key === 'solidarity_override' ? 100 : undefined)));
-      if(Object.hasOwn(data.rentalAmounts||{},person.id))grid.append(el('p','Sobresueldo automático de arriendos: '+money(data.rentalAmounts[person.id])+'. Se suma al adicional manual sin repetirlo; no lo copies en Otros pagos salariales.','help'));
+      if(Object.hasOwn(data.rentalAmounts||{},person.id))grid.append(el('p','Abono automático de arriendos: '+money(data.rentalAmounts[person.id])+(data.rentalAccount==='51051805'?'. Incluido en Comisiones; no digitarlo otra vez.':'. Se suma al adicional manual una sola vez.'),'help'));
       const notes = el('textarea'); notes.className = 'form-control'; notes.dataset.path = `${prefix}.notes`; notes.value = person.notes ?? ''; notes.maxLength = 2000; notes.disabled = readOnly;
       grid.append(field('Observaciones', notes));
       if (!readOnly) {
@@ -184,10 +185,10 @@
       const row = el('tr'); row.append(componentCell(key, label), el('td', kind === 'gasto' ? 'Costo empresa' : 'Descuento trabajador', 'help'));
       const options = [['', 'Seleccionar cuenta existente…']];
       for (const [code, account] of Object.entries(data.catalog)) if ((kind === 'gasto' ? ['5', '6', '7'] : ['2']).includes(code[0])) options.push([code, `${code} · ${account.name}`]);
-      if(key==='extras'&&data.rentalAccount)plan.accounts[key]=data.rentalAccount;
+      if(key==='extras'&&data.rentalAccount&&data.rentalAccount!=='51051805')plan.accounts[key]=data.rentalAccount;
       const existing = plan.accounts[key];
       if (existing && !options.some(([code]) => code === existing)) options.push([existing, `${existing} · revisar: cuenta no disponible`]);
-      const cell = el('td'); const mapping=select(`accounts.${key}`, `Cuenta de ${label}`, options);if(key==='extras'&&data.rentalAccount){mapping.disabled=true;mapping.title='Cuenta anual configurada en Sobresueldos de arriendos.';}cell.append(mapping); row.append(cell);
+      const cell = el('td'); const mapping=select(`accounts.${key}`, `Cuenta de ${label}`, options);if(key==='extras'&&data.rentalAccount&&data.rentalAccount!=='51051805'){mapping.disabled=true;mapping.title='Cuenta anual configurada en Sobresueldos de arriendos.';}cell.append(mapping); row.append(cell);
       const amount = el('td', undefined, 'num'); amount.id = `amount-${key}`;
       const state = el('td', undefined, 'status-pill'); state.id = `state-${key}`; row.append(amount, state); body.append(row);
     }

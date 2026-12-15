@@ -217,7 +217,8 @@ final class MonthlyPayrollService
     {
         if($salesSnapshot)$plan=SalesCommissionBudgetService::payroll($plan,$salesSnapshot,$month);
         $rentalAmounts=RentalAdvisorPayrollService::amounts($rentalSnapshot);
-        if($rentalSnapshot)$plan['accounts']['extras']=$rentalSnapshot['plan']['payroll_account'];
+        $rentalIsCommission=$rentalSnapshot&&$rentalSnapshot['plan']['payroll_account']==='51051805';
+        if($rentalSnapshot)$plan['accounts'][$rentalIsCommission?'comisiones':'extras']=$rentalSnapshot['plan']['payroll_account'];
         $plan = PayrollUniformService::upgrade($plan);
         $groupAmount=$uniformGroup===null?null:PayrollUniformBudgetService::calculateHeadcount($uniformGroup)['months'][$month];
         if($uniformGroup!==null)$plan['accounts']['dotacion']=PayrollUniformBudgetService::ACCOUNT;
@@ -228,7 +229,12 @@ final class MonthlyPayrollService
         foreach ($plan['people'] as $person) {
             $issues = []; $components = []; $days = PayrollCopyService::days($person, $year, $month, (float)$person['days']);
             $rental=null;$rentalManaged=array_key_exists($person['id'],$rentalAmounts);
-            if($rentalManaged){$rental=$rentalAmounts[$person['id']][$month];$person['extras']=self::sum([$person['extras'],$rental]);$issues[]='Sobresueldo de arriendos desde versión '.$rentalSnapshot['id'].': base mensual de cánones nuevos × porcentaje anual. Se agrega una sola vez a otros pagos salariales.';}
+            if($rentalManaged){
+                $rental=$rentalAmounts[$person['id']][$month];
+                if($rentalIsCommission){$person['commission_amount']=isset($person['sales_commission_source'])?self::sum([$person['commission_amount'],$rental]):$rental;$person['commission_pending']=$person['commission_amount']===null;}
+                else $person['extras']=self::sum([$person['extras'],$rental]);
+                $issues[]='Comisión de arriendos desde versión '.$rentalSnapshot['id'].': cánones nuevos del mes × tasa configurada; incorporada una sola vez.';
+            }
             $salary = self::salary($person, $p);
             $apply = static fn(?float $base, ?float $rate): ?float => $base === null || $rate === null ? null : round($base * $rate / 100, 2);
             $basic = $salary === null ? null : round($salary * $days / 30, 2);

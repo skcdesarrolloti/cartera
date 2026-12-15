@@ -40,7 +40,7 @@ final class RentalAdvisorPayrollService
         }
         foreach($snapshots as $m=>$snapshot){
             $old=$snapshot['plan']['accounts']['extras']??'';
-            if($old!==''&&$account!==''&&$old!==$account)$issues[]='Mes '.$m.': la cuenta de otros pagos salariales es '.$old.'; unifica con sobresueldos '.$account.' antes de aplicar.';
+            if($account!=='51051805'&&$old!==''&&$account!==''&&$old!==$account)$issues[]='Mes '.$m.': la cuenta de otros pagos salariales es '.$old.'; unifica con sobresueldos '.$account.' antes de aplicar.';
         }
         return array_values(array_unique($issues));
     }
