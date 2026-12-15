@@ -72,9 +72,10 @@ final class MonthlyPayrollController
                     $known=json_decode((string)$this->request->post('position_expected',''),true,512,JSON_THROW_ON_ERROR);
                     foreach(range(1,12) as $m)if(!isset($known[$m]) || (int)$known[$m]!==($snapshots[$m]['id']??0))throw new \InvalidArgumentException('Cambió la nómina del mes '.$m.'. Recarga antes de crear el puesto.');
                     $arl=filter_var($this->request->post('position_arl'),FILTER_VALIDATE_FLOAT);
-                    if($arl===false)throw new \InvalidArgumentException('Diligencia una ARL presupuestada válida.');
-                    $targets=\App\Services\PayrollBudgetPositionService::prepare($snapshots,$year,$catalog,(string)$this->request->post('position_id'),(string)$this->request->post('position_name'),(string)$this->request->post('position_reference'),(string)$this->request->post('position_start'),(float)$arl);
-                    $repository->updateMonthlyInputs($area,$year,$month,(int)$known[$month],$targets,'Alta de puesto presupuestado: '.(string)$this->request->post('position_name').' · mínimo proyectado · ingreso '.(string)$this->request->post('position_start'));
+                    $salary=filter_var($this->request->post('position_salary'),FILTER_VALIDATE_FLOAT);
+                    if($arl===false||$salary===false)throw new \InvalidArgumentException('Diligencia salario y ARL presupuestados válidos.');
+                    $targets=\App\Services\PayrollBudgetPositionService::prepare($snapshots,$year,$catalog,(string)$this->request->post('position_id'),(string)$this->request->post('position_name'),(string)$this->request->post('position_reference'),(string)$this->request->post('position_start'),(float)$arl,(float)$salary);
+                    $repository->updateMonthlyInputs($area,$year,$month,(int)$known[$month],$targets,'Alta de puesto presupuestado: '.(string)$this->request->post('position_name').' · salario proyectado · ingreso '.(string)$this->request->post('position_start'));
                     header('Location: '.$link(['position_saved'=>1]).'#budget-position-costs',true,303);return;
                 }
                 if ($action === 'confirm_copy') {
