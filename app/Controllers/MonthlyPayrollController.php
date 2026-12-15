@@ -66,7 +66,17 @@ final class MonthlyPayrollController
                 if (!is_string($this->request->post('csrf')) || !hash_equals($csrf, $this->request->post('csrf'))) throw new \InvalidArgumentException('La sesión venció. Recarga antes de guardar.');
                 FinancialAreaScopeService::assertDestination($this->request->post('area_id'), $area);
                 $action = (string)$this->request->post('action', '');
-                if (!in_array($action, ['calculate', 'save', 'preview_copy', 'confirm_copy', 'save_monthly_inputs', 'add_budget_position'], true) || ($jsonRequest && $action !== 'calculate')) throw new \InvalidArgumentException('Acción no permitida.');
+                if (!in_array($action, ['calculate', 'save', 'preview_copy', 'confirm_copy', 'save_monthly_inputs', 'add_budget_position','complete_deductions'], true) || ($jsonRequest && $action !== 'calculate')) throw new \InvalidArgumentException('Acción no permitida.');
+                if($action==='complete_deductions'){
+                    $snapshots=$repository->latestByYear($area,$year);
+                    $known=json_decode((string)$this->request->post('deduction_expected',''),true,512,JSON_THROW_ON_ERROR);
+                    foreach(range(1,12) as $m)if(!isset($known[$m])||(int)$known[$m]!==($snapshots[$m]['id']??0))throw new \InvalidArgumentException('Cambió la nómina del mes '.$m.'. Recarga antes de completar descuentos.');
+                    $accounts=$this->request->post('deduction_accounts');$regimes=$this->request->post('deduction_regimes',[]);
+                    if(!is_array($accounts)||!is_array($regimes))throw new \InvalidArgumentException('Configuración de descuentos inválida.');
+                    $targets=\App\Services\PayrollDeductionBudgetService::prepare($snapshots,$year,$catalog,$this->uniformGroup,$this->salesSnapshot,$this->rentalSnapshot,$accounts,$regimes);
+                    $repository->updateMonthlyInputs($area,$year,$month,(int)$known[$month],$targets,'Configuración anual de descuentos: salud y pensión 4 %, solidaridad por IBC y régimen; cuentas de pasivo. Sin modificar gastos ni comisiones.');
+                    header('Location: '.$link(['deductions_saved'=>1]).'#annual-deductions',true,303);return;
+                }
                 if($action==='add_budget_position'){
                     $snapshots=$repository->latestByYear($area,$year);
                     $known=json_decode((string)$this->request->post('position_expected',''),true,512,JSON_THROW_ON_ERROR);
@@ -178,6 +188,7 @@ final class MonthlyPayrollController
         }
         $copyDestinations = !$readOnly ? $repository->latestByYear($area, $year) : [];
         $positionCosts=$readOnly?[]:\App\Services\PayrollBudgetPositionService::costs($copyDestinations,$year,$catalog,$this->uniformGroup,$this->salesSnapshot,$this->rentalSnapshot);
+        $deductionCandidates=$readOnly?[]:\App\Services\PayrollDeductionBudgetService::candidates($copyDestinations,$year,$catalog,$this->uniformGroup,$this->salesSnapshot,$this->rentalSnapshot);
         $monthlyInputs = PayrollMonthlyInputsService::table($copyDestinations, $month);
         foreach($monthlyInputs['people']as&$person)if(isset($salesCommissions[$person['id']]))foreach($person['months']as$m=>&$cell){$cell['commission']=$salesCommissions[$person['id']][$m];$cell['commission_sales']=true;}unset($person,$cell);
         if(($rentalSnapshot['plan']['payroll_account']??'')==='51051805')foreach($monthlyInputs['people']as&$person)if(isset($rentalAmounts[$person['id']]))foreach($person['months']as$m=>&$cell){$r=$rentalAmounts[$person['id']][$m];$v=$salesCommissions[$person['id']][$m]??0.;$cell['commission']=$r===null||$v===null?null:round($r+$v,2);$cell['commission_sales']=true;$cell['commission_rental']=true;}unset($person,$cell);

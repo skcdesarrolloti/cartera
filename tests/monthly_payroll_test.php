@@ -77,7 +77,8 @@ foreach ([4=>1,16=>1.2,17=>1.2,18=>1.4,19=>1.6,20=>1.8,21=>2] as $multiple=>$rat
     $variant=$plan;$variant['people'][0]['salary']=1750905*$multiple;
     near($calculate($variant)['lines'][0]['components']['solidaridad'],round(1750905*$multiple*$rate/100,2),'Solidaridad limite '.$multiple);
 }
-$variant=$plan;check($calculate($variant,2027,4)['lines'][0]['components']['solidaridad']===null,'No arrastrar automaticamente regimen pensional a abril 2027');
+$variant=$plan;check($calculate($variant,2027,4)['lines'][0]['components']['solidaridad']===0.,'Debajo de cuatro minimos ambas escalas producen cero');
+$variant['people'][0]['salary']=8000000;check($calculate($variant,2027,4)['lines'][0]['components']['solidaridad']===null,'Desde cuatro minimos exigir regimen desde abril 2027');
 
 $scale=['enabled'=>true,'from'=>'2026-02','to'=>'2026-10','source'=>'Escenario de prueba, no norma','mode'=>'marginal','bands'=>[['limit'=>2,'rate'=>4],['limit'=>null,'rate'=>6]]];
 near(Payroll::healthCharge(2000,1000,$scale),80,'Salud limite inclusivo');near(Payroll::healthCharge(3000,1000,$scale),140,'Salud marginal');

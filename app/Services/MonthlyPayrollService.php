@@ -151,6 +151,8 @@ final class MonthlyPayrollService
             $person['transport_mode'] = self::text($row['transport_mode'] ?? 'auto', 16, 'Auxilio');
             if (!in_array($person['exemption'], ['pendiente', 'si', 'no'], true) || !in_array($person['transport_mode'], ['auto', 'no', 'manual'], true)) throw new \InvalidArgumentException('Revisa exoneración y auxilio.');
             $person['commission_pending'] = $person['commission_amount'] === null;
+            $person['solidarity_regime']=self::text($row['solidarity_regime']??'pending',24,'Régimen de solidaridad');
+            if(!array_key_exists($person['solidarity_regime'],PayrollSolidarityService::REGIMES))throw new \InvalidArgumentException('Régimen de solidaridad inválido.');
             $person['notes'] = self::text($row['notes'] ?? '', 2000, 'Observaciones');
             $person += PayrollUniformService::person($row);
             $people[] = $person;
@@ -278,11 +280,10 @@ final class MonthlyPayrollService
             $components['salud_trabajador'] = $simulation ? ($ibc === null || $minimum === null ? null : self::healthCharge($ibc, $minimum, $health)) : $apply($ibc, $rates['salud_trabajador']);
             $components['pension_trabajador'] = $apply($ibc, $rates['pension_trabajador']);
             $solidarityRate = $person['solidarity_override'];
-            if ($solidarityRate === null && $period >= '2027-04') $issues[] = 'Revisar régimen pensional y definir tarifa individual de solidaridad para este período.';
-            if ($solidarityRate === null && $period < '2027-04' && $ibc !== null && $minimum !== null) {
-                $multiple = $ibc / $minimum;
-                $solidarityRate = $multiple < 4 ? 0. : ($multiple < 16 ? 1. : ($multiple <= 17 ? 1.2 : ($multiple <= 18 ? 1.4 : ($multiple <= 19 ? 1.6 : ($multiple <= 20 ? 1.8 : 2.)))));
-            }
+            $regime=$person['solidarity_regime']??'pending';
+            if($solidarityRate===null)$solidarityRate=PayrollSolidarityService::rate($ibc,$minimum,$period,$regime);
+            if($solidarityRate===null&&$period>='2027-04')$issues[]='Revisar régimen pensional y definir escala o tarifa individual de solidaridad para este período.';
+            if($regime==='provisional_reform'&&$period>='2027-04')$issues[]='Solidaridad: nueva escala como hipótesis presupuestal; régimen individual pendiente de confirmar.';
             $components['solidaridad'] = $apply($ibc, $solidarityRate);
             $components['retencion'] = $person['withholding']; $components['deducciones'] = $person['deductions'];
             $uniformSalary = $salary === null ? null : $salary + ($commission ?? 0.);

@@ -87,6 +87,7 @@
         ['increase_reason', 'Motivo del aumento', [['gobierno', 'Gobierno'], ['empresa', 'Mérito / empresa'], ['mixto', 'Mixto']]],
         ['exemption', 'Exoneración salud / SENA / ICBF', [['pendiente', 'Por definir'], ['si', 'Exonerado, requisitos revisados'], ['no', 'Sin exoneración']]],
         ['transport_mode', 'Auxilio de transporte', [['auto', 'Automático'], ['no', 'No aplica'], ['manual', 'Valor manual del mes']]],
+        ['solidarity_regime', 'Escala de solidaridad desde abril 2027', [['pending','Por confirmar'],['legacy','Transición · escala anterior'],['reform','Sin transición · Ley 2381'],['provisional_reform','Hipótesis nueva escala · por confirmar']]],
         ['uniform_type', 'Referencia de dotación', [['pendiente', 'Por definir'], ['hombre', 'Hombre'], ['mujer', 'Mujer'], ['personalizada', 'Costo individual']]],
         ['uniform_policy', 'Derecho a dotación', [['legal', 'Regla legal'], ['empresa', 'Beneficio de empresa']]],
       ];
