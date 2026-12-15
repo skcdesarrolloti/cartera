@@ -66,7 +66,16 @@ final class MonthlyPayrollController
                 if (!is_string($this->request->post('csrf')) || !hash_equals($csrf, $this->request->post('csrf'))) throw new \InvalidArgumentException('La sesión venció. Recarga antes de guardar.');
                 FinancialAreaScopeService::assertDestination($this->request->post('area_id'), $area);
                 $action = (string)$this->request->post('action', '');
-                if (!in_array($action, ['calculate', 'save', 'preview_copy', 'confirm_copy', 'save_monthly_inputs', 'add_budget_position','complete_deductions','retired_old_age'], true) || ($jsonRequest && $action !== 'calculate')) throw new \InvalidArgumentException('Acción no permitida.');
+                if (!in_array($action, ['calculate', 'save', 'preview_copy', 'confirm_copy', 'save_monthly_inputs', 'add_budget_position','complete_deductions','retired_old_age','annual_parameters'], true) || ($jsonRequest && $action !== 'calculate')) throw new \InvalidArgumentException('Acción no permitida.');
+                if($action==='annual_parameters'){
+                    $snapshots=$repository->latestByYear($area,$year);
+                    $known=json_decode((string)$this->request->post('annual_expected',''),true,512,JSON_THROW_ON_ERROR);
+                    foreach(range(1,12) as $m)if(!isset($known[$m])||(int)$known[$m]!==($snapshots[$m]['id']??0))throw new \InvalidArgumentException('Cambió la nómina del mes '.$m.'. Recarga antes de actualizar parámetros.');
+                    $input=$this->request->post('annual_parameters');if(!is_array($input))throw new \InvalidArgumentException('Parámetros anuales inválidos.');
+                    $targets=\App\Services\PayrollAnnualParametersService::prepare($snapshots,$year,$catalog,$input);
+                    $repository->updateMonthlyInputs($area,$year,$month,(int)$known[$month],$targets,'Mínimo y auxilio anual: bases e incrementos independientes; condiciones pensionales y comisiones conservadas.');
+                    header('Location: '.$link(['annual_parameters_saved'=>1]).'#annual-parameters',true,303);return;
+                }
                 if($action==='retired_old_age'){
                     $snapshots=$repository->latestByYear($area,$year);
                     $known=json_decode((string)$this->request->post('pension_expected',''),true,512,JSON_THROW_ON_ERROR);

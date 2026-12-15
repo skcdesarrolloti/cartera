@@ -117,7 +117,7 @@
         const person = plan.people[index];
         increaseInput.disabled = readOnly || (person.salary_mode ?? 'directo') !== 'incremento' || line.increase_source === 'ipc';
         increaseInput.value = (line.increase_source === 'ipc' ? line.increase_applied : person.increase_pct) ?? '';
-        document.getElementById(`increase-source-${line.id}`).textContent = line.increase_source === 'ipc' ? 'IPC automático' : line.increase_source === 'directo' ? 'Asignación directa' : 'Aumento individual';
+        document.getElementById(`increase-source-${line.id}`).textContent = line.increase_source === 'ipc' ? 'Incremento mínimo automático' : line.increase_source === 'directo' ? 'Asignación directa' : 'Aumento individual';
       }
       const values = { ...line.components, salary: line.salary, parafiscales: sum(['caja', 'sena', 'icbf'].map(key => line.components[key])), cost: line.cost_fixed };
       for (const key of gridResults) {
@@ -331,10 +331,18 @@
     status.textContent = 'Actualizando cálculo… La propuesta todavía no se ha guardado.'; status.className = 'alert alert-light border';
     const current = generation; timer = setTimeout(() => recalculate(current), 650);
   }
+  function syncAnnualParameters(){
+    const p=plan.parameters; const derived=(p.increase_mode??'direct')==='increase';
+    for(const [target,base,pct] of [['minimum','previous_minimum','ipc_pct'],['transport','previous_transport','transport_increase_pct']]){
+      if(derived)p[target]=p[base]==null||p[pct]==null?null:Math.round(p[base]*(1+p[pct]/100));
+      const node=document.querySelector(`[data-path="parameters.${target}"]`);if(node){node.readOnly=derived;node.value=p[target]??'';}
+    }
+  }
   form.addEventListener('input', event => {
     const node = event.target; const path = node.dataset.path;
     if (!path || readOnly) return;
     set(path, node.type === 'checkbox' ? node.checked : (node.type === 'number' ? (node.value === '' ? null : Number(node.value)) : node.value));
+    if(path.startsWith('parameters.')) syncAnnualParameters();
     if (path.endsWith('.commission_amount')) plan.people[Number(path.split('.')[1])].commission_pending = node.value === '';
     if (path.endsWith('.salary_mode')) renderPeople();
     changed();
@@ -451,7 +459,7 @@
     if (node.type === 'checkbox') node.checked = get(node.dataset.path) === true;
     else node.value = get(node.dataset.path) ?? '';
   });
-  renderCalculation(); activateTab('accounts'); payload();
+  syncAnnualParameters(); renderCalculation(); activateTab('accounts'); payload();
   if (data.rejected) {
     pendingWorkerDiscounts();
     dirty = true; pendingGrid(); document.getElementById('payroll-results').hidden = true;

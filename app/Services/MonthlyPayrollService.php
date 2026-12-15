@@ -96,11 +96,15 @@ final class MonthlyPayrollService
         $parameters = ['minimum' => self::number($p['minimum'] ?? null, 1e9, 'salario mínimo'),
             'previous_minimum' => self::number($p['previous_minimum'] ?? null, 1e9, 'salario mínimo del año base'),
             'ipc_pct' => self::number($p['ipc_pct'] ?? null, 300, 'IPC de proyección'),
+            'increase_mode' => self::text($p['increase_mode']??'direct',16,'Método de parámetros'),
+            'previous_transport' => self::number($p['previous_transport']??null,1e9,'auxilio del año base'),
+            'transport_increase_pct' => self::number($p['transport_increase_pct']??null,300,'incremento del auxilio'),
             'transport' => self::number($p['transport'] ?? null, 1e9, 'auxilio de transporte'),
             'source' => self::text($p['source'] ?? '', 2000, 'Soporte de parámetros'), 'rates' => [], 'uniform' => PayrollUniformService::parameters($p['uniform'] ?? null)];
         if ($parameters['minimum'] === 0.) throw new \InvalidArgumentException('El salario mínimo debe ser mayor a cero.');
         if ($parameters['previous_minimum'] === 0.) throw new \InvalidArgumentException('El salario mínimo del año base debe ser mayor a cero.');
         if ($parameters['ipc_pct'] !== null && $parameters['previous_minimum'] === null) throw new \InvalidArgumentException('Define el salario mínimo del año base para aplicar el IPC.');
+        $parameters=self::annualParameters($parameters);
         foreach (self::RATES as $key => $definition) $parameters['rates'][$key] = self::number($p['rates'][$key] ?? null, 100, $definition[0]);
         $health = $p['health'];
         $health = ['enabled' => ($health['enabled'] ?? false) === true,
@@ -185,7 +189,18 @@ final class MonthlyPayrollService
     {
         if (($person['salary_mode'] ?? 'directo') !== 'incremento') return $person['salary'];
         $base = $person['base_salary'] ?? null; $increase = self::usesIpc($person, $parameters) ? $parameters['ipc_pct'] : ($person['increase_pct'] ?? null);
-        return $base === null || $increase === null ? null : round($base * (1 + $increase / 100), 2);
+        return $base === null || $increase === null ? null : round($base * (1 + $increase / 100), self::usesIpc($person,$parameters)&&($parameters['increase_mode']??'direct')==='increase'?0:2);
+    }
+
+    public static function annualParameters(array $p):array
+    {
+        if(!in_array($p['increase_mode']??'direct',['direct','increase'],true))throw new \InvalidArgumentException('Método de parámetros inválido.');
+        if(($p['increase_mode']??'direct')==='increase'){
+            foreach(['previous_minimum','ipc_pct','previous_transport','transport_increase_pct'] as $k)if(($p[$k]??null)===null)throw new \InvalidArgumentException('Completa las bases y los dos incrementos independientes.');
+            $p['minimum']=round($p['previous_minimum']*(1+$p['ipc_pct']/100),0);
+            $p['transport']=round($p['previous_transport']*(1+$p['transport_increase_pct']/100),0);
+        }
+        return $p;
     }
 
     public static function accountAllowed(string $code, string $kind): bool
@@ -226,7 +241,7 @@ final class MonthlyPayrollService
         $plan = PayrollUniformService::upgrade($plan);
         $groupAmount=$uniformGroup===null?null:PayrollUniformBudgetService::calculateHeadcount($uniformGroup)['months'][$month];
         if($uniformGroup!==null)$plan['accounts']['dotacion']=PayrollUniformBudgetService::ACCOUNT;
-        $p = $plan['parameters']; $rates = $p['rates']; $minimum = $p['minimum'];
+        $p = self::annualParameters($plan['parameters']); $rates = $p['rates']; $minimum = $p['minimum'];
         $period = sprintf('%04d-%02d', $year, $month); $health = $p['health'];
         $simulation = $health['enabled'] && $period >= $health['from'] && ($health['to'] === '' || $period <= $health['to']);
         $lines = []; $componentValues = array_fill_keys(array_keys(self::COMPONENTS), []);

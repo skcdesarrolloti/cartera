@@ -22,7 +22,7 @@ final class PayrollComponentAcademy
         $contributionTiming = 'Se presupuesta en el mes de trabajo. El pago por PILA tiene su propio vencimiento; esta tabla no genera la planilla ni traslada el gasto al mes del pago.';
         $guides = [
             'salario' => $row('Asignación mensual ordinaria y días presupuestados de vínculo, con máximo de 30 días.',
-                'Asignación = salario del año anterior × (1 + aumento / 100), o salario directo. Si se define IPC y la base coincide con el salario mínimo del año anterior, se usa ese IPC en lugar del aumento individual; los demás conservan su porcentaje. Salario del mes = asignación × días / 30. El aumento se aplica una sola vez al copiar meses.',
+                'Asignación = salario del año anterior × (1 + aumento / 100), o salario directo. Si la base coincide con el salario mínimo anterior, se usa el incremento del mínimo en lugar del individual; los demás conservan su porcentaje. No confundir incremento del mínimo con IPC. El auxilio tiene otra base y otro incremento. En modo bases + incrementos los parámetros se redondean al peso. Salario del mes = asignación × días / 30. El aumento se aplica una sola vez al copiar meses.',
                 'El porcentaje de aumento es individual; la ley no fija un mismo aumento para todos los salarios superiores al mínimo. Verifica contrato y SMMLV del año. Un salario inferior al mínimo genera revisión de jornada y modalidad. Sin asignación o aumento definido no se inventa un importe.',
                 'Gasto del mes; pagar por quincenas no duplica el salario mensual.', ['CST, arts. 127, 132, 134 y 148' => $cst]),
             'extras' => $row('Importe salarial adicional manual del mes más el sobresueldo de arriendos aplicado por funcionario.',
