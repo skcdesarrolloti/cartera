@@ -1,0 +1,13 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const source=fs.readFileSync('app/Assets/vendor/business-advisor-allocation.js','utf8');
+const preview=vm.runInNewContext(source.slice(source.indexOf('function rateStats('),source.indexOf('function renderCommissionBudget('))+'rentalCommissionPreview');
+const a={id:'new',payroll_rate_mode:'annual',payroll_pct:8.1554,payroll_rate_history:{}};
+const allocation={advisors:{new:{months:Object.fromEntries(Array.from({length:12},(_,i)=>[i+1,{canon:i?2823730.10:0}]))}}};
+const calculated=preview(a,allocation,2027);
+assert.equal(calculated.months[1],0);assert.equal(calculated.months[2],230286.48);assert.equal(calculated.annual,2533151.28);
+assert.equal(calculated.rates[12],8.1554);
+a.payroll_rate_mode='monthly';a.payroll_rate_months={2:0,3:10};
+assert.equal(preview(a,allocation,2027).months[2],0);assert.equal(preview(a,allocation,2027).annual,null);
+a.payroll_rate_mode='history';a.payroll_reference_year=2026;a.payroll_rate_history={2026:{months:{1:10,2:80,3:0},excluded:[2],measure:'median'}};
+assert.equal(preview(a,allocation,2027).rates[2],10);
+console.log('OK: preview uses annual or monthly configured rate without historical data; January zero, February and total reconcile; historical exclusions respected.');
