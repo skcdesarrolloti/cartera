@@ -9,17 +9,18 @@ final class RentalAdvisorPayrollService
     {
         $rows=[]; $employees=[]; $totals=array_fill(1,12,0.); $issues=[];
         foreach($plan['advisors'] as $a){
-            $months=[]; $employee=$a['payroll_employee_id']??''; $pct=$a['payroll_pct']??null;
+            $months=[]; $employee=$a['payroll_employee_id']??''; $config=RentalAdvisorRateService::resolve($a,(int)($allocation['target']['year']??0));$rates=$config['months'];$pct=$config['mode']==='monthly'?null:$rates[1];
             foreach(range(1,12) as $m){
                 $base=$allocation['advisors'][$a['id']]['months'][$m]['canon']??null;
-                $amount=$base===0.||$base===0?0.:($base!==null&&$pct!==null?round($base*$pct/100,2):null);
+                $amount=$base===0.||$base===0?0.:($base!==null&&$rates[$m]!==null?round($base*$rates[$m]/100,2):null);
                 $months[$m]=$amount;
                 $totals[$m]=$totals[$m]===null||$amount===null?null:round($totals[$m]+$amount,2);
             }
-            if($pct===null)$issues[]='Diligencia el porcentaje anual de '.$a['name'].'; cero confirma que no hay abono.';
-            if($pct!==null&&$pct>0&&$employee==='')$issues[]='Vincula a '.$a['name'].' con su funcionario de nómina.';
+            $needed=false;foreach($months as$m=>$amount)if($amount===null)$needed=true;
+            if($needed||($config['mode']!=='monthly'&&$pct===null))$issues[]='Completa las tasas de comisión de '.$a['name'].' en los meses con negocios; cero confirma que no hay abono.';
+            if(count(array_filter($rates,static fn($r)=>$r!==null&&$r>0))>0&&$employee==='')$issues[]='Vincula a '.$a['name'].' con su funcionario de nómina.';
             if($employee!=='')$employees[$employee]=$months;
-            $rows[$a['id']]=['name'=>$a['name'],'employee_id'=>$employee,'pct'=>$pct,'months'=>$months,'annual'=>in_array(null,$months,true)?null:round(array_sum($months),2)];
+            $rows[$a['id']]=['name'=>$a['name'],'employee_id'=>$employee,'pct'=>$pct,'rate_mode'=>$config['mode'],'rates'=>$rates,'rate_reference'=>$config,'months'=>$months,'annual'=>in_array(null,$months,true)?null:round(array_sum($months),2)];
         }
         if(!$rows)$issues[]='Agrega el equipo antes de aplicar a nómina.';
         if(!($allocation['complete']??false))$issues[]='Completa el reparto de ocupaciones antes de aplicar a nómina.';
@@ -54,7 +55,7 @@ final class RentalAdvisorPayrollService
     {
         if(!$snapshot)return null;
         $p=['payroll_account'=>$snapshot['plan']['payroll_account'],'advisors'=>[]];$result=['complete'=>$snapshot['result']['complete'],'advisors'=>[]];
-        foreach($snapshot['plan']['advisors']as$a){$p['advisors'][]=array_intersect_key($a,array_flip(['id','name','payroll_employee_id','payroll_pct']));$result['advisors'][$a['id']]=['months'=>$snapshot['result']['advisors'][$a['id']]['months']];}
+        foreach($snapshot['plan']['advisors']as$a){$p['advisors'][]=array_intersect_key($a,array_flip(['id','name','payroll_employee_id','payroll_pct','payroll_rate_mode','payroll_reference_year','payroll_rate_months','payroll_rate_history']));$result['advisors'][$a['id']]=['months'=>$snapshot['result']['advisors'][$a['id']]['months']];}
         return ['id'=>$snapshot['id'],'plan'=>$p,'result'=>$result];
     }
 }
