@@ -506,6 +506,14 @@ if ($expectedIndicators !== [] && $indicatorRows !== [] && $indicatorMonthlyChar
         <?php if ($autoYearMessage !== ''): ?>
           <div class="alert alert-info mt-3 mb-0"><?php echo $h($autoYearMessage); ?></div>
         <?php endif; ?>
+        <?php if(($saldoSource??null)!==null):$saldoMonths=[1=>'enero',2=>'febrero',3=>'marzo',4=>'abril',5=>'mayo',6=>'junio',7=>'julio',8=>'agosto',9=>'septiembre',10=>'octubre',11=>'noviembre',12=>'diciembre'];$saldoSourceUrl=$url('finanzas/recaudos/saldo-cartera').'?'.http_build_query(['area_id'=>$saldoSource['area_id'],'anio'=>$saldoSource['year'],'anio_comparar'=>$saldoSource['year']-1,'mes'=>$saldoSource['month']]); ?>
+          <div class="alert <?php echo $selectedAreaId!==$saldoSource['area_id']||$selectedYear!==$saldoSource['year']?'alert-warning':'alert-info'; ?> mt-3 mb-0" id="saldo-source-context">
+            <strong>La carga mensual se realiza en Gestión Financiera.</strong> Último saldo distinto de cero disponible en esa gestión: <?php echo $h($saldoMonths[$saldoSource['month']].' de '.$saldoSource['year']); ?>, <strong>$<?php echo number_format($saldoSource['result'],2,',','.'); ?></strong>.
+            <?php if($selectedAreaId!==$saldoSource['area_id']||$selectedYear!==$saldoSource['year']): ?>La selección actual corresponde a otra gestión o año; no representa esa carga.<?php endif; ?>
+            <a class="btn btn-sm btn-outline-primary ms-2" href="<?php echo $h($saldoSourceUrl); ?>">Ver cartera de <?php echo $h($saldoMonths[$saldoSource['month']].' '.$saldoSource['year']); ?></a>
+            <div class="small mt-2">Se conservan los filtros elegidos y los datos de cada área. Un cero registrado se mantiene como cero; esta referencia identifica el último resultado diferente de cero y no certifica el cierre de meses posteriores.</div>
+          </div>
+        <?php endif; ?>
       </div>
     </div>
 

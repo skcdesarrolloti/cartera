@@ -229,6 +229,7 @@ final class ModuloPlaceholderController
     $db = Database::connection();
     $areas = (new AreaRepository($db))->all();
     if($path==='/finanzas/recaudos/facturado-mes'){$areas=\App\Services\FinancialAreaScopeService::onlyFinancialArea($areas);$selectedAreaId=\App\Services\FinancialAreaScopeService::forcedAreaId($areas);}else{$selectedAreaId = RequestContextService::resolveAreaId($this->request, $areas);}
+    if($path==='/finanzas/recaudos/saldo-cartera'&&$this->request->query('area_id')===null)$selectedAreaId=\App\Services\FinancialAreaScopeService::forcedAreaId($areas);
 
     $repository = new OtrosIndicadoresMensualesRepository($db);
     $availableYears = $repository->availableYears($selectedAreaId);
@@ -256,6 +257,16 @@ final class ModuloPlaceholderController
     }
 
     $allYearsRows = $repository->monthlyRowsByYears($selectedAreaId, $availableYears);
+    $saldoSource=null;
+    if($path==='/finanzas/recaudos/saldo-cartera'){
+      $financialId=\App\Services\FinancialAreaScopeService::forcedAreaId($areas);
+      $sourceRows=$selectedAreaId===$financialId?$allYearsRows:$repository->monthlyRowsByYears($financialId,$repository->availableYears($financialId));
+      foreach($sourceRows as $sourceRow){
+        if(!$this->indicatorMatches((string)$sourceRow['indicador'],['SALDOS DE CARTERA','SALDO CARTERA'])||abs((float)$sourceRow['resultado'])<.000001)continue;
+        $period=(int)$sourceRow['anio']*100+(int)$sourceRow['mes'];
+        if($saldoSource===null||$period>$saldoSource['period'])$saldoSource=['area_id'=>$financialId,'year'=>(int)$sourceRow['anio'],'month'=>(int)$sourceRow['mes'],'period'=>$period,'result'=>(float)$sourceRow['resultado']];
+      }
+    }
     $coverageTokens = (array)($config['indicator_tokens'] ?? []);
     if ($path === '/finanzas/recaudos/indicadores-cobranza') {
       $coverageTokens = array_values(array_unique(array_merge(
