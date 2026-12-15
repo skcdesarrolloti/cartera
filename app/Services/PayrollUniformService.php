@@ -49,14 +49,16 @@ final class PayrollUniformService
         if ($base === null || $base <= 0 || !is_numeric($increase) || !is_finite((float)$increase) || (float)$increase < 0 || (float)$increase > 300 || !is_numeric($year) || (int)$year != $year || (int)$year < 1900 || (int)$year > 2198) throw new \InvalidArgumentException('Completa salario mínimo base, año de referencia e incremento entre 0 y 300 %.');
         $observations = $raw['observations'] ?? '';
         if (!is_string($observations) || mb_strlen($observations) > 2000) throw new \InvalidArgumentException('Observaciones de dotación demasiado largas.');
-        return ['enabled'=>($raw['enabled']??false)===true, 'reference_year'=>(int)$year, 'base_minimum'=>$base, 'increase_pct'=>(float)$increase, 'share_pct'=>30., 'observations'=>trim($observations)];
+        return ['enabled'=>($raw['enabled']??false)===true, 'reference_year'=>(int)$year, 'base_minimum'=>$base, 'increase_pct'=>(float)$increase, 'round_minimum'=>($raw['round_minimum']??false)===true, 'share_pct'=>30., 'observations'=>trim($observations)];
     }
 
     /** Un importe ANUAL por funcionario, repartido en tres con conciliación de centavos. */
     public static function distribution(array $annual): array
     {
         $annual = self::annual($annual);
-        $total = (int)round($annual['base_minimum'] * (1 + $annual['increase_pct']/100) * .30 * 100);
+        $minimum=$annual['base_minimum']*(1+$annual['increase_pct']/100);
+        if($annual['round_minimum'])$minimum=round($minimum,0);
+        $total = (int)round($minimum * .30 * 100);
         $base = intdiv($total, 3); $remainder = $total % 3; $months = [];
         foreach ([4,8,12] as $i=>$month) $months[$month] = ($base + ($i < $remainder ? 1 : 0))/100;
         return ['annual'=>$total/100, 'months'=>$months];

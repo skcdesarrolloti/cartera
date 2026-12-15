@@ -33,7 +33,7 @@ final class PayrollUniformBudgetController
                 $sent=$this->request->post('csrf');if(!is_string($sent)||!hash_equals($csrf,$sent))throw new \InvalidArgumentException('La sesión venció. Actualiza antes de guardar.');
                 FinancialAreaScopeService::assertDestination($this->request->post('area_id'),$area);
                 $counts=$this->request->post('headcount');if(!is_array($counts))throw new \InvalidArgumentException('Completa el número de empleados por entrega.');
-                $config=PayrollUniformBudgetService::headcount(['enabled'=>true,'reference_year'=>$year-1,'base_minimum'=>$this->request->post('base_minimum'),'increase_pct'=>$this->request->post('increase_pct'),'headcount'=>$counts,'observations'=>$this->request->post('observations','')]);
+                $config=PayrollUniformBudgetService::headcount(['enabled'=>true,'reference_year'=>$year-1,'base_minimum'=>$this->request->post('base_minimum'),'increase_pct'=>$this->request->post('increase_pct'),'round_minimum'=>$this->request->post('round_minimum')==='1','headcount'=>$counts,'observations'=>$this->request->post('observations','')]);
                 $posted=$this->request->post('expected');if(!is_scalar($posted)||!ctype_digit((string)$posted))throw new \InvalidArgumentException('Versión de cuenta inválida.');
                 $accountPlan['foundation']='Dotación presupuestada por planta proyectada: empleados de cada entrega × salario mínimo del año anterior incrementado por el analista × 30 % anual ÷ 3. Abril, agosto y diciembre; una sola fuente para 51055105.';
                 $accountPlan['observations']=$config['observations'];$accountPlan['uniform_headcount']=$config;$accountPlan['rows']=[];$accountPlan['no_budget']=false;

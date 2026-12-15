@@ -52,6 +52,7 @@ final class MonthlyPayrollService
         foreach (self::COMPONENTS as $key => $definition) {
             $accounts[$key] = $definition[2] !== '' && isset($catalog[$definition[2]]) ? $definition[2] : '';
         }
+        if(isset($catalog['51053301']))$accounts['intereses']='51053301';
         return ['schema' => 5, 'people' => [], 'accounts' => $accounts, 'training_courses' => '',
             'parameters' => ['minimum' => $year === 2026 ? 1750905 : null,
                 'previous_minimum' => $year === 2027 ? 1750905 : null, 'ipc_pct' => null,

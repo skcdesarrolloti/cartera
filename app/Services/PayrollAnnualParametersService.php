@@ -30,6 +30,26 @@ final class PayrollAnnualParametersService
             $oldMinimum=$p['parameters']['minimum'];
             $p['parameters']=array_replace($p['parameters'],array_intersect_key($input,array_flip(['previous_minimum','ipc_pct','previous_transport','transport_increase_pct'])));
             $p['parameters']['increase_mode']='increase';
+            if(($input['interest_account']??'')!==''){
+                $code=(string)$input['interest_account'];
+                if(!in_array($code,['51053301','51053305'],true)||!isset($catalog[$code]))throw new \InvalidArgumentException('Selecciona una cuenta existente de intereses de cesantías.');
+                $p['accounts']['intereses']=$code;
+            }
+            foreach($p['people'] as &$person){
+                if(($input['replace_individual_ten']??'')==='1'&&($person['salary_mode']??'directo')==='incremento'&&($person['increase_pct']??null)!==null&&abs((float)$person['increase_pct']-10.)<.000001)$person['increase_pct']=$p['parameters']['ipc_pct'];
+                if(($input['apply_arl_review']??'')==='1'){
+                    $role=mb_strtolower($person['role']);
+                    $type=preg_match('/consultor|asesor/u',$role)?'consultants':(preg_match('/auxiliar.*mantenim/u',$role)?'maintenance':null);
+                    if($type!==null){
+                        $rate=$input[$type.'_arl']??null;
+                        if(!is_numeric($rate)||!is_finite((float)$rate)||!in_array((float)$rate,[.522,1.044,2.436,4.35,6.96],true))throw new \InvalidArgumentException('Tarifa ARL de revisión inválida.');
+                        $person['arl']=(float)$rate;
+                        $note=$type==='consultants'?'ARL presupuestal: consultoría, promoción y comercialización inmobiliaria (referencia Decreto 768/2022, 6820-01, clase I, tarifa inicial 0,522 %).':'ARL presupuestal: auxiliar de mantenimiento, escenario conservador de reparaciones locativas e instalaciones (referencias Decreto 768/2022, 4330/4322, clase V, tarifa inicial 6,960 %).';
+                        $note.=' Tarifa aplicada '.(float)$rate.' %. Hipótesis por naturaleza del cargo; validar funciones, centro de trabajo y clasificación con SST/ARL antes de liquidar. No es certificación de afiliación.';
+                        if(!str_contains($person['notes'],$note))$person['notes']=trim($person['notes'].' '.$note);
+                    }
+                }
+            }unset($person);
             // Positions explicitly budgeted at the minimum must follow the same minimum as the rest.
             foreach($p['people'] as &$person)if(($person['salary_mode']??'directo')==='directo'&&$oldMinimum!==null&&$person['salary']!==null&&abs($person['salary']-$oldMinimum)<.011){
                 $person['salary_mode']='incremento';$person['base_salary']=$p['parameters']['previous_minimum'];$person['increase_pct']=$p['parameters']['ipc_pct'];
