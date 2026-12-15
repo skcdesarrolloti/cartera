@@ -1,0 +1,26 @@
+<?php
+require dirname(__DIR__).'/app/autoload.php';
+use App\Services\RoleCollectionBudgetService as S;
+$n=0;$check=function($v,$label)use(&$n){if(!$v)throw new RuntimeException($label);$n++;};
+$fail=function($p)use($check){try{S::validate($p);}catch(InvalidArgumentException){$check(true,'Invalid input rejected');return;}throw new RuntimeException('Invalid input accepted');};
+$p=S::validate(S::defaults());$b=array_fill(1,12,100000000.);
+$r=S::calculate($p,$b);$check($r['annual']['total']===null,'Missing assumptions not zero');
+for($m=1;$m<=12;$m++)$p['months'][$m]=['current_pct'=>90.,'recovery'=>8000000.,'first_pct'=>40.,'observations'=>'Aplicaciones de cobro'];
+$p=S::validate($p);$r=S::calculate($p,$b);
+$check($r['months'][1]['total']===98000000.,'Current plus old recovery');
+$check($r['months'][1]['first']===40000000.,'First date is a subset, not another source of cash');
+$check($r['annual']['total']===1176000000.,'Twelve months reconcile');
+$check($r['annual']['effectiveness']===98.,'Annual ratio uses aggregate bases');
+$p['months'][1]['recovery']=20000000.;$r=S::calculate($p,$b);$check($r['months'][1]['effectiveness']===110.,'Total cash ratio may exceed 100 with old debt');
+$p['months'][2]['recovery']=null;$r=S::calculate($p,$b);$check($r['months'][2]['total']===null&&$r['annual']['total']===null,'Missing recovery keeps total partial');
+$p['months'][2]['recovery']=0.;$check(S::calculate($p,$b)['months'][2]['total']===90000000.,'Explicit zero recovery allowed');
+$b[3]=null;$r=S::calculate($p,$b);$check($r['months'][3]['total']===null,'Missing billing never replaced by zero');
+$b[3]=0.;$r=S::calculate($p,$b);$check($r['months'][3]['current']===0.&&$r['months'][3]['effectiveness']===null,'Zero billing gives undefined ratio');
+$check($r['months'][1]['portfolio']===null,'No invented opening or closing portfolio');
+$copy=S::validate(json_decode(json_encode($p),true));$check($copy===$p,'JSON persistence retains observations and zeros');
+$bad=$p;$bad['months'][1]['first_pct']=95.;$fail($bad);
+$bad=$p;$bad['months'][1]['current_pct']=101.;$fail($bad);
+$bad=$p;$bad['months'][1]['recovery']=-1.;$fail($bad);
+$bad=$p;$bad['months'][1]['recovery']='x';$fail($bad);
+$check(!isset($p['compensation'],$p['payroll']),'Compensation not part of model');
+echo "OK: $n collection budget checks\n";

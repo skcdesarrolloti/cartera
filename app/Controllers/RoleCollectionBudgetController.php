@@ -1,0 +1,38 @@
+<?php
+declare(strict_types=1);
+namespace App\Controllers;
+use App\Http\Request;
+use App\Infrastructure\Database;
+use App\Repositories\{AreaRepository,BillingForecastRepository,BusinessCommercialControlRepository,RoleCollectionBudgetRepository};
+use App\Services\{RoleCollectionBudgetService as Model,FinancialAreaScopeService,RequestContextService};
+final class RoleCollectionBudgetController
+{
+    public const PATH='/finanzas/presupuesto-gestion/variables/recaudo-kpi';
+    public function __construct(private Request $request){}
+    public function handle():void
+    {
+        header('Cache-Control: no-store');$db=Database::connection();$area=FinancialAreaScopeService::forcedAreaId((new AreaRepository($db))->allReadOnly());
+        $year=RequestContextService::resolvePositiveInt($this->request,'presupuesto_anio',2027,2024,2100);$profile=RequestContextService::resolveIncomeProfile($this->request);
+        $context=['area_id'=>$area,'recaudos_area_id'=>$area,'presupuesto_anio'=>$year,'base_year'=>$year-1,'income_profile'=>$profile];
+        $base=rtrim(str_replace('\\','/',dirname((string)($_SERVER['SCRIPT_NAME']??'/index.php'))),'/');if($base==='.')$base='';
+        $billing=(new BillingForecastRepository($db))->latestAdopted($area,$year-1);$b=$billing['calculation']['selected']??[];$billingMonths=$b['budget_months']??$b['months']??[];
+        $commercial=(new BusinessCommercialControlRepository($db))->latest($area,$year-1);
+        $income=(new BillingForecastRepository($db,'42100501'))->latestAdopted($area,$year-1);$inc=$income['calculation']['selected']??[];$incomeMonths=$inc['budget_months']??$inc['months']??[];
+        $repo=new RoleCollectionBudgetRepository($db);$versions=$repo->versions($area,$year);$latest=$versions[0]??null;$plan=$latest['plan']??Model::defaults();$error='';$message='';$expected=(int)($latest['id']??0);
+        $_SESSION['role_collection_csrf']??=bin2hex(random_bytes(32));$csrf=$_SESSION['role_collection_csrf'];
+        if($this->request->method()==='POST'){
+            try{
+                $token=$this->request->post('csrf');if(!is_string($token)||!hash_equals($csrf,$token))throw new \InvalidArgumentException('Sesión vencida. Conserva tus datos antes de actualizar.');
+                FinancialAreaScopeService::assertDestination($this->request->post('area_id'),$area);
+                $raw=$this->request->post('payload');if(!is_string($raw)||strlen($raw)>150000)throw new \InvalidArgumentException('Propuesta inválida.');$decoded=json_decode($raw,true,512,JSON_THROW_ON_ERROR);if(!is_array($decoded))throw new \InvalidArgumentException('Propuesta inválida.');
+                $plan=Model::validate($decoded);
+                $posted=$this->request->post('expected');if(!is_scalar($posted)||!ctype_digit((string)$posted))throw new \InvalidArgumentException('Versión inválida.');
+                foreach(['billing_version'=>(int)($billing['id']??0),'commercial_version'=>(int)($commercial['id']??0),'income_version'=>(int)($income['id']??0)]as$k=>$id)if((string)$this->request->post($k)!==(string)$id)throw new \RuntimeException('Una fuente vinculada cambió. Conserva tu propuesta y vuelve a abrir el calculador.');
+                $r=Model::calculate($plan,$billingMonths);$r['sources']=['billing'=>(int)($billing['id']??0),'commercial'=>(int)($commercial['id']??0),'income'=>(int)($income['id']??0)];
+                $repo->append($area,$year,$plan,$r,(int)$posted);header('Location: '.$base.self::PATH.'?'.http_build_query($context+['saved'=>1]),true,303);return;
+            }catch(\Throwable $e){$error=$e->getMessage();}
+        }
+        $plan=Model::validate($plan);$result=Model::calculate($plan,$billingMonths);if($this->request->query('saved')==='1')$message='Supuestos y metas guardados. Cartera y recuperación continúan pendientes de conciliación.';
+        require dirname(__DIR__).'/Views/finanzas/recaudo_kpi_presupuesto.php';
+    }
+}
