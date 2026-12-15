@@ -151,6 +151,8 @@ final class MonthlyPayrollService
             $person['transport_mode'] = self::text($row['transport_mode'] ?? 'auto', 16, 'Auxilio');
             if (!in_array($person['exemption'], ['pendiente', 'si', 'no'], true) || !in_array($person['transport_mode'], ['auto', 'no', 'manual'], true)) throw new \InvalidArgumentException('Revisa exoneración y auxilio.');
             $person['commission_pending'] = $person['commission_amount'] === null;
+            $person['pension_status']=self::text($row['pension_status']??'contributor',24,'Condición pensional');
+            if(!in_array($person['pension_status'],['contributor','retired_old_age'],true))throw new \InvalidArgumentException('Condición pensional inválida.');
             $person['solidarity_regime']=self::text($row['solidarity_regime']??'pending',24,'Régimen de solidaridad');
             if(!array_key_exists($person['solidarity_regime'],PayrollSolidarityService::REGIMES))throw new \InvalidArgumentException('Régimen de solidaridad inválido.');
             $person['notes'] = self::text($row['notes'] ?? '', 2000, 'Observaciones');
@@ -278,12 +280,16 @@ final class MonthlyPayrollService
             $components['arl'] = $apply($ibc, $person['arl']);
             foreach (['prima', 'cesantias', 'intereses', 'vacaciones'] as $key) $components[$key] = $apply($key === 'vacaciones' ? $vacations : $benefits, $rates[$key]);
             $components['salud_trabajador'] = $simulation ? ($ibc === null || $minimum === null ? null : self::healthCharge($ibc, $minimum, $health)) : $apply($ibc, $rates['salud_trabajador']);
-            $components['pension_trabajador'] = $apply($ibc, $rates['pension_trabajador']);
+            $retired=($person['pension_status']??'contributor')==='retired_old_age';
+            $components['pension_trabajador'] = $retired ? 0. : $apply($ibc, $rates['pension_trabajador']);
+            if($retired)$components['pension_empresa']=0.;
             $solidarityRate = $person['solidarity_override'];
             $regime=$person['solidarity_regime']??'pending';
-            if($solidarityRate===null)$solidarityRate=PayrollSolidarityService::rate($ibc,$minimum,$period,$regime);
+            if($retired)$solidarityRate=0.;
+            elseif($solidarityRate===null)$solidarityRate=PayrollSolidarityService::rate($ibc,$minimum,$period,$regime);
             if($solidarityRate===null&&$period>='2027-04')$issues[]='Revisar régimen pensional y definir escala o tarifa individual de solidaridad para este período.';
-            if($regime==='provisional_reform'&&$period>='2027-04')$issues[]='Solidaridad: nueva escala como hipótesis presupuestal; régimen individual pendiente de confirmar.';
+            if(!$retired&&$regime==='provisional_reform'&&$period>='2027-04')$issues[]='Solidaridad: nueva escala como hipótesis presupuestal; régimen individual pendiente de confirmar.';
+            if($retired)$issues[]='Pensionado de vejez/jubilación: sin pensión del trabajador, pensión patronal ni solidaridad sobre este salario. Salud y demás obligaciones conservan su cálculo. Soporte: resolución o certificado pensional.';
             $components['solidaridad'] = $apply($ibc, $solidarityRate);
             $components['retencion'] = $person['withholding']; $components['deducciones'] = $person['deductions'];
             $uniformSalary = $salary === null ? null : $salary + ($commission ?? 0.);
@@ -310,6 +316,7 @@ final class MonthlyPayrollService
             if ($commissionPending) $issues[] = 'Comisión pendiente de ingresos; se muestran solo salario y cargas de la base fija.';
             $appliedRates = $rates + ['arl' => $person['arl'], 'solidaridad' => $solidarityRate,
                 'capacitacion' => (int)($plan['schema'] ?? 1) >= 5 ? self::TRAINING_RATE : null];
+            if($retired){$appliedRates['pension_trabajador']=0.;$appliedRates['pension_empresa']=0.;}
             foreach (['salud_empresa', 'sena', 'icbf'] as $key) $appliedRates[$key] = $exempt === null ? null : ($exempt ? 0. : $rates[$key]);
             if ($simulation) $appliedRates['salud_trabajador'] = null; // La escala se explica con sus tramos, no como tarifa fija.
             $lines[] = ['id' => $person['id'], 'name' => $person['name'], 'role' => $person['role'], 'salary' => $salary, 'days' => $days, 'components' => $components, 'applied_rates' => $appliedRates,

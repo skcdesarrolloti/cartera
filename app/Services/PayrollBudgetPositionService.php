@@ -24,6 +24,7 @@ final class PayrollBudgetPositionService
             foreach(['transport_override','ibc_override','benefits_override','vacations_override','solidarity_override','uniform_override','uniform_budget_amount'] as $k)$v[$k]=null;
             $v['commission_pending']=false;$v['transport_mode']='auto';$v['uniform_budget_enabled']=false;$v['uniform_type']='pendiente';$v['uniform_policy']='legal';
             $v['solidarity_regime']='pending';
+            $v['pension_status']='contributor';
             $v['notes']='Puesto presupuestado provisional. Salario mensual proyectado explícito: '.$salary.' COP; editable al confirmar remuneración. Ingreso '.$start.'. Sin comisiones. Exoneración tomada de '.$people[$reference]['name'].'. ARL '.$arl.' % como hipótesis presupuestal: confirmar actividad y centro de trabajo con SST/ARL. Dotación en presupuesto global por planta; no sumar otra vez. Editar nombre manteniendo código interno.';
             $p['people'][]=$v;
             $targets[$m]=['expected'=>(int)$snapshots[$m]['id'],'plan'=>MonthlyPayrollService::validate($p,$catalog)];

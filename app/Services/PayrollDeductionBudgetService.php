@@ -12,6 +12,7 @@ final class PayrollDeductionBudgetService
             $calc=MonthlyPayrollService::calculate(MonthlyPayrollService::forBudget($s['plan'],$catalog,$year),$year,(int)$m,$catalog,$uniform,$sales,$rental);
             foreach($calc['lines'] as $l)if(sprintf('%04d-%02d',$year,$m)>='2027-04'&&$l['ibc']!==null&&($s['plan']['parameters']['minimum']??0)>0&&$l['ibc']>=4*$s['plan']['parameters']['minimum']){
                 $p=array_column($s['plan']['people'],null,'id')[$l['id']];
+                if(($p['pension_status']??'contributor')==='retired_old_age')continue;
                 $people[$l['id']]=['id'=>$l['id'],'name'=>$l['name'],'regime'=>$p['solidarity_regime']??'pending'];
             }
         }

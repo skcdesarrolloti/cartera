@@ -66,7 +66,15 @@ final class MonthlyPayrollController
                 if (!is_string($this->request->post('csrf')) || !hash_equals($csrf, $this->request->post('csrf'))) throw new \InvalidArgumentException('La sesión venció. Recarga antes de guardar.');
                 FinancialAreaScopeService::assertDestination($this->request->post('area_id'), $area);
                 $action = (string)$this->request->post('action', '');
-                if (!in_array($action, ['calculate', 'save', 'preview_copy', 'confirm_copy', 'save_monthly_inputs', 'add_budget_position','complete_deductions'], true) || ($jsonRequest && $action !== 'calculate')) throw new \InvalidArgumentException('Acción no permitida.');
+                if (!in_array($action, ['calculate', 'save', 'preview_copy', 'confirm_copy', 'save_monthly_inputs', 'add_budget_position','complete_deductions','retired_old_age'], true) || ($jsonRequest && $action !== 'calculate')) throw new \InvalidArgumentException('Acción no permitida.');
+                if($action==='retired_old_age'){
+                    $snapshots=$repository->latestByYear($area,$year);
+                    $known=json_decode((string)$this->request->post('pension_expected',''),true,512,JSON_THROW_ON_ERROR);
+                    foreach(range(1,12) as $m)if(!isset($known[$m])||(int)$known[$m]!==($snapshots[$m]['id']??0))throw new \InvalidArgumentException('Cambió la nómina del mes '.$m.'. Recarga antes de guardar la condición pensional.');
+                    $targets=\App\Services\PayrollPensionStatusService::prepare($snapshots,$year,$catalog,$this->uniformGroup,$this->salesSnapshot,$this->rentalSnapshot,(string)$this->request->post('pension_employee'),(string)$this->request->post('pension_support'));
+                    $repository->updateMonthlyInputs($area,$year,$month,(int)$known[$month],$targets,'Pensionado de vejez/jubilación: exención de aportes pensionales y solidaridad salarial individual; salud y comisiones conservadas.');
+                    header('Location: '.$link(['pension_saved'=>1]).'#annual-deductions',true,303);return;
+                }
                 if($action==='complete_deductions'){
                     $snapshots=$repository->latestByYear($area,$year);
                     $known=json_decode((string)$this->request->post('deduction_expected',''),true,512,JSON_THROW_ON_ERROR);
