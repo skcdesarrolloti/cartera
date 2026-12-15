@@ -4,6 +4,23 @@ namespace App\Services;
 
 final class PayrollAnnualParametersService
 {
+    public static function reference(array $previousSnapshots):?array
+    {
+        $s=$previousSnapshots[12]??null;
+        if(!$s)return null;
+        $p=MonthlyPayrollService::annualParameters($s['plan']['parameters']);
+        if(($p['minimum']??0)<=0||($p['transport']??null)===null)return null;
+        return ['version'=>(int)$s['id'],'previous_minimum'=>(float)$p['minimum'],'previous_transport'=>(float)$p['transport']];
+    }
+
+    public static function formValues(array $plan,int $year,?array $reference):array
+    {
+        $p=$plan['parameters'];
+        if(($p['increase_mode']??'direct')==='increase'&&($year===2027||($reference!==null&&(float)($p['previous_minimum']??0)===$reference['previous_minimum']&&(float)($p['previous_transport']??-1)===$reference['previous_transport'])))return $p;
+        if($year===2027)return ['previous_minimum'=>1750905.,'ipc_pct'=>10.1,'previous_transport'=>249095.,'transport_increase_pct'=>(294254/249095-1)*100];
+        return ['previous_minimum'=>$reference['previous_minimum']??null,'previous_transport'=>$reference['previous_transport']??null,'ipc_pct'=>null,'transport_increase_pct'=>null];
+    }
+
     public static function prepare(array $snapshots,int $year,array $catalog,array $input):array
     {
         $targets=[];

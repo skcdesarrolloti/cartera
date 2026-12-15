@@ -21,3 +21,17 @@ foreach($updated as $m=>$t){
     $check($roundtrip['parameters']===$t['plan']['parameters'],'Parameters persist');
 }
 echo "OK: independent annual minimum/transport, announced rounding, direct minimum position, retained pension status and commissions.\n";
+$prior=[];foreach($updated as $m=>$t)$prior[$m]=['id'=>100+$m,'plan'=>$t['plan']];
+$ref=Annual::reference($prior);
+$check($ref===['version'=>112,'previous_minimum'=>1927746.,'previous_transport'=>294254.],'Next year takes December final values, not old bases');
+$form=Annual::formValues(Payroll::defaults(2028,$catalog),2028,$ref);
+$check($form['ipc_pct']===null&&$form['transport_increase_pct']===null,'Never guesses or reuses next-year percentages');
+$check($form['previous_minimum']===1927746.&&$form['previous_transport']===294254.,'Only percentages need typing in next year');
+$check(Annual::reference(array_diff_key($prior,[12=>true]))===null,'No December means pending bases');
+$next=Annual::prepare($prior,2028,$catalog,array_replace($form,['ipc_pct'=>5,'transport_increase_pct'=>7]));
+$check($next[1]['plan']['parameters']['minimum']===2024133.&&$next[1]['plan']['parameters']['transport']===314852.,'Two future percentages applied to correct bases');
+$savedForm=Annual::formValues($next[1]['plan'],2028,$ref);
+$check($savedForm['ipc_pct']===5.&&$savedForm['transport_increase_pct']===7.,'Saved next-year percentages persist');
+$copied=Annual::formValues($updated[1]['plan'],2028,$ref);
+$check($copied['ipc_pct']===null,'Copied previous-year parameters do not compound wrong year');
+echo "OK: future-year automatic December bases and separate persistent percentages.\n";

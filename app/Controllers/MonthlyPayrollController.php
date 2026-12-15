@@ -72,6 +72,12 @@ final class MonthlyPayrollController
                     $known=json_decode((string)$this->request->post('annual_expected',''),true,512,JSON_THROW_ON_ERROR);
                     foreach(range(1,12) as $m)if(!isset($known[$m])||(int)$known[$m]!==($snapshots[$m]['id']??0))throw new \InvalidArgumentException('Cambió la nómina del mes '.$m.'. Recarga antes de actualizar parámetros.');
                     $input=$this->request->post('annual_parameters');if(!is_array($input))throw new \InvalidArgumentException('Parámetros anuales inválidos.');
+                    if($year>=2028){
+                        $reference=\App\Services\PayrollAnnualParametersService::reference($repository->latestByYear($area,$year-1));
+                        if($reference===null)throw new \InvalidArgumentException('Guarda primero el mínimo y auxilio de diciembre de '.($year-1).' para precargar las bases.');
+                        if((int)$this->request->post('annual_reference_version',0)!==$reference['version'])throw new \InvalidArgumentException('Cambió la base del año anterior. Recarga y revisa los porcentajes antes de guardar.');
+                        $input['previous_minimum']=$reference['previous_minimum'];$input['previous_transport']=$reference['previous_transport'];
+                    }
                     $targets=\App\Services\PayrollAnnualParametersService::prepare($snapshots,$year,$catalog,$input);
                     $repository->updateMonthlyInputs($area,$year,$month,(int)$known[$month],$targets,'Mínimo y auxilio anual: bases e incrementos independientes; condiciones pensionales y comisiones conservadas.');
                     header('Location: '.$link(['annual_parameters_saved'=>1]).'#annual-parameters',true,303);return;
@@ -204,6 +210,7 @@ final class MonthlyPayrollController
             unset($_SESSION['monthly_payroll_copy_result']);
         }
         $copyDestinations = !$readOnly ? $repository->latestByYear($area, $year) : [];
+        $annualReference=$readOnly?null:\App\Services\PayrollAnnualParametersService::reference($repository->latestByYear($area,$year-1));
         $positionCosts=$readOnly?[]:\App\Services\PayrollBudgetPositionService::costs($copyDestinations,$year,$catalog,$this->uniformGroup,$this->salesSnapshot,$this->rentalSnapshot);
         $deductionCandidates=$readOnly?[]:\App\Services\PayrollDeductionBudgetService::candidates($copyDestinations,$year,$catalog,$this->uniformGroup,$this->salesSnapshot,$this->rentalSnapshot);
         $monthlyInputs = PayrollMonthlyInputsService::table($copyDestinations, $month);
