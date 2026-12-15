@@ -66,7 +66,17 @@ final class MonthlyPayrollController
                 if (!is_string($this->request->post('csrf')) || !hash_equals($csrf, $this->request->post('csrf'))) throw new \InvalidArgumentException('La sesión venció. Recarga antes de guardar.');
                 FinancialAreaScopeService::assertDestination($this->request->post('area_id'), $area);
                 $action = (string)$this->request->post('action', '');
-                if (!in_array($action, ['calculate', 'save', 'preview_copy', 'confirm_copy', 'save_monthly_inputs'], true) || ($jsonRequest && $action !== 'calculate')) throw new \InvalidArgumentException('Acción no permitida.');
+                if (!in_array($action, ['calculate', 'save', 'preview_copy', 'confirm_copy', 'save_monthly_inputs', 'add_budget_position'], true) || ($jsonRequest && $action !== 'calculate')) throw new \InvalidArgumentException('Acción no permitida.');
+                if($action==='add_budget_position'){
+                    $snapshots=$repository->latestByYear($area,$year);
+                    $known=json_decode((string)$this->request->post('position_expected',''),true,512,JSON_THROW_ON_ERROR);
+                    foreach(range(1,12) as $m)if(!isset($known[$m]) || (int)$known[$m]!==($snapshots[$m]['id']??0))throw new \InvalidArgumentException('Cambió la nómina del mes '.$m.'. Recarga antes de crear el puesto.');
+                    $arl=filter_var($this->request->post('position_arl'),FILTER_VALIDATE_FLOAT);
+                    if($arl===false)throw new \InvalidArgumentException('Diligencia una ARL presupuestada válida.');
+                    $targets=\App\Services\PayrollBudgetPositionService::prepare($snapshots,$year,$catalog,(string)$this->request->post('position_id'),(string)$this->request->post('position_name'),(string)$this->request->post('position_reference'),(string)$this->request->post('position_start'),(float)$arl);
+                    $repository->updateMonthlyInputs($area,$year,$month,(int)$known[$month],$targets,'Alta de puesto presupuestado: '.(string)$this->request->post('position_name').' · mínimo proyectado · ingreso '.(string)$this->request->post('position_start'));
+                    header('Location: '.$link(['position_saved'=>1]).'#budget-position-costs',true,303);return;
+                }
                 if ($action === 'confirm_copy') {
                     $ids = $this->confirmCopy($repository, $catalog, $area, $year, $month);
                     $_SESSION['monthly_payroll_copy_result'] = ['area' => $area, 'year' => $year, 'month' => $month, 'months' => array_keys($ids)];
@@ -166,6 +176,7 @@ final class MonthlyPayrollController
             unset($_SESSION['monthly_payroll_copy_result']);
         }
         $copyDestinations = !$readOnly ? $repository->latestByYear($area, $year) : [];
+        $positionCosts=$readOnly?[]:\App\Services\PayrollBudgetPositionService::costs($copyDestinations,$year,$catalog,$this->uniformGroup,$this->salesSnapshot,$this->rentalSnapshot);
         $monthlyInputs = PayrollMonthlyInputsService::table($copyDestinations, $month);
         foreach($monthlyInputs['people']as&$person)if(isset($salesCommissions[$person['id']]))foreach($person['months']as$m=>&$cell){$cell['commission']=$salesCommissions[$person['id']][$m];$cell['commission_sales']=true;}unset($person,$cell);
         if(($rentalSnapshot['plan']['payroll_account']??'')==='51051805')foreach($monthlyInputs['people']as&$person)if(isset($rentalAmounts[$person['id']]))foreach($person['months']as$m=>&$cell){$r=$rentalAmounts[$person['id']][$m];$v=$salesCommissions[$person['id']][$m]??0.;$cell['commission']=$r===null||$v===null?null:round($r+$v,2);$cell['commission_sales']=true;$cell['commission_rental']=true;}unset($person,$cell);

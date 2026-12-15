@@ -161,6 +161,7 @@ $latestSavedUrl = $link();
     </div>
     <?php if (!$readOnly): ?><section class="panel savebar screen-only" data-workspace="people settings" <?php if (!in_array($workspace,['people','settings'],true)) echo 'hidden'; ?>><label for="payroll-reason" class="form-label">Nota del guardado</label><input id="payroll-reason" class="form-control mb-3" name="reason" maxlength="2000" value="<?php echo $h(is_string($reviewInput['reason'] ?? $this->request->post('reason')) ? ($reviewInput['reason'] ?? $this->request->post('reason')) : 'Actualización de nómina · ' . $months[$month] . ' ' . $year); ?>"><button type="submit" name="action" value="save" class="btn btn-primary">Guardar nómina de <?php echo $h($months[$month]); ?></button> <button type="submit" name="action" value="calculate" class="btn btn-outline-primary" formnovalidate>Recalcular sin guardar</button><div class="help mt-2">Cada guardado conserva el historial del mes.</div></section><?php endif; ?>
   </form>
+  <?php if(!$readOnly)require __DIR__.'/partials/nomina_puestos_presupuestados.php'; ?>
   <div id="workspace-monthly" data-workspace="monthly" role="tabpanel" aria-labelledby="workspace-tab-monthly" <?php if ($workspace !== 'monthly') echo 'hidden'; ?>>
   <?php require __DIR__ . '/partials/nomina_valores_mensuales.php'; ?>
   </div>
