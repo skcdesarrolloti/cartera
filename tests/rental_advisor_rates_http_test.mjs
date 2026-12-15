@@ -6,8 +6,16 @@ p.advisors[0].payroll_rate_mode='history';p.advisors[0].payroll_reference_year=2
 p.advisors[1].payroll_rate_mode='monthly';p.advisors[1].payroll_rate_months={1:5,2:6,3:7,4:8};
 const payload=action=>new URLSearchParams({area_id:1,csrf:hidden(page.body,'csrf'),expected:hidden(page.body,'expected'),target_hash:hidden(page.body,'target_hash'),action,payload:JSON.stringify(p)});
 let response=await request(route,{method:'POST',headers:{Accept:'application/json'},body:payload('calculate')});assert.equal(response.status,200);const result=JSON.parse(response.body).result,pay=result.rental_payroll;
-assert.equal(pay.advisors.a.rate_reference.history.average,10);assert.equal(pay.advisors.a.rate_reference.history.filled,3);assert.equal(pay.advisors.a.rates[12],10);assert.equal(pay.advisors.b.rates[2],6);
-assert.equal(pay.advisors.a.months[2],Math.round(result.advisors.a.months[2].canon*.10*100)/100);assert.equal(pay.advisors.b.months[2],Math.round(result.advisors.b.months[2].canon*.06*100)/100);assert.equal(pay.advisors.b.months[5],0);
+assert.equal(pay.advisors.a.rate_reference.history.average,15);assert.equal(pay.advisors.a.rate_reference.history.filled,2);assert.equal(pay.advisors.a.rates[12],15);assert.equal(pay.advisors.b.rates[2],6);
+assert.equal(pay.advisors.a.months[2],Math.round(result.advisors.a.months[2].canon*.15*100)/100);assert.equal(pay.advisors.b.months[2],Math.round(result.advisors.b.months[2].canon*.06*100)/100);assert.equal(pay.advisors.b.months[5],0);
 response=await request(route,{method:'POST',body:payload('save')});assert.equal(response.status,303);page=await request();const saved=parse(page.body);assert.equal(saved.plan.advisors[0].payroll_rate_history[2094].notes,'Tasas históricas <revisadas>');assert.deepEqual(saved.result.rental_payroll,pay);assert.deepEqual(saved.result.advisors,result.advisors);assert.deepEqual(saved.plan.advisors.map(a=>a.commercial_growth_pct??null),oldGrowth);assert.equal(saved.budgetYear,2095);assert.equal(saved.baseYear,2094);
 p=saved.plan;p.advisors[1].payroll_rate_months[2]=15;response=await request(route,{method:'POST',body:payload('save')});assert.equal(response.status,303);page=await request();const updated=parse(page.body);assert.equal(updated.result.rental_payroll.advisors.b.rates[2],15);assert.deepEqual(updated.result.advisors,saved.result.advisors);
 console.log('OK: historical rates, provisional average, per-month projection and observations persist; targets and commercial growth preserved.');
+p=updated.plan;
+p.advisors[0].payroll_rate_history[2094]={months:{1:0,2:10,3:10,4:10,5:10,6:80},measure:'median',excluded:[6],notes:'Atípico revisado: excluir junio, conservar original'};
+response=await request(route,{method:'POST',body:payload('save')});assert.equal(response.status,303);
+page=await request();const reviewed=parse(page.body),review=reviewed.result.rental_payroll.advisors.a.rate_reference.history;
+assert.equal(review.selected,10);assert.equal(review.raw.mean,24);assert.equal(review.filtered.mean,10);assert.deepEqual(review.outliers,[6]);assert.deepEqual(review.excluded,[6]);assert.equal(review.filtered.sd,0);
+assert.equal(reviewed.plan.advisors[0].payroll_rate_history[2094].months[6],80);assert.equal(reviewed.plan.advisors[0].payroll_rate_history[2094].measure,'median');
+assert.equal(reviewed.result.rental_payroll.advisors.b.rates[2],15);assert.deepEqual(reviewed.result.advisors,updated.result.advisors);
+console.log('OK: selected measure, manual exclusions, original outlier, notes and filtered statistics survive save/reload without altering targets or monthly rates.');
