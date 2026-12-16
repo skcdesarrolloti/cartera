@@ -12,6 +12,10 @@ function project(b,ref){const total=b===null||ref.ratio===null?null:round(b*ref.
 function update(){const p=collect(),calc={},histCalc={},invalid=stale(p),historical=p.mode==='historical',variant=sources.statistics[p.history.method+'_'+p.history.scope];
 document.getElementById('history-pending').textContent=invalid?'Cambió la muestra: actualízala antes de guardar.':'';
 document.getElementById('collection-months').hidden=historical;
+document.getElementById('collection-manual-explanation').hidden=historical;
+document.getElementById('collection-mode-description').textContent=historical?'Modalidad en pantalla: presupuesto desde los históricos reales de SIMI. Los porcentajes de referencia se calculan arriba; revisa la propuesta por mes.':'Modalidad en pantalla: escenario alternativo con cobro corriente y recuperación definidos por el analista. Para usar únicamente el histórico de SIMI, selecciona la modalidad estadística.';
+document.getElementById('comparison-sample-warning').hidden=!invalid;
+for(const row of document.querySelectorAll('[data-candidate]')){const selected=historical&&!invalid&&row.dataset.candidate===p.history.method+'_'+p.history.scope;row.classList.toggle('comparison-selected',selected);row.querySelector('[data-candidate-marker]').hidden=!selected;row.querySelector('[data-compare-reference]').disabled=invalid;}
 for(const row of rows){const m=row.dataset.month,v=p.months[m],b=numeric(sources.billing[m]);let current=b===null||v.current_pct===null?null:round(b*v.current_pct/100),recovery=v.recovery,total=current===null||recovery===null?null:round(current+recovery),first=b===null||v.first_pct===null?null:round(b*v.first_pct/100);
 const ref=!invalid&&variant?variant.months[m]:{ratio:null,shares:null,ratio_n:0,distribution_n:0},forecast=project(b,ref);histCalc[m]={ref,...forecast};
 if(historical){current=null;recovery=null;total=forecast.total;first=forecast.dates[0];}
@@ -42,6 +46,7 @@ form.addEventListener('invalid',e=>{const pane=e.target.closest('[data-pane]');i
 form.addEventListener('input',dirty);form.addEventListener('change',dirty);
 form.addEventListener('submit',e=>{const p=update();if(e.submitter?.value!=='preview'&&stale(p)){e.preventDefault();document.getElementById('history-pending').textContent='Actualiza la muestra antes de guardar.';return;}document.getElementById('payload').value=JSON.stringify(p);window.collectionDirty=false;});
 const use=document.getElementById('use-history-reference');if(use)use.addEventListener('click',()=>{const [method,scope]=use.dataset.reference.split('_');document.getElementById('history-method').value=method;document.getElementById('history-scope').value=scope;document.querySelector('[name="calculation_mode"][value="historical"]').checked=true;dirty();});
+for(const button of document.querySelectorAll('[data-compare-reference]'))button.addEventListener('click',()=>{const [method,scope]=button.dataset.compareReference.split('_');document.getElementById('history-method').value=method;document.getElementById('history-scope').value=scope;document.querySelector('[name="calculation_mode"][value="historical"]').checked=true;dirty();});
 window.addEventListener('beforeunload',e=>{if(window.collectionDirty){e.preventDefault();e.returnValue='';}});
 for(const button of document.querySelectorAll('[data-step]'))button.addEventListener('click',()=>{for(const pane of document.querySelectorAll('[data-pane]'))pane.hidden=pane.dataset.pane!==button.dataset.step;for(const b of document.querySelectorAll('[data-step]')){b.classList.toggle('btn-primary',b===button);b.classList.toggle('btn-outline-primary',b!==button);}});
 update();
