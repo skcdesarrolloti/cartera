@@ -42,10 +42,10 @@ final class DashboardSidebarMenuBuilder
         $link('Presupuesto y gestión', '/finanzas/presupuesto-gestion', ['area_id'=>max(1,$financialAreaId),'recaudos_area_id'=>max(1,$areaId),'mes'=>$mes>0?min(12,$mes):12,'presupuesto_anio'=>$budgetYear]),
         ['kind' => 'group', 'label' => 'Variables del presupuesto',
           'href' => $link('', \App\Support\BudgetWorkspace::PATH, ['area_id'=>max(1,$financialAreaId),'recaudos_area_id'=>max(1,$areaId),'mes'=>$mes>0?min(12,$mes):12,'presupuesto_anio'=>$budgetYear])['href'],
-          'entries' => array_map(
+          'entries' => [...array_map(
             static fn(string $key): array => $link(\App\Support\BudgetWorkspace::CATEGORIES[$key]['title'], \App\Support\BudgetWorkspace::PATH . '/' . $key, ['area_id'=>max(1,$financialAreaId),'recaudos_area_id'=>max(1,$areaId),'mes'=>$mes>0?min(12,$mes):12,'presupuesto_anio'=>$budgetYear]),
             array_keys(\App\Support\BudgetWorkspace::CATEGORIES)
-          ),
+          ), $link('Presupuesto de cartera y recaudo', \App\Controllers\RoleCollectionBudgetController::PATH, ['area_id'=>max(1,$financialAreaId),'recaudos_area_id'=>max(1,$financialAreaId),'presupuesto_anio'=>$budgetYear])],
         ],
         $link('GRI · informe de sostenibilidad', '/finanzas/gri-economico', ['area_id'=>max(1,$financialAreaId),'recaudos_area_id'=>max(1,$areaId),'mes'=>$mes>0?min(12,$mes):12]),
         $financial('Distribución de utilidades', 'dividendos'),
@@ -68,6 +68,7 @@ final class DashboardSidebarMenuBuilder
         $link('Recobros a las afianzadoras', '/finanzas/recaudos/recobros-afianzadoras'),
       ]],
       ['title' => 'PRESUPUESTOS', 'entries' => [
+        $link('Presupuesto de cartera y recaudo', \App\Controllers\RoleCollectionBudgetController::PATH, ['area_id'=>max(1,$financialAreaId),'recaudos_area_id'=>max(1,$financialAreaId),'presupuesto_anio'=>$budgetYear]),
         ...(\App\Support\BudgetWorkspace::PREVIOUS_PLANNING_ENABLED ? [$link('Presupuesto y metas', '/finanzas/presupuesto-metas', ['area_id'=>max(1,$financialAreaId),'mes'=>$mes>0?min(12,$mes):12])] : []),
         $link('Aplicativos de ayuda', '/finanzas/ayudas', ['area_id'=>max(1,$financialAreaId),'mes'=>$mes>0?min(12,$mes):12]),
       ]],
