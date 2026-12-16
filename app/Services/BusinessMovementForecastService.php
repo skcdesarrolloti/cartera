@@ -22,7 +22,9 @@ final class BusinessMovementForecastService
         $mode=$raw['planning_mode']??'manual';if(!is_string($mode)||!isset(BusinessCommercialGapService::MODES[$mode]))throw new \InvalidArgumentException('Modo del plan comercial inválido.');$out['planning_mode']=$mode;
         $out['occupation_exits_snapshot']=$raw['occupation_exits_snapshot']??null;
         $out['capture']=BusinessCaptureValueService::validate($raw['capture']??BusinessCaptureValueService::defaults(),$mode==='auto_value');
-        $notes=$raw['observations']??'';if(!is_string($notes)||mb_strlen($notes)>6000)throw new \InvalidArgumentException('Observaciones inválidas.');$out['observations']=trim($notes);return$out;
+        $notes=$raw['observations']??'';if(!is_string($notes)||mb_strlen($notes)>6000)throw new \InvalidArgumentException('Observaciones inválidas.');$out['observations']=trim($notes);
+        if(isset($raw['approved_schedule']))$out['approved_schedule']=BusinessApprovedScheduleService::validate($raw['approved_schedule'],$year);
+        return$out;
     }
     private static function series(array $history,int $year,string $metric,float $factor,array $inflation):array
     {
@@ -77,6 +79,7 @@ final class BusinessMovementForecastService
             $out['flows'][$key]=['label'=>$label,'base_count'=>$counts['base'],'base_canon'=>$canons['base'],'reference_average_canon'=>$average,'estimated_base_months'=>max($counts['estimated'],$canons['estimated']),'last_real'=>$counts['advanced']['last_real'],'models'=>$models,'recommended'=>$best,'analyst'=>$analyst,'selected'=>$selected,'seasonality'=>$counts['profile'],'canon_seasonality'=>$canons['profile']];
         }
         if(($plan['planning_mode']??'')==='occupations'&&is_array($plan['occupation_exits_snapshot']??null))$out['flows']['exits']['selected']=$plan['occupation_exits_snapshot'];
+        $out=BusinessApprovedScheduleService::apply($out,$plan,$billing);
         $out['bridge']=BusinessCommercialGapService::calculate($out,$billing,$plan['planning_mode']??'manual',$plan['capture']??[]);
         $out['occupation_scenarios']=BusinessOccupationScenarioService::calculate($plan['capture']['scenarios']??[],$billing);
         if(($plan['planning_mode']??'manual')!=='manual'&&$out['bridge']['available'])foreach(self::FLOWS as$key=>$label)$out['flows'][$key]['selected']=$out['bridge']['selected'][$key];

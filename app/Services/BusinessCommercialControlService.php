@@ -19,7 +19,9 @@ final class BusinessCommercialControlService
     }
     public static function build(array $calculation,array $billing,int $movementVersion):array
     {
-        $out=['available'=>false,'reason'=>'Faltan las referencias financieras o modelos operativos comparables.'];$flows=$calculation['flows']??[];$normal=[];
+        $out=['available'=>false,'reason'=>'Faltan las referencias financieras o modelos operativos comparables.'];
+        if(isset($calculation['approved_schedule'])&&!$calculation['approved_schedule']['applied'])return ['available'=>false,'reason'=>$calculation['approved_schedule']['notes']];
+        $flows=$calculation['flows']??[];$normal=[];
         foreach(['entries','exits']as$key){$f=$flows[$key]??[];$best=$f['recommended']??null;$normal[$key]=$best===null?null:($f['models'][$best]??null);if(!$normal[$key]||!($normal[$key]['available']??false))return $out;}
         $entry=$flows['entries']['selected'];$exit=$normal['exits'];
         foreach([$entry,$exit,$normal['entries']]as$model){foreach(['months_count','months_canon']as$metric){if(count($model[$metric]??[])!==12||in_array(null,$model[$metric],true))return $out;}if(abs(array_sum($model['months_count'])-$model['count'])>.01||abs(array_sum($model['months_canon'])-$model['canon'])>.02)return $out;}
