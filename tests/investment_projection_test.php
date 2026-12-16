@@ -1,0 +1,38 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/investment_budget_test.php';
+use App\Services\{InvestmentBudgetService as I,InvestmentPdfService as PDF,InvestmentReinvestmentService as R};
+$count=0;$assert=static function(bool $ok,string $why)use(&$count){if(!$ok)throw new RuntimeException($why);$count++;};
+$base=investmentFixture(2027,['frequency'=>'quarterly','maturity'=>'2027-12-31']);
+$variable=array_replace($base,['method'=>'variable','variable_rates'=>array_fill(1,12,10.)]);
+$fixed=I::calculate(portfolio($base));$v=I::calculate(portfolio($variable));
+$assert($v['annual']['gross']===$fixed['annual']['gross']&&$v['annual']['cash']===$fixed['annual']['cash'],'Variable constante reproduce cupones de tasa fija, sin reinvertirlos');
+$assert(count($v['instruments'][$base['id']]['payments'])===4,'Calendario trimestral conserva tres cupones y pago final');
+$variable['variable_rates'][2]=20.;$changed=I::calculate(portfolio($variable));$assert($changed['annual']['gross']>$v['annual']['gross'],'Cambiar febrero modifica rendimiento con el calendario existente');
+$variable['variable_rates'][2]=null;$missing=I::calculate(portfolio($variable));$assert($missing['annual']['gross']===null&&$missing['totals']['gross'][2]===null&&$missing['totals']['gross'][1]!==null,'Falta una tasa no se sustituye por cero ni borra meses previos');
+$negative=I::calculate(portfolio(array_replace($base,['method'=>'variable','variable_rates'=>array_fill(1,12,-3.)])));$assert($negative['annual']['gross']<0&&$negative['annual']['withholding']===0.,'Admite pérdidas fiduciarias sin retención negativa');
+$prior=array_replace($variable,['start'=>'2026-12-01','frequency'=>'monthly','variable_rates'=>array_fill(1,12,10.),'historical_rates'=>array_fill(1,12,8.)]);$p=I::calculate(portfolio($prior));$assert($p['totals']['cash'][1]===round(1e8*(pow(1.08,31/365)-1),2),'Cupón de enero utiliza tasa histórica de diciembre sin causarlo otra vez');
+$prior['historical_rates'][12]=null;$p=I::calculate(portfolio($prior));$assert($p['totals']['cash'][1]===null&&$p['totals']['gross'][1]!==null,'Retención y pago previo desconocidos no inventan bruto del año anterior');
+$s=R::statistics([0.,null,10.,20.]);$assert($s['n']===3&&$s['median']===10.&&$s['mean']===10.,'Cero válido se incluye en tasas de inversión');
+$assert(abs($s['geometric']-((1.1*1.2)**(1/3)-1)*100)<1e-10,'Referencia geométrica opera sobre factores de tasas');
+$reinvest=['enabled'=>true,'rate_pct'=>8.,'retention_pct'=>4.,'delay_days'=>1,'source'=>'Supuesto sintético, no tarifa de mercado'];
+$with=I::calculate(portfolio(array_replace($base,['frequency'=>'monthly','reinvestment'=>$reinvest])));
+$r=$with['instruments'][$base['id']]['reinvestment'];
+$assert($r['annual_gross']>0&&$r['annual_net']<$r['annual_gross'],'Reinversión genera ingreso adicional neto desde pagos disponibles');
+$without=I::calculate(portfolio(array_replace($base,['frequency'=>'monthly'])));$assert($with['selected']===$without['selected']&&$with['annual']===$without['annual'],'Comparación no aplica ni duplica ingreso, retenciones o principal');
+$assert($r['months'][1]['gross']===0.&&$r['months'][2]['gross']>0.,'Sin interés adicional antes del primer cupón');
+$deposit=$r['deposits'][0];$expectedGross=round($deposit['amount']*(pow(1.08,27/365)-1),2);$assert($r['months'][2]['gross']===$expectedGross,'Primer cupón 1 febrero, disponible 2 febrero, genera 27 días de rendimiento');
+$sum=array_sum(array_column($r['months'],'deposit'));$assert(abs($r['closing_balance']-$sum-$r['annual_net'])<.02,'Saldo final concilia aportes más beneficio neto sin duplicar capital');
+$annual=I::calculate(portfolio(array_replace($base,['frequency'=>'maturity','reinvestment'=>$reinvest])));$assert($annual['instruments'][$base['id']]['reinvestment']['annual_gross']===0.,'Pago 31 diciembre disponible enero no gana rendimientos este año');
+$unknown=I::calculate(portfolio(array_replace($base,['reinvestment'=>$reinvest,'retention_mode'=>'pending'])));$assert($unknown['instruments'][$base['id']]['reinvestment']['annual_gross']===null,'Neto desconocido impide inventar reinversión');
+$cancel=I::calculate(portfolio(array_replace($base,['state'=>'cancelled','reinvestment'=>$reinvest])));$assert($cancel['instruments'][$base['id']]['reinvestment']['annual_gross']===0.,'Cancelada no genera reinversión');
+$text="CDT\nBanco: Banco de prueba\nNumero del titulo: CDT-12345\nTitular: Empresa de prueba\nCapital invertido: $ 100.000.000,00\nFecha de apertura: 01/01/2027\nFecha de vencimiento: 31/12/2027\nTasa: 10,5 % EA\nPeriodicidad: trimestral\nBase de dias: 365";
+$proposal=PDF::fromText($text,'titulo.pdf');$f=$proposal['fields'];$assert($f['capital']===100000000.&&$f['rate_pct']===10.5&&$f['rate_unit']==='ea'&&$f['frequency']==='quarterly','Lee capital, tasa con unidad y periodicidad');
+$assert($f['start']==='2027-01-01'&&$f['maturity']==='2027-12-31'&&$f['reference']==='cdt-12345','Fechas y referencia vienen de etiquetas del título');
+$assert(!isset($f['retention_pct'])&&isset($proposal['evidence']['capital']),'No inventa impuestos y conserva evidencia de origen');
+$ambiguous=PDF::fromText($text."\nCapital invertido: $ 200.000.000\nTasa: 12 % EA",'dos-titulos.pdf');$assert(!isset($ambiguous['fields']['capital'])&&!isset($ambiguous['fields']['rate_pct']),'Varios capitales o tasas no se eligen arbitrariamente');
+$prefixed=PDF::fromText('Tasa E.A.: 10,15 %','tasa.pdf');$assert($prefixed['fields']['rate_pct']===10.15,'Lee unidad antes de porcentaje');
+$blank=PDF::fromText('','escaneo.pdf');$assert(!$blank['fields']&&count($blank['warnings'])>1,'Escaneo ilegible queda pendiente');
+$foreign=PDF::fromText($text."\nMoneda USD",'dolares.pdf');$assert(!isset($foreign['fields']['capital']),'Moneda distinta no se incorpora como COP');
+if(isset($argv[1])){$real=PDF::extract(file_get_contents($argv[1]),'titulo-digital.pdf');$assert(($real['fields']['capital']??null)===100000000.&&($real['fields']['maturity']??null)==='2027-12-31','PDF real con texto extraído y reconocido');$assert(($real['fields']['entity']??null)==='banco de prueba'&&($real['fields']['reference']??null)==='cdt-12345'&&($real['fields']['holder']??null)==='empresa de prueba','Reconstruye líneas del PDF sin mezclar etiquetas ni nombres');}
+echo "OK: $count verificaciones adicionales de lectura PDF, tasa variable, caja y reinversión.\n";

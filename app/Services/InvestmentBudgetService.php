@@ -17,9 +17,9 @@ final class InvestmentBudgetService
         if(!is_array($rows)||count($rows)>80)throw new \InvalidArgumentException('Máximo 80 inversiones por portafolio.');$ids=[];
         foreach($rows as$row){
             if(!is_array($row))throw new \InvalidArgumentException('Ficha de inversión inválida.');
-            $r=[];foreach(['id'=>70,'entity'=>200,'reference'=>120,'holder'=>200,'purpose'=>500,'rate_source'=>1500,'tax_source'=>1500,'observations'=>4000]as$key=>$max)$r[$key]=InterestBudgetService::text($row[$key]??'',$max);
+            $r=[];foreach(['id'=>70,'entity'=>200,'reference'=>120,'holder'=>200,'purpose'=>500,'rate_source'=>1500,'document_basis'=>4000,'tax_source'=>1500,'observations'=>4000]as$key=>$max)$r[$key]=InterestBudgetService::text($row[$key]??'',$max);
             if(!preg_match('/^[a-zA-Z0-9_-]{8,70}$/D',$r['id'])||isset($ids[$r['id']]))throw new \InvalidArgumentException('Cada inversión debe tener una identificación interna única.');$ids[$r['id']]=true;
-            foreach(['type'=>array_keys(self::TYPES),'state'=>['planned','active','redeemed','cancelled'],'method'=>['rate','statement'],'certainty'=>['contract','estimate'],'frequency'=>['monthly','quarterly','semiannual','annual','maturity'],'retention_mode'=>['pending','percent','statement']]as$key=>$allowed){$r[$key]=$row[$key]??$allowed[0];if(!is_string($r[$key])||!in_array($r[$key],$allowed,true))throw new \InvalidArgumentException('Revisa '.$key.' de la inversión.');}
+            foreach(['type'=>array_keys(self::TYPES),'state'=>['planned','active','redeemed','cancelled'],'method'=>['rate','statement','variable'],'certainty'=>['contract','estimate'],'frequency'=>['monthly','quarterly','semiannual','annual','maturity'],'retention_mode'=>['pending','percent','statement']]as$key=>$allowed){$r[$key]=$row[$key]??$allowed[0];if(!is_string($r[$key])||!in_array($r[$key],$allowed,true))throw new \InvalidArgumentException('Revisa '.$key.' de la inversión.');}
             $r['rate_unit']=$row['rate_unit']??'ea';if(!isset(self::RATES[$r['rate_unit']]))throw new \InvalidArgumentException('Selecciona la unidad de tasa.');
             $r['capital']=InterestBudgetService::number($row['capital']??null);$r['rate_pct']=InterestBudgetService::number($row['rate_pct']??null,500);
             $r['retention_pct']=InterestBudgetService::number($row['retention_pct']??null,100);$r['retention_base_pct']=InterestBudgetService::number($row['retention_base_pct']??100,100);
@@ -28,9 +28,15 @@ final class InvestmentBudgetService
             $r['day_basis']=(int)($row['day_basis']??365);if(!in_array($r['day_basis'],[360,365],true))throw new \InvalidArgumentException('Base de liquidación: 360 o 365 días.');
             $alert=$row['alert_days']??30;if(!is_numeric($alert)||floor((float)$alert)!=(float)$alert)throw new \InvalidArgumentException('Los días de anticipación deben ser enteros.');$r['alert_days']=(int)$alert;if($r['alert_days']<1||$r['alert_days']>365)throw new \InvalidArgumentException('Anticipación de alerta: 1 a 365 días.');
             if($r['start']&&$r['maturity']&&($r['maturity']<=$r['start']||(new \DateTimeImmutable($r['start']))->diff(new \DateTimeImmutable($r['maturity']))->days>7320))throw new \InvalidArgumentException('El vencimiento debe ser posterior a la apertura, con un plazo máximo de 20 años.');
-            if($r['method']==='rate'&&$r['start']&&$r['start']<sprintf('%04d-01-01',$year-20))throw new \InvalidArgumentException('Para títulos abiertos hace más de 20 años, usa detalle mensual.');
+            if($r['method']!=='statement'&&$r['start']&&$r['start']<sprintf('%04d-01-01',$year-20))throw new \InvalidArgumentException('Para títulos abiertos hace más de 20 años, usa detalle mensual.');
             $r['months']=[];for($m=1;$m<=12;$m++){$v=$row['months'][$m]??[];if(!is_array($v))throw new \InvalidArgumentException('Detalle mensual inválido.');foreach(['gross','cash','withholding','fee']as$key){$n=$v[$key]??null;if($key==='gross'||$key==='cash'){if($n!==null&&$n!==''&&(!is_scalar($n)||!is_numeric($n)||!is_finite((float)$n)||abs((float)$n)>1e13))throw new \InvalidArgumentException('Rendimiento mensual inválido.');$r['months'][$m][$key]=$n===null||$n===''?null:round((float)$n,2);}else $r['months'][$m][$key]=InterestBudgetService::number($n);}}
-            if($r['type']==='fiducia'&&$r['method']==='rate')$r['certainty']='estimate';
+            $r['projection_year']=$year;$r['variable_rates']=$r['historical_rates']=[];
+            foreach(['variable_rates','historical_rates']as$key){if(!is_array($row[$key]??[]))throw new \InvalidArgumentException('Las tasas mensuales deben ser una tabla.');for($m=1;$m<=12;$m++){$v=$row[$key][$m]??null;if($v===null||$v==='')$r[$key][$m]=null;elseif(!is_scalar($v)||!is_numeric($v)||!is_finite((float)$v)||(float)$v<=-100||(float)$v>500)throw new \InvalidArgumentException('Tasa EA mensual: mayor que -100 % y hasta 500 %.');else $r[$key][$m]=round((float)$v,6);}}
+            $r['history_measure']=$row['history_measure']??'median';if(!in_array($r['history_measure'],['median','mean','geometric'],true))throw new \InvalidArgumentException('Medida histórica inválida.');
+            $ri=$row['reinvestment']??[];if(!is_array($ri))throw new \InvalidArgumentException('Escenario de reinversión inválido.');
+            $r['reinvestment']=['enabled'=>($ri['enabled']??false)===true,'rate_pct'=>InterestBudgetService::number($ri['rate_pct']??null,500),'retention_pct'=>InterestBudgetService::number($ri['retention_pct']??null,100),'source'=>InterestBudgetService::text($ri['source']??'',1500),'delay_days'=>InterestBudgetService::number($ri['delay_days']??1,365)];
+            if($r['reinvestment']['delay_days']===null||floor($r['reinvestment']['delay_days'])!==$r['reinvestment']['delay_days'])throw new \InvalidArgumentException('Días de reinversión: entero de 0 a 365.');
+            if($r['method']==='variable'||($r['type']==='fiducia'&&$r['method']==='rate'))$r['certainty']='estimate';
             foreach($out['instruments']as$prior)if($r['state']!=='cancelled'&&$prior['state']!=='cancelled'&&$r['reference']!==''&&strcasecmp($r['entity'],$prior['entity'])===0&&strcasecmp($r['reference'],$prior['reference'])===0&&$r['start']&&$prior['start']&&max($r['start'],$prior['start'])<min($r['maturity']??'9999-12-31',$prior['maturity']??'9999-12-31'))throw new \InvalidArgumentException('El mismo título y entidad aparecen dos veces con períodos superpuestos.');
             $out['instruments'][]=$r;
         }
@@ -40,20 +46,26 @@ final class InvestmentBudgetService
     {
         $d=new \DateTimeImmutable($start);$a=$d->modify('first day of this month')->modify('+'.$offset.' months');return$a->setDate((int)$a->format('Y'),(int)$a->format('m'),min((int)$d->format('d'),(int)$a->format('t')))->format('Y-m-d');
     }
-    private static function earned(array $r,int $days):float
+    private static function earned(array $r,int $days,?string $start=null):?float
     {
+        if($r['method']==='variable'){
+            if($days===0)return 0.;$a=new \DateTimeImmutable($start);$end=$a->modify('+'.$days.' days');$factor=1.;
+            while($a<$end){$yr=(int)$a->format('Y');$key=$yr===$r['projection_year']?'variable_rates':($yr===$r['projection_year']-1?'historical_rates':null);$rate=$key===null?null:$r[$key][(int)$a->format('m')];if($rate===null)return null;$b=min($end,$a->modify('first day of next month'));$factor*=pow(1+$rate/100,$a->diff($b)->days/$r['day_basis']);$a=$b;}
+            $value=$r['capital']*($factor-1);if(!is_finite($value)||abs($value)>1e14)throw new \InvalidArgumentException('Revisa las tasas variables y el plazo.');return round($value,2);
+        }
         $rate=$r['rate_pct']/100;$b=$r['day_basis'];$factor=match($r['rate_unit']){'ea'=>pow(1+$rate,$days/$b)-1,'monthly'=>pow(1+$rate,$days/($b/12))-1,'namv'=>pow(1+$rate/12,$days/($b/12))-1,'simple'=>$rate*$days/$b};$value=$r['capital']*$factor;if(!is_finite($value)||abs($value)>1e14)throw new \InvalidArgumentException('El rendimiento calculado supera el límite. Revisa capital, unidad de tasa y plazo del título.');return round($value,2);
     }
     public static function instrument(array $r,int $year,string $today):array
     {
-        $zero=array_fill(1,12,0.);$gross=$cash=$capital=$fees=$zero;$withheld=array_fill(1,12,null);$issues=[];$excluded=$r['state']==='cancelled';
+        $zero=array_fill(1,12,0.);$gross=$cash=$capital=$fees=$zero;$withheld=array_fill(1,12,null);$issues=[];$payments=[];$excluded=$r['state']==='cancelled';
         $complete=$r['entity']!==''&&$r['reference']!==''&&$r['capital']!==null&&$r['start']!==null;
         if(!$complete)$issues[]='Completa entidad, número del título/contrato, capital y apertura.';
         $end=$r['maturity']??($year.'-12-31');$limit=(new \DateTimeImmutable(($year+1).'-01-01'))->format('Y-m-d');
         if($r['type']==='cdt'&&!$r['maturity']){$complete=false;$issues[]='El CDT requiere vencimiento.';}
         if($r['state']==='redeemed'&&!$r['maturity']){$complete=false;$issues[]='Registra la fecha de redención/vencimiento.';}
         if($r['method']==='rate'&&($r['rate_pct']===null||$r['fee_monthly']===null)){$complete=false;$issues[]='Completa tasa y comisión mensual (cero si no aplica).';}
-        if(!$r['maturity']&&$r['method']==='rate'&&$r['frequency']==='maturity'){$complete=false;$issues[]='Define vencimiento para calcular el pago al vencimiento.';}
+        if($r['method']==='variable'&&$r['fee_monthly']===null){$complete=false;$issues[]='Completa el cargo mensual; cero si no aplica.';}
+        if(!$r['maturity']&&$r['method']!=='statement'&&$r['frequency']==='maturity'){$complete=false;$issues[]='Define vencimiento para calcular el pago al vencimiento.';}
         if($excluded){$complete=true;$withheld=$zero;}
         elseif(!$complete){$gross=$cash=array_fill(1,12,null);}
         elseif($r['method']==='statement'){
@@ -66,14 +78,14 @@ final class InvestmentBudgetService
                 $periodEnd=$step?min(self::anniversary($r['start'],$offset),$stop):$stop;$offset+=$step;
                 if($periodEnd<=$periodStart)break;
                 $ps=new \DateTimeImmutable($periodStart);$pe=new \DateTimeImmutable($periodEnd);
-                for($m=1;$m<=12;$m++){$ms=sprintf('%04d-%02d-01',$year,$m);$me=(new \DateTimeImmutable($ms))->modify('+1 month')->format('Y-m-d');$a=max($periodStart,$ms);$b=min($periodEnd,$me);if($a<$b){$gross[$m]+=self::earned($r,(int)$ps->diff(new \DateTimeImmutable($b))->days)-self::earned($r,(int)$ps->diff(new \DateTimeImmutable($a))->days);}}
+                for($m=1;$m<=12;$m++){$ms=sprintf('%04d-%02d-01',$year,$m);$me=(new \DateTimeImmutable($ms))->modify('+1 month')->format('Y-m-d');$a=max($periodStart,$ms);$b=min($periodEnd,$me);if($a<$b){$eb=self::earned($r,(int)$ps->diff(new \DateTimeImmutable($b))->days,$periodStart);$ea=self::earned($r,(int)$ps->diff(new \DateTimeImmutable($a))->days,$periodStart);$gross[$m]=$gross[$m]===null||$eb===null||$ea===null?null:$gross[$m]+$eb-$ea;}}
                 // An open investment's artificial projection boundary is not a payment date.
                 $actualPay=$r['maturity']!==null||($step&&self::anniversary($r['start'],$offset-$step)===$periodEnd);
-                if($actualPay&&substr($periodEnd,0,4)===(string)$year)$cash[(int)substr($periodEnd,5,2)]+=self::earned($r,(int)$ps->diff($pe)->days);
+                if($actualPay&&substr($periodEnd,0,4)===(string)$year){$m=(int)substr($periodEnd,5,2);$v=self::earned($r,(int)$ps->diff($pe)->days,$periodStart);$cash[$m]=$cash[$m]===null||$v===null?null:$cash[$m]+$v;$payments[]=['date'=>$periodEnd,'gross'=>$v];}
                 $periodStart=$periodEnd;if($periodStart>=$limit)break;
             }
-            for($m=1;$m<=12;$m++){$ms=sprintf('%04d-%02d-01',$year,$m);$me=(new \DateTimeImmutable($ms))->modify('+1 month')->format('Y-m-d');if($r['start']<$me&&(!$r['maturity']||$r['maturity']>$ms))$fees[$m]=$r['fee_monthly'];$gross[$m]=round($gross[$m],2);$cash[$m]=round($cash[$m],2);
-                if($cash[$m]===0.)$withheld[$m]=0.;elseif($r['retention_mode']==='percent'&&$r['retention_pct']!==null&&$r['retention_base_pct']!==null)$withheld[$m]=round(max(0.,$cash[$m])*$r['retention_base_pct']/100*$r['retention_pct']/100,2);elseif($r['retention_mode']==='statement')$withheld[$m]=$r['months'][$m]['withholding'];
+            for($m=1;$m<=12;$m++){$ms=sprintf('%04d-%02d-01',$year,$m);$me=(new \DateTimeImmutable($ms))->modify('+1 month')->format('Y-m-d');if($r['start']<$me&&(!$r['maturity']||$r['maturity']>$ms))$fees[$m]=$r['fee_monthly'];$gross[$m]=$gross[$m]===null?null:round($gross[$m],2);$cash[$m]=$cash[$m]===null?null:round($cash[$m],2);
+                if($cash[$m]===null)$withheld[$m]=null;elseif($cash[$m]===0.)$withheld[$m]=0.;elseif($r['retention_mode']==='percent'&&$r['retention_pct']!==null&&$r['retention_base_pct']!==null)$withheld[$m]=round(max(0.,$cash[$m])*$r['retention_base_pct']/100*$r['retention_pct']/100,2);elseif($r['retention_mode']==='statement')$withheld[$m]=$r['months'][$m]['withholding'];
             }
         }
         if(!$excluded&&$r['return_capital']&&$r['maturity']&&substr($r['maturity'],0,4)===(string)$year)$capital[(int)substr($r['maturity'],5,2)]=$r['capital'];
@@ -81,7 +93,9 @@ final class InvestmentBudgetService
         if(in_array(null,$withheld,true))$issues[]='Retenciones pendientes: el neto de caja no está completo.';
         $event=$r['maturity']??$r['review_date'];$days=$event===null?null:(int)(new \DateTimeImmutable($today))->diff(new \DateTimeImmutable($event))->format('%r%a');
         $signal=$excluded||$r['state']==='redeemed'?'closed':($event===null?'pending':($days<0?'overdue':($days<=$r['alert_days']?'soon':'ok')));
-        return ['id'=>$r['id'],'gross'=>$gross,'cash'=>$cash,'withholding'=>$withheld,'fees'=>$fees,'capital'=>$capital,'net'=>$net,'issues'=>array_values(array_unique($issues)),'signal'=>$signal,'event'=>$event,'days'=>$days,'term_days'=>$r['start']&&$r['maturity']?(new \DateTimeImmutable($r['start']))->diff(new \DateTimeImmutable($r['maturity']))->days:null];
+        if($r['method']==='variable'&&in_array(null,$gross,true))$issues[]='Faltan tasas EA en meses del período de cupón; revisa también el histórico si empezó antes del año.';
+        $result=['id'=>$r['id'],'gross'=>$gross,'cash'=>$cash,'withholding'=>$withheld,'fees'=>$fees,'capital'=>$capital,'net'=>$net,'payments'=>$payments,'issues'=>array_values(array_unique($issues)),'signal'=>$signal,'event'=>$event,'days'=>$days,'term_days'=>$r['start']&&$r['maturity']?(new \DateTimeImmutable($r['start']))->diff(new \DateTimeImmutable($r['maturity']))->days:null];
+        $result['rate_statistics']=InvestmentReinvestmentService::statistics($r['historical_rates']??[]);$result['reinvestment']=InvestmentReinvestmentService::calculate($r,$result,$year);return $result;
     }
     public static function calculate(array $config,?string $today=null):array
     {

@@ -13,7 +13,7 @@ final class InvestmentDocumentRepository
     }
     public function find(int $area,int $id):?array
     {
-        if(!$this->exists())return null;$s=$this->db->prepare('SELECT id,contenido FROM finanzas_inversiones_documentos WHERE area_id=? AND id=?');$s->bind_param('ii',$area,$id);$s->execute();$r=$s->get_result()->fetch_assoc();$s->close();return$r;
+        if(!$this->exists())return null;$s=$this->db->prepare('SELECT id,nombre_original,contenido FROM finanzas_inversiones_documentos WHERE area_id=? AND id=?');$s->bind_param('ii',$area,$id);$s->execute();$r=$s->get_result()->fetch_assoc();$s->close();return$r;
     }
     public function append(int $area,string $instrument,string $bytes,string $name,string $notes):int
     {
