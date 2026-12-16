@@ -7,7 +7,11 @@ final class RoleCollectionBudgetService
 {
     public static function defaults():array
     {
-        return ['mode'=>'manual','history'=>CollectionHistoryStatisticsService::settings([],2100),'foundation'=>'','months'=>array_fill(1,12,['current_pct'=>null,'recovery'=>null,'first_pct'=>null,'observations'=>''])];
+        return ['mode'=>'manual','history'=>CollectionHistoryStatisticsService::settings([],2100),'foundation'=>'','portfolio'=>self::portfolioDefaults(),'months'=>array_fill(1,12,['current_pct'=>null,'recovery'=>null,'first_pct'=>null,'observations'=>''])];
+    }
+    private static function portfolioDefaults():array
+    {
+        return ['opening'=>null,'opening_source'=>'','scope_confirmed'=>false,'months'=>array_fill(1,12,['excluded_receipts'=>null,'adjustments'=>null,'observations'=>''])];
     }
     public static function validate(array $raw):array
     {
@@ -25,7 +29,44 @@ final class RoleCollectionBudgetService
             if($out['months'][$m]['first_pct']!==null&&$out['months'][$m]['current_pct']!==null&&$out['months'][$m]['first_pct']>$out['months'][$m]['current_pct'])throw new \InvalidArgumentException('Primera fecha no puede superar el cobro corriente en mes '.$m.'.');
             $out['months'][$m]['observations']=self::note($r['observations']??'');
         }
+        $portfolio=$raw['portfolio']??[];
+        if(!is_array($portfolio))throw new \InvalidArgumentException('Bases de cartera inválidas.');
+        $out['portfolio']['opening']=self::amount($portfolio['opening']??null,false);
+        $out['portfolio']['opening_source']=self::note($portfolio['opening_source']??'');
+        $out['portfolio']['scope_confirmed']=($portfolio['scope_confirmed']??false)===true;
+        if($out['portfolio']['opening']!==null&&$out['portfolio']['opening_source']==='')throw new \InvalidArgumentException('Documenta la fuente del saldo inicial de cartera, incluso si es cero o estimado.');
+        for($m=1;$m<=12;$m++){
+            $r=$portfolio['months'][$m]??[];
+            if(!is_array($r))throw new \InvalidArgumentException('Mes de cartera inválido.');
+            $v=['excluded_receipts'=>self::amount($r['excluded_receipts']??null,false),'adjustments'=>self::amount($r['adjustments']??null,true),'observations'=>self::note($r['observations']??'')];
+            if((($v['excluded_receipts']??0)!=0||($v['adjustments']??0)!=0)&&$v['observations']==='')throw new \InvalidArgumentException('Documenta las exclusiones o ajustes de cartera del mes '.$m.'.');
+            $out['portfolio']['months'][$m]=$v;
+        }
         return $out;
+    }
+    private static function amount(mixed $v,bool $signed):?float
+    {
+        if($v===null||$v==='')return null;
+        if(!is_numeric($v)||!is_finite((float)$v)||abs((float)$v)>1e12||(!$signed&&(float)$v<0))throw new \InvalidArgumentException('Importe de cartera inválido.');
+        return round((float)$v,2);
+    }
+    /** A missing opening balance or movement propagates; no implicit zeros or fabricated debt. */
+    public static function portfolio(array $settings,array $rows):array
+    {
+        $out=[];$opening=$settings['opening'];$scope=$settings['scope_confirmed'];
+        for($m=1;$m<=12;$m++){
+            $v=$settings['months'][$m];$b=$rows[$m]['billing'];$r=$rows[$m]['total'];$excluded=$v['excluded_receipts'];$adjustment=$v['adjustments'];$warning='';
+            $difference=$b===null||$r===null?null:round($b-$r,2);
+            if($r!==null&&$excluded!==null&&$excluded>$r)$warning='Las exclusiones superan el recaudo total.';
+            $applied=!$scope||$r===null||$excluded===null||$warning!==''?null:round($r-$excluded,2);
+            $movement=$b===null||$applied===null||$adjustment===null?null:round($b-$applied+$adjustment,2);
+            $closing=$opening===null||$movement===null?null:round($opening+$movement,2);
+            if($closing!==null&&$closing<0){$warning='Saldo negativo: revisar anticipos, aplicaciones y ajustes; no se arrastra como cartera.';$closing=null;}
+            $out[$m]=['opening'=>$opening,'billing'=>$b,'total'=>$r,'difference'=>$difference,'excluded_receipts'=>$excluded,'applied'=>$applied,'adjustments'=>$adjustment,'movement'=>$movement,'closing'=>$closing,'warning'=>$warning];
+            $opening=$closing;
+        }
+        $closings=array_column($out,'closing');$movements=array_column($out,'movement');
+        return ['months'=>$out,'closing'=>$out[12]['closing'],'variation'=>in_array(null,$movements,true)?null:round(array_sum($movements),2),'average'=>in_array(null,$closings,true)?null:round(array_sum($closings)/12,2)];
     }
     private static function note(mixed $v):string
     {
@@ -48,6 +89,9 @@ final class RoleCollectionBudgetService
         }
         $annual=[];foreach(['billing','current','recovery','total','first']as$k){$v=array_column($rows,$k);$annual[$k]=in_array(null,$v,true)?null:round(array_sum($v),2);}
         $annual['effectiveness']=$annual['billing']===null||$annual['billing']==0.||$annual['total']===null?null:100*$annual['total']/$annual['billing'];
-        return ['months'=>$rows,'annual'=>$annual];
+        $portfolio=self::portfolio($plan['portfolio']??self::portfolioDefaults(),$rows);
+        foreach($rows as$m=>&$row){$row['portfolio']=$portfolio['months'][$m]['closing'];$row['portfolio_ratio']=$row['portfolio']===null||$row['billing']===null||$row['billing']==0?null:100*$row['portfolio']/$row['billing'];}unset($row);
+        $annual['portfolio']=$portfolio['closing'];
+        return ['months'=>$rows,'annual'=>$annual,'portfolio'=>$portfolio];
     }
 }

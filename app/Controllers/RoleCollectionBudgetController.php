@@ -42,7 +42,7 @@ final class RoleCollectionBudgetController
                 $previewed=true;
             }catch(\Throwable $e){$error=$e->getMessage();}
         }
-        $plan=Model::validate($plan);$result=Model::calculate($plan,$billingMonths,$statistics['reference']);if($this->request->query('saved')==='1')$message='Supuestos y metas guardados. Cartera y recuperación continúan pendientes de conciliación.';
+        $plan=Model::validate($plan);$result=Model::calculate($plan,$billingMonths,$statistics['reference']);if($this->request->query('saved')==='1')$message='Supuestos, bases de cartera, observaciones y metas guardados. Los resultados son provisionales hasta conciliar sus soportes.';
         require dirname(__DIR__).'/Views/finanzas/recaudo_kpi_presupuesto.php';
     }
 }
