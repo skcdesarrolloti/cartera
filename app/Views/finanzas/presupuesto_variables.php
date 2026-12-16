@@ -53,6 +53,7 @@ $link = static fn(string $path, array $extra = []): string => $base . $path . '?
       <p class="mb-3"><?php echo $selectedCategory === null ? 'Define los componentes del presupuesto y consulta sus valores en el resumen de cuentas.' : $h(BudgetWorkspace::CATEGORIES[$selectedCategory]['description']); ?></p>
       <div class="context">Gestión Financiera · Presupuesto <?php echo $budgetYear; ?> · Perfil <?php echo $profile === 'niif' ? 'NIIF' : 'Gerencial'; ?></div>
     </header>
+    <?php if($budgetYear===2027): ?><section class="panel"><h2 class="h5">Actualizar dashboards</h2><p>Publica presupuestos aprobados de 2027 en comercial y administrativo. Reemplaza las mismas metas, conserva las comisiones y muestra la última actualización verificada.</p><a class="btn btn-primary" href="<?= $h($link(\App\Controllers\DashboardBudgetSyncController::PATH)) ?>">Actualizar dashboard comercial, administrativo y otros habilitados</a></section><?php endif ?>
     <form method="get" class="panel row g-3 align-items-end">
       <?php foreach ($context as $key=>$value): if ($key==='presupuesto_anio') continue; ?><input type="hidden" name="<?php echo $h($key); ?>" value="<?php echo $h($value); ?>"><?php endforeach; ?>
       <input type="hidden" name="grupo4" value="<?php echo $h($budgetPrefix); ?>"><input type="hidden" name="estado" value="<?php echo $h($budgetStatus); ?>"><input type="hidden" name="vista" value="<?php echo $budgetView; ?>"><?php if ($accountCode!==''): ?><input type="hidden" name="cuenta" value="<?php echo $h($accountCode); ?>"><?php endif; ?>

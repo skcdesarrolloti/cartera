@@ -26,7 +26,7 @@ final class BusinessMovementBudgetRepository
         $lock='business-movements-'.$area.'-'.$year;$s=$this->db->prepare('SELECT GET_LOCK(?,5) ok');$s->bind_param('s',$lock);$s->execute();$ok=(int)$s->get_result()->fetch_assoc()['ok'];$s->close();if($ok!==1)throw new \RuntimeException('Otro analista está guardando este plan.');
         try{if((int)($this->versions($area,$year)[0]['id']??0)!==$expected)throw new \RuntimeException('Hay una versión más reciente. Recarga antes de guardar; no se sobrescribió el plan.');
             $json=json_encode($plan,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);$calc=json_encode($result,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);$adopted=(int)$adopt;
-            $s=$this->db->prepare('INSERT INTO finanzas_negocios_presupuesto(area_id,base_year,contenido,resultado,adopted)VALUES(?,?,?,?,?)');$s->bind_param('iissi',$area,$year,$json,$calc,$adopted);$s->execute();$id=(int)$s->insert_id;$s->close();return$id;
+            $s=$this->db->prepare('INSERT INTO finanzas_negocios_presupuesto(area_id,base_year,contenido,resultado,adopted)VALUES(?,?,?,?,?)');$s->bind_param('iissi',$area,$year,$json,$calc,$adopted);$s->execute();$id=(int)$s->insert_id;$s->close();if($adopt)\App\Services\DashboardBudgetSyncRuntime::schedule($this->db,$area,$year+1);return$id;
         }finally{$s=$this->db->prepare('SELECT RELEASE_LOCK(?)');$s->bind_param('s',$lock);$s->execute();$s->close();}
     }
 }

@@ -57,6 +57,7 @@ $router->get('/finanzas/', static function (): void {
 });
 
 $controllerRouteMap = [
+  \App\Controllers\DashboardBudgetSyncController::class => [\App\Controllers\DashboardBudgetSyncController::PATH],
   \App\Controllers\RoleCollectionBudgetController::class => [\App\Controllers\RoleCollectionBudgetController::PATH],
   \App\Controllers\SalesCommissionBudgetController::class => ['/finanzas/presupuesto-gestion/variables/ingresos/comisiones-ventas'],
   \App\Controllers\CartagenaIcaController::class => ['/finanzas/presupuesto-gestion/variables/costos-gastos/ica-cartagena'],

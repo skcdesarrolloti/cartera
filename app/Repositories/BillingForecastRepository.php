@@ -51,7 +51,7 @@ final class BillingForecastRepository
         try{
             $latest=$this->versions($area,$year);if((int)($latest[0]['id']??0)!==$expected)throw new \RuntimeException('Existe una versión más reciente. Conserva tu propuesta y vuelve a abrir la versión vigente antes de guardar.');
             $json=json_encode($plan,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);$calc=json_encode($result,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);$adopted=(int)$adopt;
-            $s=$this->db->prepare("INSERT INTO finanzas_facturacion_pronosticos(area_id,base_year,cuenta,contenido,resultado,adopted)VALUES(?,?,?,?,?,?)");$s->bind_param('iisssi',$area,$year,$this->account,$json,$calc,$adopted);$s->execute();$id=(int)$s->insert_id;$s->close();return $id;
+            $s=$this->db->prepare("INSERT INTO finanzas_facturacion_pronosticos(area_id,base_year,cuenta,contenido,resultado,adopted)VALUES(?,?,?,?,?,?)");$s->bind_param('iisssi',$area,$year,$this->account,$json,$calc,$adopted);$s->execute();$id=(int)$s->insert_id;$s->close();if($adopt)\App\Services\DashboardBudgetSyncRuntime::schedule($this->db,$area,$year+1);return $id;
         }finally{$s=$this->db->prepare('SELECT RELEASE_LOCK(?)');$s->bind_param('s',$lock);$s->execute();$s->close();}
     }
 }
