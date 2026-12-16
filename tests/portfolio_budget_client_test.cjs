@@ -13,3 +13,11 @@ settings.months[6].excluded_receipts=0;settings.months[1].adjustments=-900000000
 settings.opening=0;settings.months[1].adjustments=0;r=calculate(settings,rows);assert.equal(r.months[1].opening,0);assert.equal(r.closing,25000000);
 rows[5].billing=null;r=calculate(settings,rows);assert.equal(r.months[5].movement,null);assert.equal(r.closing,null);
 console.log('OK: browser portfolio calculations and missing-data boundaries');
+const {resolveOpening}=require('../public/assets/js/portfolio-budget-model.js');
+const backup={opening:733765772.12,opening_source:'Estimado',opening_mode:'auto',opening_baseline:'old-zero'};
+let proposal={year:2026,candidate:{value:0,id:1,updated_at:'old',fingerprint:'old-zero'}};
+assert.equal(resolveOpening(backup,proposal).value,733765772.12);
+proposal.candidate={value:700000000,id:1,updated_at:'new',fingerprint:'actual'};assert.equal(resolveOpening(backup,proposal).value,700000000);
+proposal.candidate={value:0,id:1,updated_at:'new',fingerprint:'new-zero'};assert.equal(resolveOpening(backup,proposal).value,0);
+assert.equal(resolveOpening({...backup,opening_mode:'manual'},proposal).value,733765772.12);
+console.log('OK: browser actual replacement, placeholder zero and manual override');

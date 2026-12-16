@@ -1,0 +1,25 @@
+<?php
+require dirname(__DIR__).'/app/autoload.php';
+use App\Services\{PortfolioOpeningService as O,RoleCollectionBudgetService as B};
+$n=0;$check=function($ok,$why)use(&$n){if(!$ok)throw new RuntimeException($why);$n++;};
+$rows=[11=>['id'=>11,'resultado'=>'617054345.00','updated_at'=>'2026-12-09'],12=>['id'=>12,'resultado'=>'0.00','updated_at'=>'2026-12-09']];
+$proposal=O::proposal($rows,['value'=>1388048047.,'kind'=>'estimate'],91.59168680264236,2026,24);
+$check($proposal['receipts']===1271336619.88&&$proposal['estimate']===733765772.12,'November + December billing - expected receipts');
+$p=B::defaults();$p['portfolio']['opening']=$proposal['estimate'];$p['portfolio']['opening_source']=$proposal['source'];$p['portfolio']['opening_mode']='auto';$p['portfolio']['opening_baseline']=$proposal['baseline'];
+$resolved=O::resolve($p['portfolio'],$proposal);$check($resolved['kind']==='estimate'&&$resolved['value']===733765772.12,'Existing December zero placeholder cannot replace estimate');
+$rows[12]['resultado']='700000000.00';$real=O::proposal($rows,['value'=>1388048047.,'kind'=>'estimate'],91.59168680264236,2026,24);$resolved=O::resolve($p['portfolio'],$real);
+$check($resolved['kind']==='real'&&$resolved['value']===700000000.,'Actual replaces estimate instead of adding it');
+$check($p['portfolio']['opening']===733765772.12,'Estimated backup retained');
+$rows[12]['resultado']='0.00';$rows[12]['updated_at']='2027-01-05';$zero=O::proposal($rows,['value'=>1388048047.,'kind'=>'estimate'],91.59168680264236,2026,24);$resolved=O::resolve($p['portfolio'],$zero);
+$check($resolved['kind']==='real'&&$resolved['value']===0.,'New explicitly uploaded actual zero is distinct from old placeholder');
+$p['portfolio']['opening_mode']='manual';$check(O::resolve($p['portfolio'],$real)['value']===733765772.12,'Manual mode preserves analyst override');$p['portfolio']['opening_mode']='auto';
+unset($rows[12]);$missing=O::proposal($rows,['value'=>1388048047.,'kind'=>'estimate'],91.59168680264236,2026,24);$check(O::resolve($p['portfolio'],$missing)['kind']==='estimate','Missing actual leaves estimate active');
+$check(O::proposal([],['value'=>100.,'kind'=>'estimate'],90.,2026,1)['estimate']===null,'Missing November not invented');
+$check(O::proposal($rows,null,90.,2026,1)['estimate']===null,'Missing December billing not zero');
+$check(O::proposal($rows,['value'=>100.],null,2026,1)['estimate']===null,'Missing receipt reference not zero');
+for($m=1;$m<=12;$m++){$p['months'][$m]=['current_pct'=>90.,'recovery'=>0.,'first_pct'=>40.,'observations'=>''];$p['portfolio']['months'][$m]=['excluded_receipts'=>0.,'adjustments'=>0.,'observations'=>'Escenario provisional'];}$p['portfolio']['scope_confirmed']=true;$p=B::validate($p);
+$estimated=B::calculate($p,array_fill(1,12,100.),[],$proposal);$actual=B::calculate($p,array_fill(1,12,100.),[],$real);
+$check($actual['portfolio']['months'][1]['opening']===700000000.&&$actual['portfolio']['closing']===700000120.,'Actual opening flows once through all twelve months');
+$check($estimated['annual']['total']===$actual['annual']['total'],'Opening replacement does not alter receipts');
+$check($proposal['fingerprint']!==$real['fingerprint'],'New actual invalidates stale source snapshot');
+echo "OK: $n opening estimate and replacement checks\n";

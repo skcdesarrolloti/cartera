@@ -11,7 +11,7 @@ final class RoleCollectionBudgetService
     }
     private static function portfolioDefaults():array
     {
-        return ['opening'=>null,'opening_source'=>'','scope_confirmed'=>false,'months'=>array_fill(1,12,['excluded_receipts'=>null,'adjustments'=>null,'observations'=>''])];
+        return ['opening'=>null,'opening_source'=>'','opening_mode'=>'manual','opening_baseline'=>'','scope_confirmed'=>false,'months'=>array_fill(1,12,['excluded_receipts'=>null,'adjustments'=>null,'observations'=>''])];
     }
     public static function validate(array $raw):array
     {
@@ -33,6 +33,10 @@ final class RoleCollectionBudgetService
         if(!is_array($portfolio))throw new \InvalidArgumentException('Bases de cartera inválidas.');
         $out['portfolio']['opening']=self::amount($portfolio['opening']??null,false);
         $out['portfolio']['opening_source']=self::note($portfolio['opening_source']??'');
+        $out['portfolio']['opening_mode']=$portfolio['opening_mode']??'manual';
+        if(!in_array($out['portfolio']['opening_mode'],['manual','auto'],true))throw new \InvalidArgumentException('Modo de saldo inicial inválido.');
+        $out['portfolio']['opening_baseline']=$portfolio['opening_baseline']??'';
+        if(!is_string($out['portfolio']['opening_baseline'])||!preg_match('/^(?:[a-f0-9]{64})?$/',$out['portfolio']['opening_baseline']))throw new \InvalidArgumentException('Referencia de cierre inválida.');
         $out['portfolio']['scope_confirmed']=($portfolio['scope_confirmed']??false)===true;
         if($out['portfolio']['opening']!==null&&$out['portfolio']['opening_source']==='')throw new \InvalidArgumentException('Documenta la fuente del saldo inicial de cartera, incluso si es cero o estimado.');
         for($m=1;$m<=12;$m++){
@@ -72,7 +76,7 @@ final class RoleCollectionBudgetService
     {
         if(!is_string($v)||strlen($v)>6000)throw new \InvalidArgumentException('Observación inválida (máximo 6000 bytes).');return trim($v);
     }
-    public static function calculate(array $plan,array $billing,array $reference=[]):array
+    public static function calculate(array $plan,array $billing,array $reference=[],array $openingProposal=[]):array
     {
         $rows=[];
         for($m=1;$m<=12;$m++){
@@ -89,7 +93,8 @@ final class RoleCollectionBudgetService
         }
         $annual=[];foreach(['billing','current','recovery','total','first']as$k){$v=array_column($rows,$k);$annual[$k]=in_array(null,$v,true)?null:round(array_sum($v),2);}
         $annual['effectiveness']=$annual['billing']===null||$annual['billing']==0.||$annual['total']===null?null:100*$annual['total']/$annual['billing'];
-        $portfolio=self::portfolio($plan['portfolio']??self::portfolioDefaults(),$rows);
+        $settings=$plan['portfolio']??self::portfolioDefaults();$opening=PortfolioOpeningService::resolve($settings,$openingProposal);$settings['opening']=$opening['value'];
+        $portfolio=self::portfolio($settings,$rows);$portfolio['opening_link']=$opening;
         foreach($rows as$m=>&$row){$row['portfolio']=$portfolio['months'][$m]['closing'];$row['portfolio_ratio']=$row['portfolio']===null||$row['billing']===null||$row['billing']==0?null:100*$row['portfolio']/$row['billing'];}unset($row);
         $annual['portfolio']=$portfolio['closing'];
         return ['months'=>$rows,'annual'=>$annual,'portfolio'=>$portfolio];
