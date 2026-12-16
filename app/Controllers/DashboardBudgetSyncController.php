@@ -27,6 +27,6 @@ final class DashboardBudgetSyncController
             }
         }catch(\Throwable $e){$error=$e instanceof \mysqli_sql_exception?'No se pudo conservar el estado de actualización. No se informó éxito.':$e->getMessage();if($json){http_response_code(422);header('Content-Type: application/json; charset=utf-8');echo json_encode(['ok'=>false,'error'=>$error],JSON_UNESCAPED_UNICODE);return;}}
         try{$plan=$service->plan($area,$year);}catch(\Throwable $e){$plan=['settings'=>$repo->config($area,$year),'groups'=>[],'catalog'=>['areas'=>[],'types'=>[]]];$error=$error?:$e->getMessage();}
-        $runs=$repo->recent($area,$year);require dirname(__DIR__).'/Views/finanzas/dashboard_budget_sync.php';
+        $runs=$repo->recent($area,$year);$selectedRun=$repo->find($area,$year,max(0,(int)$this->request->query('run',0)));require dirname(__DIR__).'/Views/finanzas/dashboard_budget_sync.php';
     }
 }
