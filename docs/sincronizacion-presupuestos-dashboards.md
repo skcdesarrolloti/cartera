@@ -27,3 +27,10 @@ Cuando se activa la opción automática, guardar una versión aprobada programa 
 Cada petición procesa series completas y guarda un cursor. Antes de cada bloque se contrasta la versión de origen y las vinculaciones; un cambio vuelve obsoleta la ejecución pendiente. Se muestra última verificación exitosa por conjunto, en hora de Colombia, y un historial con creados, reemplazados, ya coincidentes y bloqueados. Una actualización parcial nunca se muestra como éxito completo. Consultar sin errores no significa que se haya enviado algo.
 
 Verificación: `php tests/dashboard_budget_sync_test.php`; las pruebas son aisladas y no escriben en el destino real.
+
+Si el dashboard reclasifica una serie de valores de arriendos entre los indicadores
+9 y 10, la sincronización bloquea una segunda serie del mismo consultor y unidad,
+aunque la clave exacta de destino no exista. Se debe vincular explícitamente la
+serie existente antes de continuar. Las cantidades y los valores pueden compartir
+indicador porque su unidad forma parte de la clave; actualizar valores conserva
+las cantidades. No se elimina ni se migra información automáticamente.

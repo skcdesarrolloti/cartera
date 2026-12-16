@@ -41,6 +41,11 @@ final class DashboardBudgetApi
         $field=$target['tipo_valor']==='cantidad'?'cantidad':'amount';foreach($expected as$t)if(!is_numeric($t[$field]??null)||!is_finite((float)$t[$field])||$t[$field]<0)throw new \InvalidArgumentException('Meta de destino inválida.');
         $find=static function($rows)use($seriesKey){$out=[];foreach($rows as$r){$identity=$r;$identity['month']=0;if(self::key($identity)!==$seriesKey)continue;$m=(int)$r['month'];if($m<1||$m>12||isset($out[$m]))throw new \RuntimeException('Hay meses duplicados o inválidos en el destino. No se eliminaron ni modificaron.');$out[$m]=$r;}return$out;};
         $all=$this->budgets(2027);
+        // The commercial UI can reclassify a rental value series under indicator 9.
+        // A missing exact key must not create the same consultant's values under 10 again.
+        if($target['tipo_valor']==='valor'&&str_starts_with((string)($target['_source']??''),'rental:')&&str_ends_with((string)$target['_source'],':canon')){
+            foreach($all as$r)if((string)($r['year']??'')==='2027'&&(string)($r['id_area']??'')===(string)$target['id_area']&&(string)($r['id_empleado']??'')===(string)$target['id_empleado']&&($r['tipo_valor']??'')==='valor'&&in_array((string)($r['id_tipo']??''),['9','10'],true)&&(string)$r['id_tipo']!==(string)$target['id_tipo'])throw new \RuntimeException('El valor de negocios de este consultor ya existe con otro indicador. Revisa su vinculación antes de actualizar; no se creó una segunda serie.');
+        }
         if($previous){$previous['month']=0;$oldKey=self::key($previous);if($oldKey!==$seriesKey)foreach($all as$r){$identity=$r;$identity['month']=0;if(self::key($identity)===$oldKey)throw new \RuntimeException('Esta meta conserva una identidad provisional o vinculación anterior. Reasigna sus doce meses en el dashboard antes de publicar con otra identidad; no se creó una segunda copia.');}}
         $existing=$find($all);$same=count($existing)===12;foreach($existing as$m=>$r)if(!self::same($expected[$m],$r))$same=false;
         if($same)return ['action'=>'unchanged','remote_ids'=>array_column($existing,'_ID')];
