@@ -8,11 +8,13 @@ use mysqli;
 
 final class OtrosIndicadoresMensualesRepository
 {
+  private bool $schemaReady = false;
   public function __construct(private mysqli $db) {}
 
   public function ensureSchema(): void
   {
-    $this->db->query(
+    if ($this->schemaReady) return;
+    $ok = $this->db->query(
       "CREATE TABLE IF NOT EXISTS finanzas_otros_indicadores_mensual (
         id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
         area_id INT UNSIGNED NOT NULL,
@@ -32,6 +34,8 @@ final class OtrosIndicadoresMensualesRepository
         KEY idx_area_periodo (area_id, periodo_anio, periodo_mes)
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4"
     );
+    if (!$ok) throw new \RuntimeException('No se pudo preparar la tabla de indicadores.');
+    $this->schemaReady = true;
   }
 
   public function upsert(
@@ -76,8 +80,28 @@ final class OtrosIndicadoresMensualesRepository
       $observaciones,
       $fuente
     );
-    $stmt->execute();
+    if (!$stmt->execute()) throw new \RuntimeException('No se pudo guardar el indicador. La importación se revirtió.');
     $stmt->close();
+  }
+
+  /** Whole-file validation and write are serialized and atomic, including replace-year imports. */
+  public function importValidatedRows(int $areaId,array $rows,array $years,bool $replace):array
+  {
+    if($areaId<1||!$rows||!$years)throw new \InvalidArgumentException('No hay datos válidos para importar.');
+    foreach($rows as$r)if((int)$r['area_id']!==$areaId)throw new \InvalidArgumentException('La carga contiene otra área.');
+    $this->ensureSchema(); // DDL must run before the transaction, never inside upsert().
+    $name='otros-indicadores-import-'.$areaId;$s=$this->db->prepare('SELECT GET_LOCK(?,5) ok');$s->bind_param('s',$name);$s->execute();$ok=(int)$s->get_result()->fetch_assoc()['ok'];$s->close();if($ok!==1)throw new \RuntimeException('Otro analista está cargando indicadores. Intenta nuevamente.');
+    $started=false;
+    try{
+      if(!$this->db->begin_transaction())throw new \RuntimeException('No se pudo iniciar la importación segura.');$started=true;
+      $years=array_values(array_unique(array_map('intval',$years)));$marks=implode(',',array_fill(0,count($years),'?'));$types='i'.str_repeat('i',count($years));$params=[$areaId,...$years];
+      $s=$this->db->prepare("SELECT id,area_id,funcionario_id,periodo_anio,periodo_mes,indicador,presupuesto,resultado FROM finanzas_otros_indicadores_mensual WHERE area_id=? AND periodo_anio IN ($marks) ORDER BY id FOR UPDATE");$s->bind_param($types,...$params);$s->execute();$existing=$s->get_result()->fetch_all(MYSQLI_ASSOC);$s->close();
+      \App\Services\CollectionUploadReconciliationService::assertBalanced($rows,$existing,$replace);
+      $deleted=$replace?$this->deleteByAreaYears($areaId,$years):0;
+      foreach($rows as$r)$this->upsert((int)$r['area_id'],(int)$r['funcionario_id'],(int)$r['anio'],(int)$r['mes'],(string)$r['indicador'],(string)$r['unidad'],(float)$r['peso'],(float)$r['presupuesto'],(float)$r['resultado'],(string)$r['observaciones'],'subida_otros_indicadores_mensual');
+      if(!$this->db->commit())throw new \RuntimeException('No se pudo confirmar la importación.');$started=false;return ['imported'=>count($rows),'deleted_rows'=>$deleted];
+    }catch(\Throwable $e){if($started)$this->db->rollback();throw $e;}
+    finally{$s=$this->db->prepare('SELECT RELEASE_LOCK(?)');$s->bind_param('s',$name);$s->execute();$s->close();}
   }
 
   /**
@@ -96,7 +120,7 @@ final class OtrosIndicadoresMensualesRepository
     $stmt = $this->db->prepare($sql);
     $params = [$areaId, ...$years];
     $stmt->bind_param($types, ...$params);
-    $stmt->execute();
+    if (!$stmt->execute()) throw new \RuntimeException('No se pudo reemplazar el año. La importación se revirtió.');
     $affected = (int)$stmt->affected_rows;
     $stmt->close();
     return $affected;

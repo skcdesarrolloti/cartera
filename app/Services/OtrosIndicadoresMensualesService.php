@@ -45,35 +45,13 @@ final class OtrosIndicadoresMensualesService
     $parsed = $this->parseRows($rows, $selectedAreaId);
     $dataRows = (array)($parsed['rows'] ?? []);
     $years = (array)($parsed['years'] ?? []);
-    $imported = 0;
-    $deletedRows = 0;
-
-    if ($replaceYears && $selectedAreaId > 0 && $years !== []) {
-      $deletedRows = $this->repository->deleteByAreaYears($selectedAreaId, $years);
-    }
-
-    foreach ($dataRows as $row) {
-      $this->repository->upsert(
-        (int)($row['area_id'] ?? 0),
-        (int)($row['funcionario_id'] ?? 0),
-        (int)($row['anio'] ?? 0),
-        (int)($row['mes'] ?? 0),
-        (string)($row['indicador'] ?? ''),
-        (string)($row['unidad'] ?? ''),
-        (float)($row['peso'] ?? 0.0),
-        (float)($row['presupuesto'] ?? 0.0),
-        (float)($row['resultado'] ?? 0.0),
-        (string)($row['observaciones'] ?? ''),
-        'subida_otros_indicadores_mensual'
-      );
-      $imported++;
-    }
+    $saved=$this->repository->importValidatedRows($selectedAreaId,$dataRows,$years,$replaceYears);
 
     return [
       'processed' => count($dataRows),
-      'imported' => $imported,
+      'imported' => $saved['imported'],
       'years' => $years,
-      'deleted_rows' => $deletedRows,
+      'deleted_rows' => $saved['deleted_rows'],
       'replace_mode' => $replaceYears,
     ];
   }
@@ -155,10 +133,13 @@ final class OtrosIndicadoresMensualesService
       $anio = (int)$this->valueAt($row, $headerMap, 'anio');
       $mes = (int)$this->valueAt($row, $headerMap, 'mes');
       $indicador = $this->canonicalizeIndicatorName($this->valueAt($row, $headerMap, 'indicador'));
+      $collection=CollectionUploadReconciliationService::canonical($indicador);
+      if($collection!==null)$indicador=$collection;
       if ($anio <= 0 && $mes <= 0 && $indicador === '') {
         continue;
       }
       if ($anio < 2000 || $anio > 2100 || $mes < 1 || $mes > 12 || $indicador === '') {
+        if($collection!==null)throw new InvalidArgumentException('Carga rechazada: año o mes inválido en recaudos, fila '.($i+1).'. No se guardó ninguna fila.');
         continue;
       }
 
@@ -169,6 +150,10 @@ final class OtrosIndicadoresMensualesService
       $peso = $this->parseNumeric($this->valueAt($row, $headerMap, 'peso'));
       $rawResultado=trim($this->valueAt($row,$headerMap,'resultado'));
       if($rawResultado==='')continue; // Un campo real vacío no equivale a cero confirmado.
+      if($collection!==null)foreach(['resultado','presupuesto']as$field){
+        $text=trim($this->valueAt($row,$headerMap,$field));$clean=str_ireplace(['COP','$'], '', $text);$clean=str_replace(["\xC2\xA0",' '],'',$clean);
+        if($text===''||!preg_match('/^-?[0-9]+(?:[.,][0-9]+)*$/',$clean))throw new InvalidArgumentException('Carga rechazada: fila '.($i+1).' · '.$anio.'-'.str_pad((string)$mes,2,'0',STR_PAD_LEFT).' · '.$indicador.': '.$field.' debe ser un importe numérico; escribe 0 solo si corresponde. No se guardó ninguna fila.');
+      }
       $presupuesto = $this->parseNumeric($this->valueAt($row, $headerMap, 'presupuesto'));
       $resultado = $this->parseNumeric($this->valueAt($row, $headerMap, 'resultado'));
       $observaciones = trim($this->valueAt($row, $headerMap, 'observaciones'));

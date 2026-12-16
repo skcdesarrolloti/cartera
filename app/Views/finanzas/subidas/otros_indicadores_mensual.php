@@ -31,10 +31,11 @@ $url = static fn(string $path): string => ($basePath !== '' ? $basePath : '') . 
       <div class="alert alert-success"><?php echo $h((string)$message); ?></div>
     <?php endforeach; ?>
     <?php foreach ((array)$errors as $error): ?>
-      <div class="alert alert-danger"><?php echo $h((string)$error); ?></div>
+      <div class="alert alert-danger" role="alert" style="white-space:pre-wrap"><?php echo $h((string)$error); ?></div>
     <?php endforeach; ?>
 
     <div class="alert alert-info mb-3"><strong>Área de trabajo: <?php echo $h((string)($areas[0]['nombre'] ?? 'Gestión Financiera')); ?></strong>. El destino es fijo; un área escrita en el archivo no cambia esta gestión.</div>
+    <div class="alert alert-warning mb-3"><strong>Validación obligatoria de recaudos:</strong> Primera fecha + Segunda fecha + Tercera fecha + Cuarta fecha debe ser igual a Recaudos Totales, <strong>al centavo</strong>, por año, mes y funcionario (consolidado por separado). Se comprueban tanto <strong>resultado real como presupuesto</strong>. Si hay una diferencia, faltan indicadores o hay duplicados de recaudo, se rechaza todo el archivo: no se guarda parcialmente ni se elimina el año anterior. El mensaje indica período, total, suma y diferencia.<br>Para corregir una sola fecha se compara con los demás importes ya guardados. Si marcas «Reemplazar los años», los cinco indicadores deben venir completos en el archivo para cada período de recaudo incluido. Los reales vacíos no se importan; los ceros deben ser explícitos. Esta validación no corrige históricos ni cambia el presupuesto calculado.</div>
     <div class="alert alert-info mb-3">
       <strong>Flujo recomendado:</strong>
       1) Sube primero los anios anteriores en Excel.
@@ -73,6 +74,7 @@ $url = static fn(string $path): string => ($basePath !== '' ? $basePath : '') . 
     <div class="card shadow-sm mb-3">
       <div class="card-body">
         <h2 class="h6">Plantillas de Gestión Financiera</h2><p>La plantilla mensual trae el año y mes consultados, con importes vacíos para diligenciar. Un resultado vacío no se importa; escribe 0 solo cuando confirmes que el valor real es cero. La plantilla histórica conserva los datos y años 2022–2025. El área de todas las filas es Gestión Financiera.</p>
+        <p>Después de una carga válida, <a href="<?php echo $h($url(\App\Controllers\RoleCollectionBudgetController::PATH)); ?>?area_id=<?php echo (int)$selectedAreaId; ?>&presupuesto_anio=<?php echo (int)$selectedYear+1; ?>">abrir el calculador de recaudo y KPI de <?php echo (int)$selectedYear+1; ?></a> para revisar la estadística actualizada y guardar una nueva versión. La carga no reemplaza automáticamente el presupuesto guardado ni modifica compensación.</p>
         <div class="d-flex flex-wrap gap-2">
           <a class="btn btn-outline-success btn-sm" href="<?php echo $h($url('finanzas/subidas/otros-indicadores-mensual')); ?>?area_id=<?php echo (int)$selectedAreaId; ?>&anio=<?php echo (int)$selectedYear; ?>&download_template=anual_excel">Plantilla histórica Gestión Financiera</a>
           <a class="btn btn-outline-primary btn-sm" href="<?php echo $h($url('finanzas/subidas/otros-indicadores-mensual')); ?>?area_id=<?php echo (int)$selectedAreaId; ?>&anio=<?php echo (int)$selectedYear; ?>&mes=<?php echo (int)$selectedMonth; ?>&download_template=mensual_excel">Plantilla mensual Gestión Financiera</a>

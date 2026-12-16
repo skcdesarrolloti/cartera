@@ -1,0 +1,25 @@
+<?php
+require dirname(__DIR__).'/app/autoload.php';
+use App\Services\CollectionUploadReconciliationService as S;
+$n=0;$check=function($ok,$why)use(&$n){if(!$ok)throw new RuntimeException($why);$n++;};
+$fail=function($rows,$existing=[],$replace=false,$part='')use($check){try{S::assertBalanced($rows,$existing,$replace);}catch(InvalidArgumentException $e){$check($part===''||str_contains($e->getMessage(),$part),'Detailed rejection: '.$part);return;}throw new RuntimeException('Accepted invalid upload');};
+$make=function($year=2026,$month=11,$person=0){$out=[];foreach(S::INDICATORS as$i=>$name)$out[]=['area_id'=>1,'funcionario_id'=>$person,'anio'=>$year,'mes'=>$month,'indicador'=>$name,'presupuesto'=>[40,30,20,10,100][$i],'resultado'=>[50,20,20,10,100][$i]];return $out;};
+$valid=$make();S::assertBalanced($valid,[],false);$check(true,'Complete matching file');
+$bad=$valid;$bad[4]['resultado']=100.01;$fail($bad,[],false,'0,01');
+$bad=$valid;$bad[4]['presupuesto']=101.;$fail($bad,[],false,'Presupuesto');
+$bad=$valid;$bad[0]['resultado']+=1000;$fail($bad,[],false,'2026-11');
+$fail(array_slice($valid,0,4),[],false,'faltan Recaudos Totales');
+$fail([$valid[0],$valid[0],...array_slice($valid,1)],[],false,'duplicado');
+$bad=$valid;$bad[]=$valid[0];$bad[5]['indicador']=' RECAUDO PRIMERA FECHA ';$fail($bad,[],false,'duplicado');
+S::assertBalanced([$valid[0]],$valid,false);$check(true,'Partial upload merges stored counterparts');
+$bad=[$valid[0]];$bad[0]['resultado']=49;$fail($bad,$valid,false,'Resultado real');
+$fail([$valid[0]],$valid,true,'faltan');
+S::assertBalanced($valid,$make(2026,11,1),false);$check(true,'Consolidated and employee scopes not mixed');
+$fail([$make(2026,11,1)[0]],$valid,false,'funcionario 1');
+$fail([...$valid,...array_slice($make(2026,12),0,4)],[],false,'2026-12');
+$zeros=$valid;foreach($zeros as&$r)$r['resultado']=$r['presupuesto']=0.;unset($r);S::assertBalanced($zeros,[],false);$check(true,'Explicit balanced zero accepted');
+$bad=$valid;$bad[0]['resultado']=null;$fail($bad,[],false,'falta un importe');
+$unrelated=[['area_id'=>1,'funcionario_id'=>0,'anio'=>2026,'mes'=>11,'indicador'=>'Saldos de Cartera','presupuesto'=>100.,'resultado'=>12.]];S::assertBalanced($unrelated,$bad,false);$check(true,'Unrelated indicators not blocked by preexisting discrepancies');
+$stored=[];foreach($valid as$i=>$r){$r['id']=$i+1;$r['periodo_anio']=$r['anio'];$r['periodo_mes']=$r['mes'];unset($r['anio'],$r['mes']);$stored[]=$r;}S::assertBalanced([$valid[0]],$stored,false);$check(true,'Database period format supported');
+$check(S::canonical(' RECAUDOS  TOTALES ')==='Recaudos Totales','Name normalization');
+echo "OK: $n upload reconciliation checks\n";
