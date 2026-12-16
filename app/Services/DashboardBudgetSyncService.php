@@ -7,7 +7,8 @@ final class DashboardBudgetSyncService
     public function __construct(private \mysqli $db,private DashboardBudgetApi $api=new DashboardBudgetApi()){}
     public function sources(int $area,int $year):array
     {
-        return ['billing'=>(new BillingForecastRepository($this->db))->latestAdopted($area,$year-1),'income'=>(new BillingForecastRepository($this->db,'42100501'))->latestAdopted($area,$year-1),'sales'=>(new BillingForecastRepository($this->db,'41559503'))->latestAdopted($area,$year-1),'movement'=>(new BusinessMovementBudgetRepository($this->db))->versions($area,$year-1,false,1)[0]??null,'advisors'=>(new BusinessAdvisorAllocationRepository($this->db))->versions($area,$year)[0]??null,'control'=>(new BusinessCommercialControlRepository($this->db))->latest($area,$year-1),'collection'=>(new RoleCollectionBudgetRepository($this->db))->versions($area,$year)[0]??null];
+        $advisorRepo=new BusinessAdvisorAllocationRepository($this->db);$index=$advisorRepo->index($area,$year);$advisor=isset($index[0])?$advisorRepo->find($area,$year,(int)$index[0]['id']):null;
+        return ['billing'=>(new BillingForecastRepository($this->db))->latestAdopted($area,$year-1),'income'=>(new BillingForecastRepository($this->db,'42100501'))->latestAdopted($area,$year-1),'sales'=>(new BillingForecastRepository($this->db,'41559503'))->latestAdopted($area,$year-1),'movement'=>(new BusinessMovementBudgetRepository($this->db))->versions($area,$year-1,false,1)[0]??null,'advisors'=>$advisor,'control'=>(new BusinessCommercialControlRepository($this->db))->latest($area,$year-1),'collection'=>(new RoleCollectionBudgetRepository($this->db))->versions($area,$year)[0]??null];
     }
     public function plan(int $area,int $year):array
     {
