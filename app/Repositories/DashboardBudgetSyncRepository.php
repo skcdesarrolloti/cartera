@@ -37,4 +37,12 @@ final class DashboardBudgetSyncRepository
     {
         $s=$this->db->prepare('SELECT id FROM finanzas_dashboard_sync_runs WHERE area_id=? AND anio=? ORDER BY id DESC LIMIT 25');$s->bind_param('ii',$area,$year);$s->execute();$ids=$s->get_result()->fetch_all(MYSQLI_ASSOC);$s->close();return array_map(fn($r)=>$this->find($area,$year,(int)$r['id']),$ids);
     }
+    /** Identity migration checks search the complete audit, not just the visible recent-history window. */
+    public function previousIdentity(int $area,int $year,string $source):?array
+    {
+        $before=PHP_INT_MAX;
+        while(true){$s=$this->db->prepare("SELECT id,contenido FROM finanzas_dashboard_sync_runs WHERE area_id=? AND anio=? AND id<? AND JSON_SEARCH(contenido,'one',?,NULL,'$.rows[*].data[*]._source') IS NOT NULL ORDER BY id DESC LIMIT 1");$s->bind_param('iiis',$area,$year,$before,$source);$s->execute();$r=$s->get_result()->fetch_assoc();$s->close();if(!$r)return null;$before=(int)$r['id'];$p=json_decode($r['contenido'],true,128,JSON_THROW_ON_ERROR);
+            foreach(array_slice($p['rows'],0,$p['cursor'])as$old)if(($old['data'][0]['_source']??null)===$source)return$old['data'][0];
+        }
+    }
 }

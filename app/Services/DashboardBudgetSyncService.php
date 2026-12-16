@@ -42,7 +42,7 @@ final class DashboardBudgetSyncService
             $p=$run['payload'];$current=self::manifest($this->plan($area,$year)['groups'],$run['destino']);if(!hash_equals($p['source_hash'],$current['source_hash'])){$p['error']='Cambió la versión aprobada. Las metas restantes no se enviaron; inicia una nueva actualización.';$repo->saveRun($area,$year,$id,'obsolete',$p);return$repo->find($area,$year,$id);}
             for($i=0;$i<max(1,min(4,$batch))&&$p['cursor']<count($p['rows']);$i++){
                 $item=$p['rows'][$p['cursor']];$previous=null;$sourceKey=$item['data'][0]['_source']??null;
-                if($sourceKey)foreach($repo->recent($area,$year)as$past){foreach(array_slice($past['payload']['rows'],0,$past['payload']['cursor'])as$old){if(($old['data'][0]['_source']??null)===$sourceKey){$previous=$old['data'][0];break 2;}}}
+                if($sourceKey)$previous=$repo->previousIdentity($area,$year,$sourceKey);
                 $result=$this->api->upsert($item['data'],$previous);$p['counts'][$result['action']]++;$p['cursor']++;
                 $done=[];foreach(array_slice($p['rows'],0,$p['cursor'])as$r)$done[$r['group']]=($done[$r['group']]??0)+1;
                 foreach($done as$group=>$count)if($count===$p['group_counts'][$group]&&!isset($p['verified_groups'][$group]))$p['verified_groups'][$group]=(new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota')))->format('Y-m-d H:i:s');
