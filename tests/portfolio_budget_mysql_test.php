@@ -23,4 +23,10 @@ $b[1]=110000000.;$new=S::calculate(S::validate($saved['plan']),$b,$ref);$check($
 $check((float)$repo->versions(1,2037)[0]['result']['portfolio']['closing']===624500000.,'Recalculation does not mutate saved snapshot');
 try{$repo->append(1,2037,$p,$r,(int)($old[0]['id']??0));throw new RuntimeException('Stale write accepted');}catch(RuntimeException $e){$check(str_contains($e->getMessage(),'versión más reciente'),'Concurrent old version rejected');}
 $check((int)$repo->versions(1,2037)[0]['id']===$id,'Rejected save preserves latest snapshot');
+$p['portfolio']['opening']=null;$p['portfolio']['opening_source']='Diciembre aún pendiente de cierre; no asumir cero';$p['portfolio']['months'][3]['adjustments']=null;
+$p=S::validate($p);$pendingResult=S::calculate($p,$b,$ref);$pendingId=$repo->append(1,2037,$p,$pendingResult,$id);$loaded=$repo->versions(1,2037);
+$check((int)$loaded[0]['id']===$pendingId&&$loaded[0]['plan']['portfolio']['opening']===null,'Missing December stays null through save and reload');
+$check($loaded[0]['plan']['portfolio']['months'][3]['adjustments']===null&&$loaded[0]['result']['portfolio']['closing']===null,'Missing adjustment and closing never stored as zero');
+$check($loaded[0]['plan']['portfolio']['opening_source']===$p['portfolio']['opening_source']&&$loaded[0]['plan']['portfolio']['months'][2]['observations']===$p['portfolio']['months'][2]['observations'],'Pending bases and monthly notes persist');
+$check((int)$loaded[1]['id']===$id&&(float)$loaded[1]['result']['portfolio']['closing']===624500000.,'Later pending version preserves earlier complete snapshot');
 echo "OK: $n isolated portfolio persistence checks\n";

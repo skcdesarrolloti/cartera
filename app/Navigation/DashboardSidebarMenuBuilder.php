@@ -54,7 +54,6 @@ final class DashboardSidebarMenuBuilder
         $link('Presupuesto de nómina · 5105', \App\Support\BudgetWorkspace::PATH.'/costos-gastos/nomina', ['area_id'=>max(1,$financialAreaId),'recaudos_area_id'=>max(1,$areaId),'anio'=>$budgetYear,'mes'=>1,'presupuesto_anio'=>$budgetYear]),
         $link('Presupuesto de cartera y recaudo', \App\Controllers\RoleCollectionBudgetController::PATH, ['area_id'=>max(1,$financialAreaId),'recaudos_area_id'=>max(1,$financialAreaId),'presupuesto_anio'=>$budgetYear]),
         ...(\App\Support\BudgetWorkspace::PREVIOUS_PLANNING_ENABLED ? [$link('Presupuesto y metas', '/finanzas/presupuesto-metas', ['area_id'=>max(1,$financialAreaId),'mes'=>$mes>0?min(12,$mes):12])] : []),
-        $link('Simulador de nómina · borradores', '/finanzas/ayudas/nomina', ['area_id'=>max(1,$financialAreaId),'mes'=>$mes>0?min(12,$mes):12,'plan_anio'=>$budgetYear]),
       ]],
       ['title' => 'PLANEACIÓN FINANCIERA', 'entries' => [
         $link('Financiación y costo de capital', '/finanzas/analisis/control-deuda'),
