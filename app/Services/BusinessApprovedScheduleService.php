@@ -7,7 +7,10 @@ final class BusinessApprovedScheduleService
 {
     public static function signature(array $plan):string
     {
-        return hash('sha256',json_encode([$plan['planning_mode'],$plan['flows'],$plan['capture']],JSON_THROW_ON_ERROR|JSON_PRESERVE_ZERO_FRACTION));
+        // JSON persistence can turn 292.0 into 292; normalize exactly as the form validator does.
+        $flows=[];foreach(BusinessMovementForecastService::FLOWS as$key=>$label){$r=$plan['flows'][$key];$flows[$key]=['mode'=>$r['mode'],'value'=>(float)$r['value'],'selected'=>$r['selected']];}
+        $capture=BusinessCaptureValueService::validate($plan['capture'],$plan['planning_mode']==='auto_value');
+        return hash('sha256',json_encode([$plan['planning_mode'],$flows,$capture],JSON_THROW_ON_ERROR|JSON_PRESERVE_ZERO_FRACTION));
     }
     public static function validate(array $raw,int $year):array
     {

@@ -11,6 +11,7 @@ $check($r['flows']['entries']['selected']['months_count'][1]===18,'January survi
 $check($r['flows']['entries']['selected']['count']===293,'Annual sum derives from twelve months, never hardcoded');
 $check($r['flows']['entries']['selected']['canon']===586000000.,'Annual canon reconciles');
 $check($r['approved_schedule']['applied']===true&&serialize([$p,$c])===$before,'Pure calculation preserves actual inputs');
+$roundTrip=json_decode(json_encode($p,JSON_THROW_ON_ERROR),true);$check(S::apply($c,$roundTrip,['version'=>24])['approved_schedule']['applied'],'Calendar survives JSON database round trip');
 $check(!S::apply($c,$p,['version'=>25])['approved_schedule']['applied'],'Changed financial version requires review');
 $changed=$p;$changed['flows']['entries']['value']=294.;$check(!S::apply($c,$changed,['version'=>24])['approved_schedule']['applied'],'New analyst input is not silently overridden');
 foreach(['missing','fraction','value_without_count']as$case){$bad=$s;if($case==='missing')unset($bad['months'][12]);elseif($case==='fraction')$bad['months'][1]['count']=18.5;else{$bad['months'][1]['count']=0;$bad['months'][1]['canon']=1;}$rejected=false;try{S::validate($bad,2026);}catch(InvalidArgumentException){$rejected=true;}$check($rejected,'Reject invalid schedule '.$case);}
