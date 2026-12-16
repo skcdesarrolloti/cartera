@@ -1,5 +1,6 @@
 <?php
 $diagnosticTexts=[
+ 'first_cut'=>['Primer corte de recaudo','Importe que se espera recaudar en la primera fecha de corte registrada en SIMI. En modalidad histórica: recaudo presupuestado del mes × participación histórica de la primera fecha. Se suma por meses para el año y ya forma parte del recaudo total; no es una cuota o comisión de un negocio nuevo.'],
  'mae'=>['MAE · error absoluto medio','Promedio de |recaudo real − recaudo estimado| en los meses de prueba. Se expresa en COP por mes. Menor es mejor. Ejemplo: errores +$10 y −$20 millones dan MAE $15 millones.'],
  'rmse'=>['RMSE · raíz del error cuadrático medio','Raíz del promedio de (recaudo real − estimado)². Se expresa en COP por mes y penaliza más los errores grandes. Con errores +$10 y −$20 millones, RMSE es $15,81 millones. Menor es mejor; no es un intervalo ni una probabilidad.'],
  'bias'=>['Sesgo · error medio con signo','Promedio de recaudo real − estimado, en COP por mes. Positivo: el modelo estima menos recaudo del que ocurrió. Negativo: estima más. Cercano a cero indica poco sesgo, pero errores positivos y negativos pueden cancelarse; revisa también MAE y RMSE.'],

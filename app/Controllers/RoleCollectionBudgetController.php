@@ -17,6 +17,9 @@ final class RoleCollectionBudgetController
         $base=rtrim(str_replace('\\','/',dirname((string)($_SERVER['SCRIPT_NAME']??'/index.php'))),'/');if($base==='.')$base='';
         $billing=(new BillingForecastRepository($db))->latestAdopted($area,$year-1);$b=$billing['calculation']['selected']??[];$billingMonths=$b['budget_months']??$b['months']??[];
         $commercial=(new BusinessCommercialControlRepository($db))->latest($area,$year-1);
+        $movementLatest=(new \App\Repositories\BusinessMovementBudgetRepository($db))->versions($area,$year-1,false,1)[0]??null;
+        $advisorRepository=new \App\Repositories\BusinessAdvisorAllocationRepository($db);$advisorIndex=$advisorRepository->index($area,$year);$advisorLatest=isset($advisorIndex[0])?$advisorRepository->find($area,$year,(int)$advisorIndex[0]['id']):null;
+        $kpiAudit=\App\Services\CollectionKpiReferenceService::compare($commercial['control']??[],$movementLatest,$advisorLatest);
         $income=(new BillingForecastRepository($db,'42100501'))->latestAdopted($area,$year-1);$inc=$income['calculation']['selected']??[];$incomeMonths=$inc['budget_months']??$inc['months']??[];
         $repo=new RoleCollectionBudgetRepository($db);$versions=$repo->versions($area,$year);$latest=$versions[0]??null;$plan=Model::validate($latest['plan']??Model::defaults());$error='';$message='';$previewed=false;$expected=(int)($latest['id']??0);
         $historyRaw=(new \App\Repositories\CollectionHistoryRepository($db))->read($area,$year-1);
