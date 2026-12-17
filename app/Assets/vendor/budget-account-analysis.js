@@ -24,7 +24,7 @@
     const cells=document.getElementById('account-analysis-months');cells.replaceChildren();
     const payrollMoney=c=>c?.value!==null&&c?.value!==undefined?money(c.value):(c?.status==='sin_fuente'?'Pendiente':money(c?.known??0)+' + pendiente');
     if(data.payroll){Object.values(data.months).forEach(c=>cells.append(el('td',payrollMoney(c))));cells.append(el('th',payrollMoney(data.total)));}
-    else{const values=calculation?Object.values(calculation.months):Array(12).fill(null);values.forEach(v=>cells.append(el('td',money(v))));cells.append(el('th',money(calculation?.annual)));}
+    else{const values=calculation?Object.values(calculation.months):Array(12).fill(null);const fees=data.investmentCommissions;if(fees)values.forEach((v,i)=>{values[i]=v==null||fees[i+1]==null?null:Math.round((v+fees[i+1])*100)/100;});values.forEach(v=>cells.append(el('td',money(v))));cells.append(el('th',money(values.some(v=>v==null)?null:Math.round(values.reduce((a,b)=>a+b,0)*100)/100)));}
     for(const [i,row]of plan.rows.entries()){
       const line=calculation?.lines[i];
       const monthly=document.getElementById(`account-monthly-${i}`),annual=document.getElementById(`account-annual-${i}`),summary=document.getElementById(`account-line-value-${i}`),title=document.getElementById(`account-line-name-${i}`),warning=document.getElementById(`account-line-warning-${i}`);

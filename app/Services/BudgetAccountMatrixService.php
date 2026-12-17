@@ -118,6 +118,16 @@ final class BudgetAccountMatrixService
             $calculated=BudgetAccountAnalysisService::calculate($plan,self::incomeBases($catalog,$currentDetails,$values));
             foreach ($calculated['months'] as $month=>$amount) $values[$code][$month]=['value'=>$amount,'known'=>$calculated['known_months'][$month],'status'=>($plan['no_budget']??false)?'excluido':($amount===null?'parcial':'calculado'),'sources'=>['Análisis de cuenta · versión '.$snapshot['id']]];
         }
+        $investment=$incomeForecasts[InvestmentBudgetService::ACCOUNT]??null;
+        if(isset($investment['calculation']['fund_commissions'])&&isset($currentDetails['53051505'])){
+            foreach($investment['calculation']['fund_commissions']as$m=>$fee){
+                $cell=$values['53051505'][$m]??['value'=>0.,'known'=>0.,'status'=>'calculado','sources'=>[]];
+                $cell['known']=round($cell['known']+($fee??0.),2);
+                $cell['value']=$cell['value']===null||$fee===null?null:$cell['known'];$cell['status']=$cell['value']===null?'parcial':'calculado';
+                $cell['sources'][]='Comisión fiducias · portafolio aprobado versión '.$investment['id'].' · ingreso aumentado por igual importe';
+                $values['53051505'][$m]=$cell;
+            }
+        }
         if($salesSnapshot){
             $sales=SalesCommissionBudgetService::calculate($salesSnapshot['plan']['sales_commission_budget']);
             foreach($sales['totals']['external']as$m=>$amount)if(isset($currentDetails[SalesCommissionBudgetService::EXTERNAL_ACCOUNT]))$values[SalesCommissionBudgetService::EXTERNAL_ACCOUNT][$m]=['value'=>$amount,'known'=>$amount??0.,'status'=>$amount===null?'parcial':'calculado','sources'=>['Consultores externos · comisiones de venta · versión '.$salesSnapshot['id']]];

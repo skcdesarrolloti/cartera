@@ -28,6 +28,14 @@ final class InvestmentBudgetController
         if($version!==''){foreach($versions as$v)if((string)$v['id']===(string)$version&&isset($v['plan']['investment_budget'])){$config=$v['plan']['investment_budget'];$readOnly=true;break;}if(!$readOnly){http_response_code(404);echo 'Versión de inversiones no encontrada.';return;}}
         $previousConfig=null;$copied=false;if(!$readOnly&&!isset($source['investment_budget'])&&$year>2024){foreach($repo->versions($area,$year-2)as$prior)if(isset($prior['plan']['investment_budget'])){$previousConfig=$prior['plan']['investment_budget'];break;}if($previousConfig&&$this->request->method()==='GET'&&$this->request->query('copy_previous','')==='1'){$config=$previousConfig;$config['year']=$year;foreach($config['instruments']as&$instrument){$instrument['months']=[];$instrument['variable_rates']=[];$instrument['historical_rates']=[];}unset($instrument);$copied=true;}}
         $_SESSION['investment_budget_csrf']??=bin2hex(random_bytes(32));$csrf=$_SESSION['investment_budget_csrf'];$adopted=$repo->latestAdopted($area,$year-1);
+        $voucher=$this->request->query('voucher_month','');
+        if($this->request->method()==='GET'&&$voucher!==''){
+            $requested=$this->request->query('voucher_version','');$snapshot=null;
+            foreach($versions as$v)if((string)$v['id']===(string)$requested&&$v['adopted']){$snapshot=$v;break;}
+            try{if(!$snapshot||!is_scalar($voucher)||!ctype_digit((string)$voucher))throw new \InvalidArgumentException('Documento no encontrado.');$document=\App\Services\InvestmentCommissionVoucher::data($snapshot,(int)$voucher);$pdf=\App\Services\InvestmentCommissionVoucher::pdf($document);}
+            catch(\InvalidArgumentException $e){http_response_code(422);echo htmlspecialchars($e->getMessage(),ENT_QUOTES,'UTF-8');return;}
+            header('Content-Type: application/pdf');header('X-Content-Type-Options: nosniff');header('Content-Disposition: attachment; filename="Fiducias_estimado_'.$year.'_'.sprintf('%02d',(int)$voucher).'_v'.(int)$snapshot['id'].'.pdf"');echo $pdf;return;
+        }
         if($this->request->method()==='POST')try{
             if($readOnly)throw new \InvalidArgumentException('Abre la versión vigente para editar.');$token=$this->request->post('csrf');if(!is_string($token)||!hash_equals($csrf,$token))throw new \InvalidArgumentException('La sesión venció. Actualiza antes de guardar.');FinancialAreaScopeService::assertDestination($this->request->post('area_id'),$area);
             $posted=$this->request->post('expected');if(!is_scalar($posted)||!ctype_digit((string)$posted)||(int)$posted!==$expected)throw new \RuntimeException('Existe una versión más reciente. No se sobrescribió el portafolio.');

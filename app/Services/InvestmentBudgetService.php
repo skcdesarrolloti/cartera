@@ -31,6 +31,8 @@ final class InvestmentBudgetService
             $r['retention_pct']=InterestBudgetService::number($row['retention_pct']??null,100);$r['retention_base_pct']=InterestBudgetService::number($row['retention_base_pct']??100,100);
             $r['fee_monthly']=InterestBudgetService::number($row['fee_monthly']??0);$r['start']=InterestBudgetService::date($row['start']??null);$r['maturity']=InterestBudgetService::date($row['maturity']??null);
             $r['accumulate']=($row['accumulate']??false)===true;$r['balance_date']=InterestBudgetService::date($row['balance_date']??null);$r['fee_included']=($row['fee_included']??false)===true;$r['fund_fee_ea']=InterestBudgetService::number($row['fund_fee_ea']??null,100);
+            $r['separate_fund_fee']=($row['separate_fund_fee']??false)===true;
+            if($r['separate_fund_fee']&&(!$r['accumulate']||!$r['fee_included']||$r['fund_fee_ea']===null))throw new \InvalidArgumentException('Para separar la comisión del fondo se requiere acumulación, rentabilidad neta de comisión y tarifa EA conocida.');
             if($r['fee_included']&&$r['fee_monthly']!==0.)throw new \InvalidArgumentException('La comisión del fondo ya está incluida en la tasa: no registres otro cargo mensual.');
             if($r['accumulate']&&($r['type']!=='fiducia'||!in_array($r['method'],['rate','variable'],true)||$r['rate_unit']!=='ea'||$r['maturity']!==null||!$r['balance_date']))throw new \InvalidArgumentException('Acumulación: fiducia abierta, tasa EA, fecha del saldo y sin vencimiento fijo.');
             if($r['accumulate']&&($row['reinvestment']['enabled']??false))throw new \InvalidArgumentException('No reinviertas como caja el rendimiento ya acumulado.');
@@ -123,6 +125,10 @@ final class InvestmentBudgetService
         if($config['status']==='included'&&!$config['instruments'])foreach($totals as$key=>$_)$totals[$key]=array_fill(1,12,null);
         $annual=[];foreach($totals as$key=>$months)$annual[$key]=in_array(null,$months,true)?null:round(array_sum($months),2);
         $result=['instruments'=>$rows,'totals'=>$totals,'known'=>$known,'annual'=>$annual,'selected'=>['label'=>'Rendimientos por instrumento financiero','annual'=>$annual['gross'],'months'=>$totals['gross'],'budget_months'=>$totals['gross']],'calculated_at'=>$today];
+        $commissions=array_fill(1,12,0.);
+        if($config['status']!=='none')foreach($rows as$c)foreach($c['fund_commissions']??[]as$m=>$fee)$commissions[$m]=$commissions[$m]===null||$fee===null?null:round($commissions[$m]+$fee,2);
+        $result['fund_commissions']=$commissions;$result['annual']['fund_commissions']=in_array(null,$commissions,true)?null:round(array_sum($commissions),2);
+        $result['annual']['after_fund_commissions']=$annual['gross']===null||$result['annual']['fund_commissions']===null?null:round($annual['gross']-$result['annual']['fund_commissions'],2);
         $result['decision']=InvestmentDecisionService::compare($config,$result);return$result;
     }
 }

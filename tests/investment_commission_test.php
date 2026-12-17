@@ -1,0 +1,25 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/../app/autoload.php';
+use App\Services\{InvestmentBudgetService as S,BudgetAccountMatrixService as M,InvestmentCommissionVoucher as V};
+$n=0;$check=static function(bool $ok,string $message)use(&$n){if(!$ok)throw new RuntimeException($message);$n++;};
+$row=['id'=>'commission-fund-01','type'=>'fiducia','entity'=>'Aval','reference'=>'001','capital'=>10000000.,'balance_date'=>'2026-12-31','start'=>'2027-01-01','method'=>'rate','rate_pct'=>9.03,'rate_unit'=>'ea','fee_monthly'=>0,'fee_included'=>true,'fund_fee_ea'=>1.5,'accumulate'=>true,'return_capital'=>false];
+$net=S::calculate(S::validate(['year'=>2027,'instruments'=>[$row]],2027));$row['separate_fund_fee']=true;$config=S::validate(['year'=>2027,'instruments'=>[$row]],2027);$c=S::calculate($config);$fund=$c['instruments'][$row['id']];
+$fee=0.;for($d=0;$d<31;$d++)$fee+=10000000*pow(1.0903,$d/365)*(pow(1.015,1/365)-1);
+$check($fund['fund_commissions'][1]===round($fee,2),'Daily EA commission follows prior daily balance');
+$check($c['annual']['after_fund_commissions']===$net['annual']['gross'],'Gross up minus fee keeps original net income');
+$check($fund['accumulation']===$net['instruments'][$row['id']]['accumulation'],'No second deduction from fund balances');
+$check($c['annual']['cash']===0.&&$c['annual']['capital']===0.&&$c['annual']['fees']===0.,'Internal fee does not invent cash flow or capital income');
+$row2=$row;$row2['id']='commission-fund-02';$row2['reference']='002';$two=S::calculate(S::validate(['year'=>2027,'instruments'=>[$row,$row2]],2027));
+$check(abs($two['annual']['fund_commissions']-2*$c['annual']['fund_commissions'])<.01,'Two distinct funds counted exactly once');
+$catalog=['42100503'=>['name'=>'Rendimientos'],'53051505'=>['name'=>'Comisiones'],'5305'=>['name'=>'Financieros']];
+$other=['source'=>'detail','no_budget'=>false,'rows'=>[['name'=>'Otras comisiones','method'=>'annual','prior_amount'=>560000.,'increase_pct'=>10.,'months'=>range(1,12),'adjust_from'=>1,'participation_pct'=>100.,'base_source'=>'manual']]];
+$snapshot=['id'=>53,'adopted'=>true,'created_at'=>'2026-12-17 10:00:00','plan'=>['investment_budget'=>$config],'calculation'=>$c];
+$matrix=(new M())->build($catalog,[],[],2027,['53051505'=>['id'=>92,'plan'=>$other]],['42100503'=>$snapshot]);$rows=array_column($matrix['groups']['financieros']['rows'],null,'code');
+$check(abs($rows['53051505']['total']['value']-(616000.04+$c['annual']['fund_commissions']))<.1,'Manual bank commissions preserved plus one linked fund fee');
+$again=(new M())->build($catalog,[],[],2027,['53051505'=>['id'=>92,'plan'=>$other]],['42100503'=>$snapshot]);$check($again===$matrix,'Reload cannot duplicate linked expense');
+$data=V::data($snapshot,1);$check($data['debits']===$data['credits']&&abs($data['gross']-$data['fee']-$data['net'])<.01,'Voucher balances and reconciles net');$pdf=V::pdf($data);$check(str_starts_with($pdf,'%PDF-1.4')&&str_contains($pdf,'NO ES UN COMPROBANTE REAL'),'PDF identifies estimates');
+$row['state']='cancelled';$cancelled=S::calculate(S::validate(['year'=>2027,'instruments'=>[$row]],2027));$check($cancelled['annual']['fund_commissions']===0.,'Cancelled investment excluded');
+$row['state']='active';$row['method']='variable';$row['variable_rates']=array_fill(1,12,9.03);$row['variable_rates'][2]=null;$pending=S::calculate(S::validate(['year'=>2027,'instruments'=>[$row]],2027));$check($pending['fund_commissions'][2]===null&&$pending['annual']['after_fund_commissions']===null,'Unknown rates remain pending');
+$row['method']='rate';$none=S::calculate(S::validate(['year'=>2027,'status'=>'none','instruments'=>[$row]],2027));$check($none['annual']['fund_commissions']===0.,'Excluded portfolio has no linked commission');
+echo "$n investment commission checks passed\n";

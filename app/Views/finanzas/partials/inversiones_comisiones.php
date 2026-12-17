@@ -1,0 +1,10 @@
+<details open class="border rounded p-3 my-3"><summary>Comisión de las fiducias: ingreso bruto y resultado neto</summary>
+<p class="mt-2">La comisión del fondo se estima diariamente sobre el saldo previo, con la tarifa EA de cada ficha. Ya está incluida en la rentabilidad publicada: al separarla en 53051505, aumentamos el ingreso 42100503 por el mismo importe. El saldo de la inversión y su rendimiento neto no cambian.</p>
+<button type="button" class="btn btn-sm btn-outline-primary" title="Comisión diaria = saldo anterior × [(1 + tarifa EA/100)^(1/365) − 1]. Se suman los días del mes y se redondea a centavos. No se calcula sobre los intereses.">?</button>
+<div id="investment-fund-commissions" class="scroll"></div>
+<p class="help">La 53051505 conserva, además, las otras comisiones bancarias de su análisis manual. Esta tabla muestra únicamente las comisiones internas de estas fiducias.</p>
+<h3 class="h6">Documento mensual para revisión y registro en SIMI</h3>
+<p>Descarga el documento de la versión <strong>aprobada</strong>. Contiene la conciliación y la propuesta de débitos y créditos. El presupuesto de 2027 es estimado; para contabilizar un mes real se requiere el extracto, la comisión certificada y confirmar el auxiliar de la inversión. El aplicativo no envía asientos a SIMI.</p>
+<?php if($adopted&&isset($adopted['calculation']['fund_commissions'])): ?><div class="d-flex flex-wrap gap-2"><?php foreach($months as$m=>$label): ?><a class="btn btn-outline-primary btn-sm" href="<?php echo $h($url.'&voucher_month='.$m.'&voucher_version='.(int)$adopted['id']); ?>">PDF · <?php echo $label; ?></a><?php endforeach; ?></div><p class="help mt-2">Fuente: portafolio aprobado v<?php echo (int)$adopted['id']; ?>. Los cambios sin guardar no se incluyen en el documento.</p><?php else: ?><p class="text-warning">Guarda y aplica la presentación de comisión separada para habilitar los documentos mensuales.</p><?php endif; ?>
+<a href="<?php echo $h($base.'/finanzas/presupuesto-gestion/variables/financieros?'.http_build_query($context+['cuenta'=>'53051505'])); ?>#account-analysis">Consultar presupuesto de la cuenta 53051505</a>
+</details>
