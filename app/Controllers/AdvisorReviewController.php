@@ -67,21 +67,21 @@ final class AdvisorReviewController
                 http_response_code(409);echo 'La sesión venció. Vuelve atrás y conserva tus observaciones antes de actualizar.';return;
             }
             if(!$post){
-                $t=[];$a=[];$source='Plan anual de referencia';
-                if($year===2027)foreach($team[$id]['targets'] as $k=>$arr)$t[$k]=$arr[$m-1];
+                $goals=$results=array_fill(1,12,[]);
+                $source='Sin historial para esta asesora';
                 if($year===2027||$id<900000000){
                     try{
-                        $remote=[];
-                        foreach((new DashboardBudgetApi())->budgets($year) as $row){
-                            if((int)$row['id_area']!==1||(int)$row['id_empleado']!==$id||(int)$row['month']!==$m||$row['tipo_valor']!=='cantidad')continue;
-                            $k=(int)$row['id_tipo'];if(!in_array($k,[3,5,9,14],true))continue;
-                            if(isset($remote[$k]))throw new \RuntimeException();
-                            $remote[$k]=(int)$row['cantidad'];
-                        }
-                        $t=$remote;$source='Dashboard comercial · Arrendamientos';
-                    }catch(\Throwable){$source=$year===2027?'Referencia anual guardada. No se pudo actualizar el dashboard.':'Presupuesto pendiente de consulta';}
-                    if($closed)$a=Review::actual($year,$m,$id);
+                        $goals=Review::yearGoals((new DashboardBudgetApi())->budgets($year),$id);
+                        $source='Dashboard comercial · Arrendamientos';
+                    }catch(\Throwable){
+                        if($year===2027)foreach($team[$id]['targets'] as $k=>$arr)
+                            foreach($arr as $i=>$v)$goals[$i+1][$k]=$v;
+                        $source=$year===2027?'Referencia anual guardada. No se pudo actualizar el dashboard.':'Presupuesto pendiente de consulta';
+                    }
+                    try{$results=Review::yearActual($year,$id);}
+                    catch(\Throwable){$source.=' · Resultados por verificar';}
                 }
+                $t=$goals[$m];$a=$results[$m];
                 $metrics=[];
                 foreach([3=>'Precaptaciones',5=>'Captaciones',14=>'Estudios',9=>'Negocios']as$k=>$label){
                     $value=$a[$k===14?'total':$k]??null;

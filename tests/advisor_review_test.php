@@ -15,3 +15,25 @@ verifyReview(R::actual(2199,1,5)===[]);
 $bytes=AdvisorMonthlyPdf::render(['metrics'=>[],'date'=>'2026','period'=>'Noviembre','name'=>'Prueba','kpi'=>$kpi,'targetRate'=>'62,50 %','notes'=>['Notas'=>str_repeat('Texto (de prueba) ',70)]]);
 verifyReview(str_starts_with($bytes,'%PDF-')&&str_ends_with($bytes,'%%EOF'));
 echo "Indicadores, distribución y PDF correctos\n";
+$reports=[
+    14=>['filters'=>['id_empleado'=>'5'],'serie_mensual'=>[
+        ['month'=>11,'total'=>11,'entregados'=>4,'rechazados'=>0],['month'=>12,'total'=>6]]],
+    'tasks'=>['filters'=>['id_empleado'=>5],'serie_mensual'=>[['month'=>11,'total_tickets'=>59,'tickets_con_estudio'=>9]]],
+    3=>['items'=>[['month'=>11,'ejecutado'=>8],['month'=>12,'ejecutado'=>2]]],
+    9=>['colocaciones'=>[
+        ['year'=>2026,'month'=>11,'funcionario_id'=>'5','total'=>2],
+        ['year'=>2026,'month'=>11,'funcionario_id'=>'5','total'=>2],
+        ['year'=>2026,'month'=>11,'funcionario_id'=>'1508','total'=>9],
+        ['year'=>2026,'month'=>12,'funcionario_id'=>'5','total'=>1]]]
+];
+$yearRows=R::monthlyRows($reports,2026,5,11);
+verifyReview(count($yearRows)===12&&$yearRows[12]===[]&&$yearRows[1]===[]);
+verifyReview($yearRows[11][9]===4&&$yearRows[11]['total']===11&&$yearRows[11]['rechazados']===0);
+verifyReview($yearRows[11]['tasks']===59&&$yearRows[11]['linked']===9&&$yearRows[11][3]===8);
+$target=['id_area'=>1,'id_empleado'=>5,'month'=>1,'id_tipo'=>9,'tipo_valor'=>'cantidad','cantidad'=>0];
+$goals=R::yearGoals([$target],5);
+verifyReview($goals[1][9]===0&&$goals[2]===[]&&R::yearGoals([$target],1508)[1]===[]);
+$duplicate=false;
+try{R::yearGoals([$target,$target],5);}catch(RuntimeException){$duplicate=true;}
+verifyReview($duplicate);
+echo "Doce meses, corte, metas y asesor verificados\n";

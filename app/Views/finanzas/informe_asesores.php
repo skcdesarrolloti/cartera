@@ -31,6 +31,8 @@ if($field==='advisor')$options=array_combine(array_keys($team),$options);?>
 <label><?= ['advisor'=>'Asesora','year'=>'Año','month'=>'Mes'][$field] ?><select name="<?= $field ?>">
 <?php foreach($options as $v=>$l):?><option value="<?= $v ?>" <?= $v===['advisor'=>$id,'year'=>$year,'month'=>$m][$field]?'selected':'' ?>><?= $h($l) ?></option><?php endforeach ?></select></label><?php endforeach ?>
 <button>Consultar y actualizar</button></form></section>
+<?php if(!$post)require __DIR__.'/partials/asesor_anual.php'; ?>
+<div id="detalle-mes"></div>
 <section><h2><?= $h($data['name'].' · '.$data['period']) ?></h2><p class="muted"><?= $h($data['source'].' · '.$data['date']) ?> · Bogotá</p>
 <?php if(!$closed||!$data['actual']):?><p class="warn"><?= !$closed?'Mes abierto o futuro. Se muestran metas, sin calificar resultados.':'Sin resultados confirmados para esta asesora. Verifica el identificador y la carga del mes.' ?></p><?php endif ?>
 <div class="scroll"><table><tr><th>Actividad</th><th>Meta</th><th>Resultado</th><th>Ejecución</th></tr>

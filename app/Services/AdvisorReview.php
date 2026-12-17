@@ -62,41 +62,98 @@ final class AdvisorReview
         }
         return ['id'=>$record['id'],'by'=>$b]+$r;
     }
-    private static function read(array $q):array
+    /** One request per source, regardless of the number of months displayed. */
+    private static function readSeries(array $queries):array
     {
-        $c=curl_init(DashboardBudgetApi::URL.'?'.http_build_query($q));
-        $headers=['Accept: application/json'];$token=getenv('CARTERA_REPORTES_TOKEN');
-        if($token)$headers[]='Authorization: Bearer '.$token;
-        curl_setopt_array($c,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_CONNECTTIMEOUT=>3,CURLOPT_TIMEOUT=>15,CURLOPT_HTTPHEADER=>$headers]);
-        $raw=curl_exec($c);$ok=curl_getinfo($c,CURLINFO_HTTP_CODE)===200;
-        $r=$ok&&is_string($raw)?json_decode($raw,true):null;
-        if($q['route']==='reportes/colocaciones/indicadores'&&is_array($r['colocaciones']??null))return $r;
-        return ($r['success']??false)===true?$r:[];
+        $headers=['Accept: application/json'];
+        if($token=getenv('CARTERA_REPORTES_TOKEN'))$headers[]='Authorization: Bearer '.$token;
+        $multi=curl_multi_init();
+        $handles=[];$result=[];
+        try{
+            foreach($queries as $key=>$q){
+                $c=curl_init(DashboardBudgetApi::URL.'?'.http_build_query($q));
+                curl_setopt_array($c,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_CONNECTTIMEOUT=>4,
+                    CURLOPT_TIMEOUT=>20,CURLOPT_HTTPHEADER=>$headers]);
+                $handles[$key]=$c;
+                curl_multi_add_handle($multi,$c);
+            }
+            do{
+                $status=curl_multi_exec($multi,$active);
+                if($active&&curl_multi_select($multi,1)===-1)usleep(10000);
+            }while($active&&$status===CURLM_OK);
+            foreach($handles as $key=>$c){
+                if(curl_errno($c)||curl_getinfo($c,CURLINFO_HTTP_CODE)!==200)continue;
+                $r=json_decode((string)curl_multi_getcontent($c),true);
+                if(is_array($r)&&($key===9||($r['success']??false)===true))$result[$key]=$r;
+            }
+        }finally{
+            foreach($handles as $c)curl_multi_remove_handle($multi,$c);
+            curl_multi_close($multi);
+        }
+        return $result;
+    }
+    public static function yearActual(int $year,int $id):array
+    {
+        $cut=StrategicObjectivesService::closedMonth($year);
+        if(!$cut)return array_fill(1,12,[]);
+        $scope=['year'=>$year,'id_empleado'=>$id];
+        $q=[
+            14=>['route'=>'reportes/estudios-aseguradoras']+$scope,
+            'tasks'=>['route'=>'reportes/tickets/conversion','tipo'=>'arriendo']+$scope,
+            9=>['route'=>'reportes/colocaciones/indicadores','year'=>$year]
+        ];
+        foreach([3=>'Precaptaciones',5=>'Captaciones'] as $k=>$label){
+            $q[$k]=['route'=>'ejecucion/mensual','tipo'=>$label,'tipo_valor'=>'cantidad',
+                'area'=>'Arrendamientos','categoria'=>'Arriendo']+$scope;
+        }
+        return self::monthlyRows(self::readSeries($q),$year,$id,$cut);
+    }
+    public static function monthlyRows(array $reports,int $year,int $id,int $cut):array
+    {
+        $a=array_fill(1,12,[]);
+        foreach([14,'tasks',3,5] as $k){
+            $d=$reports[$k]??[];
+            $filtered=$k===14||$k==='tasks';
+            if($filtered&&(int)($d['filters']['id_empleado']??0)!==$id)continue;
+            $seen=[];
+            foreach($d[$filtered?'serie_mensual':'items']??[] as $r){
+                $m=(int)($r['month']??0);
+                if($m<1||$m>$cut||$m>12)continue;
+                if(isset($seen[$m]))throw new \RuntimeException('Mes repetido en el informe comercial.');
+                $seen[$m]=true;
+                if($k===14){
+                    foreach(['total','aprobados','entregados','aprobados_caidos','rechazados','aplazados','esperando','desistidos'] as $field)
+                        if(is_numeric($r[$field]??null))$a[$m][$field]=(int)$r[$field];
+                }elseif($k==='tasks'){
+                    foreach(['tasks'=>'total_tickets','linked'=>'tickets_con_estudio'] as $field=>$source)
+                        if(is_numeric($r[$source]??null))$a[$m][$field]=(int)$r[$source];
+                }elseif(($r['ejecutado']??0)>0){
+                    $a[$m][$k]=(int)$r['ejecutado'];
+                }
+            }
+        }
+        foreach($reports[9]['colocaciones']??[] as $r){
+            $m=(int)($r['month']??0);
+            if($m>=1&&$m<=$cut&&$m<=12&&(int)($r['year']??0)===$year&&(int)($r['funcionario_id']??0)===$id&&is_numeric($r['total']??null))
+                $a[$m][9]=($a[$m][9]??0)+(int)$r['total'];
+        }
+        return $a;
     }
     public static function actual(int $year,int $month,int $id):array
     {
-        if($month>StrategicObjectivesService::closedMonth($year))return [];
-        $scope=['year'=>$year,'id_empleado'=>$id];
-        $a=[];
-        $d=self::read(['route'=>'reportes/estudios-aseguradoras','month'=>$month]+$scope);
-        foreach($d['por_funcionario']??[] as $r)if((int)$r['id_empleado']===$id){
-            foreach(['total','aprobados','entregados','aprobados_caidos','rechazados','aplazados','esperando','desistidos'] as $k)
-                if(is_numeric($r[$k]??null))$a[$k]=(int)$r[$k];
+        return self::yearActual($year,$id)[$month]??[];
+    }
+    public static function yearGoals(array $rows,int $id):array
+    {
+        $out=array_fill(1,12,[]);
+        foreach($rows as $r){
+            $m=(int)$r['month'];$k=(int)$r['id_tipo'];
+            if((int)$r['id_area']!==1||(int)$r['id_empleado']!==$id||$r['tipo_valor']!=='cantidad'
+                ||$m<1||$m>12||!in_array($k,[3,5,9,14],true)||!is_numeric($r['cantidad']??null))continue;
+            if(isset($out[$m][$k]))throw new \RuntimeException('Meta mensual duplicada.');
+            $out[$m][$k]=(int)$r['cantidad'];
         }
-        $d=self::read(['route'=>'reportes/tickets/conversion','tipo'=>'arriendo','month'=>$month]+$scope);
-        if((int)($d['filters']['month']??0)===$month)
-            foreach($d['por_funcionario']??[] as $r)if((int)$r['id_empleado']===$id){
-                $a['tasks']=(int)$r['total_tickets'];$a['linked']=(int)$r['tickets_con_estudio'];
-            }
-        foreach([3=>'Precaptaciones',5=>'Captaciones'] as $k=>$label){
-            $d=self::read(['route'=>'ejecucion/mensual','tipo'=>$label,'tipo_valor'=>'cantidad','area'=>'Arrendamientos','categoria'=>'Arriendo']+$scope);
-            foreach($d['items']??[] as $r)if((int)$r['month']===$month&&($r['ejecutado']??0)>0)$a[$k]=(int)$r['ejecutado'];
-        }
-        $d=self::read(['route'=>'reportes/colocaciones/indicadores','year'=>$year,'month'=>$month]);
-        foreach($d['colocaciones']??[] as $r)
-            if((int)$r['year']===$year&&(int)$r['month']===$month&&(int)$r['funcionario_id']===$id)
-                $a[9]=($a[9]??0)+(int)$r['total'];
-        return $a;
+        return $out;
     }
     public static function indicators(array $a,array $t):array
     {
