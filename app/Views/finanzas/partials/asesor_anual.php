@@ -32,8 +32,11 @@ $detail=static fn(int $month)=>'?'.http_build_query(['view'=>'month','advisor'=>
 </style>
 <section class="year-charts" id="comparativo">
 <div class="annual-head"><h2><?= $h($data['name']) ?> · Panorama <?= $year ?></h2>
-<button type="button" onclick="window.print()">Imprimir cuadro y gráficas / PDF</button></div>
+<a class="btn active screen-only" href="?view=month&amp;advisor=<?= $id ?>&amp;year=<?= $year ?>&amp;month=<?= $m ?>&amp;preview=<?= $h($nonce) ?>">PDF con valores y gráficas</a><button type="button" onclick="window.print()">Imprimir cuadro y gráficas / PDF</button></div>
 <p class="muted"><?= $h($data['source'].' · '.$data['date']) ?> · Bogotá. <?= $through?'Resultados hasta '.mb_strtolower($months[$through]).' en meses con datos.':'Año por iniciar. Se muestran las metas.' ?></p>
+<nav class="screen-only"><a href="#valores">Valores y desocupaciones</a><a href="#actividad">Metas por actividad</a><a href="#detalle-mes">Evaluación escrita</a></nav>
+<?php require __DIR__.'/asesor_valores.php'; ?>
+<h2 id="actividad" class="activity-print">Actividad por mes · <?= $year ?></h2>
 <div class="series-key"><span><i class="real"></i>Resultado</span><span><i class="goal"></i>Meta mensual</span><span><i class="missing"></i>Sin resultado confirmado</span><span class="screen-only">Elige un mes para abrir su evaluación.</span></div>
 <div class="annual-grid">
 <?php foreach($activities as $code=>$activity):

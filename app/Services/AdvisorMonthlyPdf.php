@@ -112,6 +112,69 @@ final class AdvisorMonthlyPdf
             $line('La productividad usa asesores con meta positiva, incluidos quienes no tuvieron cierres.');
             $line('Los estudios se agrupan por solicitud. Los contratos se agrupan por fecha de entrega.');
         }
+        if(isset($data['amounts'])){
+            $b=$data['amounts'];$m=$data['month'];
+            $real=$m?$b['actual'][$m]:$b['sum'];$budget=$m?$b['plan'][$m]:$b['budget'];
+            $start();
+            $line('Cánones y desocupaciones    /    COP y cantidades',true);
+            $line('Saldo = entradas menos salidas. Excluye las cuotas de administración. No se añade a la 1380.');
+            if(!$b['company'])$line('Las salidas corresponden al asesor original. Solo la empresa tiene meta de desocupaciones.');
+            $put(35,650,'Variable',10,true);$put(254,650,'Resultado',10,true);
+            $put(363,650,'Plan período',10,true);$put(464,650,'Plan anual',10,true);
+            $y=626;
+            foreach(AdvisorAmounts::LABELS as $k=>$label){
+                if($y%48===2)$page.='0.94 0.97 0.98 rg 32 '.($y-7)." 530 24 re f\n";
+                $put(35,$y,$label,9,true);
+                foreach([254=>$real,363=>$budget,464=>$b['annual']] as $x=>$r)
+                    $put($x,$y,AdvisorAmounts::number($r[$k]??null,AdvisorAmounts::isMoney($k)),9);
+                $y-=24;
+            }
+            $y-=14;
+            $line('Lectura del movimiento comercial',true);
+            $line('Los estudios y los cánones ofertados no son ingresos. Las cuotas corresponden a la copropiedad.');
+            $line('Los promedios usan el valor total dividido entre contratos. Un guion indica una base incompleta');
+            $line('o una variable sin meta. Más salidas que las previstas reducen el saldo.');
+            if(!empty($b['actual'][1]['undated']))$line('Sin fecha confirmada: '.$b['actual'][1]['undated'].' registros de salida sin asignación mensual.');
+            foreach($b['actual'] as $i=>$r){
+                if(isset($r['reviewFee']))$line(AdvisorReview::MONTHS[$i].' · Revisar cuota superior al canon: '.AdvisorAmounts::number($r['reviewFee']));
+                if(isset($r['partialCapture']))$line(AdvisorReview::MONTHS[$i].' · Captación parcial o sin conciliar: '.AdvisorAmounts::number($r['partialCapture']).' ('.$r['coverage'].').');
+            }
+            $start();
+            $line('Evolución del año    /    COP y contratos',true);
+            $line('Barras en millones de COP, excepto desocupaciones en número. La raya azul representa el plan.');
+            $line('Si no hay resultado, el número sobre la raya indica el plan. Las salidas se muestran en naranja.');
+            foreach(['entryCop','studyCop',50,49] as $idx=>$k){
+                $top=660-148*$idx;$baseline=$top-108;
+                $put(35,$top,AdvisorAmounts::LABELS[$k],11,true);
+                $peak=max([1,...array_column($b['actual'],$k),...array_column($b['plan'],$k)]);
+                $page.="0.87 0.91 0.93 rg 35 $baseline 521 1 re f\n";
+                foreach(AdvisorReview::MONTHS as $i=>$label){
+                    $x=36+43*($i-1);$v=$b['actual'][$i][$k]??null;$p=$b['plan'][$i][$k]??null;
+                    $vh=(int)round(83*($v??0)/$peak);$ph=(int)round(83*($p??0)/$peak);
+                    if(isset($v))$page.=($idx>=2?'0.74 0.32 0.1':'0 0.47 0.42').' rg '.($x+9)." $baseline 22 $vh re f\n";
+                    if(isset($p))$page.='0.10 0.26 0.50 rg '.($x+4).' '.($baseline+$ph-1)." 32 3 re f\n";
+                    $value=$v??$p;
+                    $put($x+8,$baseline+max($ph,$vh)+5,$value===null?'-':($k===50?(string)$value:number_format($value/1e6,1,',','.')),8,true);
+                    $put($x+10,$baseline-12,mb_substr($label,0,3),8);
+                }
+            }
+            $start();
+            $line('Detalle por mes   /   Cánones en COP',true);
+            $line('Primera fila de cada mes: resultado. Segunda fila: presupuesto. El saldo puede ser negativo.');
+            foreach([36=>'Mes',99=>'Altas',143=>'Canon altas',245=>'Salidas',295=>'Canon salidas',400=>'Saldo #',455=>'Saldo COP']as$x=>$title)
+                $put($x,679,$title,9,true);
+            foreach(AdvisorReview::MONTHS+[13=>'Al corte'] as $i=>$label){
+                $y=654-45*($i-1);
+                if($i%2||$i===$m)$page.='0.92 0.96 0.98 rg 32 '.($y-24)." 530 43 re f\n";
+                $put(36,$y,$label,9,true);$put(36,$y-15,'Plan',8);
+                foreach([99=>9,143=>'entryCop',245=>50,295=>49,400=>'net',455=>'netCop'] as $x=>$k){
+                    foreach([0,1] as $isPlan){
+                        $r=$i===13?$b[$isPlan?'budget':'sum']:$b[$isPlan?'plan':'actual'][$i];
+                        $put($x,$y-15*$isPlan,AdvisorAmounts::number($r[$k]??null,AdvisorAmounts::isMoney($k)),9,!$isPlan);
+                    }
+                }
+            }
+        }
         $pages[]=$page;
         $objects=[1=>'<< /Type /Catalog /Pages 2 0 R >>',3=>'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',4=>'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'];$kids=[];$next=5;
         foreach($pages as$content){$page=$next++;$stream=$next++;$kids[]=$page.' 0 R';$objects[$page]='<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '.$stream.' 0 R >>';$objects[$stream]='<< /Length '.strlen($content).">>\nstream\n".$content."endstream";}$objects[2]='<< /Type /Pages /Count '.count($kids).' /Kids ['.implode(' ',$kids).'] >>';ksort($objects);$pdf="%PDF-1.4\n";$offsets=[];foreach($objects as$id=>$object){$offsets[$id]=strlen($pdf);$pdf.=$id." 0 obj\n".$object."\nendobj\n";}$xref=strlen($pdf);$pdf.="xref\n0 $next\n0000000000 65535 f \n";for($id=1;$id<$next;$id++)$pdf.=sprintf('%010d 00000 n ', $offsets[$id])."\n";$pdf.="trailer\n<< /Size $next /Root 1 0 R >>\nstartxref\n$xref\n%%EOF";return $pdf;

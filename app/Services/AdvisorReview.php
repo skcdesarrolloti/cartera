@@ -98,6 +98,10 @@ final class AdvisorReview
         if(!$cut)return array_fill(1,12,[]);
         $scope=['year'=>$year];if($id!==0)$scope['id_empleado']=$id;
         $q=[
+            'exits'=>['route'=>'reportes/contratos/desocupaciones']+$scope,
+            'exitDetail'=>['route'=>'ejecucion/mensual','year'=>$year,'tipo'=>'Desocupaciones del Mes en Valores',
+                'tipo_valor'=>'valor','area'=>'Arrendamientos','incluir_detalle'=>1],
+            'captures'=>['route'=>'reportes/captaciones','categoria'=>'Arriendo']+$scope,
             14=>['route'=>'reportes/estudios-aseguradoras']+$scope,
             'tasks'=>['route'=>'reportes/tickets/conversion','tipo'=>'arriendo']+$scope,
             9=>['route'=>'reportes/colocaciones/indicadores','year'=>$year]
@@ -122,6 +126,7 @@ final class AdvisorReview
                 if(isset($seen[$m]))throw new \RuntimeException('Mes repetido en el informe comercial.');
                 $seen[$m]=true;
                 if($k===14){
+                    if(is_numeric($r['valor_total']??null))$a[$m]['studyCop']=(float)$r['valor_total'];
                     foreach(['total','aprobados','entregados','aprobados_caidos','rechazados','aplazados','esperando','desistidos'] as $field)
                         if(is_numeric($r[$field]??null))$a[$m][$field]=(int)$r[$field];
                 }elseif($k==='tasks'){
@@ -134,10 +139,16 @@ final class AdvisorReview
         }
         foreach($reports[9]['colocaciones']??[] as $r){
             $m=(int)($r['month']??0);
-            if($m>=1&&$m<=$cut&&$m<=12&&(int)($r['year']??0)===$year&&($id===0||(int)($r['funcionario_id']??0)===$id)&&is_numeric($r['total']??null))
+            if($m>=1&&$m<=$cut&&$m<=12&&(int)($r['year']??0)===$year&&($id===0||(int)($r['funcionario_id']??0)===$id)&&is_numeric($r['total']??null)){
                 $a[$m][9]=($a[$m][9]??0)+(int)$r['total'];
+                foreach(['canon'=>'entryCop','admin'=>'entryFee'] as $field=>$key){
+                    if(!is_numeric($r[$field]??null))$a[$m][$key]=null;
+                    elseif(!array_key_exists($key,$a[$m])||$a[$m][$key]!==null)
+                        $a[$m][$key]=($a[$m][$key]??0)+(float)$r[$field];
+                }
+            }
         }
-        return $a;
+        return AdvisorAmounts::complete($a,$reports,$id,$cut);
     }
     public static function actual(int $year,int $month,int $id):array
     {
@@ -149,11 +160,20 @@ final class AdvisorReview
         $out=array_fill(1,12,[]);$seen=[];
         foreach($rows as $r){
             $m=(int)$r['month'];$k=(int)$r['id_tipo'];$person=(int)$r['id_empleado'];
-            if((int)$r['id_area']!==1||$person<1||($id!==0&&$person!==$id)||$r['tipo_valor']!=='cantidad'
-                ||$m<1||$m>12||!in_array($k,[3,5,9,14],true)||!is_numeric($r['cantidad']??null))continue;
+            if((int)$r['id_area']!==1||$person<1||($id!==0&&$person!==$id)||$m<1||$m>12)continue;
+            if($r['tipo_valor']==='valor'){
+                $k=match($k){9,10=>'entryCop',14=>'studyCop',49=>$id===0?49:null,default=>null};
+                $value=$r['amount']??$r['value']??null;
+            }else{
+                if($r['tipo_valor']!=='cantidad'||!in_array($k,[3,5,9,14,50,16],true)||($k===50&&$id!==0))continue;
+                if($k===16)$k='tasks';
+                $value=$r['cantidad']??null;
+            }
+            if($k===null||!is_numeric($value))continue;
             if(isset($seen[$m][$k][$person]))throw new \RuntimeException('Meta mensual duplicada.');
             $seen[$m][$k][$person]=true;
-            $out[$m][$k]=($out[$m][$k]??0)+(int)$r['cantidad'];
+            $out[$m][$k]=round(($out[$m][$k]??0)+(float)$value,2);
+            if($r['tipo_valor']==='cantidad')$out[$m][$k]=(int)$out[$m][$k];
             if($k===9&&$r['cantidad']>0)$out[$m]['staff']=($out[$m]['staff']??0)+1;
         }
         return $out;

@@ -51,3 +51,21 @@ verifyReview($combined[11][9]===13&&$combined[12]===[]);
 $pdf=AdvisorMonthlyPdf::render(['metrics'=>[],'date'=>'2026','period'=>'Enero','name'=>'Empresa','kpi'=>[],'targetRate'=>'50 %','notes'=>[],'series'=>$series,'month'=>1,'aggregate'=>$totals,'goals'=>$g,'annualGoals'=>$annual,'results'=>$observations]);
 verifyReview(str_contains($pdf,'/Count 3')&&str_contains($pdf,'41,67 %'));
 echo "Empresa, tasas ponderadas, productividad y tres páginas PDF verificadas\n";
+$rows=[];
+foreach([[9,'cantidad',4],[9,'valor',8000000.25],[49,'valor',1200000.50],[50,'cantidad',1],[14,'valor',3200000]]as[$code,$kind,$v]){
+ $rows[]=['id_area'=>1,'month'=>1,'id_empleado'=>$code>40?1443:5,'id_tipo'=>$code,'tipo_valor'=>$kind,'value'=>$v,'cantidad'=>$v];
+}
+$plans=R::yearGoals($rows,0);
+$sample=R::monthlyRows([
+ 9=>['colocaciones'=>[['year'=>2026,'month'=>1,'funcionario_id'=>5,'total'=>2,'canon'=>4000000,'admin'=>240000]]],
+ 'exits'=>['modo'=>'desocupaciones','totales'=>['total_eventos'=>1],'serie_mensual_eventos'=>[['month'=>1,'total'=>1,'total_valor'=>1200000]]],
+ 'exitDetail'=>['items'=>[['month'=>1,'detalle'=>[['_ID'=>12,'id_empleado'=>5,'valor_canon'=>1200000,'valor_administracion'=>3000000]]]]]
+],2026,0,1);
+$money=App\Services\AdvisorAmounts::build($sample,$plans,1,true);
+verifyReview($money['sum']['netCop']==2800000&&$money['sum']['net']==1&&$money['sum']['entryGross']==4240000);
+verifyReview($money['budget']['netCop']==6799999.75&&$money['budget']['studyCop']==3200000);
+verifyReview($money['actual'][1]['reviewFee']==3000000&&!isset($money['actual'][2][50]));
+verifyReview(!isset(R::yearGoals($rows,5)[1][50])&&!isset($money['annual']['entryCop']));
+$moneyPdf=AdvisorMonthlyPdf::render(['metrics'=>[],'date'=>'2026','period'=>'Enero','name'=>'Empresa','kpi'=>[],'targetRate'=>'50 %','notes'=>[],'month'=>1,'amounts'=>$money]);
+verifyReview(str_contains($moneyPdf,'2.800.000'));
+echo "Valores, salidas, alertas y saldo verificados\n";
