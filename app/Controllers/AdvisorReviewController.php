@@ -2,6 +2,8 @@
 declare(strict_types=1);
 namespace App\Controllers;
 use App\Http\Request;
+use App\Services\AdvisorWeekly;
+use App\Repositories\AdvisorActionRepository;
 use App\Infrastructure\Database;
 use App\Navigation\DashboardSidebarMenuBuilder;
 use App\Repositories\{AreaRepository,BudgetAccountAnalysisRepository};
@@ -36,13 +38,58 @@ final class AdvisorReviewController
         }
         $base=rtrim(str_replace('\\','/',dirname($_SERVER['SCRIPT_NAME']??'/index.php')),'/');
         $url=$base.self::PATH;
-        $view=(string)$r->query('view','annual');$id=(int)$r->query('advisor',array_key_first($team));
+        $view=(string)$r->query('view','annual');$id=(int)$r->query('advisor',$view==='weekly'?0:array_key_first($team));
         $year=(int)$r->query('year',$r->query('advisor')!==null||StrategicObjectivesService::closedMonth(2027)>0?2027:2026);
         $m=(int)$r->query('month',$view==='month'?max(1,StrategicObjectivesService::closedMonth($year)):1);
-        if(($id!==0&&!isset($team[$id]))||!in_array($year,[2026,2027],true)||($m!==0&&!isset(Review::MONTHS[$m]))||!in_array($view,['annual','month','marketing'],true)){http_response_code(400);echo 'Filtro inválido.';return;}
+        if($view==='weekly')$year=(int)$r->query('year',2027);
+        if(($id!==0&&!isset($team[$id]))||!in_array($year,[2026,2027],true)||($m!==0&&!isset(Review::MONTHS[$m]))||!in_array($view,['annual','month','marketing','weekly'],true)){http_response_code(400);echo 'Filtro inválido.';return;}
         $csrf=$_SESSION['advisor_review_csrf']??=bin2hex(random_bytes(32));
         $error=$message='';
         $sidebarSections=(new DashboardSidebarMenuBuilder())->build(2026,12,$area,0,'','informe_anio','','','','niif',$area,2027);
+        if($view==='weekly'){
+            $today=(new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota')))->format('Y-m-d');
+            $weeks=AdvisorWeekly::weeks($year);
+            $from=array_key_first($weeks);
+            foreach($weeks as $start=>$end)if($start<=$today)$from=$start;
+            if(isset($weeks[$r->query('week','')]))$from=$r->query('week');
+            $until=$weeks[$from];
+            $repo=new AdvisorActionRepository($db,$area);
+            $actions=$repo->current($from);
+            $selected=(int)$r->query('person',$id?:array_key_first($team));
+            $stage=(string)$r->query('stage','reject');
+            if(!isset($team[$selected])||($id&&$selected!==$id))$selected=$id?:array_key_first($team);
+            if(!isset(AdvisorWeekly::LABELS[$stage]))$stage='reject';
+            $params=['view'=>'weekly','year'=>$year,'week'=>$from,'advisor'=>$id];
+            $entry=$actions[$from.'-'.$selected.'-'.$stage]??[];
+            if($r->method()==='POST'){
+                if(!hash_equals($csrf,(string)$r->post('csrf',''))||$r->post('scope')!=="$from-$selected-$stage"){
+                    http_response_code(409);echo 'Sesión o semana cambiada. Revisa la consulta.';return;
+                }
+                foreach(['causa','accion','responsable','plazo','estado','evidencia','version'] as $field)
+                    $entry[$field]=trim((string)$r->post($field,''));
+                try{
+                    if((int)$entry['version']!==(int)($actions[$from.'-'.$selected.'-'.$stage]['version']??0))
+                        throw new \RuntimeException();
+                    $repo->save($from,$selected,$stage,$entry);
+                    header('Location: '.$url.'?'.http_build_query($params+['person'=>$selected,'stage'=>$stage,'saved'=>1]).'#acciones',true,303);return;
+                }catch(\InvalidArgumentException $e){$error=$e->getMessage();}
+                catch(\Throwable){$error='No se guardó. Conserva tu texto y consulta la versión vigente antes de reintentar.';}
+            }
+            $saved=$r->query('saved')==='1';
+            $plan=[];
+            if($year===2027)$plan=AdvisorWeekly::plan($team);
+            else{
+                try{
+                    $history=(new DashboardBudgetApi())->budgets($year);
+                    foreach($history as $line){
+                        if((int)$line['id_area']!==1||(int)$line['id_tipo']!==9||$line['tipo_valor']!=='cantidad'||(int)$line['id_empleado']<=0)continue;
+                        $plan[(int)$line['id_empleado']]['deals'][(int)$line['month']]=(int)$line['cantidad'];
+                    }
+                }catch(\Throwable){$message='Presupuesto histórico pendiente de consulta.';}
+            }
+            $source=$from>$today?['events'=>[],'valid'=>[],'names'=>[]]:AdvisorWeekly::read($year);
+            $weekly=AdvisorWeekly::report($team,$plan,$source,$from,$until,$today);
+        }
         if($view==='month'){
             $s=$db->prepare('SELECT version,contenido FROM finanzas_informe_asesor_mes WHERE area_id=? AND anio=? AND mes=? AND asesor=? ORDER BY version DESC');
             $s->bind_param('iiii',$area,$year,$m,$id);$s->execute();

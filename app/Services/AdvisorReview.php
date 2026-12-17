@@ -63,7 +63,7 @@ final class AdvisorReview
         return ['id'=>$record['id'],'by'=>$b]+$r;
     }
     /** One request per source, regardless of the number of months displayed. */
-    private static function readSeries(array $queries):array
+    public static function readSeries(array $queries):array
     {
         $headers=['Accept: application/json'];
         if($token=getenv('CARTERA_REPORTES_TOKEN'))$headers[]='Authorization: Bearer '.$token;

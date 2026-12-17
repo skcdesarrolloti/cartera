@@ -23,11 +23,12 @@ main>header{position:relative}main>header p{font-size:13px;margin:0 0 5px}main>h
 </style></head><body><div class="shell"><aside><b>SKC · Gestión financiera</b>
 <?php require dirname(__DIR__).'/dashboard/partials/legacy_sidebar_menu.php'; ?></aside><main>
 <header><p><a href="<?= $h($base) ?>/finanzas/objetivos-estrategicos?presupuesto_anio=2027">← Seguimiento de objetivos estratégicos</a></p>
-<h1><?= ['annual'=>'Informe anual de asesores','month'=>'Desempeño comercial','marketing'=>'Plan de mercadeo 2027'][$view] ?> · Arrendamientos</h1>
+<h1><?= ['annual'=>'Informe anual de asesores','month'=>'Desempeño comercial','weekly'=>'Seguimiento semanal','marketing'=>'Plan de mercadeo 2027'][$view] ?> · Arrendamientos</h1><?php if(in_array($view,["annual","month"],true)):?><a href="?view=weekly&amp;year=<?= $view==="annual"?2027:$year ?>&amp;advisor=<?= $view==="annual"?0:$id ?>">Seguimiento semanal de rechazos y desistimientos →</a><?php endif ?>
 <details class="more"><summary>Otros informes</summary><nav>
-<?php foreach(['annual'=>'Informe anual de asesores','month'=>'Desempeño comercial','marketing'=>'Plan de mercadeo 2027']as$key=>$title):if($key===$view)continue;?>
+<?php foreach(['annual'=>'Informe anual de asesores','month'=>'Desempeño comercial','weekly'=>'Seguimiento semanal','marketing'=>'Plan de mercadeo 2027']as$key=>$title):if($key===$view)continue;?>
 <a class="btn <?= $key===$view?'active':'' ?>" href="<?= $h($url) ?>?view=<?= $key ?>"><?= $title ?></a><?php endforeach ?></nav></details></header>
-<?php if($view==='annual'):?>
+<?php if($view==='weekly'):require __DIR__.'/partials/asesor_semanal.php'; ?>
+<?php elseif($view==='annual'):?>
 <?php require __DIR__.'/partials/asesor_acuerdo.php'; ?>
 <?php elseif($view==='month'):?>
 <section><form class="flex" method="get"><input type="hidden" name="view" value="month">
