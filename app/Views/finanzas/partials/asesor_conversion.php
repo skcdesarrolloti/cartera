@@ -7,7 +7,7 @@ $stageRows=$data['funnel'];
 if(isset($data['funnelTotal']))$stageRows['company']=$data['funnelTotal'];
 require __DIR__.'/asesor_etapas.php';
 ?>
-<details open><summary>Resultados y esfuerzo de cierre</summary>
+<details open><summary><?= !$m&&!$through?'Referencia de enero a noviembre de 2026 y esfuerzo de cierre':'Resultados y esfuerzo de cierre' ?></summary>
 <div class="scroll"><table><thead><tr><th>Asesor</th><th>Tareas</th><th>Con estudio</th><th>Estudios</th><th>Aprobados</th><th>Entregados de aprobados</th><th>Entregas adicionales*</th></tr></thead><tbody>
 <?php foreach($stageRows as $coach):$baseRow=$coach['actual'];?>
 <tr><td><?= $h($coach['name']) ?></td>

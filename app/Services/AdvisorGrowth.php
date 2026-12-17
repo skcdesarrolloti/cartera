@@ -6,6 +6,46 @@ final class AdvisorGrowth
 {
     public const TASKS=[5=>1104,1508=>207,2837=>834,900027001=>473,900027002=>473];
 
+    /** Closed insurance applications, Jan–Nov 2026, as of the annual agreement.
+     * Rejections, withdrawals before approval, withdrawals after approval.
+     * Deferred, waiting and pending delivery cases are excluded. */
+    private const LOSSES=[5=>[24,4,16],1508=>[14,16,15],2837=>[7,1,13]];
+
+    public static function prevention(array $team,array $plan):array
+    {
+        $out=[];
+        $pool=array_map('array_sum',array_map(null,...array_values(self::LOSSES)));
+        foreach($plan as $key=>$row){
+            [$s,$p,$d]=$team[$key]['history'];
+            [$reject,$early,$late]=self::LOSSES[$key]??$pool;
+            if(!$s||!$p||!isset($row['approved']))continue;
+            $studies=$row['studies'];$approved=$row['approved'];
+            $gain=max(0,$approved-(int)round($studies*$p/$s));
+            $close=max(0,$row['deals']-(int)round($approved*$d/$p));
+            [$r,$e]=AdvisorReview::spread($gain,[$reject,$early]);
+            $out[$key]=['name'=>$row['name'],'reference'=>[$reject,$early,$late],
+                'pooled'=>!isset(self::LOSSES[$key]),'before'=>$gain,'after'=>$close,
+                'reduce'=>[$r,$e,$close],'expected'=>[(int)round($studies*$reject/$s),
+                    (int)round($studies*$early/$s),(int)round($approved*$late/$p)]];
+        }
+        return $out;
+    }
+
+    public static function observations(array $comparison,string $name,array $actual,array $goals,bool $company):array
+    {
+        $rows=[];
+        foreach($comparison as $person){
+            $a=$person['actual'];
+            if(!isset($a['tasks'])&&!isset($a['total'])&&!isset($a[9])&&empty($person['plan'][14]))continue;
+            $rows[]=['name'=>$person['name'],'actual'=>$a,'plan'=>$person['plan']];
+        }
+        $rows[]=['name'=>$company?'Empresa':$name,'actual'=>$actual,'plan'=>$goals];
+        foreach($rows as &$r){
+            $r['rates']=array_column(self::stages($r+['tasks'=>null,'studies'=>null,'approved'=>null,'deals'=>null]),0);
+        }
+        return $rows;
+    }
+
     /** A missing advisor is zero only inside a complete and reconciled monthly source. */
     public static function movements(array $reports,array $results,array $team,int $year,int $cut):array
     {

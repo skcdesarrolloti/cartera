@@ -25,6 +25,7 @@ $combined=Growth::consolidated($agreed,$baseline);
 <p>Las metas de estudios y negocios admiten varias combinaciones de aprobación y cierre. Suponemos la misma mejora relativa en ambas tasas frente al historial. Multiplicamos cada tasa histórica por la raíz cuadrada de la efectividad necesaria dividida por la histórica. Redondeamos las aprobaciones anuales por asesor y distribuimos las adicionales a las entregas según la diferencia mensual entre estudios y negocios.</p>
 <p>Las aprobaciones son una hipótesis de gestión. Las decide la aseguradora. El asesor puede revisar requisitos antes de radicar y hacer seguimiento a los aprobados hasta la firma. El consolidado divide los totales de cada etapa. Los porcentajes de meses con pocos casos pueden variar por redondeo.</p></details>
 </section>
+<?php if(!$selectedPlan)require __DIR__.'/asesor_prevencion.php'; ?>
 <section><h2>Fichas y seguimiento</h2>
 <p>Las fichas originales conservan la negociación del 17 de diciembre de 2026. La evaluación consulta el dashboard vigente e incluye las metas por etapa.</p>
 <div class="scroll"><table><tr><th>Asesor</th><th>Ficha original</th><th>Evaluación y PDF actualizado</th></tr>

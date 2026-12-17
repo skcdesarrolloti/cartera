@@ -35,7 +35,11 @@ main>header{position:relative}main>header p{font-size:13px;margin:0 0 5px}main>h
 if($field==='advisor')$options=[0=>'Empresa consolidada']+array_combine(array_keys($team),$options);?>
 <label><?= ['advisor'=>'Asesor o empresa','year'=>'Año','month'=>'Período'][$field] ?><select name="<?= $field ?>">
 <?php foreach($options as $v=>$l):?><option value="<?= $v ?>" <?= $v===['advisor'=>$id,'year'=>$year,'month'=>$m][$field]?'selected':'' ?>><?= $h($l) ?></option><?php endforeach ?></select></label><?php endforeach ?>
-<button>Consultar</button></form></section>
+<button>Consultar</button></form>
+<script>
+const reportYear=document.querySelector('select[name="year"]');
+reportYear.addEventListener('change',()=>reportYear.form.requestSubmit());
+</script></section>
 <?php if(!$post)require __DIR__.'/partials/asesor_anual.php'; ?>
 <section data-panel="evaluacion" id="detalle-mes"><h2><?= $h($data['name'].' · '.$data['period']) ?></h2><p class="muted"><?= $h($data['source'].' · '.$data['date']) ?> · Bogotá</p>
 <?php if(!$m):?><p>Las metas del cuadro inferior corresponden a los meses con resultado disponible por actividad. Si el año no ha comenzado se presenta el plan anual.</p><?php endif ?>

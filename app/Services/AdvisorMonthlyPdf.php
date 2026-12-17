@@ -238,6 +238,25 @@ final class AdvisorMonthlyPdf
                 }
             }
         }
+        foreach(array_chunk($data['observations']??[],10) as $group){
+            $start();
+            $line('Conversión observada    /    '.$data['period'],true);
+            $line('Estudios por fecha de solicitud. Las entregas de aprobados pueden diferir de las ocupaciones del período.');
+            $line('El guion identifica una base no disponible. Los porcentajes se calculan sobre los totales de cada fila.');
+            foreach($group as $j=>$item){
+                $y=661-60*$j;
+                $a=$item['actual'];
+                $put(35,$y,mb_substr($item['name'],0,32),10,true);
+                $put(214,$y,($a['tasks']??'—').' tareas   /   '.($a['total']??'—').' estudios   /   '.($a['aprobados']??'—').' aprobados   /   '.($a['entregados']??'—').' entregados',9);
+                foreach(['Estudios / tareas','Aprob. / estudios','Entregas / aprob.','Entregas / estudios','Entregas / tareas'] as $i=>$label){
+                    $x=35+106*$i;
+                    $put($x,$y-16,$label,8);
+                    $rate=$item['rates'][$i];
+                    $put($x,$y-30,isset($rate)?AdvisorReview::format(0,$rate):'—',8,true);
+                    if(isset($rate))$page.='0 0.47 0.42 rg '.($x+40).' '.($y-30).' '.round(min($rate,100)*0.55)." 6 re f\n";
+                }
+            }
+        }
         if(!empty($data['funnel'])){
             $start();
             $line('Conversión por asesor    /    Plan 2027',true);

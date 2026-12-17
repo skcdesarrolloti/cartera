@@ -36,3 +36,9 @@ $check($parts===[$full['tasks'],$full['studies'],$full['approved'],$full['deals'
 $check(Growth::approvals([128,72,53,651],217,102)===130);
 $check(Growth::approvals([0,0,0,0],100,50)===null);
 echo "Metas por etapa verificadas\n";
+$annual=[5=>['history'=>[128,72,53,651]]];
+$prevention=Growth::prevention($annual,[5=>['name'=>'A','studies'=>217,'approved'=>130,'deals'=>102]]);
+$check($prevention[5]['reduce']===[7,1,6]);
+$check($prevention[5]['expected']===[41,7,29]);
+$observed=Growth::observations([], 'A', ['tasks'=>651,'total'=>128,'aprobados'=>72,'entregados'=>53],[],false);
+$check($observed[0]['rates'][1]==56.25&&$observed[0]['actual']['tasks']===651);
