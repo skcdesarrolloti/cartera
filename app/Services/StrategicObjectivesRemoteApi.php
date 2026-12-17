@@ -24,13 +24,24 @@ final class StrategicObjectivesRemoteApi
         $out['source']='Dashboard comercial · ejecución mensual consolidada';$out['issue']='Se excluyen meses abiertos y posteriores al último movimiento identificado. Verifica en origen los cierres con cero.';
         return $out;
     }
+    public static function parameters(string $id,int $year):array
+    {
+        [$type,$unit,$category]=self::mappings()[$id]??throw new \InvalidArgumentException('Fuente desconocida.');
+        if($type==='credits')return ['route'=>'reportes/financiero','year'=>$year];
+        if(in_array($id,['entries_count','entries_canon','sales_count','sales_value'],true))$type='Numero de negocios';
+        $params=['route'=>'ejecucion/mensual','year'=>$year,'tipo'=>$type,'tipo_valor'=>$unit];
+        // The receiver filters budget identities by area; categoria alone only filters actual events.
+        if($category!==''){$params['categoria']=$category;$params['area']=$category==='Venta'?'Ventas':'Arrendamientos';}
+        if(str_starts_with($id,'exits'))$params['area']='Arrendamientos';
+        return$params;
+    }
     public function read(string $id,int $year,bool $refresh=false):array
     {
         $map=self::mappings()[$id]??null;if(!$map||$year<2020||$year>2199)throw new \InvalidArgumentException('Fuente desconocida.');
         $dir=sys_get_temp_dir().'/skc-objectives-'.substr(hash('sha256',dirname(__DIR__,2)),0,12);if(!is_dir($dir))@mkdir($dir,0700,true);
-        $file=$dir.'/'.hash('sha256',$id.'|'.$year).'.json';
+        $file=$dir.'/'.hash('sha256','v2|'.$id.'|'.$year).'.json';
         if(!$refresh&&is_file($file)&&filemtime($file)>time()-300){$cached=json_decode((string)file_get_contents($file),true);if(is_array($cached))return$cached;}
-        [$type,$unit,$category]=$map;$finance=$type==='credits';$url=DashboardBudgetApi::URL.'?'.http_build_query($finance?['route'=>'reportes/financiero','year'=>$year]:['route'=>'ejecucion/mensual','year'=>$year,'tipo'=>$type,'tipo_valor'=>$unit,'categoria'=>$category]);$ch=curl_init($url);
+        [$type,$unit,$category]=$map;$finance=$type==='credits';$url=DashboardBudgetApi::URL.'?'.http_build_query(self::parameters($id,$year));$ch=curl_init($url);
         $headers=['Accept: application/json'];$token=getenv('CARTERA_REPORTES_TOKEN');if(is_string($token)&&$token!=='')$headers[]='Authorization: Bearer '.$token;
         curl_setopt_array($ch,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_CONNECTTIMEOUT=>4,CURLOPT_TIMEOUT=>14,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_HTTPHEADER=>$headers,CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2]);$raw=curl_exec($ch);$status=curl_getinfo($ch,CURLINFO_HTTP_CODE);curl_close($ch);
         if(!is_string($raw)||strlen($raw)>12_000_000||$status!==200)throw new \RuntimeException('No se pudo consultar el dashboard. El dato queda pendiente; no se sustituye por cero.');

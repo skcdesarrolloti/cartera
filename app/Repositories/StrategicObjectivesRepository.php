@@ -58,6 +58,8 @@ final class StrategicObjectivesRepository
         foreach(['collections','first_cut','portfolio']as$id){$out[$id][$year]['budget']=array_fill(1,12,null);$out[$id][$year]['source']='Presupuesto de cartera y recaudo · base por confirmar';$out[$id][$year]['issue']='Presupuesto de recaudo/cartera provisional: revisar y confirmar la base en su módulo de origen.';}
         foreach([$base,$year]as$y){$out['net_contracts'][$y]['source']='Derivado: nuevos arriendos − desocupaciones';foreach(['budget','actual']as$kind)for($m=1;$m<=12;$m++){$a=$out['entries_count'][$y][$kind][$m];$b=$out['exits_count'][$y][$kind][$m];$out['net_contracts'][$y][$kind][$m]=$a!==null&&$b!==null?$a-$b:null;}}
         foreach($catalog as$id=>$meta){$manual=$snapshot['data'][$id]??[];if($meta['source']==='manual')foreach([$base,$year]as$y){$out[$id][$y]=array_replace(Objectives::blank(),$manual[$y]??[]);$out[$id][$y]['source']='Seguimiento estratégico · registro manual';$out[$id][$y]['updated_at']=$snapshot['created_at']??null;}foreach([$base,$year]as$y)for($m=Objectives::closedMonth($y)+1;$m<=12;$m++)$out[$id][$y]['actual'][$m]=null;}
+        // Financial database TIMESTAMP values are stored/read in UTC; display Colombia explicitly.
+        foreach($out as&$years)foreach($years as&$cell)if($cell['updated_at'])$cell['updated_at']=(new \DateTimeImmutable($cell['updated_at'],new \DateTimeZone('UTC')))->setTimezone(new \DateTimeZone('America/Bogota'))->format('Y-m-d H:i:s');unset($years,$cell);
         return $out;
     }
 }

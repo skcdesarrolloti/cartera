@@ -45,10 +45,11 @@
    }
    document.getElementById('ready-count').textContent=ready;document.getElementById('pending-count').textContent=pendingCount;filter();
  }
- function filter(){const search=document.getElementById('search').value.toLocaleLowerCase('es').normalize('NFD').replace(/\p{Diacritic}/gu,''),only=document.getElementById('only-pending').checked;for(const node of document.querySelectorAll('[data-metric]')){const hay=node.dataset.search.normalize('NFD').replace(/\p{Diacritic}/gu,'');node.hidden=!hay.includes(search)||(only&&node.dataset.pending!=='true');}for(const group of document.querySelectorAll('.objective-group'))group.hidden=![...group.querySelectorAll('[data-metric]')].some(n=>!n.hidden);}
+ function filter(){const search=document.getElementById('search').value.toLocaleLowerCase('es').normalize('NFD').replace(/\p{Diacritic}/gu,''),only=document.getElementById('only-pending').checked,selected=document.getElementById('objective-filter').value;for(const node of document.querySelectorAll('[data-metric]')){const hay=node.dataset.search.normalize('NFD').replace(/\p{Diacritic}/gu,'');node.hidden=!hay.includes(search)||(only&&node.dataset.pending!=='true');}for(const group of document.querySelectorAll('.objective-group'))group.hidden=(selected!==''&&group.getAttribute('data-objective')!==selected)||![...group.querySelectorAll('[data-metric]')].some(n=>!n.hidden);}
  let running=false;
  async function refresh(force=false){
    if(running)return;running=true;const button=document.getElementById('refresh'),status=document.getElementById('load-status');button.disabled=true;let count=0,errors=0;
+   if(force){status.textContent='Actualizando presupuestos y resultados de Gestión Financiera…';try{const url=new URL(boot.url,location.origin);url.searchParams.set('presupuesto_anio',year);url.searchParams.set('source','local');const response=await fetch(url,{headers:{Accept:'application/json'},cache:'no-store'});const r=await response.json();if(!response.ok||!r.ok)throw Error(r.error||'No se recibió la fuente financiera');for(const [id,years] of Object.entries(r.data))data[id]=years;count++;render();}catch(e){errors++;status.textContent='Fuente financiera pendiente: '+e.message;}}
    // Small independent requests avoid blocking the page or its session behind slow external reports.
    for(const id of boot.remote)for(const y of [year-1,year]){
      status.textContent=`Consultando ${boot.catalog[id].label} · ${y}…`;
@@ -63,6 +64,7 @@
    status.textContent=`Consulta terminada: ${count} fuentes verificadas${errors?', '+errors+' pendientes':''}. No se modificaron los presupuestos originales.`;button.disabled=false;running=false;
  }
  for(const id of ['search','only-pending'])document.getElementById(id).addEventListener('input',filter);
+ document.getElementById('objective-filter').addEventListener('change',filter);
  document.getElementById('cut').addEventListener('change',render);document.getElementById('refresh').addEventListener('click',()=>refresh(true));
  document.querySelectorAll('.editor form').forEach(form=>form.addEventListener('input',()=>{form.dataset.dirty='true';}));
  window.addEventListener('beforeunload',event=>{if(document.querySelector('form[data-dirty="true"]')){event.preventDefault();event.returnValue='';}});
