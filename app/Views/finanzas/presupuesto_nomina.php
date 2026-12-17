@@ -71,6 +71,7 @@ $latestSavedUrl = $link();
     <?php endforeach; ?>
     <a class="btn btn-primary" href="<?php echo $h($annualSummary); ?>">Resumen anual →</a>
   </nav>
+  <p><a class="btn btn-outline-primary" href="<?php echo $h($base.\App\Controllers\BusinessAdvisorAllocationController::PATH.'?'.http_build_query(['area_id'=>$area,'base_year'=>$year-1,'presupuesto_anio'=>$year,'income_profile'=>$profile??'niif','tab'=>'tasas'])); ?>">Estadística de tasas y comisiones de arriendos</a></p>
   <?php if ($readOnly): ?><div class="alert alert-secondary"><?php echo $h($versionLabel); ?> · Consulta del historial. <a href="<?php echo $h($link()); ?>">Volver a la versión actual</a></div><?php endif; ?>
   <form method="post" action="<?php echo $h($link()); ?>" id="monthly-payroll-form">
     <?php foreach ($context as $key => $value): ?><input type="hidden" name="<?php echo $h($key); ?>" value="<?php echo $h($value); ?>"><?php endforeach; ?>
