@@ -9,7 +9,7 @@ final class InvestmentHistoryService
     public static function validate(array $raw,int $year,array $instruments):array
     {
         if(($raw['year']??null)!==$year)throw new \InvalidArgumentException('Año de conciliación inválido.');
-        $out=['year'=>$year,'instruments'=>[]];
+        $out=['year'=>$year,'instruments'=>[],'ledger_review'=>InvestmentLedgerReviewService::validate($raw['ledger_review']??null,$year)];
         foreach($instruments as$r){$id=$r['id'];$old=$raw['instruments'][$id]??[];$out['instruments'][$id]=['entity'=>$r['entity'],'reference'=>$r['reference'],'months'=>[]];
             for($m=1;$m<=12;$m++){$v=$old['months'][$m]??[];$row=[];
                 foreach(self::AMOUNTS as$key){$value=$v[$key]??null;if($value===null||$value==='')$row[$key]=null;else{if(!is_scalar($value)||!is_numeric($value)||!is_finite((float)$value)||abs((float)$value)>1e13||(!in_array($key,['statement_income','book_income'],true)&&(float)$value<0))throw new \InvalidArgumentException('Importe de conciliación inválido.');$row[$key]=round((float)$value,2);}}
@@ -40,6 +40,6 @@ final class InvestmentHistoryService
             $count=count($history['instruments']);$remaining=$pyg===null?null:round($pyg-$bookKnown,2);
             $monthly[$m]=['closed'=>$closed,'pyg'=>$pyg,'pyg_fee'=>$feePyg,'book_known'=>$bookCount?round($bookKnown,2):null,'book_count'=>$bookCount,'unassigned'=>$remaining,'support_known'=>$supportCount?round($supportKnown,2):null,'support_count'=>$supportCount,'fee_known'=>$feeCount?round($feeKnown,2):null,'fee_unassigned'=>$feePyg===null?null:round($feePyg-$feeKnown,2),'status'=>!$closed?'Mes abierto / pendiente':($pyg!==null&&$bookCount===$count&&$allComparable&&abs($remaining)<=.01?'Conciliado':'Pendiente de auxiliar / soportes')];
         }
-        return ['year'=>$year,'cutoff'=>$lastClosed,'months'=>$monthly,'instruments'=>$byInstrument,'pyg_known_total'=>round(array_sum(array_map(static fn($v)=>$v['pyg']??0.,$monthly)),2),'pyg_months'=>count(array_filter($monthly,static fn($v)=>$v['pyg']!==null))];
+        return ['year'=>$year,'cutoff'=>$lastClosed,'months'=>$monthly,'instruments'=>$byInstrument,'pyg_known_total'=>round(array_sum(array_map(static fn($v)=>$v['pyg']??0.,$monthly)),2),'pyg_months'=>count(array_filter($monthly,static fn($v)=>$v['pyg']!==null)),'ledger_review'=>InvestmentLedgerReviewService::calculate($history['ledger_review']??null,$source,$year,$lastClosed)];
     }
 }

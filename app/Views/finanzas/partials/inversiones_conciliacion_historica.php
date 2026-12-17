@@ -1,7 +1,8 @@
 <section class="panel" data-investment-panel="reconciliation" hidden>
 <h2 class="h4">3. Conciliación de <?php echo $historyYear; ?> · por mes y por inversión</h2>
 <p>Primero conciliamos la ejecución de <?php echo $historyYear; ?>. Después comparamos alternativas para <?php echo $year; ?>. El P&amp;G se consulta directamente; los extractos y la identificación del auxiliar se conservan en un registro independiente.</p>
-<p class="alert alert-warning">Pendiente del auxiliar de la 42100503: no se reparte automáticamente el ingreso entre las inversiones. Una estimación de intereses no prueba su causación contable. Mes abierto, sin soporte o sin identificar queda pendiente, nunca se convierte en cero.</p>
+<p class="alert alert-warning">El auxiliar identifica fechas, terceros y comprobantes; todavía debe verificarse qué encargo corresponde a cada inversión. No se reparte automáticamente el ingreso. Una estimación de intereses no prueba su causación contable. Mes abierto, sin soporte o sin identificar queda pendiente, nunca se convierte en cero.</p>
+<div id="investment-ledger-review"></div>
 <h3 class="h5">Último corte documentado de cada inversión</h3><div id="investment-history-positions"></div>
 <h3 class="h5 mt-4">Ingreso contable mensual y valores por identificar</h3><div id="investment-history-summary"></div>
 <p class="help">«Por identificar» = ingreso del P&amp;G menos ingresos identificados mediante el auxiliar, en la misma presentación contable. Los rendimientos documentados se muestran aparte, netos de comisión interna y antes de retención. No se comparan importes netos con ingresos brutos sin identificar su comisión.</p>
