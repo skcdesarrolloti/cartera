@@ -1,0 +1,15 @@
+<section class="panel" data-investment-panel="decision" hidden>
+<h2 class="h5">Comparar, conciliar y decidir</h2>
+<p>1. Compara con el mismo capital y plazo. 2. Revisa liquidez, costos y vencimiento. 3. Registra la decisión y concilia la ejecución con el P&amp;G.</p>
+<div id="investment-decision-inputs" class="grid-fields mb-3"></div>
+<p class="help">Escenario orientativo a tasa EA constante, base 365: no cambia el presupuesto ni extiende el vencimiento de un CDT. La tasa registrada no constituye una oferta de renovación. El resultado es después de cargos externos simulados y antes de retenciones. El cargo mensual externo se prorratea como cargo × 12 × días/365. La comisión incluida en la tasa del fondo no se resta nuevamente.</p>
+<div id="investment-decision-comparison"></div>
+<h3 class="h5 mt-4">Control del cobro y de la reinversión</h3>
+<p>Las fiducias con acumulación conservan sus rendimientos en el saldo. Ban100 paga al vencimiento; capitalizar sus intereses requiere una decisión y una operación con la entidad. Marcar una decisión aquí no ejecuta transferencias ni renovaciones.</p>
+<div id="investment-decision-actions"></div>
+<h3 class="h5 mt-4">Conciliación de ejecución con el P&amp;G cargado</h3>
+<p class="help">Lee los reales de Gestión Financiera: ingreso 42100503 y gasto 53051505. Se comparan con el detalle real identificado por inversión, no con el presupuesto como si fuera ejecución. El campo «gasto reconocido» debe corresponder al importe efectivamente contabilizado en 53051505. Esta consulta y el detalle no generan asientos contables ni modifican la carga original.</p>
+<p class="alert alert-warning">Mes abierto, futuro, sin P&amp;G o sin distribución por inversión = pendiente. No se convierte en cero. Si 53051505 contiene otras comisiones financieras, también deben identificarse para cerrar esa conciliación.</p>
+<div id="investment-pyg-reconciliation"></div>
+<details class="border rounded p-3 mt-3"><summary>¿Cómo registrar una comisión sin descontarla dos veces?</summary><p>Conserva el soporte de la fiduciaria y su importe en pesos. Una comisión facturada o debitada por separado se registra como gasto según la cuenta y el criterio contable revisados; no es una retención tributaria ni una devolución de capital.</p><p>En RENTAR, la comisión de administración se calcula dentro del fondo y ya afecta la rentabilidad neta publicada. El 1,50 % EA es una tarifa, no el valor cobrado en pesos. Si el criterio contable exige presentar ingreso bruto y comisión separada, se necesita el desglose certificado: ingreso bruto = rendimiento neto del fondo + comisión identificada; se registra esa misma comisión como gasto, manteniendo el mismo resultado neto. No se suma una comisión estimada al ingreso ni se descuenta otra vez de una rentabilidad ya neta.</p><p>El detalle real permite documentar tanto la comisión interna informativa como el gasto efectivamente reconocido en el P&amp;G. Ninguno modifica automáticamente el presupuesto aprobado o los datos reales.</p></details>
+</section>

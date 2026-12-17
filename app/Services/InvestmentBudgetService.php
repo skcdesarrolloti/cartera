@@ -8,11 +8,12 @@ final class InvestmentBudgetService
     public const ACCOUNT='42100503';
     public const TYPES=['cdt'=>'CDT','fiducia'=>'Fiducia / fondo de inversión colectiva','deposit'=>'Depósito / ahorro remunerado','bond'=>'Bono / título de deuda','other'=>'Otro instrumento'];
     public const RATES=['ea'=>'Efectiva anual (EA)','monthly'=>'Efectiva mensual (EM)','namv'=>'Nominal anual mes vencido (NAMV)','simple'=>'Anual simple'];
-    public static function defaults(int $year):array{return ['year'=>$year,'status'=>'included','instruments'=>[],'observations'=>''];}
+    public static function defaults(int $year):array{return ['year'=>$year,'status'=>'included','instruments'=>[],'observations'=>'','decision'=>['capital'=>10000000.,'days'=>90]];}
     public static function validate(array $raw,int $year):array
     {
         if(($raw['year']??null)!==$year)throw new \InvalidArgumentException('El año del portafolio no coincide.');
         $out=self::defaults($year);$out['status']=$raw['status']??'included';if(!in_array($out['status'],['included','none'],true))throw new \InvalidArgumentException('Estado del portafolio inválido.');
+        $decision=$raw['decision']??[];if(!is_array($decision))throw new \InvalidArgumentException('Comparativo inválido.');$out['decision']['capital']=InterestBudgetService::number($decision['capital']??10000000.);$days=$decision['days']??90;if(!is_numeric($days)||floor((float)$days)!=(float)$days||$days<1||$days>3650)throw new \InvalidArgumentException('Horizonte del comparativo: 1 a 3650 días.');$out['decision']['days']=(int)$days;
         $out['observations']=InterestBudgetService::text($raw['observations']??'',10000);$rows=$raw['instruments']??[];
         if(!is_array($rows)||count($rows)>80)throw new \InvalidArgumentException('Máximo 80 inversiones por portafolio.');$ids=[];
         foreach($rows as$row){
@@ -22,6 +23,9 @@ final class InvestmentBudgetService
             foreach(['type'=>array_keys(self::TYPES),'state'=>['planned','active','redeemed','cancelled'],'method'=>['rate','statement','variable','certificate'],'certainty'=>['contract','estimate'],'frequency'=>['monthly','quarterly','semiannual','annual','maturity'],'retention_mode'=>['pending','percent','statement']]as$key=>$allowed){$r[$key]=$row[$key]??$allowed[0];if(!is_string($r[$key])||!in_array($r[$key],$allowed,true))throw new \InvalidArgumentException('Revisa '.$key.' de la inversión.');}
             $r['rate_unit']=$row['rate_unit']??'ea';if(!isset(self::RATES[$r['rate_unit']]))throw new \InvalidArgumentException('Selecciona la unidad de tasa.');
             $r['capital']=InterestBudgetService::number($row['capital']??null);$r['rate_pct']=InterestBudgetService::number($row['rate_pct']??null,500);
+            $r['decision_action']=$row['decision_action']??'pending';if(!in_array($r['decision_action'],['pending','collect','renew_capital','renew_all','hold'],true))throw new \InvalidArgumentException('Decisión de inversión inválida.');$r['claim_state']=$row['claim_state']??'pending';if(!in_array($r['claim_state'],['pending','requested','received'],true))throw new \InvalidArgumentException('Estado del cobro inválido.');foreach(['decision_notes','liquidity_notes','risk_notes']as$key)$r[$key]=InterestBudgetService::text($row[$key]??'',2000);$r['claim_date']=InterestBudgetService::date($row['claim_date']??null);
+            if($r['claim_state']==='received'&&$r['claim_date']===null)throw new \InvalidArgumentException('Registra la fecha del cobro recibido y su soporte.');
+            $r['actuals']=[];$actuals=$row['actuals']??[];if(!is_array($actuals))throw new \InvalidArgumentException('Detalle real inválido.');for($m=1;$m<=12;$m++){$v=$actuals[$m]??[];if(!is_array($v))throw new \InvalidArgumentException('Mes real inválido.');foreach(['income','received','principal_received','withholding','fee_expense','embedded_fee']as$key){$amount=$v[$key]??null;if($key==='income'){if($amount!==null&&$amount!==''&&(!is_scalar($amount)||!is_numeric($amount)||!is_finite((float)$amount)||abs((float)$amount)>1e13))throw new \InvalidArgumentException('Ingreso real inválido.');$r['actuals'][$m][$key]=$amount===null||$amount===''?null:round((float)$amount,2);}else $r['actuals'][$m][$key]=InterestBudgetService::number($amount);}$r['actuals'][$m]['notes']=InterestBudgetService::text($v['notes']??'',1500);}
             $r['certified_interest']=InterestBudgetService::number($row['certified_interest']??null);
             if($r['method']==='certificate'&&$r['frequency']!=='maturity')throw new \InvalidArgumentException('El interés certificado de todo el plazo requiere pago al vencimiento.');
             $r['retention_pct']=InterestBudgetService::number($row['retention_pct']??null,100);$r['retention_base_pct']=InterestBudgetService::number($row['retention_base_pct']??100,100);
@@ -118,6 +122,7 @@ final class InvestmentBudgetService
         foreach($config['instruments']as$r){$c=self::instrument($r,$config['year'],$today);$rows[$r['id']]=$c;if($config['status']==='none')continue;foreach($totals as$key=>$_)for($m=1;$m<=12;$m++){if($c[$key][$m]===null)$totals[$key][$m]=null;else{$known[$key][$m]+=$c[$key][$m];if($totals[$key][$m]!==null)$totals[$key][$m]=round($totals[$key][$m]+$c[$key][$m],2);}}}
         if($config['status']==='included'&&!$config['instruments'])foreach($totals as$key=>$_)$totals[$key]=array_fill(1,12,null);
         $annual=[];foreach($totals as$key=>$months)$annual[$key]=in_array(null,$months,true)?null:round(array_sum($months),2);
-        return ['instruments'=>$rows,'totals'=>$totals,'known'=>$known,'annual'=>$annual,'selected'=>['label'=>'Rendimientos por instrumento financiero','annual'=>$annual['gross'],'months'=>$totals['gross'],'budget_months'=>$totals['gross']],'calculated_at'=>$today];
+        $result=['instruments'=>$rows,'totals'=>$totals,'known'=>$known,'annual'=>$annual,'selected'=>['label'=>'Rendimientos por instrumento financiero','annual'=>$annual['gross'],'months'=>$totals['gross'],'budget_months'=>$totals['gross']],'calculated_at'=>$today];
+        $result['decision']=InvestmentDecisionService::compare($config,$result);return$result;
     }
 }

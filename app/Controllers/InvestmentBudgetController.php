@@ -11,6 +11,11 @@ final class InvestmentBudgetController
 {
     public const PATH='/finanzas/presupuesto-gestion/variables/ingresos/inversiones';
     public function __construct(private Request $request){}
+    private function reconciliation(\mysqli $db,int $area,int $year,array $config):array
+    {
+        $cut=(new \DateTimeImmutable('first day of this month',new \DateTimeZone('America/Bogota')))->modify('-1 month')->format('Y-m');
+        return \App\Services\InvestmentDecisionService::reconcile($config,(new \App\Repositories\InvestmentPygRepository($db))->read($area,$year),$cut);
+    }
     public function handle():void
     {
         header('Cache-Control: no-store');if(!in_array($this->request->method(),['GET','POST'],true)){http_response_code(405);return;}
@@ -36,7 +41,7 @@ final class InvestmentBudgetController
                 $instrument=$this->request->post('instrument','');if(!is_string($instrument)||!in_array($instrument,array_column($config['instruments'],'id'),true))throw new \InvalidArgumentException('Selecciona la inversión del soporte.');
                 $f=$this->request->allFiles()['support_pdf']??null;if(!is_array($f)||($f['error']??UPLOAD_ERR_NO_FILE)!==UPLOAD_ERR_OK||!is_string($f['tmp_name']??null)||!is_uploaded_file($f['tmp_name'])||!is_string($f['name']??null))throw new \InvalidArgumentException('Selecciona PDF o Word (.docx), máximo 2 MB.');$bytes=file_get_contents($f['tmp_name']);if($bytes===false)throw new \InvalidArgumentException('No se pudo leer el PDF.');$notes=\App\Services\InterestBudgetService::text($this->request->post('document_notes',''),2000);$files->append($area,$instrument,$bytes,$f['name'],$notes);$newInstrument=!in_array($instrument,array_column($source['investment_budget']['instruments']??[],'id'),true);$savedVersion=$expected;if($newInstrument){$source['investment_budget']=$config;$source['observations']=$config['observations'];$savedVersion=$repo->append($area,$year-1,$source,Investments::calculate($config),$expected,false);}header('Content-Type: application/json; charset=utf-8');echo json_encode(['ok'=>true,'expected'=>$savedVersion,'new_instrument'=>$newInstrument,'documents'=>$files->versions($area),'extraction'=>\App\Services\InvestmentDocumentService::extract($bytes,$f['name'])],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);return;
             }
-            $calculation=Investments::calculate($config);
+            $calculation=Investments::calculate($config);$calculation['reconciliation']=$this->reconciliation($db,$area,$year,$config);
             if($action==='preview'){header('Content-Type: application/json; charset=utf-8');echo json_encode(['ok'=>true,'calculation'=>$calculation],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);return;}
             if($action!=='calculate'){
                 if($action==='apply'&&$calculation['selected']['annual']===null)throw new \InvalidArgumentException('Completa las bases y los doce meses de rendimientos brutos antes de aplicar al presupuesto.');
@@ -44,7 +49,7 @@ final class InvestmentBudgetController
                 $id=$repo->append($area,$year-1,$source,$calculation,$expected,$action==='apply');header('Location: '.$url.'&saved='.$id.'&tab=summary',true,303);return;
             }
         }catch(\Throwable $e){http_response_code(422);$error=$e instanceof \mysqli_sql_exception?'No se pudo guardar en el servidor.':$e->getMessage();if(in_array($this->request->post('action'),['upload','extract','preview'],true)){header('Content-Type: application/json; charset=utf-8');echo json_encode(['ok'=>false,'error'=>$error],JSON_UNESCAPED_UNICODE);return;}}
-        try{$config=Investments::validate($config,$year);$calculation=Investments::calculate($config);}catch(\Throwable $e){$error=$error?:$e->getMessage();$calculation=Investments::calculate(Investments::defaults($year));}$documents=$files->versions($area);$sidebarSections=(new DashboardSidebarMenuBuilder())->build($year-1,12,$area,0,'','informe_anio','','','',$profile,$area,$year);
+        try{$config=Investments::validate($config,$year);$calculation=Investments::calculate($config);$calculation['reconciliation']=$this->reconciliation($db,$area,$year,$config);}catch(\Throwable $e){$error=$error?:$e->getMessage();$calculation=Investments::calculate(Investments::defaults($year));}$documents=$files->versions($area);$sidebarSections=(new DashboardSidebarMenuBuilder())->build($year-1,12,$area,0,'','informe_anio','','','',$profile,$area,$year);
         require dirname(__DIR__).'/Views/finanzas/inversiones_presupuesto.php';
     }
 }
