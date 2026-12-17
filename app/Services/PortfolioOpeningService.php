@@ -21,8 +21,11 @@ final class PortfolioOpeningService
         $value=$settings['opening'];$kind=$value===null?'pending':'estimate';$source=$settings['opening_source'];$candidate=$proposal['candidate']??null;
         if(($settings['opening_mode']??'manual')==='auto'&&$candidate!==null){
             $baseline=$settings['opening_baseline']??'';
-            // Ignore the existing zero placeholder captured when the estimate was adopted.
-            if($candidate['value']>0||$candidate['fingerprint']!==$baseline){$value=$candidate['value'];$kind='real';$source='Cierre diciembre '.$proposal['year'].' cargado: Saldos de Cartera · registro '.$candidate['id'].' · actualizado '.$candidate['updated_at'].'. Registro real pendiente de conciliación documental.';}
+            // A bulk re-upload can change a placeholder's timestamp without closing December.
+            // Accept a replacement zero only when uploaded after the base year ended.
+            $zeroAfterClose=substr((string)$candidate['updated_at'],0,10)>sprintf('%04d-12-31',(int)$proposal['year']);
+            if($candidate['value']>0||($candidate['fingerprint']!==$baseline&&$zeroAfterClose)){$value=$candidate['value'];$kind='real';$source='Cierre diciembre '.$proposal['year'].' cargado: Saldos de Cartera · registro '.$candidate['id'].' · actualizado '.$candidate['updated_at'].'. Registro real pendiente de conciliación documental.';}
+            elseif($candidate['value']===0.&&!$zeroAfterClose)$source.=' El cero de diciembre cargado antes del cierre del año se mantiene como pendiente; no reemplaza la estimación.';
         }
         return ['value'=>$value,'kind'=>$kind,'source'=>$source,'estimate'=>$settings['opening'],'candidate'=>$candidate];
     }

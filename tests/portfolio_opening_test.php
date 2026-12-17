@@ -7,6 +7,9 @@ $proposal=O::proposal($rows,['value'=>1388048047.,'kind'=>'estimate'],91.5916868
 $check($proposal['receipts']===1271336619.88&&$proposal['estimate']===733765772.12,'November + December billing - expected receipts');
 $p=B::defaults();$p['portfolio']['opening']=$proposal['estimate'];$p['portfolio']['opening_source']=$proposal['source'];$p['portfolio']['opening_mode']='auto';$p['portfolio']['opening_baseline']=$proposal['baseline'];
 $resolved=O::resolve($p['portfolio'],$proposal);$check($resolved['kind']==='estimate'&&$resolved['value']===733765772.12,'Existing December zero placeholder cannot replace estimate');
+$rows[12]['updated_at']='2026-12-17 15:47:28';$reuploaded=O::proposal($rows,['value'=>1388048047.,'kind'=>'estimate'],91.59168680264236,2026,24);$resolved=O::resolve($p['portfolio'],$reuploaded);
+$check($reuploaded['candidate']['fingerprint']!==$p['portfolio']['opening_baseline']&&$resolved['kind']==='estimate'&&$resolved['value']===733765772.12,'Re-uploading December zero during the base year cannot turn an open month into actual closing');
+$check(str_contains($resolved['source'],'pendiente'),'Open-month zero warning is visible in the source explanation');
 $rows[12]['resultado']='700000000.00';$real=O::proposal($rows,['value'=>1388048047.,'kind'=>'estimate'],91.59168680264236,2026,24);$resolved=O::resolve($p['portfolio'],$real);
 $check($resolved['kind']==='real'&&$resolved['value']===700000000.,'Actual replaces estimate instead of adding it');
 $check($p['portfolio']['opening']===733765772.12,'Estimated backup retained');
