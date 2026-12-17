@@ -78,10 +78,12 @@ final class AdvisorReviewController
             }
             if(!$post){
                 $goals=$results=array_fill(1,12,[]);
+                $budgets=[];$sources=$company?[]:null;
                 $source='Sin historial para esta asesora';
                 if($year===2027||$id<900000000){
                     try{
-                        $goals=Review::yearGoals((new DashboardBudgetApi())->budgets($year),$id);
+                        $budgets=(new DashboardBudgetApi())->budgets($year);
+                        $goals=Review::yearGoals($budgets,$id);
                         $source='Dashboard comercial · Arrendamientos';
                     }catch(\Throwable){
                         if($year===2027)foreach($team as $key=>$person){
@@ -93,7 +95,7 @@ final class AdvisorReviewController
                         }
                         $source=$year===2027?'Referencia anual guardada. No se pudo actualizar el dashboard.':'Presupuesto pendiente de consulta';
                     }
-                    try{$results=Review::yearActual($year,$id);}
+                    try{$results=Review::yearActual($year,$id,$m,$sources);}
                     catch(\Throwable){$source.=' · Resultados por verificar';}
                 }
                 [$accActual,$accTargets,$annualGoals,$series]=Review::summary($results,$goals,$cut);
@@ -114,6 +116,8 @@ final class AdvisorReviewController
                 $date=(new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota')))->format('d/m/Y H:i');
                 $data=['name'=>$personName,'period'=>$period,'month'=>$m,'series'=>$series,'results'=>$results,'goals'=>$goals,'aggregate'=>Review::values($accActual,$accTargets),'staff'=>$t['staff']??null,'annualGoals'=>$annualGoals,'cut'=>$cut,'date'=>$date,'metrics'=>$metrics,'kpi'=>Review::indicators($a,$t),'targetRate'=>Review::pct($t[9]??null,$t[14]??null),'actual'=>$a,'source'=>$source];
                 $data['amounts']=\App\Services\AdvisorAmounts::build($results,$goals,$cut,$company);
+                if($company)$data['comparison']=\App\Services\AdvisorComparison::build($sources,$results,$budgets,$team,$year,$m,$cut);
+                unset($sources);
                 $_SESSION['advisor_reviews'][$nonce]=['scope'=>$scope,'data'=>$data,'version'=>$version];
                 $_SESSION['advisor_reviews']=array_slice($_SESSION['advisor_reviews'],-24,null,true);
             }else{

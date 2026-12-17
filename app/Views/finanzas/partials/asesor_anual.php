@@ -31,12 +31,28 @@ $detail=static fn(int $month)=>'?'.http_build_query(['view'=>'month','advisor'=>
 }
 </style>
 <section class="year-charts" id="comparativo">
-<div class="annual-head"><h2><?= $h($data['name']) ?> · Panorama <?= $year ?></h2>
-<a class="btn active screen-only" href="?view=month&amp;advisor=<?= $id ?>&amp;year=<?= $year ?>&amp;month=<?= $m ?>&amp;preview=<?= $h($nonce) ?>">PDF con valores y gráficas</a><button type="button" onclick="window.print()">Imprimir cuadro y gráficas / PDF</button></div>
+<div class="annual-head"><h2><?= $h($data['name']) ?> · <?= $h($data['period']) ?></h2>
+<a class="btn active screen-only" href="?view=month&amp;advisor=<?= $id ?>&amp;year=<?= $year ?>&amp;month=<?= $m ?>&amp;preview=<?= $h($nonce) ?>">Descargar PDF</a></div>
 <p class="muted"><?= $h($data['source'].' · '.$data['date']) ?> · Bogotá. <?= $through?'Resultados hasta '.mb_strtolower($months[$through]).' en meses con datos.':'Año por iniciar. Se muestran las metas.' ?></p>
-<nav class="screen-only"><a href="#valores">Valores y desocupaciones</a><a href="#actividad">Metas por actividad</a><a href="#detalle-mes">Evaluación escrita</a></nav>
+<nav class="report-nav screen-only" aria-label="Secciones del informe">
+<a href="#resumen">Resumen</a><a href="#actividad">Evolución mensual</a><a href="#indicadores">Indicadores</a><a href="#evaluacion">Evaluación escrita</a>
+</nav>
+<script>
+document.addEventListener('DOMContentLoaded',()=>{
+ const links=document.querySelectorAll('.report-nav a');
+ function choose(){
+   const key=location.hash.slice(1);
+   const target=({'detalle-mes':'evaluacion',documentos:'evaluacion'})[key]||(['actividad','indicadores','evaluacion'].includes(key)?key:'resumen');
+   document.querySelectorAll('[data-panel]').forEach(el=>el.classList.toggle('current',el.dataset.panel===target));
+   links.forEach(link=>link.hash==='#'+target?link.setAttribute('aria-current','page'):link.removeAttribute('aria-current'));
+   document.body.classList.add('switching');
+   if(key==='documentos')document.getElementById(key).scrollIntoView();
+ }
+ choose();window.addEventListener('hashchange',choose);
+});
+</script>
 <?php require __DIR__.'/asesor_valores.php'; ?>
-<h2 id="actividad" class="activity-print">Actividad por mes · <?= $year ?></h2>
+<div data-panel="actividad"><h2 class="activity-print">Actividad por mes · <?= $year ?></h2>
 <div class="series-key"><span><i class="real"></i>Resultado</span><span><i class="goal"></i>Meta mensual</span><span><i class="missing"></i>Sin resultado confirmado</span><span class="screen-only">Elige un mes para abrir su evaluación.</span></div>
 <div class="annual-grid">
 <?php foreach($activities as $code=>$activity):
@@ -48,7 +64,7 @@ foreach($months as $j=>$label){
     if($value!==null&&$goal!==null){$done+=$value;$expected+=$goal;$count++;}
 }
 ?>
-<figure class="trend">
+<figure class="trend" style="order:<?= [9=>1,14=>5,5=>7,3=>8][$code] ?>">
 <header><h3><?= $activity ?></h3>
 <?php if($expected>0):?><span class="pct <?= $done<$expected?'under':'' ?>"><?= Review::pct($done,$expected) ?> acumulado</span><?php endif ?></header>
 <div class="muted"><?= $count?"$done de $expected en $count meses comparables":'Sin resultados comparables' ?> · Meta anual <?= $valid===12?$annual:'pendiente' ?></div>
@@ -75,8 +91,10 @@ $desc=$label.' · '.$activity.' · Meta '.($goal??'pendiente').' · Resultado '.
 <text x="<?= $x ?>" y="159" text-anchor="middle" <?= $j===$m?'style="font-weight:bold"':'' ?>><?= mb_substr($label,0,3) ?></text>
 </a>
 <?php endforeach ?></svg></figure>
-<?php endforeach ?></div>
+<?php endforeach ?>
+<?php require __DIR__."/asesor_canon.php"; ?></div>
 <p class="muted">Sobre la barra se muestra el resultado. Si falta, el número sobre la línea azul indica la meta. El acumulado compara solo meses con resultado y meta disponibles.</p>
+</div><div data-panel="indicadores">
 <?php require __DIR__.'/asesor_indicadores.php'; ?>
 <div class="year-table"><h2><?= $h($data['name']) ?> · Cuadro mensual <?= $year ?></h2>
 <p>En cada actividad se lee <strong>resultado / meta</strong>. El azul identifica el mes seleccionado. Un guion sin meta indica que no hay asignación activa.</p>
@@ -93,5 +111,4 @@ $off=$val===null&&$goal===0;?>
 <?php foreach($activities as $code=>$activity):?><td><?= $accActual[$code===14?'total':$code]??'…' ?> / <?= $accTargets[$code]??'…' ?></td><?php endforeach ?>
 <?php foreach([0,1,2,3,5,6] as $i):?><td><?= Review::format($i,$data['aggregate'][$i]) ?></td><?php endforeach ?></tr></tfoot></table></div>
 <p class="muted">Eficacia = negocios entregados / meta. Eficiencia = tareas con estudio / tareas. Efectividad = entregas de aprobados / estudios. Aprobación = aprobados / estudios. Cierre = entregas de aprobados / aprobados. Productividad = entregas por asesor con meta y mes. El acumulado usa los cupos de asesor de cada mes con resultados.</p></div>
-<a href="#detalle-mes" class="screen-only">Ver evaluación de <?= $months[$m]??'todo el año' ?> ↓</a>
-</section>
+</div></section>

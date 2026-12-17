@@ -175,6 +175,39 @@ final class AdvisorMonthlyPdf
                 }
             }
         }
+        if(!empty($data['comparison'])){
+            $closed=$data['cut']>0&&$data['month']<=$data['cut'];
+            $items=[];$max=[];
+            foreach($data['comparison'] as $person){
+                $p=$person['plan'];$a=$person['actual'];
+                if(!($p[9]??0)&&!($a[9]??0)&&!($a['total']??0))continue;
+                $r=$closed?$a:$p;
+                $vals=[$r[9]??null,$r['entryCop']??null,...array_slice($person['rates'],0,4)];
+                foreach($vals as $i=>$value)$max[$i]=max($max[$i]??0,$value??0);
+                $items[]=[$person['name'],$vals,$p];
+            }
+            foreach(array_chunk($items,8) as $group){
+                $start();
+                $line($closed?'Resultados por asesor':'Metas por asesor',true);
+                $line('Cada barra se compara con el máximo de su columna. El guion indica que falta una base comparable.');
+                $line('Productividad en negocios por mes con meta. Los resultados se calculan solo en meses cerrados.');
+                $xs=[36,108,226,307,388,470];
+                foreach(['Negocios','Cánones COP','Eficacia','Eficiencia','Efectividad','Productividad'] as $i=>$title)
+                    $put($xs[$i],660,$title,9,true);
+                foreach($group as $j=>[$name,$vals,$p]){
+                    $y=634-72*$j;
+                    $put(36,$y,mb_substr($name,0,42),10,true);
+                    $put(280,$y,'Meta de negocios  '.($p[9]??'—').'    /    Meta en COP  '.AdvisorAmounts::number($p['entryCop']??null),9);
+                    foreach($vals as $i=>$value){
+                        $x=$xs[$i];
+                        $put($x,$y-18,$value===null?'—':($i<2?AdvisorAmounts::number($value,$i===1):AdvisorReview::format($i-2,$value)),9);
+                        if($value===null||!$max[$i])continue;
+                        $w=(int)round(($i===1?100:60)*$value/$max[$i]);
+                        $page.=($i<2?'0 0.47 0.42':'0.12 0.36 0.61')." rg $x ".($y-30)." $w 5 re f\n";
+                    }
+                }
+            }
+        }
         $pages[]=$page;
         $objects=[1=>'<< /Type /Catalog /Pages 2 0 R >>',3=>'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',4=>'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'];$kids=[];$next=5;
         foreach($pages as$content){$page=$next++;$stream=$next++;$kids[]=$page.' 0 R';$objects[$page]='<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '.$stream.' 0 R >>';$objects[$stream]='<< /Length '.strlen($content).">>\nstream\n".$content."endstream";}$objects[2]='<< /Type /Pages /Count '.count($kids).' /Kids ['.implode(' ',$kids).'] >>';ksort($objects);$pdf="%PDF-1.4\n";$offsets=[];foreach($objects as$id=>$object){$offsets[$id]=strlen($pdf);$pdf.=$id." 0 obj\n".$object."\nendobj\n";}$xref=strlen($pdf);$pdf.="xref\n0 $next\n0000000000 65535 f \n";for($id=1;$id<$next;$id++)$pdf.=sprintf('%010d 00000 n ', $offsets[$id])."\n";$pdf.="trailer\n<< /Size $next /Root 1 0 R >>\nstartxref\n$xref\n%%EOF";return $pdf;

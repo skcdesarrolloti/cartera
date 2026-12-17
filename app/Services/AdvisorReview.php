@@ -92,7 +92,7 @@ final class AdvisorReview
         }
         return $result;
     }
-    public static function yearActual(int $year,int $id):array
+    public static function yearActual(int $year,int $id,int $month=0,?array &$sources=null):array
     {
         $cut=StrategicObjectivesService::closedMonth($year);
         if(!$cut)return array_fill(1,12,[]);
@@ -110,7 +110,13 @@ final class AdvisorReview
             $q[$k]=['route'=>'ejecucion/mensual','tipo'=>$label,'tipo_valor'=>'cantidad',
                 'area'=>'Arrendamientos','categoria'=>'Arriendo']+$scope;
         }
-        return self::monthlyRows(self::readSeries($q),$year,$id,$cut);
+        if($id===0&&$sources!==null){
+            if($month&&$month<=$cut)$q['selected']=$q[14]+['month'=>$month];
+            elseif(!$month&&$cut<12)$q['open']=$q[14]+['month'=>$cut+1];
+        }
+        $reports=self::readSeries($q);
+        if($sources!==null)$sources=$reports;
+        return self::monthlyRows($reports,$year,$id,$cut);
     }
     public static function monthlyRows(array $reports,int $year,int $id,int $cut):array
     {
