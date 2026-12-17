@@ -33,10 +33,10 @@ final class InvestmentPdfService
         $patterns=[
             'entity'=>'(?:banco|fiduciaria|entidad)\s*:\s*([^\r\n\t]{3,180})',
             'reference'=>'(?:numero\s+(?:del\s+)?(?:titulo|cdt|contrato)|(?:titulo|cdt|contrato)\s*(?:no\.?|nro\.?|numero))\s*[:#-]?\s*([a-z0-9][a-z0-9 -]{2,100})',
-            'holder'=>'(?:titular|razon social)\s*:\s*([^\r\n\t]{3,180})',
-            'capital'=>'(?:capital(?:\s+invertido)?|valor\s+(?:del\s+)?(?:titulo|inversion)|monto\s+invertido)\s*[:$\s]*([0-9][0-9.,]*)',
-            'start'=>'(?:fecha\s+(?:de\s+)?(?:apertura|constitucion|inicio))\s*:?\s*(\d{4}[-/]\d{2}[-/]\d{2}|\d{2}[-/]\d{2}[-/]\d{4})',
-            'maturity'=>'(?:fecha\s+(?:de\s+)?(?:vencimiento|redencion))\s*:?\s*(\d{4}[-/]\d{2}[-/]\d{2}|\d{2}[-/]\d{2}[-/]\d{4})',
+            'holder'=>'(?:titular|razon social|a la orden de)\s*:\s*([^\r\n\t]{3,180})',
+            'capital'=>'(?:capital(?:\s+invertido)?|valor\s+(?:del\s+)?(?:titulo|inversion)|monto\s+invertido|v\.\s*nominal)\s*[:$\s]*([0-9][0-9.,]*)',
+            'start'=>'(?:fecha\s+(?:de\s+)?(?:apertura|constitucion|inicio)|f\.\s*emision)\s*:?\s*(\d{4}[-/]\d{2}[-/]\d{2}|\d{2}[-/]\d{2}[-/]\d{4})',
+            'maturity'=>'(?:fecha\s+(?:de\s+)?(?:vencimiento|redencion)|f\.\s*vencimiento)\s*:?\s*(\d{4}[-/]\d{2}[-/]\d{2}|\d{2}[-/]\d{2}[-/]\d{4})',
             'day_basis'=>'(?:base\s+(?:de\s+)?dias|dias\s+reales\s*/|actual\s*/)\s*:?\s*(360|365)\b',
             'frequency'=>'(?:periodicidad(?:\s+(?:de\s+)?pago)?|pago\s+(?:de\s+)?intereses)\s*:\s*(mensual|trimestral|semestral|anual|al vencimiento)',
         ];
@@ -48,7 +48,11 @@ final class InvestmentPdfService
             if($v!==null){$fields[$key]=$v;$evidence[$key]=$line;}
         }
         preg_match_all('/(?:tasa(?:\s+(?:de\s+)?interes)?\s*:?\s*)([0-9]+(?:[.,][0-9]+)?)\s*%?\s*(e\.?\s*a\.?|e\.?\s*m\.?|namv)\b/u',$clean,$rates,PREG_SET_ORDER);
-        preg_match_all('/tasa(?:\s+(?:de\s+)?interes)?\s+(e\.?\s*a\.?|e\.?\s*m\.?|namv)\s*:?\s*([0-9]+(?:[.,][0-9]+)?)\s*%/u',$clean,$prefixed,PREG_SET_ORDER);foreach($prefixed as$rate)$rates[]=[$rate[0],$rate[2],$rate[1]];
+        preg_match_all('/tasa(?:\s+(?:de\s+)?interes)?\s+(e\.?\s*a\.?|e\.?\s*m\.?|namv)\s*:?\s*([0-9]+(?:[.,][0-9]+)?)\s*%?/u',$clean,$prefixed,PREG_SET_ORDER);foreach($prefixed as$rate)$rates[]=[$rate[0],$rate[2],$rate[1]];
+        $unique=[];foreach($rates as$rate)$unique[(float)str_replace(',','.',$rate[1]).':'.preg_replace('/[.\s]/','',$rate[2])]=$rate;$rates=array_values($unique);
+        if(preg_match('/^\s*bancien\s+s\.?a\.?\s*$/mu',$clean)){$fields['entity']='BANCIEN S.A.';$evidence['entity']='BANCIEN S.A. en el encabezado del documento.';}
+        if(preg_match('/mod\.\s*pago\s+intereses\s*:\s*av\b/u',$clean)){$fields['frequency']='maturity';$evidence['frequency']='MOD. PAGO INTERESES: AV; confirmar al vencimiento con el título.';}
+        if(preg_match('/360\s*\/\s*360/u',$clean))$warnings[]='El documento indica 360/360. Confirma la convención antes de calcular: días reales/360 no equivale necesariamente a 360/360. Contrasta el calendario de intereses del título; no se asigna esa base automáticamente.';
         if(count($rates)===1){$fields['rate_pct']=(float)str_replace(',','.',$rates[0][1]);$fields['rate_unit']=match(preg_replace('/[.\s]/','',$rates[0][2])){'ea'=>'ea','em'=>'monthly','namv'=>'namv'};$evidence['rate_pct']=$evidence['rate_unit']=$rates[0][0];}
         elseif(count($rates)>1)$warnings[]='Se encontraron varias tasas. Revisa cuál corresponde al título y a su plazo.';
         if(preg_match('/\b(usd|eur|uvr)\b/u',$clean)){$fields=[];$evidence=[];$warnings[]='Posible moneda o unidad diferente de COP: registra una conversión sustentada; no se importan importes.';}

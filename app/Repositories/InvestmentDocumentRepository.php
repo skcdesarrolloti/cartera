@@ -17,7 +17,7 @@ final class InvestmentDocumentRepository
     }
     public function append(int $area,string $instrument,string $bytes,string $name,string $notes):int
     {
-        if($area<1||!preg_match('/^[a-zA-Z0-9_-]{8,70}$/D',$instrument))throw new \InvalidArgumentException('Inversión inválida.');TravelDocumentRepository::validatePdf($bytes,$name);
+        if($area<1||!preg_match('/^[a-zA-Z0-9_-]{8,70}$/D',$instrument))throw new \InvalidArgumentException('Inversión inválida.');\App\Services\InvestmentDocumentService::validate($bytes,$name);
         $name=basename(str_replace('\\','/',$name));if(mb_strlen($name)>240||mb_strlen($notes)>2000)throw new \InvalidArgumentException('Nombre u observaciones del PDF demasiado largos.');
         $this->db->query("CREATE TABLE IF NOT EXISTS finanzas_inversiones_documentos(id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,area_id INT NOT NULL,instrumento VARCHAR(70) NOT NULL,nombre_original VARCHAR(240) NOT NULL,observaciones TEXT NOT NULL,sha256 CHAR(64) NOT NULL,contenido LONGBLOB NOT NULL,created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,INDEX scope(area_id,instrumento,id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
         $hash=hash('sha256',$bytes);$s=$this->db->prepare('INSERT INTO finanzas_inversiones_documentos(area_id,instrumento,nombre_original,observaciones,sha256,contenido)VALUES(?,?,?,?,?,?)');$s->bind_param('isssss',$area,$instrument,$name,$notes,$hash,$bytes);$s->execute();$id=(int)$s->insert_id;$s->close();return$id;
