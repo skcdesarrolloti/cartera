@@ -96,7 +96,7 @@ final class AdvisorReview
     {
         $cut=StrategicObjectivesService::closedMonth($year);
         if(!$cut)return array_fill(1,12,[]);
-        $scope=['year'=>$year,'id_empleado'=>$id];
+        $scope=['year'=>$year];if($id!==0)$scope['id_empleado']=$id;
         $q=[
             14=>['route'=>'reportes/estudios-aseguradoras']+$scope,
             'tasks'=>['route'=>'reportes/tickets/conversion','tipo'=>'arriendo']+$scope,
@@ -134,7 +134,7 @@ final class AdvisorReview
         }
         foreach($reports[9]['colocaciones']??[] as $r){
             $m=(int)($r['month']??0);
-            if($m>=1&&$m<=$cut&&$m<=12&&(int)($r['year']??0)===$year&&(int)($r['funcionario_id']??0)===$id&&is_numeric($r['total']??null))
+            if($m>=1&&$m<=$cut&&$m<=12&&(int)($r['year']??0)===$year&&($id===0||(int)($r['funcionario_id']??0)===$id)&&is_numeric($r['total']??null))
                 $a[$m][9]=($a[$m][9]??0)+(int)$r['total'];
         }
         return $a;
@@ -143,30 +143,73 @@ final class AdvisorReview
     {
         return self::yearActual($year,$id)[$month]??[];
     }
+    /** Zero identifies the entire rental area. Only add individual budget lines once. */
     public static function yearGoals(array $rows,int $id):array
     {
-        $out=array_fill(1,12,[]);
+        $out=array_fill(1,12,[]);$seen=[];
         foreach($rows as $r){
-            $m=(int)$r['month'];$k=(int)$r['id_tipo'];
-            if((int)$r['id_area']!==1||(int)$r['id_empleado']!==$id||$r['tipo_valor']!=='cantidad'
+            $m=(int)$r['month'];$k=(int)$r['id_tipo'];$person=(int)$r['id_empleado'];
+            if((int)$r['id_area']!==1||$person<1||($id!==0&&$person!==$id)||$r['tipo_valor']!=='cantidad'
                 ||$m<1||$m>12||!in_array($k,[3,5,9,14],true)||!is_numeric($r['cantidad']??null))continue;
-            if(isset($out[$m][$k]))throw new \RuntimeException('Meta mensual duplicada.');
-            $out[$m][$k]=(int)$r['cantidad'];
+            if(isset($seen[$m][$k][$person]))throw new \RuntimeException('Meta mensual duplicada.');
+            $seen[$m][$k][$person]=true;
+            $out[$m][$k]=($out[$m][$k]??0)+(int)$r['cantidad'];
+            if($k===9&&$r['cantidad']>0)$out[$m]['staff']=($out[$m]['staff']??0)+1;
         }
         return $out;
     }
+    public const PERFORMANCE=['Eficacia','Eficiencia','Efectividad','Productividad','Volumen','Aprobación','Cierre','Ejecución'];
+    public const FORMULAS=[
+        'Negocios entregados ÷ meta de negocios','Tareas con estudio ÷ tareas de arriendo',
+        'Entregas de estudios aprobados ÷ estudios','Negocios por asesor con meta y mes',
+        'Captaciones ÷ precaptaciones del mes (puede superar 100 %)','Aprobados ÷ estudios',
+        'Entregas de aprobados ÷ aprobados','Estudios realizados ÷ meta de estudios'
+    ];
+    public static function values(array $a,array $t):array
+    {
+        $rate=static fn($n,$d)=>is_numeric($n)&&is_numeric($d)&&$d>0?100*$n/$d:null;
+        $p=static fn($n,$d)=>$rate($a[$n]??null,$a[$d]??null);
+        $staff=$t['staff']??(isset($t[9])&&$t[9]>0?1:0);
+        return [
+            $rate($a[9]??null,$t[9]??null),$p('linked','tasks'),$p('entregados','total'),
+            isset($a[9])&&$staff>0?$a[9]/$staff:null,
+            $p(5,3),$p('aprobados','total'),$p('entregados','aprobados'),$rate($a['total']??null,$t[14]??null)
+        ];
+    }
+    public static function format(int $key,?float $v):string
+    {
+        if($v===null)return 'Pendiente';
+        return $key===3&&floor($v)===$v?(string)(int)$v:number_format($v,2,',','.').($key===3?'':' %');
+    }
     public static function indicators(array $a,array $t):array
     {
-        $p=static fn($n,$d)=>self::pct($a[$n]??null,$a[$d]??null);
-        return [
-            ['Eficacia','Negocios entregados ÷ meta de negocios',self::pct($a[9]??null,$t[9]??null)],
-            ['Eficiencia','Tareas con estudio ÷ tareas de arriendo',$p('linked','tasks')],
-            ['Efectividad','Entregas de estudios aprobados ÷ estudios',$p('entregados','total')],
-            ['Productividad','Negocios por asesora en el mes',isset($a[9])?(string)$a[9]:'Pendiente'],
-            ['Volumen','Captaciones ÷ precaptaciones del mes (puede superar 100 %)',$p(5,3)],
-            ['Aprobación','Aprobados ÷ estudios',$p('aprobados','total')],
-            ['Cierre','Entregas de aprobados ÷ aprobados',$p('entregados','aprobados')],
-            ['Ejecución','Estudios realizados ÷ meta de estudios',self::pct($a['total']??null,$t[14]??null)]
-        ];
+        $rows=[];
+        foreach(self::values($a,$t) as $i=>$num)
+            $rows[]=[self::PERFORMANCE[$i],self::FORMULAS[$i],self::format($i,$num)];
+        return $rows;
+    }
+    public static function summary(array $results,array $goals,int $cut):array
+    {
+        $a=$t=$annual=$series=$missing=[];
+        foreach(self::MONTHS as $m=>$label){
+            $g=$goals[$m]??[];$row=$m<=$cut?($results[$m]??[]):[];
+            foreach($g as $k=>$v)$annual[$k]=($annual[$k]??0)+$v;
+            $series[$m]=self::values($row,$g);
+            foreach($row as $k=>$v){
+                if(!is_numeric($v))continue;
+                $a[$k]=($a[$k]??0)+$v;
+                $code=$k==='total'?14:$k;
+                if(isset($g[$code]))$t[$code]=($t[$code]??0)+$g[$code];
+                else $missing[$code]=true;
+                if($k===9)$t['staff']=($t['staff']??0)+($g['staff']??0);
+            }
+        }
+        foreach([3,5,9,14] as $k){
+            if(count(array_column($goals,$k))<12)unset($annual[$k]);
+            if(isset($missing[$k]))unset($t[$k]);
+        }
+        if(isset($missing[9]))$t['staff']=0;
+        if(!$cut)$t=$annual;
+        return [$a,$t,$annual,$series];
     }
 }

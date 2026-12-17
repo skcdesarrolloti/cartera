@@ -26,24 +26,28 @@ h1,h2,h3{margin:0 0 10px;line-height:1.25}h1{font-size:26px}h2{font-size:20px}h3
 <p>En <b>Evaluación mensual</b> encontrarás eficacia, eficiencia, efectividad y productividad, con el numerador y denominador de cada indicador. La reserva queda fuera de la meta y de la compensación.</p></section>
 <?php elseif($view==='month'):?>
 <section><form class="flex" method="get"><input type="hidden" name="view" value="month">
-<?php foreach(['advisor'=>array_column($team,'name',null),'year'=>[2026=>2026,2027=>2027],'month'=>$months]as$field=>$options):
-if($field==='advisor')$options=array_combine(array_keys($team),$options);?>
-<label><?= ['advisor'=>'Asesora','year'=>'Año','month'=>'Mes'][$field] ?><select name="<?= $field ?>">
+<a class="btn" href="?view=month&amp;advisor=0&amp;month=0&amp;year=<?= $year ?>">Empresa consolidada</a>
+<?php foreach(['advisor'=>array_column($team,'name',null),'year'=>[2026=>2026,2027=>2027],'month'=>[0=>'Todo el año']+$months]as$field=>$options):
+if($field==='advisor')$options=[0=>'Empresa consolidada']+array_combine(array_keys($team),$options);?>
+<label><?= ['advisor'=>'Asesor o empresa','year'=>'Año','month'=>'Mes'][$field] ?><select name="<?= $field ?>">
 <?php foreach($options as $v=>$l):?><option value="<?= $v ?>" <?= $v===['advisor'=>$id,'year'=>$year,'month'=>$m][$field]?'selected':'' ?>><?= $h($l) ?></option><?php endforeach ?></select></label><?php endforeach ?>
 <button>Consultar y actualizar</button></form></section>
 <?php if(!$post)require __DIR__.'/partials/asesor_anual.php'; ?>
 <div id="detalle-mes"></div>
+<?php if(!$post):?><p><a class="btn active" href="?view=month&amp;advisor=<?= $id ?>&amp;year=<?= $year ?>&amp;month=<?= $m ?>&amp;preview=<?= $h($nonce) ?>">Descargar resultados y gráficas · PDF sin notas</a></p><?php endif ?>
 <section><h2><?= $h($data['name'].' · '.$data['period']) ?></h2><p class="muted"><?= $h($data['source'].' · '.$data['date']) ?> · Bogotá</p>
+<?php if(!$m):?><p>Las metas del cuadro inferior corresponden a los meses con resultado disponible por actividad. Si el año no ha comenzado se presenta el plan anual.</p><?php endif ?>
+<?php if($company):?><p>Consolidado de todos los registros del área, incluidos asesores anteriores. Base de productividad · <?= $data['staff']??'pendiente' ?> cupos de asesor con meta <?= $m?'en el mes':'sumados por mes' ?>.</p><?php endif ?>
 <?php if(!$closed||!$data['actual']):?><p class="warn"><?= !$closed?'Mes abierto o futuro. Se muestran metas, sin calificar resultados.':'Sin resultados confirmados para esta asesora. Verifica el identificador y la carga del mes.' ?></p><?php endif ?>
 <div class="scroll"><table><tr><th>Actividad</th><th>Meta</th><th>Resultado</th><th>Ejecución</th></tr>
 <?php foreach($data['metrics']as$row):?><tr><?php foreach($row as $x):?><td class="<?= $x==='Pendiente'?'warn':'' ?>"><?= $h($x) ?></td><?php endforeach ?></tr><?php endforeach ?></table></div>
 <h2>Indicadores y porcentajes de conversión</h2>
-<p>Conversión necesaria del mes <b><?= $data['targetRate'] ?></b> · Meta de negocios ÷ meta de estudios.</p>
+<p>Conversión necesaria del período <b><?= $data['targetRate'] ?></b> · Meta de negocios ÷ meta de estudios.</p>
 <div class="scroll"><table><tr><th>Indicador</th><th>Fórmula</th><th>Resultado</th></tr>
 <?php foreach($data['kpi']as[$label,$formula,$v]):?><tr><td><?= $h($label) ?></td><td class="wrap"><?= $h($formula) ?></td><td class="<?= $v==='Pendiente'?'warn':'' ?>"><?= $h($v) ?></td></tr><?php endforeach ?></table></div>
 <details open><summary>Estudios y causas de seguimiento</summary><p>
 <?php foreach(['aprobados'=>'Aprobados','entregados'=>'Entregados','aprobados_caidos'=>'Desistidos tras aprobación','rechazados'=>'Rechazados','aplazados'=>'Aplazados','desistidos'=>'Desistidos iniciales','esperando'=>'Esperando','tasks'=>'Tareas','linked'=>'Tareas con estudio'] as $k=>$l):?><?= $l ?> <b><?= $data['actual'][$k]??'Pendiente' ?></b> · <?php endforeach ?></p></details>
-<details><summary>Academia · ¿Por qué las cifras pueden diferir?</summary><p>Los estudios se agrupan por fecha de solicitud. Los negocios se cuentan en Ocupaciones según la entrega. Un trámite puede cerrarse en otro mes. Captaciones ÷ precaptaciones es una relación de volúmenes del período, no el seguimiento de los mismos inmuebles. La eficiencia mide el avance de tareas a estudio. La productividad se expresa en negocios por persona y mes, no en porcentaje.</p><p>Una base sin registros o un denominador cero queda pendiente. Un registro de cero confirmado dentro de una serie con datos sí puede ser resultado. Las fuentes se actualizan al consultar. Las evaluaciones guardadas mantienen su versión.</p></details></section>
+<details><summary>Academia · ¿Por qué las cifras pueden diferir?</summary><p>Los estudios se agrupan por fecha de solicitud. Los negocios se cuentan en Ocupaciones según la entrega. Un trámite puede cerrarse en otro mes. Captaciones ÷ precaptaciones es una relación de volúmenes del período, no el seguimiento de los mismos inmuebles. La eficiencia mide el avance de tareas a estudio. La productividad es negocios por asesor con meta, por mes. En empresa se divide el total de entregas del área por el número de personas con meta de negocios positiva, incluso si no cerraron. El acumulado usa la suma de esos cupos mensuales.</p><p>Una base sin registros o un denominador cero queda pendiente. Un registro de cero confirmado dentro de una serie con datos sí puede ser resultado. Las fuentes se actualizan al consultar. Las evaluaciones guardadas mantienen su versión.</p></details></section>
 <section id="documentos"><h2>Evaluación escrita y versiones</h2>
 <?php if($error):?><p class="warn"><?= $h($error) ?></p><?php endif ?>
 <?php foreach($versions as $v):?><p><a href="?view=month&amp;advisor=<?= $id ?>&amp;year=<?= $year ?>&amp;month=<?= $m ?>&amp;pdf=<?= (int)$v['version'] ?>">Descargar evaluación PDF · Versión <?= (int)$v['version'] ?></a></p><?php endforeach ?>

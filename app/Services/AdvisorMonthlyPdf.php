@@ -15,7 +15,7 @@ final class AdvisorMonthlyPdf
             $page="0.07 0.21 0.33 rg 0 760 595 82 re f\n";
             $put(35,810,'SKC    /    EVALUACIÓN COMERCIAL     ·     '.$data['period'],11,true,'1 1 1');
             $put(35,781,$data['name'],17,true,'1 1 1');
-            $put(35,25,'Gestión Financiera   |   '.$data['date'].'   |   Uso individual   |   Página '.(count($pages)+1),9);
+            $put(35,25,'Gestión Financiera   |   '.$data['date'].'   |   Uso interno   |   Página '.(count($pages)+1),9);
             $y=733;
         };
         $start();
@@ -24,15 +24,21 @@ final class AdvisorMonthlyPdf
             $put(35,$y,$s,$b?12:10,$b,$b?'0 0.39 0.38':'0.08 0.21 0.31');
             $y-=$b?22:15;
         };
-        $line('Resultados del mes',true);
+        $line('Resultados del período',true);
         foreach($data['metrics'] as [$label,$goal,$real,$rate]){
             $line($label.'     |     Meta '.$goal.'     |     Resultado '.$real.'     |     Cumplimiento '.$rate);
         }
+        if(isset($data['month'])&&!$data['month']){
+            $line('Comparativo al corte. Los meses pendientes no se cuentan como cero.');
+            $p=$data['annualGoals'];
+            $line('Plan anual de negocios: '.($p[9]??'pendiente').'     |     Estudios: '.($p[14]??'pendiente'));
+        }
+        if(isset($data['staff']))$line('Base de productividad: '.$data['staff'].' cupos de asesor con meta en el período.');
         $y-=10;$line('Indicadores y conversiones',true);
         foreach($data['kpi'] as [$name,$formula,$rate]){
             $line("$name    ·    $formula    ·    $rate");
         }
-        $line('Conversión requerida del mes en negocios por estudio    ·    '.$data['targetRate']);
+        $line('Conversión requerida del período en negocios por estudio    ·    '.$data['targetRate']);
         $line('Los estudios se agrupan por solicitud. Los negocios cuentan por entrega. Las fechas pueden diferir.');
         $line('Pendiente indica falta de datos o de una base válida. Consulte la fuente antes de evaluar.');
         foreach($data['notes'] as $title=>$value){
@@ -46,6 +52,65 @@ final class AdvisorMonthlyPdf
                 }
                 $line($row);
             }
+        }
+        if(isset($data['series'])){
+            $start();
+            $line('Evolución mensual y conversión',true);
+            $line('El fondo azul señala el mes seleccionado. El guion indica un período sin base comparable.');
+            $line('Los porcentajes al corte usan los totales de los meses disponibles. La reserva no forma parte de las metas.');
+            $palette=['0.08 0.35 0.58','0 0.44 0.40','0.43 0.28 0.58','0.62 0.3 0.09'];
+            foreach([0,1,2,3,5,6] as $row=>$i){
+                $top=670-$row*102;
+                $color=$palette[$row%4];
+                $put(35,$top,AdvisorReview::PERFORMANCE[$i],11,true,$color);
+                $put(140,$top,AdvisorReview::FORMULAS[$i],9);
+                $put(451,$top,'Al corte   '.AdvisorReview::format($i,$data['aggregate'][$i]),9,true);
+                $base=$top-70;
+                $max=max($i===3?1:100,...array_column($data['series'],$i));
+                $page.="0.87 0.91 0.93 rg 35 $base 521 1 re f\n";
+                foreach(AdvisorReview::MONTHS as $j=>$month){
+                    $v=$data['series'][$j][$i];$x=36+43*($j-1);
+                    if($j===$data['month'])$page.='0.88 0.94 1 rg '.$x.' '.($base-15)." 42 79 re f\n";
+                    if($v!==null){
+                        $height=(int)round(47*$v/$max);
+                        $page.="$color rg ".($x+11)." $base 20 $height re f\n";
+                    }
+                    $value=$v===null?'-':AdvisorReview::format($i,$v);
+                    $put($x+2,$base+($v===null?0:$height)+4,$value,8,true);
+                    $put($x+11,$base-11,mb_substr($month,0,3),8);
+                }
+            }
+            $put(35,54,'Productividad del equipo = entregas del área / suma de asesores con meta positiva en los meses evaluados.',9);
+        }
+        if(isset($data['goals'],$data['results'])){
+            $start();
+            $line('Cuadro mensual    /    Resultado y meta',true);
+            $line('Cada par presenta resultado / meta. El guion indica un dato pendiente. Los meses futuros no se suman.');
+            $fields=[3=>'Precaptaciones',5=>'Captaciones',14=>'Estudios',9=>'Negocios'];
+            $put(36,668,'Mes',10,true);
+            $j=0;
+            foreach($fields as $name)$put(129+105*$j++,668,$name,10,true);
+            foreach(AdvisorReview::MONTHS as $m=>$name){
+                $bottom=638-28*($m-1);
+                if($m===$data['month']||$m%2===0){
+                    $page.=($m===$data['month']?'0.86 0.93 1':'0.94 0.97 0.98').' rg 32 '.($bottom-7)." 530 25 re f\n";
+                }
+                $put(36,$bottom,$name,10,true);
+                $j=0;
+                foreach($fields as $key=>$label){
+                    $value=$data['results'][$m][$key===14?'total':$key]??'-';
+                    $goal=$data['goals'][$m][$key]??'-';
+                    $put(129+105*$j++,$bottom,"$value / $goal");
+                }
+            }
+            $put(36,288,'Meta anual',10,true);
+            $j=0;
+            foreach($fields as $key=>$label)$put(129+105*$j++,288,(string)($data['annualGoals'][$key]??'-'),10,true);
+            $y=230;
+            $line('Cómo leer el consolidado',true);
+            $line('Las tasas acumuladas se calculan sobre las sumas del período y no promediando los porcentajes.');
+            $line('La productividad usa asesores con meta positiva, incluidos quienes no tuvieron cierres.');
+            $line('Los estudios se agrupan por solicitud. Los contratos se agrupan por fecha de entrega.');
         }
         $pages[]=$page;
         $objects=[1=>'<< /Type /Catalog /Pages 2 0 R >>',3=>'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',4=>'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'];$kids=[];$next=5;

@@ -26,7 +26,7 @@ $detail=static fn(int $month)=>'?'.http_build_query(['view'=>'month','advisor'=>
  aside,main>header,main>section:not(.year-charts),.year-charts button,.screen-only{display:none!important}
  .year-charts{border:none;padding:0;margin:0;overflow:visible}
  .annual-grid{grid-template-columns:repeat(2,1fr);gap:6px}.trend{padding:5px;break-inside:avoid}.trend svg{max-height:47mm}
- .year-table{break-before:page}.year-charts .scroll{overflow:visible}.year-table th,.year-table td{font-size:11px;padding:6px 4px}
+ .performance,.year-table{break-before:page}.performance svg{max-height:37mm}.performance .annual-grid{margin-top:4px}.performance .muted{font-size:11px}.performance .trend header{font-size:11px;margin:0}.performance .trend h3{font-size:13px}.year-charts .scroll{overflow:visible}.year-table th,.year-table td{font-size:11px;padding:6px 4px}
  .year-charts *{print-color-adjust:exact}.year-table a{text-decoration:none;color:inherit}
 }
 </style>
@@ -74,9 +74,10 @@ $desc=$label.' · '.$activity.' · Meta '.($goal??'pendiente').' · Resultado '.
 <?php endforeach ?></svg></figure>
 <?php endforeach ?></div>
 <p class="muted">Sobre la barra se muestra el resultado. Si falta, el número sobre la línea azul indica la meta. El acumulado compara solo meses con resultado y meta disponibles.</p>
+<?php require __DIR__.'/asesor_indicadores.php'; ?>
 <div class="year-table"><h2><?= $h($data['name']) ?> · Cuadro mensual <?= $year ?></h2>
 <p>En cada actividad se lee <strong>resultado / meta</strong>. El azul identifica el mes seleccionado. Un guion sin meta indica que no hay asignación activa.</p>
-<div class="scroll"><table><thead><tr><th>Mes</th><?php foreach($activities as $activity):?><th><?= $activity ?></th><?php endforeach ?><th>Eficacia</th><th>Eficiencia</th><th>Efectividad</th><th>Aprobación</th><th>Cierre</th></tr></thead><tbody>
+<div class="scroll"><table><thead><tr><th>Mes</th><?php foreach($activities as $activity):?><th><?= $activity ?></th><?php endforeach ?><th>Eficacia</th><th>Eficiencia</th><th>Efectividad</th><th>Productividad</th><th>Aprobación</th><th>Cierre</th></tr></thead><tbody>
 <?php foreach($months as $j=>$label):$ind=Review::indicators($results[$j],$goals[$j]);?>
 <tr class="<?= $m===$j?'chosen':'' ?>"><td><a href="<?= $h($detail($j)) ?>"><?= $label ?></a></td>
 <?php foreach($activities as $code=>$activity):
@@ -84,8 +85,10 @@ $val=$observed($j,$code);$goal=$goals[$j][$code]??null;
 $off=$val===null&&$goal===0;?>
 <td class="<?= $off?'':($val===null||$goal===null?'unavailable':($val>=$goal?'yes':'')) ?>"><?= $off?'—':($val??'…').' / '.($goal??'…') ?></td>
 <?php endforeach ?>
-<?php foreach([0,1,2,5,6] as $i):$v=$ind[$i][2];?><td title="<?= $h($ind[$i][1]) ?>" class="<?= $v==='Pendiente'?'unavailable':'' ?>"><?= $v==='Pendiente'?'—':$v ?></td><?php endforeach ?></tr>
-<?php endforeach ?></tbody></table></div>
-<p class="muted">Eficacia = negocios entregados / meta. Eficiencia = tareas con estudio / tareas. Efectividad = entregas de aprobados / estudios. Aprobación = aprobados / estudios. Cierre = entregas de aprobados / aprobados. La productividad individual es el número de negocios entregados del mes.</p></div>
-<a href="#detalle-mes" class="screen-only">Ver evaluación de <?= $months[$m] ?> ↓</a>
+<?php foreach([0,1,2,3,5,6] as $i):$v=$ind[$i][2];?><td title="<?= $h($ind[$i][1]) ?>" class="<?= $v==='Pendiente'?'unavailable':'' ?>"><?= $v==='Pendiente'?'—':$v ?></td><?php endforeach ?></tr>
+<?php endforeach ?></tbody><tfoot><tr><td><?= $through?'Al corte':'Plan anual' ?></td>
+<?php foreach($activities as $code=>$activity):?><td><?= $accActual[$code===14?'total':$code]??'…' ?> / <?= $accTargets[$code]??'…' ?></td><?php endforeach ?>
+<?php foreach([0,1,2,3,5,6] as $i):?><td><?= Review::format($i,$data['aggregate'][$i]) ?></td><?php endforeach ?></tr></tfoot></table></div>
+<p class="muted">Eficacia = negocios entregados / meta. Eficiencia = tareas con estudio / tareas. Efectividad = entregas de aprobados / estudios. Aprobación = aprobados / estudios. Cierre = entregas de aprobados / aprobados. Productividad = entregas por asesor con meta y mes. El acumulado usa los cupos de asesor de cada mes con resultados.</p></div>
+<a href="#detalle-mes" class="screen-only">Ver evaluación de <?= $months[$m]??'todo el año' ?> ↓</a>
 </section>

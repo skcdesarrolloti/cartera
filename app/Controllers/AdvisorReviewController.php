@@ -39,7 +39,7 @@ final class AdvisorReviewController
         $view=(string)$r->query('view','annual');$id=(int)$r->query('advisor',array_key_first($team));
         $year=(int)$r->query('year',$r->query('advisor')!==null||StrategicObjectivesService::closedMonth(2027)>0?2027:2026);
         $m=(int)$r->query('month',$view==='month'?max(1,StrategicObjectivesService::closedMonth($year)):1);
-        if(!isset($team[$id])||!in_array($year,[2026,2027],true)||!isset(Review::MONTHS[$m])||!in_array($view,['annual','month','marketing'],true)){http_response_code(400);echo 'Filtro inválido.';return;}
+        if(($id!==0&&!isset($team[$id]))||!in_array($year,[2026,2027],true)||($m!==0&&!isset(Review::MONTHS[$m]))||!in_array($view,['annual','month','marketing'],true)){http_response_code(400);echo 'Filtro inválido.';return;}
         $csrf=$_SESSION['advisor_review_csrf']??=bin2hex(random_bytes(32));
         $error=$message='';
         $sidebarSections=(new DashboardSidebarMenuBuilder())->build(2026,12,$area,0,'','informe_anio','','','','niif',$area,2027);
@@ -55,8 +55,18 @@ final class AdvisorReviewController
                 }
                 http_response_code(404);return;
             }
-            $closed=$m<=StrategicObjectivesService::closedMonth($year);
+            $cut=StrategicObjectivesService::closedMonth($year);
+            $closed=$m===0?$cut>0:$m<=$cut;
+            $company=$id===0;
+            $personName=$company?'Empresa consolidada · Arrendamientos':$team[$id]['name'];
+            $period=$m?Review::MONTHS[$m].' '.$year:'Todo el año '.$year.($cut&&$cut<12?' · a '.Review::MONTHS[$cut]:'');
+
             $scope="$area-$year-$m-$id";
+            if($r->query('preview')!==null){
+                $preview=$_SESSION['advisor_reviews'][(string)$r->query('preview')]??null;
+                if(($preview['scope']??null)!==$scope){http_response_code(404);echo 'Vuelve a consultar el período.';return;}
+                $this->pdf(AdvisorMonthlyPdf::render($preview['data']+['notes'=>[]]),"SKC-$year-$m-$id");return;
+            }
             $post=$r->method()==='POST';
             $fields=['Observaciones','Recomendaciones','Compromiso, responsable y próxima revisión'];
             $notes=[];
@@ -74,14 +84,21 @@ final class AdvisorReviewController
                         $goals=Review::yearGoals((new DashboardBudgetApi())->budgets($year),$id);
                         $source='Dashboard comercial · Arrendamientos';
                     }catch(\Throwable){
-                        if($year===2027)foreach($team[$id]['targets'] as $k=>$arr)
-                            foreach($arr as $i=>$v)$goals[$i+1][$k]=$v;
+                        if($year===2027)foreach($team as $key=>$person){
+                            if(!$company&&$key!==$id)continue;
+                            foreach($person['targets'] as $k=>$arr)foreach($arr as $i=>$v){
+                                $goals[$i+1][$k]=($goals[$i+1][$k]??0)+$v;
+                                if($k===9&&$v>0)$goals[$i+1]['staff']=($goals[$i+1]['staff']??0)+1;
+                            }
+                        }
                         $source=$year===2027?'Referencia anual guardada. No se pudo actualizar el dashboard.':'Presupuesto pendiente de consulta';
                     }
                     try{$results=Review::yearActual($year,$id);}
                     catch(\Throwable){$source.=' · Resultados por verificar';}
                 }
-                $t=$goals[$m];$a=$results[$m];
+                [$accActual,$accTargets,$annualGoals,$series]=Review::summary($results,$goals,$cut);
+                $t=$m?$goals[$m]:$accTargets;
+                $a=$m?$results[$m]:$accActual;
                 $metrics=[];
                 foreach([3=>'Precaptaciones',5=>'Captaciones',14=>'Estudios',9=>'Negocios']as$k=>$label){
                     $value=$a[$k===14?'total':$k]??null;
@@ -95,7 +112,7 @@ final class AdvisorReviewController
                     $notes[$fields[1]]=implode(' ',$suggest);
                 }
                 $date=(new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota')))->format('d/m/Y H:i');
-                $data=['name'=>$team[$id]['name'],'period'=>Review::MONTHS[$m].' '.$year,'date'=>$date,'metrics'=>$metrics,'kpi'=>Review::indicators($a,$t),'targetRate'=>Review::pct($t[9]??null,$t[14]??null),'actual'=>$a,'source'=>$source];
+                $data=['name'=>$personName,'period'=>$period,'month'=>$m,'series'=>$series,'results'=>$results,'goals'=>$goals,'aggregate'=>Review::values($accActual,$accTargets),'staff'=>$t['staff']??null,'annualGoals'=>$annualGoals,'cut'=>$cut,'date'=>$date,'metrics'=>$metrics,'kpi'=>Review::indicators($a,$t),'targetRate'=>Review::pct($t[9]??null,$t[14]??null),'actual'=>$a,'source'=>$source];
                 $_SESSION['advisor_reviews'][$nonce]=['scope'=>$scope,'data'=>$data,'version'=>$version];
                 $_SESSION['advisor_reviews']=array_slice($_SESSION['advisor_reviews'],-24,null,true);
             }else{

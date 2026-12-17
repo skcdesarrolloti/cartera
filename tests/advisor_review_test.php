@@ -37,3 +37,17 @@ $duplicate=false;
 try{R::yearGoals([$target,$target],5);}catch(RuntimeException){$duplicate=true;}
 verifyReview($duplicate);
 echo "Doce meses, corte, metas y asesor verificados\n";
+$goal1=array_replace($target,['cantidad'=>4]);
+$goal2=array_replace($target,['id_empleado'=>6,'cantidad'=>6]);
+$g=R::yearGoals([$goal1,$goal2,array_replace($goal1,['month'=>2])],0);
+verifyReview($g[1][9]===10&&$g[1]['staff']===2);
+$observations=[1=>[9=>5,'total'=>10,'entregados'=>3],2=>[9=>4,'total'=>2,'entregados'=>2],3=>[9=>8]];
+[$acc,$targets,$annual,$series]=R::summary($observations,$g,2);
+$totals=R::values($acc,$targets);
+verifyReview($totals[3]==3&&R::format(0,$totals[0])==='64,29 %'&&R::format(2,$totals[2])==='41,67 %');
+verifyReview($series[3][0]===null&&$series[1][3]===2.5);
+$combined=R::monthlyRows([9=>$reports[9]],2026,0,11);
+verifyReview($combined[11][9]===13&&$combined[12]===[]);
+$pdf=AdvisorMonthlyPdf::render(['metrics'=>[],'date'=>'2026','period'=>'Enero','name'=>'Empresa','kpi'=>[],'targetRate'=>'50 %','notes'=>[],'series'=>$series,'month'=>1,'aggregate'=>$totals,'goals'=>$g,'annualGoals'=>$annual,'results'=>$observations]);
+verifyReview(str_contains($pdf,'/Count 3')&&str_contains($pdf,'41,67 %'));
+echo "Empresa, tasas ponderadas, productividad y tres páginas PDF verificadas\n";
