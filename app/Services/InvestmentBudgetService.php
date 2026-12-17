@@ -19,9 +19,11 @@ final class InvestmentBudgetService
             if(!is_array($row))throw new \InvalidArgumentException('Ficha de inversión inválida.');
             $r=[];foreach(['id'=>70,'entity'=>200,'reference'=>120,'holder'=>200,'purpose'=>500,'rate_source'=>1500,'document_basis'=>4000,'tax_source'=>1500,'observations'=>4000]as$key=>$max)$r[$key]=InterestBudgetService::text($row[$key]??'',$max);
             if(!preg_match('/^[a-zA-Z0-9_-]{8,70}$/D',$r['id'])||isset($ids[$r['id']]))throw new \InvalidArgumentException('Cada inversión debe tener una identificación interna única.');$ids[$r['id']]=true;
-            foreach(['type'=>array_keys(self::TYPES),'state'=>['planned','active','redeemed','cancelled'],'method'=>['rate','statement','variable'],'certainty'=>['contract','estimate'],'frequency'=>['monthly','quarterly','semiannual','annual','maturity'],'retention_mode'=>['pending','percent','statement']]as$key=>$allowed){$r[$key]=$row[$key]??$allowed[0];if(!is_string($r[$key])||!in_array($r[$key],$allowed,true))throw new \InvalidArgumentException('Revisa '.$key.' de la inversión.');}
+            foreach(['type'=>array_keys(self::TYPES),'state'=>['planned','active','redeemed','cancelled'],'method'=>['rate','statement','variable','certificate'],'certainty'=>['contract','estimate'],'frequency'=>['monthly','quarterly','semiannual','annual','maturity'],'retention_mode'=>['pending','percent','statement']]as$key=>$allowed){$r[$key]=$row[$key]??$allowed[0];if(!is_string($r[$key])||!in_array($r[$key],$allowed,true))throw new \InvalidArgumentException('Revisa '.$key.' de la inversión.');}
             $r['rate_unit']=$row['rate_unit']??'ea';if(!isset(self::RATES[$r['rate_unit']]))throw new \InvalidArgumentException('Selecciona la unidad de tasa.');
             $r['capital']=InterestBudgetService::number($row['capital']??null);$r['rate_pct']=InterestBudgetService::number($row['rate_pct']??null,500);
+            $r['certified_interest']=InterestBudgetService::number($row['certified_interest']??null);
+            if($r['method']==='certificate'&&$r['frequency']!=='maturity')throw new \InvalidArgumentException('El interés certificado de todo el plazo requiere pago al vencimiento.');
             $r['retention_pct']=InterestBudgetService::number($row['retention_pct']??null,100);$r['retention_base_pct']=InterestBudgetService::number($row['retention_base_pct']??100,100);
             $r['fee_monthly']=InterestBudgetService::number($row['fee_monthly']??0);$r['start']=InterestBudgetService::date($row['start']??null);$r['maturity']=InterestBudgetService::date($row['maturity']??null);
             $r['accumulate']=($row['accumulate']??false)===true;$r['balance_date']=InterestBudgetService::date($row['balance_date']??null);$r['fee_included']=($row['fee_included']??false)===true;$r['fund_fee_ea']=InterestBudgetService::number($row['fund_fee_ea']??null,100);
@@ -53,6 +55,11 @@ final class InvestmentBudgetService
     }
     private static function earned(array $r,int $days,?string $start=null):?float
     {
+        if($r['method']==='certificate'){
+            if($r['capital']===null||$r['capital']<=0||$r['certified_interest']===null||!$r['start']||!$r['maturity'])return null;
+            $term=(new \DateTimeImmutable($r['start']))->diff(new \DateTimeImmutable($r['maturity']))->days;
+            return round($r['capital']*(pow(1+$r['certified_interest']/$r['capital'],$days/$term)-1),2);
+        }
         if($r['method']==='variable'){
             if($days===0)return 0.;$a=new \DateTimeImmutable($start);$end=$a->modify('+'.$days.' days');$factor=1.;
             while($a<$end){$yr=(int)$a->format('Y');$key=$yr===$r['projection_year']?'variable_rates':($yr===$r['projection_year']-1?'historical_rates':null);$rate=$key===null?null:$r[$key][(int)$a->format('m')];if($rate===null)return null;$b=min($end,$a->modify('first day of next month'));$factor*=pow(1+$rate/100,$a->diff($b)->days/$r['day_basis']);$a=$b;}
@@ -71,6 +78,7 @@ final class InvestmentBudgetService
         if($r['state']==='redeemed'&&!$r['maturity']){$complete=false;$issues[]='Registra la fecha de redención/vencimiento.';}
         if($r['method']==='rate'&&($r['rate_pct']===null||$r['fee_monthly']===null)){$complete=false;$issues[]='Completa tasa y comisión mensual (cero si no aplica).';}
         if($r['method']==='variable'&&$r['fee_monthly']===null){$complete=false;$issues[]='Completa el cargo mensual; cero si no aplica.';}
+        if($r['method']==='certificate'&&(!$r['maturity']||$r['certified_interest']===null||!$r['capital'])){$complete=false;$issues[]='Completa capital positivo, vencimiento e interés total certificado.';}
         if(!$r['maturity']&&$r['method']!=='statement'&&$r['frequency']==='maturity'){$complete=false;$issues[]='Define vencimiento para calcular el pago al vencimiento.';}
         if($excluded){$complete=true;$withheld=$zero;}
         elseif(!$complete){$gross=$cash=array_fill(1,12,null);}
