@@ -95,6 +95,13 @@ final class BillingForecastController
         $calculation['diagnostics']=\App\Services\BillingDiagnosticService::build($plan['records'],$baseYear);
         $confirmed=$error===''&&!$readOnly&&$expected>0&&(string)$this->request->query('saved','')===(string)$expected;
         $adopted=$repo->latestAdopted($area,$baseYear);
+        $contractRelationship=null;
+        if($accountCode==='42100501'&&!$readOnly){
+            $billingReference=(new BillingForecastRepository($db))->latestAdopted($area,$baseYear);
+            $now=new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota'));
+            $closedMonth=$baseYear<(int)$now->format('Y')?12:($baseYear===(int)$now->format('Y')?(int)$now->format('n')-1:0);
+            $contractRelationship=\App\Services\ContractDefaultRelationshipService::analyze((new \App\Repositories\ContractDefaultRelationshipRepository($db))->read($area,$baseYear),$plan['records'],$baseYear,$closedMonth,isset($billingReference['calculation']['selected']['annual'])?(float)$billingReference['calculation']['selected']['annual']:null);
+        }
         $sidebarSections=(new DashboardSidebarMenuBuilder())->build($baseYear,12,$area,0,'','informe_anio','','','',$profile,$area,$targetYear);
         header('Cache-Control: no-store');require dirname(__DIR__).'/Views/finanzas/'.($commercialView?'presupuesto_corretajes.php':'facturacion_pronosticos.php');
     }
