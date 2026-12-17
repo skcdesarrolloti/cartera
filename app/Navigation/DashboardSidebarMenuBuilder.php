@@ -62,6 +62,9 @@ final class DashboardSidebarMenuBuilder
         $link('Decisiones gerenciales', '/finanzas/config/matriz-maestra', ['vista_tipo' => 'reco', 'ind_foco' => 'todos']),
         $link('Capital óptimo', '/finanzas/analisis/capital-optimo'),
       ]],
+      ['title' => 'SEGUIMIENTO DE LOS OBJETIVOS ESTRATÉGICOS', 'entries' => [
+        $link('Resumen y seguimiento mensual', \App\Controllers\StrategicObjectivesController::PATH, ['area_id'=>max(1,$financialAreaId),'presupuesto_anio'=>$budgetYear]),
+      ]],
       ['title' => 'CARTERA Y RECAUDOS', 'entries' => [
         $link('Auditoría de facturación', '/finanzas/servicios-arrendatario/auditoria-facturacion', ['mes' => $mes > 0 ? min(12, $mes) : 12]),
         $link('Gestión a la copropiedad', '/finanzas/recaudos/copropiedades'),
