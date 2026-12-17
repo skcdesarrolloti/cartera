@@ -100,7 +100,10 @@ final class BillingForecastController
             $billingReference=(new BillingForecastRepository($db))->latestAdopted($area,$baseYear);
             $now=new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota'));
             $closedMonth=$baseYear<(int)$now->format('Y')?12:($baseYear===(int)$now->format('Y')?(int)$now->format('n')-1:0);
-            $contractRelationship=\App\Services\ContractDefaultRelationshipService::analyze((new \App\Repositories\ContractDefaultRelationshipRepository($db))->read($area,$baseYear),$plan['records'],$baseYear,$closedMonth,isset($billingReference['calculation']['selected']['annual'])?(float)$billingReference['calculation']['selected']['annual']:null);
+            $accountSource=(new \App\Repositories\IndicatorPeriodSourceRepository($db))->read($area,$baseYear-4,$baseYear,$profile,true);$accountRecords=[];
+            foreach($accountSource as$year=>$periods)foreach($periods as$month=>$accounts)if(isset($accounts[$accountCode]['value']))$accountRecords[sprintf('%04d-%02d',$year,$month)]=['value'=>$accounts[$accountCode]['value'],'kind'=>'real'];
+            $contractRelationship=\App\Services\ContractDefaultRelationshipService::analyze((new \App\Repositories\ContractDefaultRelationshipRepository($db))->read($area,$baseYear),$accountRecords,$baseYear,$closedMonth,isset($billingReference['calculation']['selected']['annual'])?(float)$billingReference['calculation']['selected']['annual']:null,$now->modify('first day of this month')->modify('-1 month')->format('Y-m'));
+            $contractRelationship['approved_annual']=$adopted['calculation']['selected']['annual']??null;
         }
         $sidebarSections=(new DashboardSidebarMenuBuilder())->build($baseYear,12,$area,0,'','informe_anio','','','',$profile,$area,$targetYear);
         header('Cache-Control: no-store');require dirname(__DIR__).'/Views/finanzas/'.($commercialView?'presupuesto_corretajes.php':'facturacion_pronosticos.php');

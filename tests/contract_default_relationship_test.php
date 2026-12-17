@@ -18,4 +18,8 @@ $records['2026-11']=['kind'=>'real','value'=>95];$r=S::analyze($rows,$records,20
 $check($r['annual'][2026]['difference']===10.,'Distinct accounting and management sources are compared');
 $check($r['annual'][2026]['projection']===null,'Missing approved billing remains pending');
 $check(S::analyze([],[],2026,11,100)['annual']===[],'Missing history is not fabricated');
+$future=S::analyze($rows,$records,2027,0,null,'2026-11');
+$check(!isset($future['pairs']['2026-12']),'Projecting 2028 must still exclude open December 2026');
+$check(abs($future['annual'][2026]['account_ratio']-2.75)<1e-9,'Accounting ratio remains distinct from the indicator ratio');
+$check($future['annual'][2026]['months']===2,'Future planning does not invent 2027 actuals');
 echo "$checks checks passed\n";
