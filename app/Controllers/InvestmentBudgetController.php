@@ -28,6 +28,20 @@ final class InvestmentBudgetController
         if($version!==''){foreach($versions as$v)if((string)$v['id']===(string)$version&&isset($v['plan']['investment_budget'])){$config=$v['plan']['investment_budget'];$readOnly=true;break;}if(!$readOnly){http_response_code(404);echo 'Versión de inversiones no encontrada.';return;}}
         $previousConfig=null;$copied=false;if(!$readOnly&&!isset($source['investment_budget'])&&$year>2024){foreach($repo->versions($area,$year-2)as$prior)if(isset($prior['plan']['investment_budget'])){$previousConfig=$prior['plan']['investment_budget'];break;}if($previousConfig&&$this->request->method()==='GET'&&$this->request->query('copy_previous','')==='1'){$config=$previousConfig;$config['year']=$year;foreach($config['instruments']as&$instrument){$instrument['months']=[];$instrument['variable_rates']=[];$instrument['historical_rates']=[];}unset($instrument);$copied=true;}}
         $_SESSION['investment_budget_csrf']??=bin2hex(random_bytes(32));$csrf=$_SESSION['investment_budget_csrf'];$adopted=$repo->latestAdopted($area,$year-1);
+        $historyYear=$year-1;$historyRepository=new \App\Repositories\InvestmentHistoryRepository($db);$historySnapshot=$historyRepository->latest($area,$historyYear);
+        $historyPortfolio=$adopted['plan']['investment_budget']??$config;
+        $historyIds=array_column($historyPortfolio['instruments'],'id');
+        foreach($historySnapshot['data']['instruments']??[]as$id=>$r)if(!in_array($id,$historyIds,true))$historyPortfolio['instruments'][]=['id'=>$id,'entity'=>$r['entity'],'reference'=>$r['reference']];
+        if($this->request->method()==='POST'&&$this->request->post('action')==='history_save'){
+            header('Content-Type: application/json; charset=utf-8');
+            try{
+                $token=$this->request->post('csrf');if(!is_string($token)||!hash_equals($csrf,$token))throw new \InvalidArgumentException('La sesión venció. Conserva tus datos y vuelve a ingresar.');FinancialAreaScopeService::assertDestination($this->request->post('area_id'),$area);
+                $payload=$this->request->post('history_payload');$expectedHistory=$this->request->post('history_expected');if(!is_string($payload)||strlen($payload)>1500000||!is_scalar($expectedHistory)||!ctype_digit((string)$expectedHistory))throw new \InvalidArgumentException('Conciliación inválida.');
+                $raw=json_decode($payload,true,64,JSON_THROW_ON_ERROR);$history=\App\Services\InvestmentHistoryService::validate($raw,$historyYear,$historyPortfolio['instruments']);
+                $id=$historyRepository->append($area,$historyYear,$history,(int)$expectedHistory);$cut=(new \DateTimeImmutable('first day of this month',new \DateTimeZone('America/Bogota')))->modify('-1 month')->format('Y-m');$view=\App\Services\InvestmentHistoryService::calculate($history,(new \App\Repositories\InvestmentPygRepository($db))->read($area,$historyYear),$historyPortfolio,$cut);echo json_encode(['ok'=>true,'version'=>$id,'view'=>$view,'message'=>'Conciliación guardada. No se modificó el P&G ni el presupuesto.'],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
+            }catch(\Throwable $e){http_response_code(422);echo json_encode(['ok'=>false,'error'=>$e instanceof \mysqli_sql_exception?'No se pudo guardar la conciliación.':$e->getMessage()],JSON_UNESCAPED_UNICODE);}
+            return;
+        }
         $voucher=$this->request->query('voucher_month','');
         if($this->request->method()==='GET'&&$voucher!==''){
             $requested=$this->request->query('voucher_version','');$snapshot=null;
@@ -58,6 +72,9 @@ final class InvestmentBudgetController
             }
         }catch(\Throwable $e){http_response_code(422);$error=$e instanceof \mysqli_sql_exception?'No se pudo guardar en el servidor.':$e->getMessage();if(in_array($this->request->post('action'),['upload','extract','preview'],true)){header('Content-Type: application/json; charset=utf-8');echo json_encode(['ok'=>false,'error'=>$error],JSON_UNESCAPED_UNICODE);return;}}
         try{$config=Investments::validate($config,$year);$calculation=Investments::calculate($config);$calculation['reconciliation']=$this->reconciliation($db,$area,$year,$config);}catch(\Throwable $e){$error=$error?:$e->getMessage();$calculation=Investments::calculate(Investments::defaults($year));}$documents=$files->versions($area);$sidebarSections=(new DashboardSidebarMenuBuilder())->build($year-1,12,$area,0,'','informe_anio','','','',$profile,$area,$year);
+        $historyData=\App\Services\InvestmentHistoryService::validate($historySnapshot['data']??['year'=>$historyYear],$historyYear,$historyPortfolio['instruments']);
+        $historyCutoff=(new \DateTimeImmutable('first day of this month',new \DateTimeZone('America/Bogota')))->modify('-1 month')->format('Y-m');
+        $historyView=\App\Services\InvestmentHistoryService::calculate($historyData,(new \App\Repositories\InvestmentPygRepository($db))->read($area,$historyYear),$historyPortfolio,$historyCutoff);
         require dirname(__DIR__).'/Views/finanzas/inversiones_presupuesto.php';
     }
 }
