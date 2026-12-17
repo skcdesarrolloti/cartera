@@ -208,6 +208,62 @@ final class AdvisorMonthlyPdf
                 }
             }
         }
+        if(!empty($data['movement'])&&$data['month']<=$data['cut']){
+            $end=$data['month']?:$data['cut'];
+            $allRows=[];
+            foreach($data['movement'] as $person){
+                $running=$person['running'][$end];
+                if(!array_sum($running)&&isset($running['net']))continue;
+                $allRows[]=[$person['name'],$person['months'][$end],$running];
+            }
+            $allRows[]=['Empresa',$data['amounts']['actual'][$end],AdvisorAmounts::totals($data['results'],$end)];
+            foreach(array_chunk($allRows,13) as $group){
+                $start();
+                $line('Aporte por asesor    /    '.AdvisorReview::MONTHS[$end].' y acumulado a ese mes',true);
+                $line('En cada columna se muestran contratos y cánones en COP. Salidas según asesor original.');
+                $put(162,679,AdvisorReview::MONTHS[$end],10,true);
+                $put(366,679,'Acumulado',10,true);
+                foreach(['Entradas','Salidas','Saldo','Entradas','Salidas','Saldo'] as $i=>$title)$put(151+69*$i,660,$title,9,true);
+                foreach($group as $j=>[$name,$one,$sum]){
+                    $y=639-44*$j;
+                    if($j%2)$page.='0.93 0.97 0.98 rg 31 '.($y-23)." 535 41 re f\n";
+                    $wrapped=explode("\n",wordwrap($name,22,"\n",true));
+                    $put(34,$y,$wrapped[0],8,true);
+                    $put(34,$y-12,$wrapped[1]??'',8,true);
+                    foreach([$one,$sum] as $side=>$r)foreach([[9,'entryCop'],[50,49],['net','netCop']] as $i=>[$n,$v]){
+                        $x=151+69*($i+3*$side);
+                        $put($x,$y,AdvisorAmounts::number($r[$n]??null,false),9,true);
+                        $put($x,$y-14,AdvisorAmounts::number($r[$v]??null),8,$i===2);
+                    }
+                }
+            }
+        }
+        if(!empty($data['funnel'])){
+            $start();
+            $line('Conversión por asesor    /    Plan 2027',true);
+            $line('Verde: período consultado o referencia de enero a noviembre de 2026 para el plan anual futuro.');
+            $line('Azul: plan operativo 2027 del mes o del año. Las tareas de Mercadeo están incluidas en el total.');
+            $line('Una tarea puede generar varios estudios. El guion indica que no hay referencia comparable.');
+            foreach(array_values($data['funnel']) as $j=>$person){
+                $y=642-114*$j;
+                $a=$person['actual'];
+                $put(35,$y,$person['name'],11,true);
+                $put(35,$y-17,'Base    '.($a['tasks']??'—').' tareas   /   '.($a['total']??'—').' estudios   /   '.($a['entregados']??'—').' entregas de aprobados',9);
+                $put(35,$y-31,'Plan     '.$person['tasks'].' tareas   /   '.$person['studies'].' estudios   /   '.$person['deals'].' negocios',9,true);
+                if(($person['extra']??0)>0)$put(300,$y-31,'Con igual volumen de estudios: +'.$person['extra'].' entregas para lograr la tasa.',8,true);
+                foreach($person['rates'] as $i=>$pair){
+                    $x=35+265*$i;
+                    $put($x,$y-50,$i?'Entregas por 100 estudios':'Estudios por 100 tareas',9,true);
+                    foreach($pair as $index=>$value){
+                        $top=$y-66-14*$index;
+                        $put($x,$top,$value===null?'—':AdvisorReview::format(0,$value),9);
+                        if($value===null)continue;
+                        $width=(int)round(170*$value/max(100,...$pair));
+                        $page.=($index?'0.12 0.36 0.61':'0 0.47 0.42').' rg '.($x+60)." $top $width 7 re f\n";
+                    }
+                }
+            }
+        }
         $pages[]=$page;
         $objects=[1=>'<< /Type /Catalog /Pages 2 0 R >>',3=>'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',4=>'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'];$kids=[];$next=5;
         foreach($pages as$content){$page=$next++;$stream=$next++;$kids[]=$page.' 0 R';$objects[$page]='<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '.$stream.' 0 R >>';$objects[$stream]='<< /Length '.strlen($content).">>\nstream\n".$content."endstream";}$objects[2]='<< /Type /Pages /Count '.count($kids).' /Kids ['.implode(' ',$kids).'] >>';ksort($objects);$pdf="%PDF-1.4\n";$offsets=[];foreach($objects as$id=>$object){$offsets[$id]=strlen($pdf);$pdf.=$id." 0 obj\n".$object."\nendobj\n";}$xref=strlen($pdf);$pdf.="xref\n0 $next\n0000000000 65535 f \n";for($id=1;$id<$next;$id++)$pdf.=sprintf('%010d 00000 n ', $offsets[$id])."\n";$pdf.="trailer\n<< /Size $next /Root 1 0 R >>\nstartxref\n$xref\n%%EOF";return $pdf;

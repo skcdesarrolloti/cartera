@@ -117,6 +117,8 @@ final class AdvisorReviewController
                 $data=['name'=>$personName,'period'=>$period,'month'=>$m,'series'=>$series,'results'=>$results,'goals'=>$goals,'aggregate'=>Review::values($accActual,$accTargets),'staff'=>$t['staff']??null,'annualGoals'=>$annualGoals,'cut'=>$cut,'date'=>$date,'metrics'=>$metrics,'kpi'=>Review::indicators($a,$t),'targetRate'=>Review::pct($t[9]??null,$t[14]??null),'actual'=>$a,'source'=>$source];
                 $data['amounts']=\App\Services\AdvisorAmounts::build($results,$goals,$cut,$company);
                 if($company)$data['comparison']=\App\Services\AdvisorComparison::build($sources,$results,$budgets,$team,$year,$m,$cut);
+                if($company)$data['movement']=\App\Services\AdvisorGrowth::movements($sources,$results,$team,$year,$cut);
+                $data['funnel']=\App\Services\AdvisorGrowth::funnel($team,$data['comparison']??[],$id,$year,$m,$cut,$a,$t);
                 unset($sources);
                 $_SESSION['advisor_reviews'][$nonce]=['scope'=>$scope,'data'=>$data,'version'=>$version];
                 $_SESSION['advisor_reviews']=array_slice($_SESSION['advisor_reviews'],-24,null,true);

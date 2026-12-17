@@ -25,6 +25,8 @@ $fmt=static fn($row,$key)=>Money::number($row[$key]??null,Money::isMoney($key));
 <?php endforeach ?>
 </div>
 <?php if($company)require __DIR__.'/asesor_equipo.php'; ?>
+<?php if($company&&$through)require __DIR__.'/asesor_saldo.php'; ?>
+<?php require __DIR__.'/asesor_conversion.php'; ?>
 <h2>Actividad del período</h2>
 <div class="scroll"><table><thead><tr><th>Actividad</th><th>Cantidad</th><th>Meta</th><th>Cumplimiento</th><th>Valor COP</th><th>Meta COP</th><th>Cumplimiento COP</th></tr></thead>
 <tbody>
