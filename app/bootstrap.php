@@ -57,6 +57,7 @@ $router->get('/finanzas/', static function (): void {
 });
 
 $controllerRouteMap = [
+  \App\Controllers\AdvisorReviewController::class => [\App\Controllers\AdvisorReviewController::PATH],
   \App\Controllers\StrategicObjectivesController::class => [\App\Controllers\StrategicObjectivesController::PATH],
   \App\Controllers\DashboardBudgetSyncController::class => [\App\Controllers\DashboardBudgetSyncController::PATH],
   \App\Controllers\RoleCollectionBudgetController::class => [\App\Controllers\RoleCollectionBudgetController::PATH],

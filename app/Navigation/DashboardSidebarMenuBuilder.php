@@ -63,6 +63,9 @@ final class DashboardSidebarMenuBuilder
         $link('Capital óptimo', '/finanzas/analisis/capital-optimo'),
       ]],
       ['title' => 'SEGUIMIENTO DE LOS OBJETIVOS ESTRATÉGICOS', 'entries' => [
+        $link('Informe anual de asesores', \App\Controllers\AdvisorReviewController::PATH, ['view'=>'annual']),
+        $link('Evaluación mensual y conversiones', \App\Controllers\AdvisorReviewController::PATH, ['view'=>'month']),
+        $link('Plan de mercadeo 2027', \App\Controllers\AdvisorReviewController::PATH, ['view'=>'marketing']),
         $link('Resumen y seguimiento mensual', \App\Controllers\StrategicObjectivesController::PATH, ['area_id'=>max(1,$financialAreaId),'presupuesto_anio'=>$budgetYear]),
       ]],
       ['title' => 'CARTERA Y RECAUDOS', 'entries' => [
