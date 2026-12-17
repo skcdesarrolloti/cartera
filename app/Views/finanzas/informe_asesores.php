@@ -28,15 +28,7 @@ main>header{position:relative}main>header p{font-size:13px;margin:0 0 5px}main>h
 <?php foreach(['annual'=>'Informe anual de asesores','month'=>'Desempeño comercial','marketing'=>'Plan de mercadeo 2027']as$key=>$title):if($key===$view)continue;?>
 <a class="btn <?= $key===$view?'active':'' ?>" href="<?= $h($url) ?>?view=<?= $key ?>"><?= $title ?></a><?php endforeach ?></nav></details></header>
 <?php if($view==='annual'):?>
-<section><h2>Acuerdo comercial 2027 · Referencia de enero a noviembre de 2026</h2>
-<div class="cards"><div class="card">Estudios base<b>575</b></div><div class="card">Negocios<b>292</b></div><div class="card">Conversión necesaria<b>50,78 %</b></div><div class="card">Reserva de gestión<b>35 aparte</b></div></div>
-<p>Las fichas conservan las cifras de la negociación del 17 de diciembre de 2026. La evaluación mensual consulta el dashboard vigente. Las dos nuevas usan el histórico conjunto hasta disponer de resultados propios.</p>
-<div class="scroll"><table><tr><th>Asesora</th><th>Estudios</th><th>Negocios</th><th>Conversión 2026</th><th>Necesaria 2027</th><th>Ficha anual</th><th>Seguimiento</th></tr>
-<?php foreach($team as $key=>$person):$t=$person['targets'];$hist=$person['history'];?>
-<tr><td><?= $h($person['name']) ?></td><td><?= array_sum($t[14]) ?></td><td><?= array_sum($t[9]) ?></td><td><?= R::pct($hist[2],$hist[0]) ?></td><td><?= R::pct(array_sum($t[9]),array_sum($t[14])) ?></td><td><a href="?annual=<?= $key ?>">Descargar PDF</a></td><td><a href="?view=month&amp;advisor=<?= $key ?>&amp;month=<?= $key>900000000?2:1 ?>">Evaluar mes</a></td></tr>
-<?php endforeach ?></table></div><nav><a class="btn active" href="?annual=equipo">Informe gerencial completo · PDF</a><a class="btn" href="?annual=mercadeo">Plan inicial de mercadeo · PDF</a></nav></section>
-<section><h2>Cómo leer la conversión</h2><p>En las tres asesoras, 180 de 295 solicitudes se aprobaron (61,02 %). De esas 180, se entregaron 133 (73,89 %). La efectividad conjunta fue 133 ÷ 295 = 45,08 %. Para 2027 se requieren 292 ÷ 575 = 50,78 %.</p>
-<p>En <b>Evaluación mensual</b> encontrarás eficacia, eficiencia, efectividad y productividad, con el numerador y denominador de cada indicador. La reserva queda fuera de la meta y de la compensación.</p></section>
+<?php require __DIR__.'/partials/asesor_acuerdo.php'; ?>
 <?php elseif($view==='month'):?>
 <section><form class="flex" method="get"><input type="hidden" name="view" value="month">
 <?php foreach(['advisor'=>array_column($team,'name',null),'year'=>[2026=>2026,2027=>2027],'month'=>[0=>'Todo el año']+$months]as$field=>$options):

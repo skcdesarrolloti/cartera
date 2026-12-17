@@ -24,3 +24,15 @@ $check(!$plan[900027001]['actual']&&$plan[5]['rates'][1]==[40,50]);
 $check(Growth::funnel($team,[],0,2027,1,0,[],[])[900027001]['tasks']===0);
 $check(array_sum(Growth::TASKS)===3091);
 echo "Saldo, corte y tasas verificados\n";
+$check($plan[5]['approved']===7&&$plan[5]['stages'][1][1]==70);
+$check(Growth::consolidated($plan,[])['actual']['total']===10);
+$parts=[0,0,0,0];
+foreach([1,2] as $month){
+    $monthly=Growth::consolidated(Growth::funnel($team,[],0,2027,$month,0,[],[]),[]);
+    foreach(['tasks','studies','approved','deals'] as $i=>$field)$parts[$i]+=$monthly[$field];
+}
+$full=Growth::consolidated($plan,[]);
+$check($parts===[$full['tasks'],$full['studies'],$full['approved'],$full['deals']]);
+$check(Growth::approvals([128,72,53,651],217,102)===130);
+$check(Growth::approvals([0,0,0,0],100,50)===null);
+echo "Metas por etapa verificadas\n";

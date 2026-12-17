@@ -46,9 +46,9 @@ final class AdvisorComparison
             }
             foreach(($month?['selected'=>1]:[14=>1,'open'=>-1]) as $key=>$sign){
                 foreach($reports[$key]['por_funcionario']??[] as $r)
-                    $add($r['id_empleado']??0,$r['funcionario']??'',['total'=>$r['total']??null,'entregados'=>$r['entregados']??null],$sign);
+                    $add($r['id_empleado']??0,$r['funcionario']??'',['total'=>$r['total']??null,'aprobados'=>$r['aprobados']??null,'entregados'=>$r['entregados']??null],$sign);
             }
-            foreach([9,'entryCop',50,49,'tasks','linked','total','entregados'] as $key){
+            foreach([9,'entryCop',50,49,'tasks','linked','total','aprobados','entregados'] as $key){
                 $values=array_column(array_slice($results,$start-1,$end-$start+1),$key);
                 $parts=array_column($rows,$key);
                 if(isset($invalid[$key])||count($values)!==$end-$start+1||!$parts||min($parts)<0||

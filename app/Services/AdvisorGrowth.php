@@ -63,6 +63,41 @@ final class AdvisorGrowth
         return $out;
     }
 
+    /** Split the required relative lift equally between approval and delivery, before rounding. */
+    public static function approvals(array $history,int $studies,int $deals):?int
+    {
+        if(!$studies&&!$deals)return 0;
+        if($deals>$studies||min($history[0]??0,$history[1]??0,$history[2]??0)<=0)return null;
+        $goal=$history[1]*sqrt($studies*$deals/($history[0]*$history[2]));
+        return min($studies,max($deals,(int)round($goal)));
+    }
+
+    public static function stages(array $row):array
+    {
+        $ratio=static fn($n,$d)=>is_numeric($n)&&$d>0?100*$n/$d:null;
+        $a=$row['actual'];
+        $rates=static fn($t,$s,$p,$d)=>[$ratio($s,$t),$ratio($p,$s),$ratio($d,$p),$ratio($d,$s),$ratio($d,$t)];
+        return array_map(null,$rates($a['tasks']??null,$a['total']??null,$a['aprobados']??null,$a['entregados']??null),
+            $rates($row['tasks'],$row['studies'],$row['approved'],$row['deals']));
+    }
+
+    public static function consolidated(array $rows,array $actual):array
+    {
+        if(!$actual&&in_array(true,array_column($rows,'historical'),true)){
+            foreach(['tasks','total','aprobados','entregados'] as $field)
+                $actual[$field]=array_sum(array_column(array_column($rows,'actual'),$field));
+        }
+        $row=['name'=>'Empresa','actual'=>$actual];
+        foreach(['tasks','studies','approved','deals'] as $key){
+            $v=array_filter(array_column($rows,$key),'is_numeric');
+            $row[$key]=count($v)===count($rows)?array_sum($v):null;
+        }
+        $row['stages']=self::stages($row);
+        if(($actual['total']??0)>0&&isset($actual['entregados'])&&$row['studies']>0)
+            $row['extra']=max(0,(int)ceil($actual['total']*$row['deals']/$row['studies'])-$actual['entregados']);
+        return $row;
+    }
+
     public static function funnel(array $team,array $comparison,int $id,int $year,int $month,int $cut,array $actual,array $target):array
     {
         $out=[];
@@ -77,13 +112,19 @@ final class AdvisorGrowth
             $tasks=$portion($work);
             $studies=$portion($weights);
             $deals=$portion($p['targets'][9]);
+            $needed=array_sum($p['targets'][9]);
+            $annual=self::approvals($p['history'],array_sum($weights),$needed);
+            $remaining=array_map(static fn($s,$d)=>max(0,$s-$d),$weights,$p['targets'][9]);
+            $approved=$annual===null?null:$deals+$portion(AdvisorReview::spread($annual-$needed,$remaining));
             if($year===2027){
                 $tasks=$live['tasks']??$tasks;
+                if(($live[14]??$studies)!=$studies||($live[9]??$deals)!=$deals)
+                    $approved=self::approvals($p['history'],$live[14]??$studies,$live[9]??$deals);
                 $studies=$live[14]??$studies;
                 $deals=$live[9]??$deals;
             }
             $historical=$year===2027&&!$cut&&!$month&&$key<900000000&&($p['history'][3]??0)>0;
-            if($historical)$a=['tasks'=>$p['history'][3],'total'=>$p['history'][0],'entregados'=>$p['history'][2]];
+            if($historical)$a=['tasks'=>$p['history'][3],'total'=>$p['history'][0],'aprobados'=>$p['history'][1],'entregados'=>$p['history'][2]];
             $ratio=static fn($n,$d)=>is_numeric($n)&&$d>0?100*$n/$d:null;
             $rates=[
                 [$ratio($a['total']??null,$a['tasks']??null),$ratio($studies,$tasks)],
@@ -94,8 +135,9 @@ final class AdvisorGrowth
                 $extra=max(0,(int)ceil($a['total']*$deals/$studies)-$a['entregados']);
             }
             $out[$key]=['name'=>$p['name'],'tasks'=>$tasks,'studies'=>$studies,'deals'=>$deals,'extra'=>$extra,
-                'actual'=>array_intersect_key($a,array_flip(['tasks','linked','total','entregados',9])),
+                'approved'=>$approved,'actual'=>array_intersect_key($a,array_flip(['tasks','linked','total','aprobados','entregados',9])),
                 'historical'=>$historical,'rates'=>$rates];
+            $out[$key]['stages']=self::stages($out[$key]);
         }
         return $out;
     }

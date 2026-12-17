@@ -264,6 +264,31 @@ final class AdvisorMonthlyPdf
                 }
             }
         }
+        if(!empty($data['funnel'])&&isset(array_values($data['funnel'])[0]['stages'])){
+            $start();
+            $line('Metas de conversión por etapa    /    2027',true);
+            $line('Aprobaciones propuestas. Se reparte la mejora relativa entre aprobación y cierre.');
+            $line('Azul: meta. Verde: base disponible. Cada tasa se calcula sobre el volumen de la etapa anterior.');
+            $steps=$data['funnel'];
+            if(isset($data['funnelTotal']))$steps[]=$data['funnelTotal'];
+            foreach(array_values($steps) as $j=>$item){
+                $y=655-97*$j;
+                $put(35,$y,$item['name'],10,true);
+                $put(210,$y,$item['tasks'].' tareas   /   '.$item['studies'].' estudios   /   '.($item['approved']??'—').' aprobados   /   '.$item['deals'].' entregas',9);
+                foreach(['Estudios / tareas','Aprob. / estudios','Entregas / aprob.','Entregas / estudios','Entregas / tareas'] as $i=>$label){
+                    $x=35+106*$i;
+                    $put($x,$y-19,$label,8,true);
+                    foreach($item['stages'][$i] as $pos=>$rate){
+                        $top=$y-52+17*$pos;
+                        $put($x,$top,isset($rate)?AdvisorReview::format(0,$rate):'—',8);
+                        if(isset($rate)){
+                            $w=round(min($rate,100)*0.55);
+                            $page.=($pos?'0.12 0.36 0.61':'0 0.47 0.42').' rg '.($x+40)." $top $w 6 re f\n";
+                        }
+                    }
+                }
+            }
+        }
         $pages[]=$page;
         $objects=[1=>'<< /Type /Catalog /Pages 2 0 R >>',3=>'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',4=>'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'];$kids=[];$next=5;
         foreach($pages as$content){$page=$next++;$stream=$next++;$kids[]=$page.' 0 R';$objects[$page]='<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '.$stream.' 0 R >>';$objects[$stream]='<< /Length '.strlen($content).">>\nstream\n".$content."endstream";}$objects[2]='<< /Type /Pages /Count '.count($kids).' /Kids ['.implode(' ',$kids).'] >>';ksort($objects);$pdf="%PDF-1.4\n";$offsets=[];foreach($objects as$id=>$object){$offsets[$id]=strlen($pdf);$pdf.=$id." 0 obj\n".$object."\nendobj\n";}$xref=strlen($pdf);$pdf.="xref\n0 $next\n0000000000 65535 f \n";for($id=1;$id<$next;$id++)$pdf.=sprintf('%010d 00000 n ', $offsets[$id])."\n";$pdf.="trailer\n<< /Size $next /Root 1 0 R >>\nstartxref\n$xref\n%%EOF";return $pdf;

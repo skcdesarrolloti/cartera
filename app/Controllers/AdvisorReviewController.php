@@ -119,6 +119,7 @@ final class AdvisorReviewController
                 if($company)$data['comparison']=\App\Services\AdvisorComparison::build($sources,$results,$budgets,$team,$year,$m,$cut);
                 if($company)$data['movement']=\App\Services\AdvisorGrowth::movements($sources,$results,$team,$year,$cut);
                 $data['funnel']=\App\Services\AdvisorGrowth::funnel($team,$data['comparison']??[],$id,$year,$m,$cut,$a,$t);
+                if($company)$data['funnelTotal']=\App\Services\AdvisorGrowth::consolidated($data['funnel'],$a);
                 unset($sources);
                 $_SESSION['advisor_reviews'][$nonce]=['scope'=>$scope,'data'=>$data,'version'=>$version];
                 $_SESSION['advisor_reviews']=array_slice($_SESSION['advisor_reviews'],-24,null,true);
