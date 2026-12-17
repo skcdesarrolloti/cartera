@@ -24,6 +24,11 @@ final class InvestmentBudgetService
             $r['capital']=InterestBudgetService::number($row['capital']??null);$r['rate_pct']=InterestBudgetService::number($row['rate_pct']??null,500);
             $r['retention_pct']=InterestBudgetService::number($row['retention_pct']??null,100);$r['retention_base_pct']=InterestBudgetService::number($row['retention_base_pct']??100,100);
             $r['fee_monthly']=InterestBudgetService::number($row['fee_monthly']??0);$r['start']=InterestBudgetService::date($row['start']??null);$r['maturity']=InterestBudgetService::date($row['maturity']??null);
+            $r['accumulate']=($row['accumulate']??false)===true;$r['balance_date']=InterestBudgetService::date($row['balance_date']??null);$r['fee_included']=($row['fee_included']??false)===true;$r['fund_fee_ea']=InterestBudgetService::number($row['fund_fee_ea']??null,100);
+            if($r['fee_included']&&$r['fee_monthly']!==0.)throw new \InvalidArgumentException('La comisión del fondo ya está incluida en la tasa: no registres otro cargo mensual.');
+            if($r['accumulate']&&($r['type']!=='fiducia'||!in_array($r['method'],['rate','variable'],true)||$r['rate_unit']!=='ea'||$r['maturity']!==null||!$r['balance_date']))throw new \InvalidArgumentException('Acumulación: fiducia abierta, tasa EA, fecha del saldo y sin vencimiento fijo.');
+            if($r['accumulate']&&($row['reinvestment']['enabled']??false))throw new \InvalidArgumentException('No reinviertas como caja el rendimiento ya acumulado.');
+            if($r['accumulate']&&$r['fee_monthly']!==0.)throw new \InvalidArgumentException('En acumulación registra rentabilidad neta de cargos del fondo y cargo adicional cero.');
             $r['review_date']=InterestBudgetService::date($row['review_date']??null);$r['return_capital']=($row['return_capital']??true)===true;
             $r['day_basis']=(int)($row['day_basis']??365);if(!in_array($r['day_basis'],[360,365],true))throw new \InvalidArgumentException('Base de liquidación: 360 o 365 días.');
             $alert=$row['alert_days']??30;if(!is_numeric($alert)||floor((float)$alert)!=(float)$alert)throw new \InvalidArgumentException('Los días de anticipación deben ser enteros.');$r['alert_days']=(int)$alert;if($r['alert_days']<1||$r['alert_days']>365)throw new \InvalidArgumentException('Anticipación de alerta: 1 a 365 días.');
@@ -57,6 +62,7 @@ final class InvestmentBudgetService
     }
     public static function instrument(array $r,int $year,string $today):array
     {
+        if($r['accumulate']??false)return FiduciaAccumulationService::calculate($r,$year,$today);
         $zero=array_fill(1,12,0.);$gross=$cash=$capital=$fees=$zero;$withheld=array_fill(1,12,null);$issues=[];$payments=[];$excluded=$r['state']==='cancelled';
         $complete=$r['entity']!==''&&$r['reference']!==''&&$r['capital']!==null&&$r['start']!==null;
         if(!$complete)$issues[]='Completa entidad, número del título/contrato, capital y apertura.';
