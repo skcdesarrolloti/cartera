@@ -37,7 +37,7 @@ La API `public/api/reportes/` no usa la sesión de usuario: define `CARTERA_API_
 
 ## Métricas del panel inmobiliario
 
-Cartera también consulta `control-servicios-inmobiliarios/public/metrics-api.php` (`BusinessMetricsApiService`: `contratos`, `crecimiento`, `costo_entrega_recibo`) con su propio token (`X-Api-Key`). Esas cifras las calcula el panel con sus datos; no pasan por Reportes.
+Cartera también consulta `control-servicios-inmobiliarios/public/metrics-api.php` (`BusinessMetricsApiService`: `contratos`, `crecimiento`, `costo_entrega_recibo`) con su propio token (`X-Api-Key`). Esas cifras las calcula el panel con sus datos; no pasan por Reportes. Usa el mismo token único: se agrega a `METRICS_API_TOKENS` del panel (sin quitar los de otras aplicaciones) y después se guarda en Negocios › Conexión API.
 
 ## Cuando cambie una API
 
