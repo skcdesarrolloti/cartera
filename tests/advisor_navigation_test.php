@@ -1,0 +1,26 @@
+<?php
+declare(strict_types=1);
+require __DIR__.'/../app/autoload.php';
+use App\Services\AdvisorReview;
+use App\Services\AdvisorWeekly;
+$team=[2837=>['name'=>'Asesora']];$id=2837;$base='';
+$months=AdvisorReview::MONTHS;
+$h=static fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');
+foreach([2026,2027] as $year){
+    $weeks=AdvisorWeekly::weeks($year);
+    $weekKey=$from=$year===2026?'2026-11-23':'2027-11-22';
+    foreach([0,11] as $m){
+        $context=['year'=>$year,'advisor'=>$id,'periodo'=>$m,'week'=>$from];
+        foreach(['annual','month','weekly','marketing'] as $view){
+            ob_start();
+            require __DIR__.'/../app/Views/finanzas/partials/asesor_menu.php';
+            $html=ob_get_clean();
+            if(substr_count($html,'aria-current="page"')!==1||!str_contains($html,'value="2837" selected'))throw new Exception('Selector');
+            foreach($navigation as $module=>$params){
+                if(array_diff_assoc($context,$params)||$module!==$params['view']||
+                    ($module==='month'&&$params['month']!==$m))throw new Exception('Contexto perdido');
+            }
+        }
+    }
+}
+echo "Navegación de cuatro módulos, dos años y períodos verificada\n";

@@ -12,7 +12,7 @@ main>header{position:relative}main>header p{font-size:13px;margin:0 0 5px}main>h
 main>.advisor-menu{padding:16px 22px 0}
 .advisor-title,#advisor-year{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
 .advisor-title{justify-content:space-between;margin-bottom:14px}
-#report-year{width:105px;border:1px solid #adc6da;border-radius:7px;font:600 16px system-ui;padding:9px;color:#183957}
+#advisor-year{align-items:end}#advisor-year select{max-width:220px}#report-year{display:block;width:98px;border:1px solid #adc6da;border-radius:7px;font:600 16px system-ui;padding:9px;color:#183957}
 #advisor-year button{padding:8px 14px}
 .advisor-menu nav{position:relative;flex-wrap:nowrap;white-space:nowrap;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#8aafc8 transparent;overscroll-behavior-x:contain}
 .module-row{background:#eef4f9;padding:5px;border-radius:10px;gap:5px}
@@ -22,7 +22,7 @@ main>.advisor-menu{padding:16px 22px 0}
 .advisor-menu .report-nav a{font-size:14px;padding:9px 2px}
 .advisor-menu .report-nav a:hover{color:#00776d}
 .advisor-menu a:focus-visible{outline:2px solid #007c76;outline-offset:-2px}
-@media(min-width:900px) and (min-height:720px){main>.advisor-menu{position:sticky;top:0;z-index:5;box-shadow:0 4px 10px #15375409}main [id]{scroll-margin-top:210px}}
+@media(min-width:900px) and (min-height:720px){main>.advisor-menu{position:sticky;top:0;z-index:5;box-shadow:0 4px 10px #15375409}main [id]{scroll-margin-top:var(--bar-height,230px)}}
 @media(max-width:850px){main>.advisor-menu{padding:12px 12px 0}.advisor-title h1{font-size:19px}.module-row a{padding:8px 10px}}
 @media screen{.switching [data-panel]:not(.current){display:none}}
 .report-nav{gap:16px;border-bottom:1px solid #d6e4ec;margin-bottom:16px}
@@ -41,13 +41,6 @@ main>.advisor-menu{padding:16px 22px 0}
 <?php elseif($view==='annual'):?>
 <?php require __DIR__.'/partials/asesor_acuerdo.php'; ?>
 <?php elseif($view==='month'):?>
-<section><form class="flex" method="get"><input type="hidden" name="view" value="month"><input type="hidden" name="year" value="<?= $year ?>">
-<?php foreach(['advisor'=>array_column($team,'name',null),'month'=>[0=>'Todo el año']+$months]as$field=>$options):
-if($field==='advisor')$options=[0=>'Empresa consolidada']+array_combine(array_keys($team),$options);?>
-<label><?= ['advisor'=>'Asesor o empresa','year'=>'Año','month'=>'Período'][$field] ?><select name="<?= $field ?>">
-<?php foreach($options as $v=>$l):?><option value="<?= $v ?>" <?= $v===['advisor'=>$id,'year'=>$year,'month'=>$m][$field]?'selected':'' ?>><?= $h($l) ?></option><?php endforeach ?></select></label><?php endforeach ?>
-<button>Consultar</button></form>
-</section>
 <?php if(!$post)require __DIR__.'/partials/asesor_anual.php'; ?>
 <section data-panel="evaluacion" id="detalle-mes"><h2><?= $h($data['name'].' · '.$data['period']) ?></h2><p class="muted"><?= $h($data['source'].' · '.$data['date']) ?> · Bogotá</p>
 <?php if(!$m):?><p>Las metas del cuadro inferior corresponden a los meses con resultado disponible por actividad. Si el año no ha comenzado se presenta el plan anual.</p><?php endif ?>

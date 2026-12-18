@@ -20,7 +20,7 @@ foreach($people as $personId=>$person){
 <tbody>
 <?php foreach($people as $personId=>$person): $p=$person['plan']; ?>
 <?php if(!($p[9]??0)&&!($person['actual'][9]??0)&&!($person['actual']['total']??0))continue; ?>
-<tr><td><?php if(isset($team[$personId])):?><a href="?view=month&amp;advisor=<?= $personId ?>&amp;year=<?= $year ?>&amp;month=<?= $m ?>"><?= $h($person['name']) ?></a><?php else:?><?= $h($person['name']) ?><?php endif ?></td>
+<tr><td><?php if(isset($team[$personId])):?><a href="?<?= $h(http_build_query(['advisor'=>$personId]+$navigation['month'])) ?>"><?= $h($person['name']) ?></a><?php else:?><?= $h($person['name']) ?><?php endif ?></td>
 <?php foreach($columns as $k=>$label):$value=$bars[$personId][$k];?>
 <td><?php if($value===null):?>—<?php else:?>
 <strong><?= is_int($k)||$k==='required'?Review::format($k==='required'?0:$k,$value):Amount::number($value,$k==='amount') ?></strong>

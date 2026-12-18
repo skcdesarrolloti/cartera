@@ -40,33 +40,43 @@ final class AdvisorReviewController
         $url=$base.self::PATH;
         $view=(string)$r->query('view','annual');$id=(int)$r->query('advisor',$view==='month'?array_key_first($team):0);
         $year=(int)$r->query('year',$r->query('advisor')!==null||StrategicObjectivesService::closedMonth(2027)>0?2027:2026);
-        $m=(int)$r->query('month',$view==='month'?max(1,StrategicObjectivesService::closedMonth($year)):1);
+        $m=(int)$r->query('month',$r->query('periodo',$view==='month'?max(1,StrategicObjectivesService::closedMonth($year)):0));
         if($view!=='month')$year=(int)$r->query('year',2027);
         if(($id!==0&&!isset($team[$id]))||!in_array($year,[2026,2027],true)||($m!==0&&!isset(Review::MONTHS[$m]))||!in_array($view,['annual','month','marketing','weekly'],true)){http_response_code(400);echo 'Filtro inválido.';return;}
+        $weeks=AdvisorWeekly::weeks($year);
+        $weekKey=(string)$r->query('week','');
+        if(!isset($weeks[$weekKey])||($m&&(int)substr($weekKey,5,2)!==$m&&(int)substr($weeks[$weekKey],5,2)!==$m))$weekKey='';
+        if($view==='weekly'){
+            $today=(new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota')))->format('Y-m-d');
+            if(!$weekKey){
+                foreach($weeks as $start=>$end){
+                    if($m&&((int)substr($start,5,2)!==$m||(int)substr($end,5,2)!==$m))continue;
+                    if(!$weekKey||$start<=$today)$weekKey=$start;
+                }
+            }
+            $from=$weekKey;$until=$weeks[$from];
+            if($r->query('periodo')===null&&$r->query('month')===null)$m=(int)substr($from,5,2);
+        }
+        $context=['year'=>$year,'advisor'=>$id,'periodo'=>$m];
+        if($weekKey)$context['week']=$weekKey;
         $csrf=$_SESSION['advisor_review_csrf']??=bin2hex(random_bytes(32));
         $error=$message='';
         $sidebarSections=(new DashboardSidebarMenuBuilder())->build(2026,12,$area,0,'','informe_anio','','','','niif',$area,2027);
         foreach($sidebarSections as $sectionKey=>$section){
             foreach($section['entries'] as $index=>$item){
                 if(!str_starts_with($item['href']??'',self::PATH.'?'))continue;
-                $sidebarSections[$sectionKey]['entries'][$index]['href'].='&year='.$year.'&advisor='.$id;
+                $sidebarSections[$sectionKey]['entries'][$index]['href'].='&'.http_build_query($context);
                 $sidebarSections[$sectionKey]['entries'][$index]['label']=str_replace('Plan de mercadeo 2027','Mercadeo',$item['label']);
             }
         }
         if($view==='weekly'){
-            $today=(new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota')))->format('Y-m-d');
-            $weeks=AdvisorWeekly::weeks($year);
-            $from=array_key_first($weeks);
-            foreach($weeks as $start=>$end)if($start<=$today)$from=$start;
-            if(isset($weeks[$r->query('week','')]))$from=$r->query('week');
-            $until=$weeks[$from];
             $repo=new AdvisorActionRepository($db,$area);
             $actions=$repo->current($from);
             $selected=(int)$r->query('person',$id?:array_key_first($team));
             $stage=(string)$r->query('stage','reject');
             if(!isset($team[$selected])||($id&&$selected!==$id))$selected=$id?:array_key_first($team);
             if(!isset(AdvisorWeekly::LABELS[$stage]))$stage='reject';
-            $params=['view'=>'weekly','year'=>$year,'week'=>$from,'advisor'=>$id];
+            $params=['view'=>'weekly']+$context;
             $weeklyEntry=$actions[$from.'-'.$selected.'-'.$stage]??[];
             if($r->method()==='POST'){
                 if(!hash_equals($csrf,(string)$r->post('csrf',''))||$r->post('scope')!=="$from-$selected-$stage"){
@@ -191,7 +201,7 @@ final class AdvisorReviewController
                     try{
                         $s=$db->prepare('INSERT INTO finanzas_informe_asesor_mes(area_id,anio,mes,asesor,version,contenido) VALUES(?,?,?,?,?,?)');
                         $s->bind_param('iiiiis',$area,$year,$m,$id,$next,$json);$s->execute();
-                        header('Location: '.$url.'?view=month&advisor='.$id.'&year='.$year.'&month='.$m.'&saved='.$next.'#documentos',true,303);return;
+                        header('Location: '.$url.'?'.http_build_query(['view'=>'month','month'=>$m,'saved'=>$next]+$context).'#documentos',true,303);return;
                     }catch(\Throwable){$error='No se guardó la evaluación. Conserva las notas y comprueba si otra persona guardó antes.';}
                 }
             }
@@ -199,17 +209,23 @@ final class AdvisorReviewController
         if($year===2026&&in_array($view,['annual','marketing'],true)){
             $cut=StrategicObjectivesService::closedMonth($year);
             $reports=[];$historyRows=array_fill(1,12,[]);
-            try{$historyRows=Review::yearActual($year,0,0,$reports);}
+            try{if($id<900000000)$historyRows=Review::yearActual($year,$id,$m,$reports);}
             catch(\Throwable){$message='No fue posible actualizar el histórico. Vuelve a consultar.';$reports=[];}
             [$actual]=Review::summary($historyRows,[],$cut);
+            if($m)$actual=$historyRows[$m];
+            $who=$id?$team[$id]['name']:'Empresa';
+            $historicalPeriod=$m?Review::MONTHS[$m].' '.$year:$year.' · corte a '.mb_strtolower(Review::MONTHS[$cut]??'inicio de año');
+            if($id>=900000000)$message='Este asesor no tiene historial propio en 2026.';
+            elseif($m>$cut)$message='El mes seleccionado aún no está cerrado.';
             if($view==='annual'){
-                $comparison=\App\Services\AdvisorComparison::build($reports,$historyRows,[],$team,$year,0,$cut);
-                $company=true;
-                $data=['period'=>'2026 · corte a '.mb_strtolower(Review::MONTHS[$cut]??'inicio de año'),
-                    'observations'=>\App\Services\AdvisorGrowth::observations($comparison,'Empresa',$actual,[],true)];
+                $company=$id===0;
+                $comparison=$company?\App\Services\AdvisorComparison::build($reports,$historyRows,[],$team,$year,$m,$cut):[];
+                $data=['period'=>$historicalPeriod,
+                    'observations'=>\App\Services\AdvisorGrowth::observations($comparison,$who,$actual,[],$company)];
             }else{
                 $channels=[];
                 foreach($reports[9]['embudo_medio']??[] as $row){
+                    if(($m&&(int)$row['month']!==$m)||($id&&(int)($row['funcionario_id']??0)!==$id))continue;
                     if((int)$row['year']!==$year||$row['month']<1||$row['month']>$cut)continue;
                     $name=trim($row['medio']??'')?:'Sin medio';
                     foreach(['tareas','con_estudio'] as $field)

@@ -13,4 +13,4 @@ $measured=$observedRow['actual']; ?>
 <?= isset($rate)?Observed::format(0,$rate):'—' ?>
 <?php if(isset($rate)):?><span class="track"><i style="background:#007e73;width:<?= min(100,round($rate,2)) ?>%"></i></span><?php endif ?></td>
 <?php endforeach ?></tr><?php endforeach ?></tbody></table></div>
-<p class="muted">Las solicitudes se agrupan por el mes del estudio. Una tarea puede generar varios estudios. Las entregas de aprobados pueden diferir de los contratos que iniciaron en el período. Las metas del año elegido están en Actividad del período.</p>
+<p class="muted">Las solicitudes se agrupan por el mes del estudio. Una tarea puede generar varios estudios. Las entregas de aprobados pueden diferir de los contratos que iniciaron en el período. <?= $view==='month'?'Las metas del año elegido están en Actividad del período.':'' ?></p>

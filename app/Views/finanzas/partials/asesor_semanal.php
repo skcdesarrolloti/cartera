@@ -30,13 +30,6 @@ foreach($weeks as $start=>$end){
 </style>
 <div class="weekly">
 <section id="corte">
-<form method="get" class="flex"><input type="hidden" name="view" value="weekly">
-<label>Asesor o empresa<select name="advisor"><?php foreach([0=>['name'=>'Empresa consolidada']]+$team as $pid=>$p):?>
-<option value="<?= $pid ?>" <?= $id===$pid?'selected':'' ?>><?= $h($p['name']) ?></option><?php endforeach ?></select></label>
-<input type="hidden" name="year" value="<?= $year ?>">
-<label>Semana<select name="week"><?php foreach($weeks as $start=>$end):?>
-<option value="<?= $start ?>" <?= $start===$from?'selected':'' ?>><?= $stamp($start) ?> – <?= $stamp($end) ?></option><?php endforeach ?></select></label>
-<button>Consultar</button></form>
 <p class="muted"><?= $h($focus['name']) ?> · <?= $future?'Semana futura. Resultados pendientes.':($until>=$today?'Semana en curso. Corte parcial al '.$stamp($today):'Acumulado al '.$stamp($until)) ?></p>
 <?php if($message):?><p class="warn"><?= $h($message) ?></p><?php endif ?>
 <div class="cards">
@@ -52,7 +45,7 @@ foreach($weeks as $start=>$end){
 <?php if(isset($goal,$done,$expected)&&$expected>0):?>
 <p>Si se mantiene el cumplimiento acumulado de <?= \App\Services\AdvisorReview::pct($done,$expected) ?>, el cierre orientativo sería de <b><?= round($goal*$done/$expected) ?> negocios</b>. Esta proyección conserva la distribución del plan y puede variar mucho al inicio del año.</p>
 <?php endif ?>
-<p><a href="#acciones">Revisar acciones correctivas</a> · <a href="?view=annual&amp;year=<?= $year ?>&amp;advisor=<?= $id ?>">Informe anual <?= $year ?></a></p>
+<p><a href="#acciones">Revisar acciones correctivas</a> · <a href="?<?= $h(http_build_query($navigation['annual'])) ?>">Informe anual <?= $year ?></a></p>
 </section>
 <?php foreach(['week'=>'Semana del '.$stamp($from).' al '.$stamp($until),'ytd'=>($future?'Plan acumulado al '.$stamp($until):'Acumulado a '.$stamp($cutDay))] as $scope=>$heading):?>
 <section id="<?= $scope==='week'?'semana':'acumulado' ?>"><h2><?= $heading ?></h2>
@@ -91,7 +84,7 @@ if(!isset($weekly['rows'][$pid]['week'][$key]))continue;$found=true;?>
 <div class="wrap"><b><?= $stamp($action['inicio']) ?> · <?= $h($team[$pid]['name']??$pid) ?> · <?= W::LABELS[$action['etapa']] ?></b>
 <p><?= $h($action['causa']) ?> → <?= $h($action['accion']) ?><br><?= $h($action['responsable']) ?> · <?= $stamp($action['plazo']) ?> ·
 <strong class="<?= $action['estado']!=='Cerrada'&&$action['plazo']<$today?'behind':'' ?>"><?= $h($action['estado']) ?><?= $action['estado']!=='Cerrada'&&$action['plazo']<$today?' · Vencida':'' ?></strong>
-<?= $h($action['evidencia']) ?> · <a href="<?= $h($link(['year'=>substr($action['inicio'],0,4),'week'=>$action['inicio'],'person'=>$pid,'stage'=>$action['etapa']])) ?>#acciones">Editar</a></p></div>
+<?= $h($action['evidencia']) ?> · <a href="<?= $h($link(['year'=>substr($action['inicio'],0,4),'periodo'=>$action['inicio']===$from?$period:(int)substr($action['inicio'],5,2),'week'=>$action['inicio'],'person'=>$pid,'stage'=>$action['etapa']])) ?>#acciones">Editar</a></p></div>
 <?php endforeach ?>
 <form method="get" class="flex" id="pick-action" action="#acciones">
 <?php foreach($params as $key=>$value):?><input type="hidden" name="<?= $key ?>" value="<?= $value ?>"><?php endforeach ?>

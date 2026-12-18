@@ -4,7 +4,7 @@ use App\Services\StrategicObjectivesService;
 $through=StrategicObjectivesService::closedMonth($year);
 $activities=[9=>'Negocios',14=>'Estudios',3=>'Precaptaciones',5=>'Captaciones'];
 $observed=static fn(int $month,int $key)=>$results[$month][$key===14?'total':$key]??null;
-$detail=static fn(int $month)=>'?'.http_build_query(['view'=>'month','advisor'=>$id,'year'=>$year,'month'=>$month]).'#detalle-mes';
+$detail=static fn(int $month)=>'?'.http_build_query(['view'=>'month','advisor'=>$id,'year'=>$year,'month'=>$month]+(empty($weekKey)?[]:['week'=>$weekKey])).'#detalle-mes';
 ?>
 <style>
 .annual-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}
