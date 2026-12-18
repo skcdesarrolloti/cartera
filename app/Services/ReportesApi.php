@@ -89,7 +89,7 @@ final class ReportesApi
     {
         $headers=['Accept: application/json'];
         $token=self::token();
-        if($token!=='')$headers[]='X-Reportes-Token: '.$token;
+        if($token!=='')array_push($headers,'X-Reportes-Token: '.$token,'X-Reportes-Cliente: cartera');
         return $headers;
     }
 

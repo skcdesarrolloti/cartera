@@ -112,11 +112,11 @@ $render=static function(?array $reportes,bool $carteraKey):string{
 };
 putenv('CARTERA_API_CLAVE=clave-secreta-que-no-debe-verse-1234');
 $html=$render($doc,true);
-$check(str_contains($html,'Versión <strong>1.0.0</strong>')&&str_contains($html,'Todas las rutas que usa cartera existen')&&str_contains($html,'compensacion/indicadores')&&str_contains($html,'Configurada en cartera'),'La página muestra las tres APIs y el estado de la clave');
+$check(str_contains($html,'Versión <strong>1.0.0</strong>')&&str_contains($html,'Todas las rutas que usa cartera existen')&&str_contains($html,'compensacion/indicadores')&&str_contains($html,'un solo token'),'La página muestra las tres APIs y el estado de la clave');
 $check(!str_contains($html,'clave-secreta-que-no-debe-verse'),'La página nunca muestra la clave');
 putenv('CARTERA_API_CLAVE');
 $html=$render(null,false);
-$check(str_contains($html,'todavía no publica su documentación')&&str_contains($html,'Sin configurar: reportes lee la base de datos'),'Sin documentación de reportes ni clave, la página lo dice');
+$check(str_contains($html,'todavía no publica su documentación')&&str_contains($html,'reportes lee la base de datos de cartera'),'Sin documentación de reportes ni clave, la página lo dice');
 $check(in_array('/finanzas/integraciones/apis?',array_map(static fn($e)=>substr($e['href']??'',0,strlen('/finanzas/integraciones/apis?')),array_merge(...array_column((new App\Navigation\DashboardSidebarMenuBuilder())->build(2026,12,1,0,'','informe_anio'),'entries'))),true),'El menú tiene Integraciones › Documentación de APIs');
 
 // --- Token de cartera hacia reportes.
@@ -125,7 +125,10 @@ putenv('CARTERA_REPORTES_TOKEN');
 $check(Api::token($md)==='tok-desde-dbmd','El token hacia reportes se lee de db.md');
 putenv('CARTERA_REPORTES_TOKEN=tok-variable');
 $check(Api::token($md)==='tok-variable'&&in_array('X-Reportes-Token: tok-variable',Api::headers(),true),'La variable tiene prioridad y viaja en X-Reportes-Token');
-putenv('CARTERA_REPORTES_TOKEN');unlink($md);
+putenv('CARTERA_REPORTES_TOKEN');
+$md2=tempnam(sys_get_temp_dir(),'dbmd');file_put_contents($md2,"reportes_token = un-solo-token\n");putenv('CARTERA_API_CLAVE');
+$check(Server::key($md2)==='un-solo-token','Sin reportes_clave, la API de cartera acepta el token único');unlink($md2);unlink($md);
+$check(in_array('X-Reportes-Cliente: cartera',(static function(){putenv('CARTERA_REPORTES_TOKEN=t');$h=Api::headers();putenv('CARTERA_REPORTES_TOKEN');return $h;})(),true),'Cartera se identifica en X-Reportes-Cliente');
 $check(!array_filter(Api::headers(),static fn($h)=>str_starts_with($h,'X-Reportes-Token')||str_starts_with($h,'Authorization'))||Api::token()!=='','Sin token no se envía cabecera');
 
 echo "OK: $n comprobaciones del contrato con Reportes gerenciales.\n";

@@ -48,7 +48,9 @@ final class ReportesApiController
     /** Clave compartida: variable CARTERA_API_CLAVE o reportes_clave en db.md. */
     public static function key(?string $dbMd=null):string
     {
-        return \App\Support\PrivateSetting::get('reportes_clave','CARTERA_API_CLAVE',$dbMd);
+        // reportes_clave si existe; si no, el token único de la API de reportes (reportes_token): un solo valor para todo.
+        $key=\App\Support\PrivateSetting::get('reportes_clave','CARTERA_API_CLAVE',$dbMd);
+        return $key!==''?$key:\App\Support\PrivateSetting::get('reportes_token','CARTERA_REPORTES_TOKEN',$dbMd);
     }
 
     public function handle():void
