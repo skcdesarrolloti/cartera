@@ -38,9 +38,9 @@ final class AdvisorReviewController
         }
         $base=rtrim(str_replace('\\','/',dirname($_SERVER['SCRIPT_NAME']??'/index.php')),'/');
         $url=$base.self::PATH;
-        $view=(string)$r->query('view','annual');$id=(int)$r->query('advisor',$view==='month'?array_key_first($team):0);
+        $view=(string)$r->query('view','annual');$id=(int)$r->query('advisor',0);
         $year=(int)$r->query('year',$r->query('advisor')!==null||StrategicObjectivesService::closedMonth(2027)>0?2027:2026);
-        $m=(int)$r->query('month',$r->query('periodo',$view==='month'?max(1,StrategicObjectivesService::closedMonth($year)):0));
+        $m=(int)$r->query('month',$r->query('periodo',0));
         if($view!=='month')$year=(int)$r->query('year',2027);
         if(($id!==0&&!isset($team[$id]))||!in_array($year,[2026,2027],true)||($m!==0&&!isset(Review::MONTHS[$m]))||!in_array($view,['annual','month','marketing','weekly'],true)){http_response_code(400);echo 'Filtro inválido.';return;}
         $weeks=AdvisorWeekly::weeks($year);
@@ -48,14 +48,10 @@ final class AdvisorReviewController
         if(!isset($weeks[$weekKey])||($m&&(int)substr($weekKey,5,2)!==$m&&(int)substr($weeks[$weekKey],5,2)!==$m))$weekKey='';
         if($view==='weekly'){
             $today=(new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota')))->format('Y-m-d');
-            if(!$weekKey){
-                foreach($weeks as $start=>$end){
-                    if($m&&((int)substr($start,5,2)!==$m||(int)substr($end,5,2)!==$m))continue;
-                    if(!$weekKey||$start<=$today)$weekKey=$start;
-                }
-            }
-            $from=$weekKey;$until=$weeks[$from];
-            if($r->query('periodo')===null&&$r->query('month')===null)$m=(int)substr($from,5,2);
+            $allWeeks=$weekKey==='';
+            $from=$weekKey?:sprintf('%04d-%02d-01',$year,$m?:1);
+            $until=$weeks[$weekKey]??($m?date('Y-m-t',strtotime($from)):"$year-12-31");
+            if(!$allWeeks&&$r->query('periodo')===null&&$r->query('month')===null)$m=(int)substr($from,5,2);
         }
         $context=['year'=>$year,'advisor'=>$id,'periodo'=>$m];
         if($weekKey)$context['week']=$weekKey;
@@ -71,7 +67,7 @@ final class AdvisorReviewController
         }
         if($view==='weekly'){
             $repo=new AdvisorActionRepository($db,$area);
-            $actions=$repo->current($from);
+            $actions=$repo->current($allWeeks?$until:$from);
             $selected=(int)$r->query('person',$id?:array_key_first($team));
             $stage=(string)$r->query('stage','reject');
             if(!isset($team[$selected])||($id&&$selected!==$id))$selected=$id?:array_key_first($team);
@@ -79,7 +75,7 @@ final class AdvisorReviewController
             $params=['view'=>'weekly']+$context;
             $weeklyEntry=$actions[$from.'-'.$selected.'-'.$stage]??[];
             if($r->method()==='POST'){
-                if(!hash_equals($csrf,(string)$r->post('csrf',''))||$r->post('scope')!=="$from-$selected-$stage"){
+                if($allWeeks||!hash_equals($csrf,(string)$r->post('csrf',''))||$r->post('scope')!=="$from-$selected-$stage"){
                     http_response_code(409);echo 'Sesión o semana cambiada. Revisa la consulta.';return;
                 }
                 foreach(['causa','accion','responsable','plazo','estado','evidencia','version'] as $field)

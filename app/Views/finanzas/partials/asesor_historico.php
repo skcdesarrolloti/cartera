@@ -1,9 +1,9 @@
 <?php use App\Services\AdvisorReview as History; ?>
 <section id="historico">
-<h2>Resultados de <?= $h($who.' · '.$historicalPeriod) ?></h2>
+<h2><?= $h($who.' · '.$historicalPeriod) ?></h2>
 <?php if($message):?><p class="warn"><?= $h($message) ?></p><?php endif ?>
 <div class="cards">
-<?php foreach(['tasks'=>'Tareas de arriendo','linked'=>'Tareas con estudio','total'=>'Estudios',9=>'Negocios entregados'] as $code=>$label):?>
+<?php foreach(['tasks'=>'Tareas de arriendo','total'=>'Estudios','aprobados'=>'Aprobados',9=>'Negocios entregados'] as $code=>$label):?>
 <div class="card"><?= $label ?><b><?= isset($actual[$code])?number_format($actual[$code],0,',','.'):'—' ?></b></div>
 <?php endforeach ?></div>
 <p class="muted">Dashboard comercial · Meses cerrados con información disponible. El acuerdo y el plan de mercadeo de 2027 se consultan al elegir ese año.</p></section>

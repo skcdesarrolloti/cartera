@@ -15,6 +15,12 @@ foreach([2026,2027] as $year){
             ob_start();
             require __DIR__.'/../app/Views/finanzas/partials/asesor_menu.php';
             $html=ob_get_clean();
+            foreach(['year'=>2,'periodo'=>13,'advisor'=>2] as $filter=>$count){
+                if(!preg_match('~<select[^>]*name="'.$filter.'">(.*?)</select>~s',$html,$options)
+                    ||substr_count($options[1],'<option ')!==$count)throw new Exception('Filtro ausente: '.$filter);
+            }
+            if(!str_contains($html,'>Consolidado</option>')||!str_contains($html,'>Todo el año</option>'))
+                throw new Exception('Falta el consolidado o el período anual');
             if(substr_count($html,'aria-current="page"')!==1||!str_contains($html,'value="2837" selected'))throw new Exception('Selector');
             foreach($navigation as $module=>$params){
                 if(array_diff_assoc($context,$params)||$module!==$params['view']||

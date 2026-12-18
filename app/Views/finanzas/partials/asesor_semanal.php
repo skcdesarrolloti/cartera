@@ -1,6 +1,7 @@
 <?php
 use App\Services\AdvisorWeekly as W;
 use App\Repositories\AdvisorActionRepository as Action;
+$allWeeks=$allWeeks??false;
 $stamp=static fn($date)=>implode('/',array_reverse(explode('-',$date)));
 $link=static fn($change)=>'?'.http_build_query($change+$params);
 $labels=W::LABELS+['deals'=>'Negocios'];
@@ -30,7 +31,7 @@ foreach($weeks as $start=>$end){
 </style>
 <div class="weekly">
 <section id="corte">
-<p class="muted"><?= $h($focus['name']) ?> · <?= $future?'Semana futura. Resultados pendientes.':($until>=$today?'Semana en curso. Corte parcial al '.$stamp($today):'Acumulado al '.$stamp($until)) ?></p>
+<p class="muted"><?= $h($focus['name']) ?> · <?= $future?'Período futuro. Resultados pendientes.':($until>=$today?'Período en curso. Corte parcial al '.$stamp($today):'Acumulado al '.$stamp($until)) ?></p>
 <?php if($message):?><p class="warn"><?= $h($message) ?></p><?php endif ?>
 <div class="cards">
 <div class="card">Meta anual de negocios<b><?= $goal??'—' ?></b></div>
@@ -47,7 +48,7 @@ foreach($weeks as $start=>$end){
 <?php endif ?>
 <p><a href="#acciones">Revisar acciones correctivas</a> · <a href="?<?= $h(http_build_query($navigation['annual'])) ?>">Informe anual <?= $year ?></a></p>
 </section>
-<?php foreach(['week'=>'Semana del '.$stamp($from).' al '.$stamp($until),'ytd'=>($future?'Plan acumulado al '.$stamp($until):'Acumulado a '.$stamp($cutDay))] as $scope=>$heading):?>
+<?php foreach(['week'=>($allWeeks?'Período del ':'Semana del ').$stamp($from).' al '.$stamp($until),'ytd'=>($future?'Plan acumulado al '.$stamp($until):'Acumulado a '.$stamp($cutDay))] as $scope=>$heading):?>
 <section id="<?= $scope==='week'?'semana':'acumulado' ?>"><h2><?= $heading ?></h2>
 <p class="muted">Resultado / meta. En las tres primeras columnas la meta es un máximo propuesto. En negocios es el mínimo previsto. <?= $year===2026?'En 2026 solo hay presupuesto de negocios.':'' ?></p>
 <div class="scroll"><table><thead><tr><th>Asesor</th><?php foreach($labels as $label):?><th><?= $label ?></th><?php endforeach ?></tr></thead><tbody>
@@ -63,32 +64,34 @@ $flag=isset($res,$lim)&&!($scope==='week'&&$until>=$today&&$k==='deals')?(($k===
 <td class="<?= $flag ?>"><strong><?= $res??'—' ?></strong> / <?= $lim??'—' ?><?php if($flag==='behind'):?><br><?= $k==='deals'?'Faltan ':'Exceso ' ?><?= abs($res-$lim) ?><?php endif ?></td>
 <?php endforeach ?></tr><?php endforeach ?></tbody></table></div>
 </section><?php endforeach ?>
-<section id="causas"><h2>Causas de la semana</h2>
+<section id="causas"><h2>Causas del período</h2>
 <?php $found=false;foreach($weekly['losses'] as $pid=>$byStage):
 if($id&&$pid!==$id)continue;
 foreach($byStage as $key=>$categories):
 if(!isset($weekly['rows'][$pid]['week'][$key]))continue;$found=true;?>
 <p><strong><?= $h($weekly['rows'][$pid]['name']) ?> · <?= W::LABELS[$key] ?></strong>
 <?php foreach($categories as $category=>$qty):?> · <?= $h($category) ?> (<?= $qty ?>)<?php endforeach ?>
-<?php if(isset($team[$pid])):?><br><a href="<?= $h($link(['person'=>$pid,'stage'=>$key])) ?>#acciones">Registrar o revisar acción</a><?php endif ?></p>
+<?php if(!$allWeeks&&isset($team[$pid])):?><br><a href="<?= $h($link(['person'=>$pid,'stage'=>$key])) ?>#acciones">Registrar o revisar acción</a><?php endif ?></p>
 <?php endforeach;endforeach ?>
-<?php if(!$found):?><p><?= $future?'Aún no hay resultados.':(in_array(null,array_slice($focus['week'],0,3),true)?'Detalle pendiente de conciliación.':'Sin pérdidas registradas en la semana.') ?></p><?php endif ?>
+<?php if(!$found):?><p><?= $future?'Aún no hay resultados.':(in_array(null,array_slice($focus['week'],0,3),true)?'Detalle pendiente de conciliación.':'Sin pérdidas registradas en el período.') ?></p><?php endif ?>
 <details><summary>Cómo interpretar los resultados</summary>
 <p>Las semanas van de lunes a domingo y se recortan en los límites del año. Los motivos provienen de Estudios de aseguradora y se agrupan por fecha de solicitud en Bogotá. El estado puede cambiar posteriormente. Se omiten aplazados, casos en espera y aprobados por entregar. Los negocios usan la fecha de entrega del contrato. Un guion indica datos futuros, incompletos o sin meta.</p>
 <p>El acuerdo 2027 distribuye los límites de rechazos y desistimientos iniciales según los estudios previstos, y los posteriores según las aprobaciones propuestas. Cada semana recibe la diferencia entre las metas acumuladas por día, redondeadas por asesor. Un límite semanal de cero es una referencia de seguimiento. Revise el acumulado antes de evaluar. Los negocios incluyen todos los responsables de la empresa y las pérdidas no se vuelven a restar.</p></details></section>
 <section id="acciones"><h2>Acciones correctivas</h2>
 <?php if($saved):?><p class="good">Acción guardada.</p><?php endif ?>
 <?php if($error):?><p class="warn"><?= $h($error) ?></p><?php endif ?>
-<p class="muted">Acciones de la semana y pendientes anteriores. Se conserva una ficha por asesor, semana y etapa. Registra la causa sin incluir datos de clientes.</p>
+<p class="muted">Acciones abiertas y pendientes anteriores. Se conserva una ficha por asesor, semana y etapa. Registra la causa sin incluir datos de clientes.</p>
 <?php foreach($actions as $action):$pid=$action['asesor'];if($id&&$pid!==$id)continue;?>
 <div class="wrap"><b><?= $stamp($action['inicio']) ?> · <?= $h($team[$pid]['name']??$pid) ?> · <?= W::LABELS[$action['etapa']] ?></b>
 <p><?= $h($action['causa']) ?> → <?= $h($action['accion']) ?><br><?= $h($action['responsable']) ?> · <?= $stamp($action['plazo']) ?> ·
 <strong class="<?= $action['estado']!=='Cerrada'&&$action['plazo']<$today?'behind':'' ?>"><?= $h($action['estado']) ?><?= $action['estado']!=='Cerrada'&&$action['plazo']<$today?' · Vencida':'' ?></strong>
 <?= $h($action['evidencia']) ?> · <a href="<?= $h($link(['year'=>substr($action['inicio'],0,4),'periodo'=>$action['inicio']===$from?$period:(int)substr($action['inicio'],5,2),'week'=>$action['inicio'],'person'=>$pid,'stage'=>$action['etapa']])) ?>#acciones">Editar</a></p></div>
 <?php endforeach ?>
-<form method="get" class="flex" id="pick-action" action="#acciones">
+<?php if($allWeeks):?><p>Elige una semana y pulsa Aplicar para registrar una acción.</p>
+<?php else:?>
+<form method="get" class="flex" id="pick-action"  action="#acciones">
 <?php foreach($params as $key=>$value):?><input type="hidden" name="<?= $key ?>" value="<?= $value ?>"><?php endforeach ?>
-<label>Asesor<select name="person"><?php foreach($team as $pid=>$p):if($id&&$pid!==$id)continue;?><option value="<?= $pid ?>" <?= $selected===$pid?'selected':'' ?>><?= $h($p['name']) ?></option><?php endforeach ?></select></label>
+<?php if($id):?><input type="hidden" name="person" value="<?= $id ?>"><?php else:?><label>Consultor<select name="person"><?php foreach($team as $pid=>$p):if($id&&$pid!==$id)continue;?><option value="<?= $pid ?>" <?= $selected===$pid?'selected':'' ?>><?= $h($p['name']) ?></option><?php endforeach ?></select></label><?php endif ?>
 <label>Etapa<select name="stage"><?php foreach(W::LABELS as $key=>$name):?><option value="<?= $key ?>" <?= $stage===$key?'selected':'' ?>><?= $name ?></option><?php endforeach ?></select></label><button>Abrir ficha</button></form>
 <h3 style="margin-top:20px"><?= $h($team[$selected]['name']) ?> · <?= W::LABELS[$stage] ?> · <?= $stamp($from) ?></h3>
 <p>Sugerencia · <?= W::ACTIONS[$stage] ?></p>
@@ -110,4 +113,4 @@ document.getElementById('pick-action').addEventListener('change',()=>{
 });
 corrective.oninput=()=>edited=true;corrective.onsubmit=()=>edited=false;
 window.addEventListener('beforeunload',e=>{if(edited){e.preventDefault();e.returnValue=''}});
-</script></section></div>
+</script><?php endif ?></section></div>

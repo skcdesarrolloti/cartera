@@ -1,10 +1,10 @@
 <?php
 $modules=['annual'=>'Informe anual','month'=>'Desempeño comercial','weekly'=>'Seguimiento semanal','marketing'=>'Mercadeo'];
 $submenus=[
-    'annual'=>$year===2026?['historico'=>'Resultados','conversiones'=>'Conversiones','fichas'=>'Asesores']:
-        ['acuerdo'=>'Metas de conversión']+(!empty($m)?[]:['prevencion'=>'Rechazos y desistimientos'])+['fichas'=>'Fichas y PDF'],
+    'annual'=>$year===2026?['historico'=>'Resumen','conversiones'=>'Conversiones','fichas'=>'Fichas y PDF']:
+        ['acuerdo'=>'Resumen','conversiones'=>'Conversiones']+(!empty($m)?[]:['prevencion'=>'Rechazos y desistimientos'])+['fichas'=>'Fichas y PDF'],
     'month'=>['resumen'=>'Resumen','actividad'=>'Evolución mensual','indicadores'=>'Indicadores','evaluacion'=>'Evaluación escrita'],
-    'weekly'=>['corte'=>'Resumen','semana'=>'Semana','acumulado'=>'Acumulado','causas'=>'Causas','acciones'=>'Acciones correctivas'],
+    'weekly'=>['corte'=>'Resumen','semana'=>!empty($allWeeks)?'Período':'Semana','acumulado'=>'Acumulado','causas'=>'Causas','acciones'=>'Acciones correctivas'],
     'marketing'=>$year===2026?['historico'=>'Resultados','canales'=>'Canales','publicidad'=>'Publicidad']:
         ['plan'=>'Plan','canales'=>'Canales','calendario'=>'Calendario']
 ];
@@ -22,21 +22,19 @@ foreach($modules as $key=>$label){
 <h1><?= $modules[$view] ?> · Arrendamientos</h1></div>
 <form method="get" id="advisor-year">
 <input type="hidden" name="view" value="<?= $view ?>">
-<label>Asesor o empresa<select name="advisor">
-<?php foreach([0=>['name'=>'Empresa consolidada']]+$team as $pid=>$p):?>
-<option value="<?= $pid ?>" <?= $pid===$id?'selected':'' ?>><?= $h($p['name']) ?></option><?php endforeach ?></select></label>
-<label>Año
-<input id="report-year" type="text" name="year" list="available-years" inputmode="numeric" required pattern="2026|2027" maxlength="4" title="Años disponibles 2026 y 2027" value="<?= $year ?>">
-<datalist id="available-years"><option value="2026"></option><option value="2027"></option></datalist></label>
-<?php if($view==='weekly'):?>
-<label>Semana<select name="week"><?php foreach($weeks as $start=>$end):?>
-<option value="<?= $start ?>" <?= $start===$from?'selected':'' ?>><?= date('d/m',strtotime($start)) ?> – <?= date('d/m',strtotime($end)) ?></option><?php endforeach ?></select></label>
-<input type="hidden" name="periodo" value="<?= $period ?>">
-<?php else:?>
+<label>Año<select id="report-year" name="year">
+<?php foreach([2026,2027] as $yr):?><option value="<?= $yr ?>" <?= $year===$yr?'selected':'' ?>><?= $yr ?></option><?php endforeach ?>
+</select></label>
 <label>Período<select name="periodo">
 <?php foreach([0=>'Todo el año']+$months as $num=>$monthName):?><option value="<?= $num ?>" <?= $num===$period?'selected':'' ?>><?= $monthName ?></option><?php endforeach ?></select></label>
-<?php if(!empty($weekKey)):?><input type="hidden" name="week" value="<?= $weekKey ?>"><?php endif ?>
-<?php endif ?>
+<label>Consultor<select name="advisor">
+<?php foreach([0=>['name'=>'Consolidado']]+$team as $pid=>$p):?>
+<option value="<?= $pid ?>" <?= $pid===$id?'selected':'' ?>><?= $h($p['name']) ?></option><?php endforeach ?></select></label>
+<?php if($view==='weekly'):?>
+<label>Semana<select name="week"><option value="">Todas</option>
+<?php foreach($weeks as $start=>$end):if($period&&(int)substr($start,5,2)!==$period&&(int)substr($end,5,2)!==$period)continue;?>
+<option value="<?= $start ?>" <?= $start===($weekKey??$from)?'selected':'' ?>><?= date('d/m',strtotime($start)) ?> – <?= date('d/m',strtotime($end)) ?></option><?php endforeach ?></select></label>
+<?php elseif(!empty($weekKey)):?><input type="hidden" name="week" value="<?= $weekKey ?>"><?php endif ?>
 <button>Aplicar</button>
 </form></div>
 <nav class="module-row" aria-label="Informes de arrendamientos">
@@ -62,22 +60,32 @@ foreach($modules as $key=>$label){
    reveal(sub,matched);
  };
  mark();window.addEventListener('hashchange',mark);
- year.addEventListener('focus',()=>year.select());
+
  const form=year.form,fields=form.elements;
- const sync=()=>{
-   if(fields.week?.tagName==='SELECT'&&fields.week.value!==fields.week.querySelector('option[selected]')?.value)
-     fields.periodo.value=Number(fields.week.value.slice(5,7));
+ const refreshWeeks=()=>{
+   if(!fields.week)return;
+   if(fields.week.tagName!=='SELECT'){fields.week.value='';return;}
+   const options=<?= json_encode($view==='weekly'?[2026=>\App\Services\AdvisorWeekly::weeks(2026),2027=>\App\Services\AdvisorWeekly::weeks(2027)]:[]) ?>;
+   const month=Number(fields.periodo.value);
+   fields.week.replaceChildren(new Option('Todas',''));
+   const short=date=>date.slice(8)+'/'+date.slice(5,7);
+   for(const [start,end] of Object.entries(options[year.value])){
+     if(!month||[start,end].some(d=>Number(d.slice(5,7))===month))
+       fields.week.add(new Option(short(start)+' – '+short(end),start));
+   }
  };
+ year.addEventListener('change',refreshWeeks);
+ fields.periodo.addEventListener('change',refreshWeeks);
  form.addEventListener('submit',()=>{
-   sync();
+
    if(location.hash&&sub.querySelector('[aria-current]')?.hash===location.hash)form.action=location.hash;
  });
  for(const a of [...nav.children,...sub.children])a.addEventListener('click',e=>{
    if(!year.reportValidity()){e.preventDefault();return}
-   sync();
+
    const same=a.parentNode===sub;
    const target=new URL(same?location.href:a.href);
-   const changed=year.value!==year.defaultValue||fields.advisor.value!=='<?= $id ?>'||fields.periodo.value!=='<?= $period ?>'||(fields.week?.value||'')!=='<?= $weekKey??'' ?>';
+   const changed=year.value!=='<?= $year ?>'||fields.advisor.value!=='<?= $id ?>'||fields.periodo.value!=='<?= $period ?>'||(fields.week?.value||'')!=='<?= $weekKey??'' ?>';
    if(same&&!changed)return;
    if(same){e.preventDefault();target.hash=a.hash;}
    for(const k of ['year','advisor','periodo'])target.searchParams.set(k,fields[k].value);
