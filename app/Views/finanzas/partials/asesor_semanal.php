@@ -100,14 +100,14 @@ if(!isset($weekly['rows'][$pid]['week'][$key]))continue;$found=true;?>
 <h3 style="margin-top:20px"><?= $h($team[$selected]['name']) ?> · <?= W::LABELS[$stage] ?> · <?= $stamp($from) ?></h3>
 <p>Sugerencia · <?= W::ACTIONS[$stage] ?></p>
 <form method="post" id="correction" action="<?= $h($link(['person'=>$selected,'stage'=>$stage])) ?>#acciones">
-<input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="version" value="<?= (int)($entry['version']??0) ?>"><input type="hidden" name="scope" value="<?= "$from-$selected-$stage" ?>">
-<label>Causa revisada<input required name="causa" maxlength="250" value="<?= $h($entry['causa']??'') ?>"></label>
-<label>Acción acordada<textarea required name="accion" maxlength="1000"><?= $h($entry['accion']??'') ?></textarea></label>
+<input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="version" value="<?= (int)($weeklyEntry['version']??0) ?>"><input type="hidden" name="scope" value="<?= "$from-$selected-$stage" ?>">
+<label>Causa revisada<input required name="causa" maxlength="250" value="<?= $h($weeklyEntry['causa']??'') ?>"></label>
+<label>Acción acordada<textarea required name="accion" maxlength="1000"><?= $h($weeklyEntry['accion']??'') ?></textarea></label>
 <div class="fields">
-<label>Responsable<input required name="responsable" maxlength="100" value="<?= $h($entry['responsable']??$team[$selected]['name']) ?>"></label>
-<label>Fecha límite<input type="date" required name="plazo" min="<?= $from ?>" value="<?= $h($entry['plazo']??$until) ?>"></label>
-<label>Estado<select name="estado"><?php foreach(Action::STATES as $state):?><option <?= ($entry['estado']??'')===$state?'selected':'' ?>><?= $state ?></option><?php endforeach ?></select></label></div>
-<label>Resultado y evidencia · obligatorio al cerrar<textarea name="evidencia" maxlength="1000"><?= $h($entry['evidencia']??'') ?></textarea></label>
+<label>Responsable<input required name="responsable" maxlength="100" value="<?= $h($weeklyEntry['responsable']??$team[$selected]['name']) ?>"></label>
+<label>Fecha límite<input type="date" required name="plazo" min="<?= $from ?>" value="<?= $h($weeklyEntry['plazo']??$until) ?>"></label>
+<label>Estado<select name="estado"><?php foreach(Action::STATES as $state):?><option <?= ($weeklyEntry['estado']??'')===$state?'selected':'' ?>><?= $state ?></option><?php endforeach ?></select></label></div>
+<label>Resultado y evidencia · obligatorio al cerrar<textarea name="evidencia" maxlength="1000"><?= $h($weeklyEntry['evidencia']??'') ?></textarea></label>
 <button>Guardar acción correctiva</button></form>
 <script>
 const corrective=document.getElementById('correction');let edited=false;

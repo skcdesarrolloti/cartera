@@ -60,17 +60,17 @@ final class AdvisorReviewController
             if(!isset($team[$selected])||($id&&$selected!==$id))$selected=$id?:array_key_first($team);
             if(!isset(AdvisorWeekly::LABELS[$stage]))$stage='reject';
             $params=['view'=>'weekly','year'=>$year,'week'=>$from,'advisor'=>$id];
-            $entry=$actions[$from.'-'.$selected.'-'.$stage]??[];
+            $weeklyEntry=$actions[$from.'-'.$selected.'-'.$stage]??[];
             if($r->method()==='POST'){
                 if(!hash_equals($csrf,(string)$r->post('csrf',''))||$r->post('scope')!=="$from-$selected-$stage"){
                     http_response_code(409);echo 'Sesión o semana cambiada. Revisa la consulta.';return;
                 }
                 foreach(['causa','accion','responsable','plazo','estado','evidencia','version'] as $field)
-                    $entry[$field]=trim((string)$r->post($field,''));
+                    $weeklyEntry[$field]=trim((string)$r->post($field,''));
                 try{
-                    if((int)$entry['version']!==(int)($actions[$from.'-'.$selected.'-'.$stage]['version']??0))
+                    if((int)$weeklyEntry['version']!==(int)($actions[$from.'-'.$selected.'-'.$stage]['version']??0))
                         throw new \RuntimeException();
-                    $repo->save($from,$selected,$stage,$entry);
+                    $repo->save($from,$selected,$stage,$weeklyEntry);
                     header('Location: '.$url.'?'.http_build_query($params+['person'=>$selected,'stage'=>$stage,'saved'=>1]).'#acciones',true,303);return;
                 }catch(\InvalidArgumentException $e){$error=$e->getMessage();}
                 catch(\Throwable){$error='No se guardó. Conserva tu texto y consulta la versión vigente antes de reintentar.';}
