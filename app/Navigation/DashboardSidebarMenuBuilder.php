@@ -80,6 +80,9 @@ final class DashboardSidebarMenuBuilder
         $link('Incumplimiento de contrato', '/finanzas/recaudos/incumplimiento-contrato'),
         $link('Recobros a las afianzadoras', '/finanzas/recaudos/recobros-afianzadoras'),
       ]],
+      ['title' => 'INTEGRACIONES', 'entries' => [
+        $link('Documentación de APIs', \App\Controllers\ApiDocsController::PATH),
+      ]],
       ['title' => 'CARGA Y VALIDACIÓN DE DATOS', 'entries' => [
         $link('Subir balance comparativo', '/finanzas/subidas/otros-indicadores'),
         $link('Cargar originales SIMI · Balance y P&G', '/finanzas/sync/4142-excel'),

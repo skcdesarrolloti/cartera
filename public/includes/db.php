@@ -162,6 +162,9 @@ function carteraIsAuthBypass(): bool
     if (PHP_SAPI === 'cli') return true;
     $script = strtolower((string)basename((string)($_SERVER['SCRIPT_NAME'] ?? '')));
     if (in_array($script, ['ping.php', 'login.php', 'auth_login.php', 'logout.php'], true)) return true;
+    // APIs de servidor a servidor que validan su propia clave antes de abrir la base de datos
+    // (public/api/reportes/index.php). No usan la sesión de usuario.
+    if (defined('CARTERA_API_OWN_AUTH') && CARTERA_API_OWN_AUTH === true) return true;
     $flag = strtolower(trim((string)(getenv('CARTERA_AUTH_DISABLED') ?: '0')));
     return in_array($flag, ['1', 'true', 'si', 'yes'], true);
 }

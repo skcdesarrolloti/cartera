@@ -31,6 +31,54 @@ final class ReportesApi
         'reportes/financiero'=>'GET',
     ];
 
+    /** Dónde usa cartera cada ruta (para la página de documentación). */
+    public const USOS=[
+        'presupuestos/list'=>'Informe de asesores (metas), vista semanal (conciliación) y Actualizar dashboards',
+        'presupuestos/create'=>'Actualizar dashboards: publica las metas aprobadas de 2027',
+        'areas/list'=>'Actualizar dashboards: vincular áreas',
+        'tipos/list'=>'Actualizar dashboards: vincular indicadores',
+        'funcionarios/list'=>'Actualizar dashboards: vincular responsables',
+        'funcionarios/others-apps/login'=>'Inicio de sesión de cartera',
+        'ejecucion/mensual'=>'Asesores (semanal y mensual) y Objetivos estratégicos',
+        'reportes/estudios-aseguradoras'=>'Asesores: semanal y evaluación mensual',
+        'reportes/contratos/desocupaciones'=>'Asesores: evaluación mensual',
+        'reportes/captaciones'=>'Asesores: evaluación mensual',
+        'reportes/tickets/conversion'=>'Asesores: evaluación mensual',
+        'reportes/colocaciones/indicadores'=>'Asesores: evaluación mensual y comparativo',
+        'reportes/financiero'=>'Objetivos estratégicos: créditos a propietarios',
+    ];
+
+    /**
+     * Documentación publicada de reportes (api/version y api/catalogo), guardada 5 minutos.
+     * Devuelve null si reportes aún no la publica o no responde.
+     */
+    public static function documentation(bool $refresh=false):?array
+    {
+        $dir=sys_get_temp_dir().'/skc-reportes-docs-'.substr(hash('sha256',dirname(__DIR__,2)),0,12);
+        $file=$dir.'/catalogo.json';
+        if(!$refresh&&is_file($file)&&filemtime($file)>time()-300){$c=json_decode((string)file_get_contents($file),true);if(is_array($c))return $c;}
+        $ch=self::handle(self::URL.'?route=api/catalogo',self::headers(),6,40);
+        $raw=curl_exec($ch);$status=(int)curl_getinfo($ch,CURLINFO_HTTP_CODE);
+        $r=is_string($raw)?json_decode($raw,true):null;
+        if($status!==200||!is_array($r)||($r['success']??null)!==true||!is_array($r['rutas']??null))return null;
+        $r['consultado']=(new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota')))->format('Y-m-d H:i');
+        if(!is_dir($dir))@mkdir($dir,0700,true);
+        if(is_dir($dir))@file_put_contents($file,json_encode($r,JSON_UNESCAPED_UNICODE),LOCK_EX);
+        return $r;
+    }
+
+    /** Compara RUTAS con la documentación publicada: [ruta=>['estado'=>ok|falta|metodo, 'doc'=>entrada o null]]. */
+    public static function check(array $documentation):array
+    {
+        $routes=[];foreach($documentation['rutas']??[] as $r)$routes[$r['ruta']]=$r;
+        $out=[];
+        foreach(self::RUTAS as $route=>$method){
+            $doc=$routes[$route]??null;
+            $out[$route]=['estado'=>!$doc?'falta':(in_array($method,$doc['metodos']??[],true)?'ok':'metodo'),'doc'=>$doc];
+        }
+        return $out;
+    }
+
     public static function headers():array
     {
         $headers=['Accept: application/json'];

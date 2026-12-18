@@ -95,4 +95,28 @@ $check($r['diff']===[['id'=>5,'name'=>'Asesora A','metric'=>'deals','month'=>1,'
 $r=W::reconcile([5=>['deals'=>array_fill(1,12,1)]],[],$team);
 $check(count($r['diff'])===12&&$r['diff'][0]['api']===null,'Meta sin publicar en reportes');
 
+// --- Página Integraciones › Documentación de APIs (sin red: se le pasa la documentación).
+$doc=['success'=>true,'estado'=>['version'=>'1.0.0','huella'=>'abc123','al_dia'=>true,'total_rutas'=>160],'consultado'=>'2026-12-18 10:00',
+    'historial'=>[['version'=>'1.0.0','fecha'=>'2026-12-18','resumen'=>'Primera versión']],
+    'rutas'=>array_map(static fn($r,$m)=>['ruta'=>$r,'metodos'=>[$m],'descripcion'=>"Desc $r",'parametros'=>[['nombre'=>'year']]],array_keys(Api::RUTAS),Api::RUTAS)];
+$states=array_column(Api::check($doc),'estado');
+$check($states===array_fill(0,count(Api::RUTAS),'ok'),'Todas las rutas del contrato existen en la documentación');
+$doc2=$doc;array_shift($doc2['rutas']);$doc2['rutas'][0]['metodos']=['GET'];
+$states=Api::check($doc2);
+$check($states['presupuestos/list']['estado']==='falta'&&$states['presupuestos/create']['estado']==='metodo','Se detecta una ruta quitada y un método cambiado');
+$check(count(Api::USOS)===count(Api::RUTAS)&&!array_diff_key(Api::RUTAS,Api::USOS),'Cada ruta del contrato dice dónde la usa cartera');
+$render=static function(?array $reportes,bool $carteraKey):string{
+    $check=$reportes?Api::check($reportes):[];$metricsToken=false;
+    $carteraUrl='https://finanzas.example/public/api/reportes/index.php';$url='/public/finanzas/integraciones/apis';
+    ob_start();require dirname(__DIR__).'/app/Views/finanzas/api_docs.php';return (string)ob_get_clean();
+};
+putenv('CARTERA_API_CLAVE=clave-secreta-que-no-debe-verse-1234');
+$html=$render($doc,true);
+$check(str_contains($html,'Versión <strong>1.0.0</strong>')&&str_contains($html,'Todas las rutas que usa cartera existen')&&str_contains($html,'compensacion/indicadores')&&str_contains($html,'Configurada en cartera'),'La página muestra las tres APIs y el estado de la clave');
+$check(!str_contains($html,'clave-secreta-que-no-debe-verse'),'La página nunca muestra la clave');
+putenv('CARTERA_API_CLAVE');
+$html=$render(null,false);
+$check(str_contains($html,'todavía no publica su documentación')&&str_contains($html,'Sin configurar: reportes lee la base de datos'),'Sin documentación de reportes ni clave, la página lo dice');
+$check(in_array('/finanzas/integraciones/apis?',array_map(static fn($e)=>substr($e['href']??'',0,strlen('/finanzas/integraciones/apis?')),array_merge(...array_column((new App\Navigation\DashboardSidebarMenuBuilder())->build(2026,12,1,0,'','informe_anio'),'entries'))),true),'El menú tiene Integraciones › Documentación de APIs');
+
 echo "OK: $n comprobaciones del contrato con Reportes gerenciales.\n";

@@ -29,6 +29,16 @@ La API pide la cabecera `X-Reportes-Clave`. La clave no se sube al repositorio:
 
 Mientras no haya clave en los dos lados, la API responde 503 y reportes sigue leyendo la base de datos de cartera como antes: activar la clave no es obligatorio para que nada funcione.
 
+## Página en el menú
+
+**INTEGRACIONES › Documentación de APIs** (`/finanzas/integraciones/apis`, `ApiDocsController`), con la sesión de cartera. Muestra las tres conexiones (Reportes que cartera consulta, la API propia que consulta Reportes y Métricas del panel inmobiliario), si cada clave está configurada (nunca su valor) y el estado del contrato con Reportes, consultado en vivo cada 5 minutos (`?actualizar=1` para forzar).
+
+La API `public/api/reportes/` no usa la sesión de usuario: define `CARTERA_API_OWN_AUTH`, que `public/includes/db.php` respeta, y valida su clave antes de abrir la base de datos.
+
+## Métricas del panel inmobiliario
+
+Cartera también consulta `control-servicios-inmobiliarios/public/metrics-api.php` (`BusinessMetricsApiService`: `contratos`, `crecimiento`, `costo_entrega_recibo`) con su propio token (`X-Api-Key`). Esas cifras las calcula el panel con sus datos; no pasan por Reportes.
+
 ## Cuando cambie una API
 
 - **Reportes:** su documentación se genera del código. Si cambia una ruta o un parámetro, `api/docs` lo muestra como «cambios sin registrar» y su prueba `tests/ApiCatalogoTest.php` falla hasta registrarlo con `php tools/api_registrar.php "qué cambió"`. Si toca una ruta de `ReportesApi::RUTAS`, lo marca como cambio que afecta a cartera.
