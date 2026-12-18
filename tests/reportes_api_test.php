@@ -112,7 +112,7 @@ $render=static function(?array $reportes,bool $carteraKey):string{
 };
 putenv('CARTERA_API_CLAVE=clave-secreta-que-no-debe-verse-1234');
 $html=$render($doc,true);
-$check(str_contains($html,'Versión <strong>1.0.0</strong>')&&str_contains($html,'Todas las rutas que usa cartera existen')&&str_contains($html,'compensacion/indicadores')&&str_contains($html,'un solo token'),'La página muestra las tres APIs y el estado de la clave');
+$check(str_contains($html,'Versión <strong>1.0.0</strong>')&&str_contains($html,'Todas las rutas que usa cartera existen')&&str_contains($html,'compensacion/indicadores')&&str_contains($html,'Un solo token'),'La página muestra las tres APIs y el estado de la clave');
 $check(!str_contains($html,'clave-secreta-que-no-debe-verse'),'La página nunca muestra la clave');
 putenv('CARTERA_API_CLAVE');
 $html=$render(null,false);
