@@ -7,7 +7,7 @@ foreach($prevention as $item)foreach($item['expected'] as $i=>$num){
     if(!$item['pooled'])$observedTotals[$i]+=$item['reference'][$i];
 }
 ?>
-<section>
+<section id="prevencion">
 <h2>Rechazos y desistimientos · Plan de acción 2027</h2>
 <p>Para alcanzar <?= $combined['approved'] ?> aprobaciones se propone recuperar <b><?= array_sum(array_column($prevention,'before')) ?> solicitudes</b>. Con ese volumen aprobado, se necesitan <b><?= array_sum(array_column($prevention,'after')) ?> entregas más</b> que las esperadas con las tasas históricas.</p>
 <p class="muted">Cada celda muestra los casos esperados al ritmo de 2026 → límite propuesto para 2027. En verde se indica cuántos casos evitar.</p>

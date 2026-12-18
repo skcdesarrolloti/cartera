@@ -34,9 +34,6 @@ $detail=static fn(int $month)=>'?'.http_build_query(['view'=>'month','advisor'=>
 <div class="annual-head"><h2><?= $h($data['name']) ?> · <?= $h($data['period']) ?></h2>
 <a class="btn active screen-only" href="?view=month&amp;advisor=<?= $id ?>&amp;year=<?= $year ?>&amp;month=<?= $m ?>&amp;preview=<?= $h($nonce) ?>">Descargar PDF</a></div>
 <p class="muted"><?= $h($data['source'].' · '.$data['date']) ?> · Bogotá. <?= $through?'Resultados hasta '.mb_strtolower($months[$through]).' en meses con datos.':'Año por iniciar. Se muestran las metas.' ?></p>
-<nav class="report-nav screen-only" aria-label="Secciones del informe">
-<a href="#resumen">Resumen</a><a href="#actividad">Evolución mensual</a><a href="#indicadores">Indicadores</a><a href="#evaluacion">Evaluación escrita</a>
-</nav>
 <script>
 document.addEventListener('DOMContentLoaded',()=>{
  const links=document.querySelectorAll('.report-nav a');

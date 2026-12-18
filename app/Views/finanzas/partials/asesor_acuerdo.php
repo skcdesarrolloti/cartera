@@ -8,10 +8,10 @@ if(!$selectedPlan)foreach(['tasks','total','aprobados','entregados'] as $field)
     $baseline[$field]=array_sum(array_column(array_column($agreed,'actual'),$field));
 $combined=Growth::consolidated($agreed,$baseline);
 ?>
-<section>
+<section id="acuerdo">
 <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:space-between;align-items:center">
 <h2>Acuerdo comercial 2027 · Metas de conversión</h2>
-<form method="get" class="flex"><input type="hidden" name="view" value="annual">
+<form method="get" class="flex"><input type="hidden" name="view" value="annual"><input type="hidden" name="year" value="<?= $year ?>"><input type="hidden" name="advisor" value="<?= $id ?>">
 <label>Período del plan<select name="periodo"><?php foreach([0=>'Todo el año']+Plan::MONTHS as $j=>$name):?>
 <option value="<?= $j ?>" <?= $selectedPlan===$j?'selected':'' ?>><?= $name ?></option><?php endforeach ?></select></label><button>Consultar</button></form></div>
 <div class="cards" style="margin:16px 0">
@@ -26,7 +26,7 @@ $combined=Growth::consolidated($agreed,$baseline);
 <p>Las aprobaciones son una hipótesis de gestión. Las decide la aseguradora. El asesor puede revisar requisitos antes de radicar y hacer seguimiento a los aprobados hasta la firma. El consolidado divide los totales de cada etapa. Los porcentajes de meses con pocos casos pueden variar por redondeo.</p></details>
 </section>
 <?php if(!$selectedPlan)require __DIR__.'/asesor_prevencion.php'; ?>
-<section><h2>Fichas y seguimiento</h2>
+<section id="fichas"><h2>Fichas y seguimiento</h2>
 <p>Las fichas originales conservan la negociación del 17 de diciembre de 2026. La evaluación consulta el dashboard vigente e incluye las metas por etapa.</p>
 <div class="scroll"><table><tr><th>Asesor</th><th>Ficha original</th><th>Evaluación y PDF actualizado</th></tr>
 <?php foreach($team+[0=>['name'=>'Empresa consolidada']] as $key=>$person):?>

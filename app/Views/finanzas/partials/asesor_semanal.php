@@ -29,11 +29,11 @@ foreach($weeks as $start=>$end){
 .weekly .wrap{overflow-wrap:anywhere}.weekly .selected td{font-weight:bold;border-top:2px solid #00786e}
 </style>
 <div class="weekly">
-<section>
+<section id="corte">
 <form method="get" class="flex"><input type="hidden" name="view" value="weekly">
 <label>Asesor o empresa<select name="advisor"><?php foreach([0=>['name'=>'Empresa consolidada']]+$team as $pid=>$p):?>
 <option value="<?= $pid ?>" <?= $id===$pid?'selected':'' ?>><?= $h($p['name']) ?></option><?php endforeach ?></select></label>
-<label>Año<select name="year" onchange="this.form.week.disabled=true;this.form.requestSubmit()"><?php foreach([2026,2027] as $yr):?><option <?= $yr===$year?'selected':'' ?>><?= $yr ?></option><?php endforeach ?></select></label>
+<input type="hidden" name="year" value="<?= $year ?>">
 <label>Semana<select name="week"><?php foreach($weeks as $start=>$end):?>
 <option value="<?= $start ?>" <?= $start===$from?'selected':'' ?>><?= $stamp($start) ?> – <?= $stamp($end) ?></option><?php endforeach ?></select></label>
 <button>Consultar</button></form>
@@ -52,10 +52,10 @@ foreach($weeks as $start=>$end){
 <?php if(isset($goal,$done,$expected)&&$expected>0):?>
 <p>Si se mantiene el cumplimiento acumulado de <?= \App\Services\AdvisorReview::pct($done,$expected) ?>, el cierre orientativo sería de <b><?= round($goal*$done/$expected) ?> negocios</b>. Esta proyección conserva la distribución del plan y puede variar mucho al inicio del año.</p>
 <?php endif ?>
-<p><a href="#acciones">Revisar acciones correctivas</a> · <a href="?view=annual">Consultar acuerdo 2027</a></p>
+<p><a href="#acciones">Revisar acciones correctivas</a> · <a href="?view=annual&amp;year=<?= $year ?>&amp;advisor=<?= $id ?>">Informe anual <?= $year ?></a></p>
 </section>
 <?php foreach(['week'=>'Semana del '.$stamp($from).' al '.$stamp($until),'ytd'=>($future?'Plan acumulado al '.$stamp($until):'Acumulado a '.$stamp($cutDay))] as $scope=>$heading):?>
-<section><h2><?= $heading ?></h2>
+<section id="<?= $scope==='week'?'semana':'acumulado' ?>"><h2><?= $heading ?></h2>
 <p class="muted">Resultado / meta. En las tres primeras columnas la meta es un máximo propuesto. En negocios es el mínimo previsto. <?= $year===2026?'En 2026 solo hay presupuesto de negocios.':'' ?></p>
 <div class="scroll"><table><thead><tr><th>Asesor</th><?php foreach($labels as $label):?><th><?= $label ?></th><?php endforeach ?></tr></thead><tbody>
 <?php foreach($weekly['rows'] as $pid=>$record):
@@ -70,7 +70,7 @@ $flag=isset($res,$lim)&&!($scope==='week'&&$until>=$today&&$k==='deals')?(($k===
 <td class="<?= $flag ?>"><strong><?= $res??'—' ?></strong> / <?= $lim??'—' ?><?php if($flag==='behind'):?><br><?= $k==='deals'?'Faltan ':'Exceso ' ?><?= abs($res-$lim) ?><?php endif ?></td>
 <?php endforeach ?></tr><?php endforeach ?></tbody></table></div>
 </section><?php endforeach ?>
-<section><h2>Causas de la semana</h2>
+<section id="causas"><h2>Causas de la semana</h2>
 <?php $found=false;foreach($weekly['losses'] as $pid=>$byStage):
 if($id&&$pid!==$id)continue;
 foreach($byStage as $key=>$categories):

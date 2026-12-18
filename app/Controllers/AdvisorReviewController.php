@@ -38,14 +38,21 @@ final class AdvisorReviewController
         }
         $base=rtrim(str_replace('\\','/',dirname($_SERVER['SCRIPT_NAME']??'/index.php')),'/');
         $url=$base.self::PATH;
-        $view=(string)$r->query('view','annual');$id=(int)$r->query('advisor',$view==='weekly'?0:array_key_first($team));
+        $view=(string)$r->query('view','annual');$id=(int)$r->query('advisor',$view==='month'?array_key_first($team):0);
         $year=(int)$r->query('year',$r->query('advisor')!==null||StrategicObjectivesService::closedMonth(2027)>0?2027:2026);
         $m=(int)$r->query('month',$view==='month'?max(1,StrategicObjectivesService::closedMonth($year)):1);
-        if($view==='weekly')$year=(int)$r->query('year',2027);
+        if($view!=='month')$year=(int)$r->query('year',2027);
         if(($id!==0&&!isset($team[$id]))||!in_array($year,[2026,2027],true)||($m!==0&&!isset(Review::MONTHS[$m]))||!in_array($view,['annual','month','marketing','weekly'],true)){http_response_code(400);echo 'Filtro inválido.';return;}
         $csrf=$_SESSION['advisor_review_csrf']??=bin2hex(random_bytes(32));
         $error=$message='';
         $sidebarSections=(new DashboardSidebarMenuBuilder())->build(2026,12,$area,0,'','informe_anio','','','','niif',$area,2027);
+        foreach($sidebarSections as $sectionKey=>$section){
+            foreach($section['entries'] as $index=>$item){
+                if(!str_starts_with($item['href']??'',self::PATH.'?'))continue;
+                $sidebarSections[$sectionKey]['entries'][$index]['href'].='&year='.$year.'&advisor='.$id;
+                $sidebarSections[$sectionKey]['entries'][$index]['label']=str_replace('Plan de mercadeo 2027','Mercadeo',$item['label']);
+            }
+        }
         if($view==='weekly'){
             $today=(new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota')))->format('Y-m-d');
             $weeks=AdvisorWeekly::weeks($year);
@@ -189,7 +196,31 @@ final class AdvisorReviewController
                 }
             }
         }
-        if($view==='marketing'){
+        if($year===2026&&in_array($view,['annual','marketing'],true)){
+            $cut=StrategicObjectivesService::closedMonth($year);
+            $reports=[];$historyRows=array_fill(1,12,[]);
+            try{$historyRows=Review::yearActual($year,0,0,$reports);}
+            catch(\Throwable){$message='No fue posible actualizar el histórico. Vuelve a consultar.';$reports=[];}
+            [$actual]=Review::summary($historyRows,[],$cut);
+            if($view==='annual'){
+                $comparison=\App\Services\AdvisorComparison::build($reports,$historyRows,[],$team,$year,0,$cut);
+                $company=true;
+                $data=['period'=>'2026 · corte a '.mb_strtolower(Review::MONTHS[$cut]??'inicio de año'),
+                    'observations'=>\App\Services\AdvisorGrowth::observations($comparison,'Empresa',$actual,[],true)];
+            }else{
+                $channels=[];
+                foreach($reports[9]['embudo_medio']??[] as $row){
+                    if((int)$row['year']!==$year||$row['month']<1||$row['month']>$cut)continue;
+                    $name=trim($row['medio']??'')?:'Sin medio';
+                    foreach(['tareas','con_estudio'] as $field)
+                        $channels[$name][$field]=($channels[$name][$field]??0)+(int)$row[$field];
+                }
+                if(array_sum(array_column($channels,'tareas'))!==($actual['tasks']??null)||
+                    array_sum(array_column($channels,'con_estudio'))!==($actual['linked']??null))$channels=[];
+                uasort($channels,static fn($a,$b)=>$b['tareas']<=>$a['tareas']);
+            }
+            unset($reports);
+        }elseif($view==='marketing'){
             $record=(new BudgetAccountAnalysisRepository($db))->latestByYear($area,2027)['51951505']??[];
             $ads=Review::ads($record);
         }

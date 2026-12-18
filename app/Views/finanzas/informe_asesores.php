@@ -9,8 +9,21 @@ $months=R::MONTHS;
 *{box-sizing:border-box}body{margin:0;color:#183957;background:#eef4f8;font:15px/1.5 system-ui,sans-serif}.shell{display:grid;grid-template-columns:245px minmax(0,1fr)}aside{background:#204c72;color:white;padding:18px}.menu-link{color:white;display:block;text-decoration:none;padding:7px;font-size:14px}.menu-section-title{margin-top:18px;font-size:11px;font-weight:700}main{padding:24px;min-width:0}section,header{background:white;border-radius:14px;padding:22px;margin:0 0 18px;border:1px solid #d4e1ea}
 h1,h2,h3{margin:0 0 10px;line-height:1.25}h1{font-size:26px}h2{font-size:20px}h3{font-size:16px;color:#006a64}a{color:#0756a1}p{margin:8px 0 14px}nav,form.flex,.cards{display:flex;flex-wrap:wrap;gap:10px;align-items:end}button,.btn,select,textarea{font:inherit;padding:9px 13px;border:1px solid #b5cadb;border-radius:7px;background:white;color:#184777}button,.btn{cursor:pointer;font-weight:600;text-decoration:none}.active,button{background:#155d98;color:white}label{display:block;font-weight:600}textarea,select{display:block;width:100%;font-weight:400}textarea{margin-bottom:15px;min-height:90px}.scroll{overflow:auto;margin-bottom:12px}table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:right;padding:9px;border-bottom:1px solid #d9e5ed;white-space:nowrap}td:first-child,th:first-child{text-align:left}th,tfoot{background:#e8f1f7;font-weight:700}td.wrap{white-space:normal;text-align:left;min-width:220px}.card{background:#e9f6f3;padding:14px;flex:1 1 155px;border-radius:9px}.card b{display:block;color:#00665d;font-size:21px}.warn{background:#fff2c9;padding:10px;border-radius:6px}.muted,small{color:#476783}summary{cursor:pointer;font-weight:650}details{margin-top:12px}button:disabled{opacity:.45} @media(max-width:850px){.shell{display:block}aside{display:none}main{padding:10px}section,header{padding:14px}}
 main>header{position:relative}main>header p{font-size:13px;margin:0 0 5px}main>header h1{margin:0;font-size:23px}
-.more{margin:0}.more nav{margin-top:10px}
-@media(min-width:1000px){.more{position:absolute;right:18px;top:24px;background:white;z-index:2;border-radius:10px;padding:8px 15px}.more[open]{box-shadow:0 5px 24px #18395722}.more nav{display:grid}}
+main>.advisor-menu{padding:16px 22px 0}
+.advisor-title,#advisor-year{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.advisor-title{justify-content:space-between;margin-bottom:14px}
+#report-year{width:105px;border:1px solid #adc6da;border-radius:7px;font:600 16px system-ui;padding:9px;color:#183957}
+#advisor-year button{padding:8px 14px}
+.advisor-menu nav{position:relative;flex-wrap:nowrap;white-space:nowrap;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#8aafc8 transparent;overscroll-behavior-x:contain}
+.module-row{background:#eef4f9;padding:5px;border-radius:10px;gap:5px}
+.module-row a{flex:1 0 auto;text-align:center;text-decoration:none;padding:10px 14px;font-weight:650;color:#244867;border-radius:7px}
+.module-row a:hover{background:#dce9f3}.module-row a[aria-current]{background:#175c93;color:#fff}
+.advisor-menu .report-nav{margin:5px 0 0;border:none;gap:22px}
+.advisor-menu .report-nav a{font-size:14px;padding:9px 2px}
+.advisor-menu .report-nav a:hover{color:#00776d}
+.advisor-menu a:focus-visible{outline:2px solid #007c76;outline-offset:-2px}
+@media(min-width:900px) and (min-height:720px){main>.advisor-menu{position:sticky;top:0;z-index:5;box-shadow:0 4px 10px #15375409}main [id]{scroll-margin-top:210px}}
+@media(max-width:850px){main>.advisor-menu{padding:12px 12px 0}.advisor-title h1{font-size:19px}.module-row a{padding:8px 10px}}
 @media screen{.switching [data-panel]:not(.current){display:none}}
 .report-nav{gap:16px;border-bottom:1px solid #d6e4ec;margin-bottom:16px}
 .report-nav a{padding:8px 3px;text-decoration:none;color:#496179;font-weight:600;border-bottom:3px solid transparent}
@@ -22,25 +35,19 @@ main>header{position:relative}main>header p{font-size:13px;margin:0 0 5px}main>h
 @media print{.team-bars td,.team-bars th{font-size:10px;padding:4px}}
 </style></head><body><div class="shell"><aside><b>SKC · Gestión financiera</b>
 <?php require dirname(__DIR__).'/dashboard/partials/legacy_sidebar_menu.php'; ?></aside><main>
-<header><p><a href="<?= $h($base) ?>/finanzas/objetivos-estrategicos?presupuesto_anio=2027">← Seguimiento de objetivos estratégicos</a></p>
-<h1><?= ['annual'=>'Informe anual de asesores','month'=>'Desempeño comercial','weekly'=>'Seguimiento semanal','marketing'=>'Plan de mercadeo 2027'][$view] ?> · Arrendamientos</h1><?php if(in_array($view,["annual","month"],true)):?><a href="?view=weekly&amp;year=<?= $view==="annual"?2027:$year ?>&amp;advisor=<?= $view==="annual"?0:$id ?>">Seguimiento semanal de rechazos y desistimientos →</a><?php endif ?>
-<details class="more"><summary>Otros informes</summary><nav>
-<?php foreach(['annual'=>'Informe anual de asesores','month'=>'Desempeño comercial','weekly'=>'Seguimiento semanal','marketing'=>'Plan de mercadeo 2027']as$key=>$title):if($key===$view)continue;?>
-<a class="btn <?= $key===$view?'active':'' ?>" href="<?= $h($url) ?>?view=<?= $key ?>"><?= $title ?></a><?php endforeach ?></nav></details></header>
-<?php if($view==='weekly'):require __DIR__.'/partials/asesor_semanal.php'; ?>
+<?php require __DIR__.'/partials/asesor_menu.php'; ?>
+<?php if($year===2026&&in_array($view,['annual','marketing'],true)):require __DIR__.'/partials/asesor_historico.php'; ?>
+<?php elseif($view==='weekly'):require __DIR__.'/partials/asesor_semanal.php'; ?>
 <?php elseif($view==='annual'):?>
 <?php require __DIR__.'/partials/asesor_acuerdo.php'; ?>
 <?php elseif($view==='month'):?>
-<section><form class="flex" method="get"><input type="hidden" name="view" value="month">
-<?php foreach(['advisor'=>array_column($team,'name',null),'year'=>[2026=>2026,2027=>2027],'month'=>[0=>'Todo el año']+$months]as$field=>$options):
+<section><form class="flex" method="get"><input type="hidden" name="view" value="month"><input type="hidden" name="year" value="<?= $year ?>">
+<?php foreach(['advisor'=>array_column($team,'name',null),'month'=>[0=>'Todo el año']+$months]as$field=>$options):
 if($field==='advisor')$options=[0=>'Empresa consolidada']+array_combine(array_keys($team),$options);?>
 <label><?= ['advisor'=>'Asesor o empresa','year'=>'Año','month'=>'Período'][$field] ?><select name="<?= $field ?>">
 <?php foreach($options as $v=>$l):?><option value="<?= $v ?>" <?= $v===['advisor'=>$id,'year'=>$year,'month'=>$m][$field]?'selected':'' ?>><?= $h($l) ?></option><?php endforeach ?></select></label><?php endforeach ?>
 <button>Consultar</button></form>
-<script>
-const reportYear=document.querySelector('select[name="year"]');
-reportYear.addEventListener('change',()=>reportYear.form.requestSubmit());
-</script></section>
+</section>
 <?php if(!$post)require __DIR__.'/partials/asesor_anual.php'; ?>
 <section data-panel="evaluacion" id="detalle-mes"><h2><?= $h($data['name'].' · '.$data['period']) ?></h2><p class="muted"><?= $h($data['source'].' · '.$data['date']) ?> · Bogotá</p>
 <?php if(!$m):?><p>Las metas del cuadro inferior corresponden a los meses con resultado disponible por actividad. Si el año no ha comenzado se presenta el plan anual.</p><?php endif ?>
