@@ -33,6 +33,25 @@ foreach($weeks as $start=>$end){
 <section id="corte">
 <p class="muted"><?= $h($focus['name']) ?> · <?= $future?'Período futuro. Resultados pendientes.':($until>=$today?'Período en curso. Corte parcial al '.$stamp($today):'Acumulado al '.$stamp($until)) ?></p>
 <?php if($message):?><p class="warn"><?= $h($message) ?></p><?php endif ?>
+<?php $planCheck=$planCheck??null;if($planCheck!==null):
+    $metricName=['deals'=>'negocios','studies'=>'estudios'];
+    $byPerson=[];
+    foreach($planCheck['diff']??[] as $d)if(!$id||$d['id']===$id)
+        $byPerson[$d['name'].' · '.$metricName[$d['metric']]][]=mb_strtolower(mb_substr($months[$d['month']],0,3)).' '.$d['plan'].' frente a '.($d['api']??'sin meta');
+    $extra=$id?[]:($planCheck['extra']??[]);
+?>
+<?php if(!empty($planCheck['error'])):?>
+<p class="muted">No se pudo verificar las metas del acuerdo anual frente a los presupuestos de Reportes. Las metas mostradas son las del acuerdo.</p>
+<?php elseif(!$byPerson&&!$extra):?>
+<p class="muted">Metas del acuerdo anual conciliadas con los presupuestos de Reportes: negocios y estudios coinciden mes a mes.</p>
+<?php else:?>
+<details class="warn" open><summary>Las metas del acuerdo anual no coinciden con los presupuestos publicados en Reportes</summary>
+<p>Esta vista usa el acuerdo anual. Revisa cuál es la cifra vigente y actualiza el dashboard o el acuerdo; no se corrige solo.</p>
+<ul><?php foreach($byPerson as $who=>$items):?><li><b><?= $h($who) ?></b>: <?= $h(implode('; ',array_slice($items,0,6)).(count($items)>6?' y '.(count($items)-6).' meses más':'')) ?> (acuerdo frente a Reportes).</li><?php endforeach ?>
+<?php foreach($extra as $who=>$n):?><li>El asesor <?= (int)$who ?> tiene <?= (int)$n ?> negocios de meta en Reportes y no está en el acuerdo.</li><?php endforeach ?></ul>
+</details>
+<?php endif ?>
+<?php endif ?>
 <div class="cards">
 <div class="card">Meta anual de negocios<b><?= $goal??'—' ?></b></div>
 <div class="card">Entregas acumuladas<b><?= $done??'—' ?></b><?= $future?'Plan al cierre':'Meta al corte' ?> · <?= $expected??'—' ?></div>

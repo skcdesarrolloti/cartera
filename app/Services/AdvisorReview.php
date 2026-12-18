@@ -65,30 +65,12 @@ final class AdvisorReview
     /** One request per source, regardless of the number of months displayed. */
     public static function readSeries(array $queries):array
     {
-        $headers=['Accept: application/json'];
-        if($token=getenv('CARTERA_REPORTES_TOKEN'))$headers[]='Authorization: Bearer '.$token;
-        $multi=curl_multi_init();
-        $handles=[];$result=[];
-        try{
-            foreach($queries as $key=>$q){
-                $c=curl_init(DashboardBudgetApi::URL.'?'.http_build_query($q));
-                curl_setopt_array($c,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_CONNECTTIMEOUT=>4,
-                    CURLOPT_TIMEOUT=>20,CURLOPT_HTTPHEADER=>$headers]);
-                $handles[$key]=$c;
-                curl_multi_add_handle($multi,$c);
-            }
-            do{
-                $status=curl_multi_exec($multi,$active);
-                if($active&&curl_multi_select($multi,1)===-1)usleep(10000);
-            }while($active&&$status===CURLM_OK);
-            foreach($handles as $key=>$c){
-                if(curl_errno($c)||curl_getinfo($c,CURLINFO_HTTP_CODE)!==200)continue;
-                $r=json_decode((string)curl_multi_getcontent($c),true);
-                if(is_array($r)&&($key===9||($r['success']??false)===true))$result[$key]=$r;
-            }
-        }finally{
-            foreach($handles as $c)curl_multi_remove_handle($multi,$c);
-            curl_multi_close($multi);
+        $result=[];
+        foreach(ReportesApi::many($queries,4,20) as $key=>[$raw,$status]){
+            if($status!==200)continue;
+            $r=json_decode($raw,true);
+            // colocaciones/indicadores respondía sin success: se acepta hasta que todo reportes lo envíe.
+            if(is_array($r)&&(($r['success']??false)===true||$queries[$key]['route']==='reportes/colocaciones/indicadores'))$result[$key]=$r;
         }
         return $result;
     }

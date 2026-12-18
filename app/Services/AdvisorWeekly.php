@@ -46,6 +46,37 @@ final class AdvisorWeekly
         return $plan;
     }
 
+    /**
+     * Compara las metas mensuales de negocios (9) y estudios (14) del acuerdo anual con los
+     * presupuestos publicados en Reportes (área 1, cantidad). No cambia el plan: solo informa.
+     * diff: meses distintos por asesor; extra: asesores con meta de negocios en Reportes que no están en el acuerdo.
+     */
+    public static function reconcile(array $plan,array $budgets,array $team):array
+    {
+        $api=[];
+        foreach($budgets as $r){
+            if((int)($r['id_area']??0)!==1||($r['tipo_valor']??'')!=='cantidad')continue;
+            $k=match((int)($r['id_tipo']??0)){9=>'deals',14=>'studies',default=>null};
+            $who=(int)($r['id_empleado']??0);$m=(int)($r['month']??0);
+            if(!$k||$who<1||$m<1||$m>12||!is_numeric($r['cantidad']??null))continue;
+            $api[$who][$k][$m]=($api[$who][$k][$m]??0)+(int)$r['cantidad'];
+        }
+        $diff=[];
+        foreach($plan as $who=>$p){
+            foreach(['deals','studies'] as $k){
+                if(!isset($p[$k]))continue;
+                for($m=1;$m<=12;$m++){
+                    $mine=(int)($p[$k][$m]??0);$theirs=$api[$who][$k][$m]??null;
+                    if($theirs===null&&$mine===0)continue;
+                    if($theirs!==$mine)$diff[]=['id'=>$who,'name'=>$team[$who]['name']??"Asesor $who",'metric'=>$k,'month'=>$m,'plan'=>$mine,'api'=>$theirs];
+                }
+            }
+        }
+        $extra=[];
+        foreach($api as $who=>$cols)if(!isset($plan[$who])&&array_sum($cols['deals']??[])>0)$extra[$who]=array_sum($cols['deals']);
+        return ['diff'=>$diff,'extra'=>$extra];
+    }
+
     /** Cumulative rounding preserves whole monthly and annual targets across week boundaries. */
     public static function toDate(array $months,string $date):int
     {

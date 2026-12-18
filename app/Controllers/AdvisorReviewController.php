@@ -90,7 +90,19 @@ final class AdvisorReviewController
             }
             $saved=$r->query('saved')==='1';
             $plan=[];
-            if($year===2027)$plan=AdvisorWeekly::plan($team);
+            $planCheck=null;
+            if($year===2027){
+                $plan=AdvisorWeekly::plan($team);
+                // Las metas salen del acuerdo anual; se contrastan con las publicadas en Reportes.
+                $cached=$_SESSION['advisor_plan_check']??null;
+                if(is_array($cached)&&($cached['at']??0)>time()-600&&($cached['area']??null)===$area)$planCheck=$cached['data'];
+                else{
+                    try{
+                        $planCheck=AdvisorWeekly::reconcile($plan,(new DashboardBudgetApi())->budgets(2027),$team);
+                        $_SESSION['advisor_plan_check']=['at'=>time(),'area'=>$area,'data'=>$planCheck];
+                    }catch(\Throwable){$planCheck=['error'=>true];}
+                }
+            }
             else{
                 try{
                     $history=(new DashboardBudgetApi())->budgets($year);

@@ -41,9 +41,8 @@ final class StrategicObjectivesRemoteApi
         $dir=sys_get_temp_dir().'/skc-objectives-'.substr(hash('sha256',dirname(__DIR__,2)),0,12);if(!is_dir($dir))@mkdir($dir,0700,true);
         $file=$dir.'/'.hash('sha256','v2|'.$id.'|'.$year).'.json';
         if(!$refresh&&is_file($file)&&filemtime($file)>time()-300){$cached=json_decode((string)file_get_contents($file),true);if(is_array($cached))return$cached;}
-        [$type,$unit,$category]=$map;$finance=$type==='credits';$url=DashboardBudgetApi::URL.'?'.http_build_query(self::parameters($id,$year));$ch=curl_init($url);
-        $headers=['Accept: application/json'];$token=getenv('CARTERA_REPORTES_TOKEN');if(is_string($token)&&$token!=='')$headers[]='Authorization: Bearer '.$token;
-        curl_setopt_array($ch,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_CONNECTTIMEOUT=>4,CURLOPT_TIMEOUT=>14,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_HTTPHEADER=>$headers,CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2]);$raw=curl_exec($ch);$status=curl_getinfo($ch,CURLINFO_HTTP_CODE);curl_close($ch);
+        [$type,$unit,$category]=$map;$finance=$type==='credits';$query=self::parameters($id,$year);$route=$query['route'];unset($query['route']);
+        [$raw,$status]=ReportesApi::send($route,$query,false,4,14);
         if(!is_string($raw)||strlen($raw)>12_000_000||$status!==200)throw new \RuntimeException('No se pudo consultar el dashboard. El dato queda pendiente; no se sustituye por cero.');
         $decoded=json_decode($raw,true,64,JSON_THROW_ON_ERROR);
         if($finance){if(($decoded['error']??true)!==false||!is_array($decoded['credits']['monthly']??null))throw new \RuntimeException('No se confirmó la estadística de créditos.');$items=[];foreach($decoded['credits']['monthly']as$r)if((int)($r['year']??0)===$year)$items[]=['month'=>$r['month'],'meta'=>$r[$unit==='cantidad'?'budget_count':'budget_value']??null,'ejecutado'=>$r[$unit==='cantidad'?'placed_count':'placed_value']??null];$decoded=['success'=>true,'items'=>$items];}

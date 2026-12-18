@@ -48,3 +48,16 @@ $form=explode('id="correction"',$html)[1];
 foreach(['name="version" value="2"','value="Causa original"','Revisar soportes','value="Equipo A"',
     'selected>En curso','value="2027-01-08"','En revisión'] as $field)verifyWeek(str_contains($form,$field));
 echo "Formulario de edición restaurado con su versión y todos sus datos\n";
+
+// Metas del acuerdo frente a los presupuestos de Reportes: aviso solo si difieren.
+verifyWeek(str_contains($html,'conciliadas')===false&&str_contains($html,'no coinciden')===false);
+$planCheck=['diff'=>[['id'=>5,'name'=>'A','metric'=>'deals','month'=>3,'plan'=>9,'api'=>8]],'extra'=>[]];
+ob_start();require __DIR__.'/../app/Views/finanzas/informe_asesores.php';$html=ob_get_clean();
+verifyWeek(str_contains($html,'no coinciden con los presupuestos')&&str_contains($html,'A · negocios')&&str_contains($html,'mar 9 frente a 8'));
+$planCheck=['diff'=>[],'extra'=>[]];
+ob_start();require __DIR__.'/../app/Views/finanzas/informe_asesores.php';$html=ob_get_clean();
+verifyWeek(str_contains($html,'coinciden mes a mes')&&!str_contains($html,'no coinciden'));
+$planCheck=['error'=>true];
+ob_start();require __DIR__.'/../app/Views/finanzas/informe_asesores.php';$html=ob_get_clean();
+verifyWeek(str_contains($html,'No se pudo verificar'));
+echo "Conciliación de metas con Reportes visible sin cambiar el plan\n";

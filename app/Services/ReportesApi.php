@@ -1,0 +1,101 @@
+<?php
+declare(strict_types=1);
+namespace App\Services;
+
+/**
+ * Único transporte hacia la API de Reportes gerenciales, de servidor a servidor y con origen fijo.
+ *
+ * RUTAS es el contrato: toda ruta que cartera consulte debe estar aquí con su método.
+ * Reportes tiene la misma lista (ApiCatalogo::CONSUMIDORES['cartera']) y su prueba
+ * tests/ApiCatalogoTest.php falla si una de estas rutas desaparece o cambia de método.
+ * Documentación viva de la API: URL?route=api/docs · versión: URL?route=api/version.
+ * Revisión desde cartera: php tools/verificar_api_reportes.php
+ */
+final class ReportesApi
+{
+    public const URL='https://sucasainmobiliaria.com.co/reportesgerenciales/index.php';
+    public const DOCS=self::URL.'?route=api/docs';
+    public const RUTAS=[
+        'presupuestos/list'=>'GET',
+        'presupuestos/create'=>'POST',
+        'areas/list'=>'GET',
+        'tipos/list'=>'GET',
+        'funcionarios/list'=>'GET',
+        'funcionarios/others-apps/login'=>'POST',
+        'ejecucion/mensual'=>'GET',
+        'reportes/estudios-aseguradoras'=>'GET',
+        'reportes/contratos/desocupaciones'=>'GET',
+        'reportes/captaciones'=>'GET',
+        'reportes/tickets/conversion'=>'GET',
+        'reportes/colocaciones/indicadores'=>'GET',
+        'reportes/financiero'=>'GET',
+    ];
+
+    public static function headers():array
+    {
+        $headers=['Accept: application/json'];
+        $token=getenv('CARTERA_REPORTES_TOKEN');
+        if(is_string($token)&&$token!=='')$headers[]='Authorization: Bearer '.$token;
+        return $headers;
+    }
+
+    /** URL de consulta. En POST los datos van en el cuerpo, no en la URL. */
+    public static function url(string $route,array $data=[],bool $write=false):string
+    {
+        $method=self::RUTAS[$route]??null;
+        if($method===null)throw new \InvalidArgumentException("Ruta de reportes no registrada en ReportesApi::RUTAS: $route");
+        if(($method==='POST')!==$write)throw new \InvalidArgumentException("La ruta $route se usa con $method.");
+        return self::URL.'?'.http_build_query(['route'=>$route]+($write?[]:$data));
+    }
+
+    /** Éxito según las convenciones de reportes: success=true, o error=false en rutas antiguas. */
+    public static function valid(mixed $r):bool
+    {
+        return is_array($r)&&(($r['success']??null)===true||(array_key_exists('error',$r)&&$r['error']===false));
+    }
+
+    private static function handle(string $url,array $headers,int $connect,int $timeout)
+    {
+        $ch=curl_init($url);
+        curl_setopt_array($ch,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_CONNECTTIMEOUT=>$connect,CURLOPT_TIMEOUT=>$timeout,
+            CURLOPT_FOLLOWLOCATION=>false,CURLOPT_HTTPHEADER=>$headers,CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2]);
+        return $ch;
+    }
+
+    /** Una consulta. Devuelve [cuerpo|false, código HTTP]; quien llama valida y decide el mensaje. */
+    public static function send(string $route,array $data=[],bool $write=false,int $connect=6,int $timeout=18):array
+    {
+        $ch=self::handle(self::url($route,$data,$write),self::headers(),$connect,$timeout);
+        if($write)curl_setopt_array($ch,[CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>http_build_query($data)]);
+        $raw=curl_exec($ch);$status=(int)curl_getinfo($ch,CURLINFO_HTTP_CODE);curl_close($ch);
+        return [$raw,$status];
+    }
+
+    /**
+     * Varias consultas GET en paralelo: [clave=>['route'=>..., parámetros...]].
+     * Devuelve [clave=>[cuerpo|null, código HTTP]] para las que respondieron sin error de red.
+     */
+    public static function many(array $queries,int $connect=4,int $timeout=20):array
+    {
+        $multi=curl_multi_init();$handles=[];$out=[];
+        try{
+            foreach($queries as $key=>$q){
+                $route=(string)($q['route']??'');unset($q['route']);
+                $c=self::handle(self::url($route,$q),self::headers(),$connect,$timeout);
+                $handles[$key]=$c;curl_multi_add_handle($multi,$c);
+            }
+            do{
+                $status=curl_multi_exec($multi,$active);
+                if($active&&curl_multi_select($multi,1)===-1)usleep(10000);
+            }while($active&&$status===CURLM_OK);
+            foreach($handles as $key=>$c){
+                if(curl_errno($c))continue;
+                $out[$key]=[(string)curl_multi_getcontent($c),(int)curl_getinfo($c,CURLINFO_HTTP_CODE)];
+            }
+        }finally{
+            foreach($handles as $c)curl_multi_remove_handle($multi,$c);
+            curl_multi_close($multi);
+        }
+        return $out;
+    }
+}

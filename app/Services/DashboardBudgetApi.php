@@ -5,17 +5,13 @@ namespace App\Services;
 /** Fixed-origin, server-to-server transport. No credentials or writable API calls reach the browser. */
 final class DashboardBudgetApi
 {
-    public const URL='https://sucasainmobiliaria.com.co/reportesgerenciales/index.php';
+    public const URL=ReportesApi::URL;
     public function __construct(private ?\Closure $transport=null){}
     public function request(string $route,array $data=[],bool $write=false):array
     {
         if(!in_array($route,['areas/list','tipos/list','funcionarios/list','presupuestos/list','presupuestos/create'],true)||$write!==($route==='presupuestos/create'))throw new \InvalidArgumentException('Operación de sincronización inválida.');
         if($this->transport){$r=($this->transport)($route,$data,$write);if(!is_array($r)||($r['success']??false)!==true)throw new \RuntimeException('El dashboard rechazó la operación. No se marcó como actualizada.');return$r;}
-        $url=self::URL.'?'.http_build_query(['route'=>$route]+($write?[]:$data));$ch=curl_init($url);
-        $headers=['Accept: application/json'];$token=getenv('CARTERA_REPORTES_TOKEN');if(is_string($token)&&$token!=='')$headers[]='Authorization: Bearer '.$token;
-        curl_setopt_array($ch,[CURLOPT_RETURNTRANSFER=>true,CURLOPT_CONNECTTIMEOUT=>6,CURLOPT_TIMEOUT=>18,CURLOPT_FOLLOWLOCATION=>false,CURLOPT_HTTPHEADER=>$headers,CURLOPT_SSL_VERIFYPEER=>true,CURLOPT_SSL_VERIFYHOST=>2]);
-        if($write)curl_setopt_array($ch,[CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>http_build_query($data)]);
-        $raw=curl_exec($ch);$status=curl_getinfo($ch,CURLINFO_HTTP_CODE);curl_close($ch);
+        [$raw,$status]=ReportesApi::send($route,$data,$write,6,18);
         if(!is_string($raw)||strlen($raw)>12_000_000||$status<200||$status>=300)throw new \RuntimeException('El dashboard no confirmó la operación. Se verificará su estado antes de reintentar; no se repetirá una creación a ciegas.');
         try{$r=json_decode($raw,true,64,JSON_THROW_ON_ERROR);}catch(\JsonException){throw new \RuntimeException('La respuesta del dashboard no es válida.');}
         if(!is_array($r)||($r['success']??false)!==true)throw new \RuntimeException('El dashboard rechazó la operación. No se marcó como actualizada.');
