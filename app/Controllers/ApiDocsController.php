@@ -26,6 +26,7 @@ final class ApiDocsController
         $reportes=ReportesApi::documentation($refresh);
         $check=$reportes?ReportesApi::check($reportes):[];
         $carteraKey=strlen(ReportesApiController::key())>=24;
+        $reportesToken=strlen(ReportesApi::token())>=32;
         try{$metricsToken=(new BusinessMetricsCredentialStore())->token()!==null;}catch(\Throwable){$metricsToken=false;}
         $scheme=(!empty($_SERVER['HTTPS'])&&$_SERVER['HTTPS']!=='off')?'https':'http';
         $base=rtrim(str_replace('\\','/',dirname((string)($_SERVER['SCRIPT_NAME']??'/index.php'))),'/');if($base==='.')$base='';

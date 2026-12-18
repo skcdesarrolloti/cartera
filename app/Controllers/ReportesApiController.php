@@ -48,14 +48,7 @@ final class ReportesApiController
     /** Clave compartida: variable CARTERA_API_CLAVE o reportes_clave en db.md. */
     public static function key(?string $dbMd=null):string
     {
-        $env=getenv('CARTERA_API_CLAVE');
-        if(is_string($env)&&trim($env)!=='')return trim($env);
-        $file=$dbMd??dirname(__DIR__,2).'/db.md';
-        if(!is_file($file))return '';
-        foreach(preg_split('/\R/',(string)file_get_contents($file)) as $line){
-            if(preg_match('/^\s*reportes_clave\s*=\s*(.*?)\s*$/i',$line,$m))return $m[1];
-        }
-        return '';
+        return \App\Support\PrivateSetting::get('reportes_clave','CARTERA_API_CLAVE',$dbMd);
     }
 
     public function handle():void

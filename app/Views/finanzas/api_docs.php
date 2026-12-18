@@ -18,7 +18,8 @@ $metricasUso=['contratos'=>'Negocios: espejo y proyección de ocupaciones','crec
 
 <section class="panel" id="claves"><h2 class="h5">Claves y tokens</h2>
 <div class="scroll"><table class="table"><thead><tr><th>Conexión</th><th>Dónde se configura</th><th>Estado</th></tr></thead><tbody>
-<tr><td>Cartera → Reportes gerenciales</td><td>No usa clave: la API de reportes es abierta.</td><td>No aplica</td></tr>
+<tr><td>Cartera → Reportes gerenciales</td><td>Cartera: <code>reportes_token = …</code> en <code>db.md</code> (o variable <code>CARTERA_REPORTES_TOKEN</code>). Reportes: el mismo valor como <code>cartera=…</code> dentro de <code>REPORTES_API_TOKENS</code> en su <code>config.php</code>. Mínimo 32 caracteres.<?php if($reportes): ?><br><span class="text-muted"><?= $h($reportes['convenciones']['autenticacion']??'') ?></span><?php endif ?></td>
+<td class="<?= $reportesToken?'ok':'pending' ?>"><?= $reportesToken?'Configurado en cartera':'Sin configurar: funciona mientras reportes no exija token' ?></td></tr>
 <tr><td>Reportes gerenciales → Cartera</td><td>Cartera: <code>reportes_clave = …</code> en <code>db.md</code> del servidor (o variable <code>CARTERA_API_CLAVE</code>). Reportes: <code>define('CARTERA_API_CLAVE', '…')</code> en su <code>config.php</code>. La misma clave en los dos, mínimo 24 caracteres.</td>
 <td class="<?= $carteraKey?'ok':'pending' ?>"><?= $carteraKey?'Configurada en cartera':'Sin configurar: reportes lee la base de datos de cartera, como antes' ?></td></tr>
 <tr><td>Cartera → Métricas del panel inmobiliario</td><td>Token del panel (<code>METRICS_API_TOKENS</code> en su <code>.env</code>), guardado en cartera desde Negocios › Conexión API o en la variable <code>CARTERA_BUSINESS_METRICS_TOKEN</code>.</td>

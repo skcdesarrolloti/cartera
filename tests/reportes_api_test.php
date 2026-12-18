@@ -106,7 +106,7 @@ $states=Api::check($doc2);
 $check($states['presupuestos/list']['estado']==='falta'&&$states['presupuestos/create']['estado']==='metodo','Se detecta una ruta quitada y un método cambiado');
 $check(count(Api::USOS)===count(Api::RUTAS)&&!array_diff_key(Api::RUTAS,Api::USOS),'Cada ruta del contrato dice dónde la usa cartera');
 $render=static function(?array $reportes,bool $carteraKey):string{
-    $check=$reportes?Api::check($reportes):[];$metricsToken=false;
+    $check=$reportes?Api::check($reportes):[];$metricsToken=false;$reportesToken=false;
     $carteraUrl='https://finanzas.example/public/api/reportes/index.php';$url='/public/finanzas/integraciones/apis';
     ob_start();require dirname(__DIR__).'/app/Views/finanzas/api_docs.php';return (string)ob_get_clean();
 };
@@ -118,5 +118,14 @@ putenv('CARTERA_API_CLAVE');
 $html=$render(null,false);
 $check(str_contains($html,'todavía no publica su documentación')&&str_contains($html,'Sin configurar: reportes lee la base de datos'),'Sin documentación de reportes ni clave, la página lo dice');
 $check(in_array('/finanzas/integraciones/apis?',array_map(static fn($e)=>substr($e['href']??'',0,strlen('/finanzas/integraciones/apis?')),array_merge(...array_column((new App\Navigation\DashboardSidebarMenuBuilder())->build(2026,12,1,0,'','informe_anio'),'entries'))),true),'El menú tiene Integraciones › Documentación de APIs');
+
+// --- Token de cartera hacia reportes.
+$md=tempnam(sys_get_temp_dir(),'dbmd');file_put_contents($md,"host = x\nreportes_token = tok-desde-dbmd\nreportes_clave = otra\n");
+putenv('CARTERA_REPORTES_TOKEN');
+$check(Api::token($md)==='tok-desde-dbmd','El token hacia reportes se lee de db.md');
+putenv('CARTERA_REPORTES_TOKEN=tok-variable');
+$check(Api::token($md)==='tok-variable'&&in_array('X-Reportes-Token: tok-variable',Api::headers(),true),'La variable tiene prioridad y viaja en X-Reportes-Token');
+putenv('CARTERA_REPORTES_TOKEN');unlink($md);
+$check(!array_filter(Api::headers(),static fn($h)=>str_starts_with($h,'X-Reportes-Token')||str_starts_with($h,'Authorization'))||Api::token()!=='','Sin token no se envía cabecera');
 
 echo "OK: $n comprobaciones del contrato con Reportes gerenciales.\n";

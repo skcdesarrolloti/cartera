@@ -79,11 +79,17 @@ final class ReportesApi
         return $out;
     }
 
+    /** Token de cartera para la API de reportes: reportes_token en db.md o la variable CARTERA_REPORTES_TOKEN. */
+    public static function token(?string $dbMd=null):string
+    {
+        return \App\Support\PrivateSetting::get('reportes_token','CARTERA_REPORTES_TOKEN',$dbMd);
+    }
+
     public static function headers():array
     {
         $headers=['Accept: application/json'];
-        $token=getenv('CARTERA_REPORTES_TOKEN');
-        if(is_string($token)&&$token!=='')$headers[]='Authorization: Bearer '.$token;
+        $token=self::token();
+        if($token!=='')$headers[]='X-Reportes-Token: '.$token;
         return $headers;
     }
 
