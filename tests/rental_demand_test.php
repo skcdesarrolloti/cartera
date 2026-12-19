@@ -50,4 +50,15 @@ checkDemand($sample['coverage']['zona']===1&&$sample['counts']['zona']['Centro']
 checkDemand(!App\Services\DemandJourney::manager(['cargo'=>'Asesor']));
 checkDemand($sample['unknown']['causa']===1&&!isset($sample['coverage']['causa']));
 checkDemand(App\Services\DemandJourney::manager(['cargo'=>'Gerencia']));
+$menu=(new App\Navigation\DashboardSidebarMenuBuilder())->build(2026,0,1,0,'','');
+$section=array_column($menu,'entries','title')['SEGUIMIENTO DE LOS OBJETIVOS ESTRATÉGICOS'];
+checkDemand(array_column($section,'label')===['Inteligencia inmobiliaria','Gestión y desempeño comercial','Objetivos estratégicos']);
+$journey=$sample;
+foreach([0,5] as $id){
+    foreach(R::QUESTIONS as $tab=>$questions){
+        ob_start();require dirname(__DIR__).'/app/Views/finanzas/demanda_arriendo.php';$html=ob_get_clean();
+        foreach(array_keys(R::QUESTIONS[$tab]) as $anchor)checkDemand(substr_count($html,'id="'.$anchor.'"')===1);
+        checkDemand(str_contains($html,'advisor='.$id.'#q1'));
+    }
+}
 echo "OK demanda, períodos, vistas y exclusiones\n";

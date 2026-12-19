@@ -5,7 +5,21 @@ namespace App\Services;
 /** Adaptador de lectura. No entrega al navegador datos de contacto ni respuestas crudas. */
 final class RentalDemand
 {
-    public const TABS=['evolucion'=>'Evolución','embudo'=>'Embudo comercial','tiempos'=>'Tiempos de atención','demanda'=>'Qué buscan y qué falta','cierres'=>'Seguimiento y cierres'];
+    public const TABS=[
+        'evolucion'=>'Evolución','embudo'=>'Embudo','demanda'=>'Demanda',
+        'tiempos'=>'Tiempos','cierres'=>'Supervisión'
+    ];
+    public const QUESTIONS=[
+        'evolucion'=>['q1'=>'¿Cómo evoluciona la gestión comercial?'],
+        'demanda'=>[
+            'q2'=>'¿Qué revelan los motivos y las observaciones?',
+            'q3'=>'¿Qué inmuebles buscan?',
+            'q4'=>'¿En qué barrios buscan?',
+            'q5'=>'¿Cuánto están dispuestos a pagar?',
+            'q6'=>'¿Qué demanda quedó insatisfecha?'
+        ],
+        'cierres'=>['q7'=>'¿Hay oportunidades sin atender?','q8'=>'¿Cómo puede ayudar la IA en la auditoría?']
+    ];
     private const EXCLUDE=['Captado','Recaptado','Duplicado','Vendido'];
     private const FIELDS=['total_tickets'=>'tasks','tickets_con_estudio'=>'study','tickets_con_estudio_aprobado'=>'approved','entregados'=>'linked'];
 

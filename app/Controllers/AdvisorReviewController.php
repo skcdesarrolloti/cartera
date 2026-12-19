@@ -62,7 +62,6 @@ final class AdvisorReviewController
             foreach($section['entries'] as $index=>$item){
                 if(!str_starts_with($item['href']??'',self::PATH.'?'))continue;
                 $sidebarSections[$sectionKey]['entries'][$index]['href'].='&'.http_build_query($context);
-                $sidebarSections[$sectionKey]['entries'][$index]['label']=str_replace('Plan de mercadeo 2027','Mercadeo',$item['label']);
             }
         }
         if($view==='weekly'){

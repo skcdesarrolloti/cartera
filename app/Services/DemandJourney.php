@@ -57,6 +57,7 @@ final class DemandJourney
     {
         $cases=$months=$counts=$searches=$controls=[];
         $valid=0;
+        $reviewReasons=$missing=$followUp=[];
         foreach($rows as $key=>$r){
             $state=$r['estado'];
             if($state['grupo']==='excluida'||in_array($state['comercial']??'', ['Captado','Recaptado','Duplicado','Vendido'],true))continue;
@@ -70,6 +71,15 @@ final class DemandJourney
             if($state['comercial']==='Entregado')$months[$month]['delivered']++;
             $diff=in_array($state['conciliacion']??'',['entregado_sin_vinculo','vinculado_otro_estado'],true);
             if($diff||in_array($state['grupo'],['en_gestion','por_aclarar'],true)||!empty($r['revision_sugerida']))$cases[$key]=$r;
+            if($diff)$reviewReasons['Conciliar estado y entrega'][$key]=true;
+            foreach($r['revision_sugerida']??[] as $alert){
+                $reason=trim((string)($alert['motivo']??''));
+                if($reason!=='')$reviewReasons[$reason][$key]=true;
+            }
+            if($state['grupo']==='en_gestion'){
+                if(($state['tarea']??'')==='Cerrado')$followUp['closed'][$key]=true;
+                elseif(empty($r['proxima_accion']['fecha_compromiso']))$followUp['undated'][$key]=true;
+            }
             $bucket=(string)(($r['id_busqueda']??null)?:$key);
             $searches[$bucket]=true;
             $d=$r['demanda']??[];
@@ -85,7 +95,7 @@ final class DemandJourney
                     if(!is_string($label)||trim($label)==='')continue;
                     $label=str_replace('_',' ',trim($label));
                     if(in_array(mb_strtolower($label),['sin determinar','sin dato','sin identificar','desconocido'],true)){
-                        $unknown[$metric][$bucket]=true;
+                        $missing[$metric][$bucket]=true;
                         continue;
                     }
                     $controls[$metric][trim($label)][$bucket]=true;
@@ -100,11 +110,15 @@ final class DemandJourney
             }
             arsort($counts[$metric]);
             $coverage[$metric]=count($seen);
+            if(isset($missing[$metric]))$missing[$metric]=array_diff_key($missing[$metric],$seen);
         }
         $coverage??=[];
-        $unknown=array_map('count',$unknown??[]);
+        $unknown=array_map('count',$missing);
+        $reviewReasons=array_map('count',$reviewReasons);
+        arsort($reviewReasons);
+        $followUp=array_map('count',$followUp);
         $unique=count($searches);
         ksort($months);
-        return compact('months','counts','coverage','cases','valid','unique','unknown');
+        return compact('months','counts','coverage','cases','valid','unique','unknown','followUp','reviewReasons');
     }
 }
