@@ -9,7 +9,7 @@ final class DemandJourney
         $allowed=explode(',',(string)getenv('CARTERA_DEMANDA_SUPERVISORES'));
         $id=(int)($auth['id_empleado']??0);
         return ($id>0&&in_array((string)$id,array_map('trim',$allowed),true))
-            ||preg_match('/^(gerencia general|gerente general|representante legal|rep\.? legal)$/iu',trim($auth['cargo']??''))===1;
+            ||preg_match('/^(gerencia|gerencia general|gerente general|representante legal|rep\.? legal)$/iu',trim($auth['cargo']??''))===1;
     }
 
     public static function read(array $auth,int $year,int $month,int $cut,int $id,string $tab,int $ticket):array
@@ -70,7 +70,7 @@ final class DemandJourney
             if($state['comercial']==='Entregado')$months[$month]['delivered']++;
             $diff=in_array($state['conciliacion']??'',['entregado_sin_vinculo','vinculado_otro_estado'],true);
             if($diff||in_array($state['grupo'],['en_gestion','por_aclarar'],true)||!empty($r['revision_sugerida']))$cases[$key]=$r;
-            $bucket=(string)($r['id_busqueda']?:$key);
+            $bucket=(string)(($r['id_busqueda']??null)?:$key);
             $searches[$bucket]=true;
             $d=$r['demanda']??[];
             $price=$d['canon_tope']??null;
@@ -83,6 +83,11 @@ final class DemandJourney
                 foreach((array)$values as $label){
                     if(is_array($label))$label=$label['nombre']??$label['barrio']??null;
                     if(!is_string($label)||trim($label)==='')continue;
+                    $label=str_replace('_',' ',trim($label));
+                    if(in_array(mb_strtolower($label),['sin determinar','sin dato','sin identificar','desconocido'],true)){
+                        $unknown[$metric][$bucket]=true;
+                        continue;
+                    }
                     $controls[$metric][trim($label)][$bucket]=true;
                 }
             }
@@ -97,8 +102,9 @@ final class DemandJourney
             $coverage[$metric]=count($seen);
         }
         $coverage??=[];
+        $unknown=array_map('count',$unknown??[]);
         $unique=count($searches);
         ksort($months);
-        return compact('months','counts','coverage','cases','valid','unique');
+        return compact('months','counts','coverage','cases','valid','unique','unknown');
     }
 }

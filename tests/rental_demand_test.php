@@ -42,10 +42,12 @@ $m=R::build($d,2026,0,0,2);
 checkDemand($m['samples'][2025][5]['tarea']['n']===2&&$m['times']['tarea']===['sum'=>120.0,'n'=>4]);
 checkDemand($m['funnel']['total']['matched']===2&&$m['funnel']['people'][5]['cases']['open']['Contactado']===1);
 checkDemand($m['funnel']['total']['review']===1&&array_keys($m['active'])===[17]);
-$one=['id_busqueda'=>9,'creada'=>'2026-03-05','estado'=>['grupo'=>'en_gestion','comercial'=>'Contactado'],
+$one=['cierre'=>['causa'=>'sin_determinar'],'id_busqueda'=>9,'creada'=>'2026-03-05','estado'=>['grupo'=>'en_gestion','comercial'=>'Contactado'],
     'demanda'=>['barrios'=>['Centro','Centro','Manga'],'canon_tope'=>1800000],'hitos'=>['primera_cita'=>'2026-03-06']];
 $sample=App\Services\DemandJourney::group([3=>$one,4=>$one,5=>['estado'=>['grupo'=>'excluida']]+$one]);
 checkDemand($sample['unique']===1&&$sample['valid']===2&&$sample['months'][3]['visits']===0);
 checkDemand($sample['coverage']['zona']===1&&$sample['counts']['zona']['Centro']===1&&count($sample['cases'])===2);
 checkDemand(!App\Services\DemandJourney::manager(['cargo'=>'Asesor']));
+checkDemand($sample['unknown']['causa']===1&&!isset($sample['coverage']['causa']));
+checkDemand(App\Services\DemandJourney::manager(['cargo'=>'Gerencia']));
 echo "OK demanda, períodos, vistas y exclusiones\n";

@@ -22,11 +22,11 @@ foreach(['tasks'=>'Tareas','study'=>'Con estudio','approved'=>'Con aprobación',
 <?php foreach($j['months'] as $m=>$r): ?>
 <tr><td><?= $h($months[$m]??'Sin fecha') ?></td><?php foreach($r as $field=>$n): ?><td><?= !$n&&!in_array($field,['tasks','delivered'],true)?'—':$num($n) ?></td><?php endforeach ?>
 <td><meter min="0" max="1" value="<?= $r['delivered']/$r['tasks'] ?>"></meter> <?= $pct($r['delivered'],$r['tasks']) ?></td></tr>
-<?php endforeach ?></table></div><small>— · Sin hitos fechados. Los meses sin tareas no se grafican. pp · puntos porcentuales.</small></section>
+<?php endforeach ?></table></div><small>— · Sin hitos fechados. Los meses sin tareas no se grafican. Los estudios sin fecha pueden aparecer en el total anual y faltar en el recorrido mensual. pp · puntos porcentuales.</small></section>
 <?php endif;
 elseif($tab==='tiempos'&&!empty($j['intervals'])):
 $hours=static fn($n)=>is_numeric($n)?number_format($n,1,',','.').' h':'—'; ?>
-<section><h2>Atención en horas hábiles</h2><p>La mediana marca el tiempo de la mitad de los casos medibles. El 90 % se atendió dentro del P90. Compara el mismo tramo y revisa cuántos casos tienen fecha.</p>
+<section><h2>Atención en horas hábiles</h2><p>La mediana marca el tiempo de la mitad de los casos medibles. El 90 % se atendió dentro del P90. Compara el mismo tramo y revisa cuántos casos tienen fecha. Una respuesta efectiva puede registrarse mucho después del primer intento. Verifica los tiempos extremos antes de evaluar al consultor.</p>
 <div class="scroll"><table><tr><th>Tramo</th><th>Medibles / aplican</th><th>Mediana</th><th>P90</th><th>Mediana equipo</th><th>Mediana <?= $year-1 ?></th><th>Vencidos</th></tr>
 <?php foreach($j['intervals'] as $tramo=>$r): $x=$r['seleccion']??[]; ?>
 <tr><td><?= $h($fmt($r['desde']??null).' → '.$fmt($r['hasta']??$tramo)) ?></td><td><?= $num($x['con_dato']??null) ?> / <?= $num($x['aplican']??null) ?></td>
@@ -34,9 +34,9 @@ $hours=static fn($n)=>is_numeric($n)?number_format($n,1,',','.').' h':'—'; ?>
 <?php endforeach ?></table></div></section>
 <?php elseif($tab==='demanda'&&isset($j['unique'])): ?>
 <section><h2>¿Qué buscan los arrendatarios?</h2>
-<p><?= $num($j['unique']) ?> búsquedas distintas por identificador de origen. Cada búsqueda cuenta una vez por opción. Puede incluir varios barrios. Las causas corresponden a cierres registrados en el conjunto de búsquedas.</p>
-<?php foreach(['tipo'=>'Tipo de inmueble','zona'=>'Barrios solicitados','canon'=>'Canon máximo declarado','causa'=>'Motivo de cierre','subcausa'=>'Detalle del motivo'] as $key=>$title): ?>
-<details <?= $key==='tipo'?'open':'' ?>><summary><?= $title ?> · <?= $num($j['coverage'][$key]??0) ?> de <?= $num($j['unique']) ?> con dato</summary>
+<p><?= $num($j['unique']) ?> búsquedas distintas por identificador de origen. Cada búsqueda cuenta una vez por opción. Puede incluir varios barrios. Las causas se toman del campo de cierre. Más abajo, el embudo clasifica motivos por etapa con otras reglas. No se suman.</p>
+<?php foreach(['tipo'=>'Tipo de inmueble','zona'=>'Barrios solicitados','canon'=>'Canon máximo declarado','causa'=>'Causa de cierre identificada','subcausa'=>'Detalle del motivo'] as $key=>$title): ?>
+<details <?= $key==='tipo'?'open':'' ?>><summary><?= $title ?> · <?= $num($j['coverage'][$key]??0) ?> de <?= $num($j['unique']) ?> con dato<?php if(isset($j['unknown'][$key])): ?> · <?= $num($j['unknown'][$key]) ?> sin determinar<?php endif ?></summary>
 <?php if(!empty($j['counts'][$key])): $bars($j['counts'][$key],$j['unique']);else: ?><p>Sin información registrada para el período.</p><?php endif ?></details>
 <?php endforeach ?></section>
 <?php elseif($tab==='cierres'&&isset($j['events'])): ?>

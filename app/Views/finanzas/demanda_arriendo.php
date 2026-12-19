@@ -81,7 +81,7 @@ if(!$id&&$k!=='all'&&!$r&&!$b)continue; ?>
 </section><div class="two"><section><h2>Sin oferta para el presupuesto</h2>
 <div class="cards" style="grid-template-columns:1fr 1fr"><div>Casos antes del estudio<b><?= $num($model['gap']) ?></b></div><div>Sobre las tareas<b><?= $model['gap']===null?'Pendiente':$pct($model['gap'],$t['tasks']) ?></b></div></div>
 <p style="margin-top:15px">Reportes clasifica estos casos como «No se encontró inmueble para su presupuesto». La falta de respuesta y los aplazamientos no entran en este indicador.</p>
-<div class="note">Barrio deseado, canon máximo e inventario disponible en la fecha de búsqueda quedan pendientes de vincular.</div></section>
+<div class="note">Para explicar cada caso falta contrastar la zona, el canon y las características contra la oferta disponible en la fecha de búsqueda.</div></section>
 <section><h2>Inmuebles en desistimientos</h2><p>Incluye todos los motivos de desistimiento. Es una referencia distinta del indicador de presupuesto.</p>
 <?php if($model['types']): $bars($model['types'],array_sum($model['types']));else: ?><div class="note">Sin desglose conciliado para este filtro.</div><?php endif ?></section></div>
 <?php else: ?>

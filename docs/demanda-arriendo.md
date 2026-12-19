@@ -2,17 +2,20 @@
 
 La página GET /finanzas/objetivos-estrategicos/demanda está en Seguimiento de los objetivos estratégicos. Usa la sesión de Cartera. Solo consulta Reportes desde el servidor mediante ReportesApi. No almacena respuestas ni modifica datos.
 
+## Estado del desarrollo · API 1.8.0
+
+El ingeniero ya incorporó las tres rutas GET reportes/tickets/conversion/detalle, reportes/tickets/conversion/eventos y reportes/tickets/conversion/tiempos. La especificación de abajo se conserva como referencia de validación. No volver a solicitarla en bloque.
+
+La primera herramienta abarca evolución, embudo, tiempos, demanda y seguimiento de colocación. La segunda será Calidad del inventario. Después siguen inteligencia de precios, rotación, composición del portafolio, fidelización, competencia y rentabilidad del mercadeo.
+
 ## Traslado
 
-1. Tomar RentalDemand::queries, read y build en app/Services/RentalDemand.php y las pruebas tests/rental_demand_test.php. Adaptar el transporte del panel al cliente autorizado de Comercial con su propio identificador y el token de servidor. Nunca enviarlo al navegador ni copiarlo en este paquete.
-2. En Reportes, actualizar el espejo ApiCatalogo::CONSUMIDORES para cartera con GET reportes/cotizaciones, reportes/tickets y llamadas/estadisticas además de las rutas existentes. Confirmar para Comercial esas tres rutas y ejecucion/mensual, y reportes/tickets/conversion y reportes/colocaciones/indicadores. Validar contrato con las pruebas de ambos repositorios antes de exigir autenticación. El registro de esta aplicación no cambia el catálogo remoto.
-3. Usar la vista app/Views/finanzas/demanda_arriendo.php como referencia. Sustituir la sesión, rutas, menú y meses de Cartera por los del panel. Respetar permisos del consultor y del equipo antes de consultar. El consolidado suma las filas excluyentes por estado y funcionario una sola vez. Los motivos no se suman al embudo.
-4. Ampliar el contrato con una fila por ticket, identificador de contacto seudonimizado, preferencias y canon, fechas de llamada, asignación, primera gestión, cotización, cita, visita realizada y reactivación. El detalle de conversión revisado no entregó esa secuencia. El informe de cotizaciones por fecha de emisión no comparte el universo del embudo de creación. No sumar únicos mensuales. Los tipos de inmuebles de desistimientos son un universo distinto a la falta de oferta.
-5. Ejecutar php tests/rental_demand_test.php y php tests/reportes_api_test.php. Para validar, comparar año cerrado, período actual, mes abierto, un consultor y empresa. La referencia histórica de enero a noviembre de 2026 era 1747 tareas, 11 exclusiones, 139 entregas por estado y 138 vinculadas. Los estados pueden cambiar al actualizarse Reportes.
+1. Integrar RentalDemand, DemandJourney, RentalDemandController y las vistas demanda_arriendo y demanda_recorrido. Adaptar al menú y la sesión del panel comercial. Usar el transporte de servidor, nunca colocar el token en la vista. Registrar las rutas de ReportesApi en el catálogo de consumidores correspondiente.
+2. Conservar la autorización del panel por rol y asesor. En Gestión Financiera el detalle de casos requiere gerencia, supervisor autorizado por CARTERA_DEMANDA_SUPERVISORES (IDs de empleado separados por comas) o la ficha del propio asesor. Las comparaciones estadísticas se consultan desde la sesión financiera.
+3. Ejecutar php tests/rental_demand_test.php y php tests/reportes_api_test.php. Verificar los mismos meses comparables, fin de paginación y tareas sin dato. No sumar barrios, cotizaciones o eventos para obtener el número de búsquedas.
+4. Las observaciones libres no están en el contrato de lectura. Para análisis histórico solicitar al origen etiquetas estructuradas por búsqueda, con evidencia, origen y fecha, sin exponer texto personal.
 
-## Solicitud al ingeniero · completar la API de colocación
-
-Necesitamos consultar en modo lectura el recorrido de cada búsqueda de arriendo. Hoy reportes/tickets/conversion devuelve agregados y el detalle llegó vacío. El listado de cumplimiento de reportes/tickets solo permite identificar parte de las tareas. El estado comercial puede quedar abierto aunque la tarea esté cerrada.
+## Especificación de referencia previamente entregada
 
 1. Prioridad inmediata. Habilitar detalle paginado por fecha de creación, asesor, tema, estado comercial y estado de la tarea, incluidos los cerrados y trasladados. Entregar ID interno estable (el _ID de ejecución), ID de búsqueda original, contacto seudonimizado, responsable actual, historial de asignaciones, estado anterior y actual, motivo, fecha de cierre, ticket de destino, último contacto efectivo, próxima acción, responsable, fecha compromiso y enlace autorizado al historial. Separar estado de tarea, comercial y administrativo según el diccionario real de cada módulo.
 2. Cronología. Entregar eventos con ID único, ID de búsqueda, fecha y hora ISO 8601 con zona, actor y canal. Incluir llamada recibida o solicitud digital, asignación, primer intento humano, primera respuesta efectiva, cotización enviada por inmueble, cita creada, programada, cancelada o incumplida, visita realizada con evidencia, estudio, decisión, contrato y entrega efectiva. Incluir llamadas sin tarea y su motivo. Separar respuestas automáticas. Vincular múltiples ofertas a una sola búsqueda. Comprobar que la cotización del inmueble anteceda la visita. Si falta información histórica, devolver null.
