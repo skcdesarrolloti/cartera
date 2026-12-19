@@ -32,9 +32,9 @@ final class ServiceQuality
                 }
                 if(($d['filters']['tema']??'')!==$topic)continue;
                 if($k==='people'){
-                    foreach($d['por_funcionario']??[] as $r){
+                    foreach(array_merge($d['por_funcionario']??[],$d['por_funcionario_estado']??[]) as $r){
                         $key=(int)($r['id_empleado']??0);
-                        if($key>0&&($manager||$key===$id))$people[$key]=$r['funcionario'];
+                        if($key>0&&($manager||$key===$id))$people[$key]??=$r['funcionario'];
                     }
                     continue;
                 }
