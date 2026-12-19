@@ -34,7 +34,7 @@ final class RentalDemandController
         $sidebarSections=(new DashboardSidebarMenuBuilder())->build($year,$month,$area,0,'','informe_anio','','','','niif',$area,$current+1);
         $sales=$this->request->query('line')==='venta';
         $line=$sales?'venta':'arriendo';
-        if($sales)$tab='alertas';
+        if($sales&&$tab!=='calidad')$tab='alertas';
         $manager=DemandJourney::manager($_SESSION['cartera_auth']);
         $csrf=$_SESSION['demanda_csrf']??=bin2hex(random_bytes(32));
         $target=null;
@@ -54,6 +54,14 @@ final class RentalDemandController
             catch(\Throwable){$message='Meta pendiente. No se pudo confirmar el valor almacenado.';}
         }
         if(session_status()===PHP_SESSION_ACTIVE)session_write_close();
+        if($tab==='calidad'){
+            $authId=(int)($_SESSION['cartera_auth']['id_empleado']??0);
+            if(!$manager)$id=$authId;
+            $quality=\App\Services\ServiceQuality::read($sales?'Venta':'Arriendo',$year,$month,$cut,$id,$manager);
+            $model=['people'=>$quality['people'],'funnel'=>null];
+            require dirname(__DIR__).'/Views/finanzas/demanda_arriendo.php';
+            return;
+        }
         if($sales){
             $model=['people'=>[],'series'=>[],'byAgent'=>[],'funnel'=>null];
             try{$model=array_replace($model,DemandRecovery::sales($year,$month,$cut,$id));}

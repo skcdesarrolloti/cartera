@@ -32,10 +32,10 @@ $viewUrl=static fn($view)=>$url.'?'.http_build_query(['view'=>$view,'year'=>$yea
 <?php if(!$sales): ?><a class="switch-tool" href="<?= $h($viewUrl($pricing?'demanda':'precios')) ?>"><?= $pricing?'Inteligencia de demanda':'Inteligencia de precios' ?> →</a><?php endif ?></div>
 <?php if(!$pricing): ?><div class="lines">
 <?php foreach(['arriendo'=>'Arriendos','venta'=>'Ventas'] as $code=>$text): ?>
-<a href="<?= $h($url.'?'.http_build_query(['view'=>'alertas','line'=>$code,'year'=>$year,'month'=>$month])) ?>" <?= ($code==='venta')===$sales?'aria-current="page"':'' ?>><?= $text ?></a>
+<a href="<?= $h($url.'?'.http_build_query(['view'=>$tab==='calidad'?'calidad':'alertas','line'=>$code,'year'=>$year,'month'=>$month,'advisor'=>($code===($sales?'venta':'arriendo')?$id:0)])) ?>" <?= ($code==='venta')===$sales?'aria-current="page"':'' ?>><?= $text ?></a>
 <?php endforeach ?></div><?php endif ?>
 <form method="get" action="<?= $h($url) ?>"><input type="hidden" name="view" value="<?= $tab ?>"><input type="hidden" name="line" value="<?= $sales?'venta':'arriendo' ?>">
-<?php foreach(['advisor'=>['Consultor/a',[0=>'Empresa consolidada']+$model['people'],$id],'year'=>['Año',array_combine(range($current+1,2023),range($current+1,2023)),$year],'month'=>['Período',$months,$month]] as $key=>[$name,$choices,$active]): ?>
+<?php foreach(['advisor'=>['Consultor/a',($tab==='calidad'&&!$manager?[]:[0=>'Empresa consolidada'])+$model['people'],$id],'year'=>['Año',array_combine(range($current+1,2023),range($current+1,2023)),$year],'month'=>['Período',$months,$month]] as $key=>[$name,$choices,$active]): ?>
 <label><?= $name ?><select name="<?= $key ?>"><?php foreach($choices as $value=>$choice): ?><option value="<?= $h($value) ?>" <?= (int)$value===$active?'selected':'' ?>><?= $h($choice) ?></option><?php endforeach ?></select></label>
 <?php endforeach ?>
 <?php if($tab==='barrios'&&!$sales): ?><label>Tipo solicitado<select name="kind"><option value="">Todos los tipos</option>
@@ -44,7 +44,9 @@ $viewUrl=static fn($view)=>$url.'?'.http_build_query(['view'=>$view,'year'=>$yea
 </header>
 <div role="status" id="progress" hidden>Consultando Reportes… El año completo puede tardar unos segundos.</div>
 <?php if($sales): ?>
-<nav aria-label="Ventas"><a href="#ventas">Tareas de ventas</a><a href="#meta">Recuperación</a><a href="#plazos">Plazos propuestos</a></nav>
+<nav aria-label="Ventas"><a href="<?= $h($viewUrl('alertas').'&line=venta') ?>">Tareas y recuperación</a><a <?= $tab==='calidad'?'aria-current="page"':'' ?> href="<?= $h($viewUrl('calidad').'&line=venta') ?>">Calidad del servicio</a></nav>
+<?php if($tab==='calidad'): require __DIR__.'/demanda_calidad.php'; else: ?>
+<nav aria-label="Detalle de ventas"><a href="#ventas">Tareas de ventas</a><a href="#meta">Recuperación</a><a href="#plazos">Plazos propuestos</a></nav>
 <section id="ventas"><h2>Ventas · <?= $h($who) ?> · <?= $h($label) ?></h2>
 <?php if($pending): ?><p class="note">Período sin cerrar. Resultados pendientes.</p>
 <?php elseif(!$model['series']): ?><p class="note">Sin cifras conciliadas para ventas en este período.</p>
@@ -52,7 +54,7 @@ $viewUrl=static fn($view)=>$url.'?'.http_build_query(['view'=>$view,'year'=>$yea
 <div class="two"><div><?php foreach($model['byAgent'] as [$name,$n]): ?><p><?= $h($name) ?> · <b><?= $num($n) ?></b></p><?php endforeach ?></div>
 <div><?php foreach($model['series'] as $m=>$n): ?><p><?= $months[$m] ?> · <b><?= $num($n) ?></b></p><?php endforeach ?></div></div>
 <?php endif ?></section>
-<?php require __DIR__.'/demanda_meta.php'; else: ?>
+<?php require __DIR__.'/demanda_meta.php'; endif; else: ?>
 <?php if(!$pricing): ?>
 <nav class="groups" aria-label="Secciones de arriendos">
 <?php foreach(RentalDemand::GROUPS as $group=>$items):
@@ -62,6 +64,7 @@ $viewUrl=static fn($view)=>$url.'?'.http_build_query(['view'=>$view,'year'=>$yea
 <?php endforeach ?></nav>
 <?php else: $tabs=RentalDemand::PRICES; endif ?>
 <nav class="topics" aria-label="Análisis del período"><?php foreach($tabs as $key=>$name): ?><a <?= $key===$tab?'aria-current="page"':'' ?> href="<?= $h($viewUrl($key)) ?>"><?= $name ?></a><?php endforeach ?></nav>
+<?php if($tab==='calidad'): require __DIR__.'/demanda_calidad.php'; else: ?>
 <section><h2><?= $h($who) ?> · <?= $h($label) ?></h2>
 <?php if($pending): ?><div class="note">Período sin cerrar. Se conserva pendiente y queda fuera del acumulado.</div>
 <?php elseif(!$t): ?><div class="note">No se pudo conciliar la consulta de tareas de arriendo. Vuelve a consultar. Las cifras quedan pendientes.</div>
@@ -157,7 +160,7 @@ $link=$commercial.'?'.http_build_query(['tab'=>'todas','estado'=>$state,'tema'=>
 <p><b>Dos fechas.</b> El embudo parte de la creación de la tarea y muestra hasta dónde llegó. Los tiempos de colocación siguen la fecha de entrega del contrato. El acumulado llega hasta el último mes cerrado en Bogotá.</p>
 <p><b>Conversión.</b> Entregadas según estado comercial ÷ tareas válidas. En los pasos intermedios solo se usan registros vinculados. La ausencia de vínculo histórico no confirma que se perdió un negocio.</p>
 <p><b>Fuentes.</b> Reportes Gerenciales · conversión de tickets, cotizaciones, indicadores de colocación y tareas por estado. La hora de consulta corresponde a esta pantalla. Reportes puede reutilizar resultados en caché.</p></details>
-<?php endif ?>
+<?php endif; endif ?>
 <dialog id="explanation"><h2>Cómo se calcula</h2><p></p><button type="button">Cerrar</button></dialog>
 <script><?php require __DIR__.'/demanda.js'; ?></script>
 </main></div></body></html>

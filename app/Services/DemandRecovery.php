@@ -66,10 +66,10 @@ final class DemandRecovery
         }
         $people=$series=$byAgent=$recovery=[];
         $roster=$result['roster']??[];
-        // Reportes agrupa por nombre. Mantener esta clave local fuera de los ID de empleado.
+        // Usar la clave de empleado cuando el grupo tiene un único responsable.
         foreach($roster['por_funcionario']??[] as $r){
             $name=trim($r['funcionario']??$r['categoria']??'Sin asignar');
-            $key=crc32('venta:'.$name)?:1;
+            $key=(int)($r['id_empleado']??0)?:crc32('venta:'.$name)?:1;
             if(isset($people[$key]))return [];
             $people[$key]=$name;
         }

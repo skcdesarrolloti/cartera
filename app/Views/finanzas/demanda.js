@@ -36,7 +36,7 @@
     navigate(link.href);
   });
 
-  if (document.getElementById('meta')) {
+  if (document.querySelector('#meta, #quality')) {
     let edited = false;
     document.querySelectorAll('main form').forEach(el => el.addEventListener('input', () => { edited = true; }));
     window.setInterval(() => {

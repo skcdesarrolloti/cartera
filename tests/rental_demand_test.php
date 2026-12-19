@@ -28,7 +28,7 @@ $manager=false;$target=7.0;$message='';
 foreach(R::TABS as $tab=>$label){
     foreach(R::queries(2026,2,5,2,$tab) as $q)checkDemand(ReportesApi::RUTAS[$q['route']]==='GET');
     ob_start();require dirname(__DIR__).'/app/Views/finanzas/demanda_arriendo.php';$html=ob_get_clean();
-    checkDemand((isset(R::PROFILE[$tab])||str_contains($html,'37,50 %'))&&str_contains($html,R::TABS[$tab])&&!str_contains($html,'X-Reportes'));
+    checkDemand(($tab==='calidad'||isset(R::PROFILE[$tab])||str_contains($html,'37,50 %'))&&str_contains($html,R::TABS[$tab])&&!str_contains($html,'X-Reportes'));
 }
 $d['times']['colocaciones'][]=['year'=>2025,'month'=>2,'funcionario_id'=>5,'tarea_sum'=>24,'tarea_n'=>2];
 $d['times']['colocaciones'][]=['year'=>2026,'month'=>1,'funcionario_id'=>7,'tarea_sum'=>30,'tarea_n'=>1];
