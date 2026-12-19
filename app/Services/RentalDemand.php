@@ -9,6 +9,7 @@ final class RentalDemand
         'evolucion'=>'Evolución','embudo'=>'Embudo','demanda'=>'Demanda',
         'tiempos'=>'Tiempos','cierres'=>'Supervisión'
     ];
+    public const PRICES=['precios'=>'Presupuestos','cotizados'=>'Comparar cotizaciones'];
     public const QUESTIONS=[
         'evolucion'=>['q1'=>'¿Cómo evoluciona la gestión comercial?'],
         'demanda'=>[

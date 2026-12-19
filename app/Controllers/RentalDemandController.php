@@ -25,7 +25,7 @@ final class RentalDemandController
         $month=max(0,min(12,(int)$this->request->query('month',0)));
         $id=max(0,(int)$this->request->query('advisor',0));
         $tab=$this->request->query('view','evolucion');
-        if(!is_string($tab)||!isset(RentalDemand::TABS[$tab]))$tab='evolucion';
+        if(!is_string($tab)||(!isset(RentalDemand::TABS[$tab])&&!isset(RentalDemand::PRICES[$tab])))$tab='evolucion';
         $cut=StrategicObjectivesService::closedMonth($year,$now);
         $pending=!$cut||$month>$cut;
         $base=rtrim(str_replace('\\','/',dirname($_SERVER['SCRIPT_NAME']??'/index.php')),'/');

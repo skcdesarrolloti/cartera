@@ -6,6 +6,8 @@ $pct=static fn($n,$d)=>$d?number_format(100*$n/$d,2,',','.').' %':'—';
 $months=[0=>'Todo el año']+AdvisorReview::MONTHS;
 $label=$month?$months[$month].' '.$year:($cut===12?"Año $year":($cut?'Enero a '.mb_strtolower($months[$cut]).' '.$year:"Año $year"));
 $who=$id?($model['people'][$id]??'Consultor seleccionado'):'Empresa consolidada';
+$pricing=isset(RentalDemand::PRICES[$tab]);
+$title=$pricing?'Inteligencia de precios':'Inteligencia de demanda';
 $f=$model['funnel'];$t=$f['total']??null;
 $bars=static function(array $values,int $base)use($h,$pct,$num){
     foreach($values as $name=>$value){ ?>
@@ -14,41 +16,43 @@ $bars=static function(array $values,int $base)use($h,$pct,$num){
 };
 ?>
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Inteligencia de demanda · SKC</title>
+<title><?= $title ?> · SKC</title>
 <style><?php require __DIR__.'/demanda.css'; ?></style></head><body><div class="shell"><aside><a class="sidebar-title" href="<?= $h($base) ?>/finanzas/dashboard">SKC · Gestión financiera</a>
 <?php require dirname(__DIR__).'/dashboard/partials/legacy_sidebar_menu.php'; ?></aside><main>
 <?php
 $viewUrl=static fn($view)=>$url.'?'.http_build_query(['view'=>$view,'year'=>$year,'month'=>$month,'advisor'=>$id]);
-$plan=$base.'/finanzas/objetivos-estrategicos/asesores?view=marketing&year=2027';
+
 ?>
 <header>
-<div class="head"><div class="kicker">Inteligencia inmobiliaria · Arrendamientos</div>
+<div class="head"><div class="kicker">Inteligencia inmobiliaria / Mercadeo y demanda</div>
 <small>Consulta del <?= $now->format('d/m/Y H:i') ?> · Bogotá</small></div>
-<h1>Inteligencia de demanda</h1>
+<div class="head"><h1><?= $title ?></h1>
+<a class="switch-tool" href="<?= $h($viewUrl($pricing?'demanda':'precios')) ?>"><?= $pricing?'Inteligencia de demanda':'Inteligencia de precios' ?> →</a></div>
 <form method="get" action="<?= $h($url) ?>"><input type="hidden" name="view" value="<?= $tab ?>">
 <?php foreach(['advisor'=>['Consultor/a',[0=>'Empresa consolidada']+$model['people'],$id],'year'=>['Año',array_combine(range($current,2023),range($current,2023)),$year],'month'=>['Período',$months,$month]] as $key=>[$name,$choices,$active]): ?>
 <label><?= $name ?><select name="<?= $key ?>"><?php foreach($choices as $value=>$title): ?><option value="<?= $h($value) ?>" <?= (int)$value===$active?'selected':'' ?>><?= $h($title) ?></option><?php endforeach ?></select></label>
 <?php endforeach ?><button type="submit">Consultar</button></form>
-<div class="tools">
+<?php if(!$pricing): ?><div class="tools">
 <label class="jump">Ir a una pregunta
 <select id="question"><option value="">Elige una de las ocho preguntas</option>
 <?php foreach(RentalDemand::QUESTIONS as $view=>$questions): foreach($questions as $anchor=>$question): ?>
 <option value="<?= $h($viewUrl($view).'#'.$anchor) ?>"><?= substr($anchor,1) ?>. <?= $h($question) ?></option>
 <?php endforeach; endforeach ?></select></label>
-<a href="#mapa">Herramientas de inteligencia</a></div>
+</div><?php endif ?>
 </header>
 <div role="status" id="progress" hidden>Consultando Reportes… El año completo puede tardar unos segundos.</div>
-<nav aria-label="Secciones de demanda"><?php foreach(RentalDemand::TABS as $key=>$name): ?><a <?= $key===$tab?'aria-current="page"':'' ?> href="<?= $h($viewUrl($key)) ?>"><?= $name ?></a><?php endforeach ?></nav>
+<nav aria-label="<?= $title ?>"><?php foreach(($pricing?RentalDemand::PRICES:RentalDemand::TABS) as $key=>$name): ?><a <?= $key===$tab?'aria-current="page"':'' ?> href="<?= $h($viewUrl($key)) ?>"><?= $name ?></a><?php endforeach ?></nav>
 <section><h2><?= $h($who) ?> · <?= $h($label) ?></h2>
 <?php if($pending): ?><div class="note">Período sin cerrar. Se conserva pendiente y queda fuera del acumulado.</div>
 <?php elseif(!$t): ?><div class="note">No se pudo conciliar la consulta de tareas de arriendo. Vuelve a consultar. Las cifras quedan pendientes.</div>
 <?php elseif(!$t['tasks']): ?><div class="note">Sin tareas de colocación registradas para este período.</div>
-<?php else: ?>
+<?php elseif(!$pricing): ?>
 <div class="cards"><?php foreach(['Tareas de arriendo'=>$num($t['tasks']),'Entregadas'=>$num($t['delivered']),'Conversión a entrega'=>$pct($t['delivered'],$t['tasks']),'Postergadas'=>$num($t['paused'])] as $title=>$v): ?><div><?= $title ?><b><?= $v ?></b></div><?php endforeach ?></div>
 <small>Tickets creados en el período · Exclusiones por estado · <?= $num($f['excluded']) ?> · La conversión usa el estado comercial actual.</small>
 <?php endif ?></section>
 <?php if(!$pending&&!empty($t['tasks'])): ?>
 <?php require __DIR__.'/demanda_recorrido.php'; ?>
+<?php if($pricing||$tab==='demanda')require __DIR__.'/demanda_evidencia.php'; ?>
 <?php if($tab==='embudo'): ?>
 <?php $phone=$model['calls'][$id?:'all']??null; ?>
 <section><h2>Primer contacto · llamadas de arriendo</h2>
@@ -122,14 +126,5 @@ $link=$commercial.'?'.http_build_query(['tab'=>'todas','estado'=>$state,'tema'=>
 <p><b>Dos fechas.</b> El embudo parte de la creación de la tarea y muestra hasta dónde llegó. Los tiempos de colocación siguen la fecha de entrega del contrato. El acumulado llega hasta el último mes cerrado en Bogotá.</p>
 <p><b>Conversión.</b> Entregadas según estado comercial ÷ tareas válidas. En los pasos intermedios solo se usan registros vinculados. La ausencia de vínculo histórico no confirma que se perdió un negocio.</p>
 <p><b>Fuentes.</b> Reportes Gerenciales · conversión de tickets, cotizaciones, indicadores de colocación y tareas por estado. La hora de consulta corresponde a esta pantalla. Reportes puede reutilizar resultados en caché.</p></details>
-<details id="mapa"><summary>Inteligencia inmobiliaria · Herramientas</summary>
-<p>Estamos desarrollando Inteligencia de demanda. La próxima herramienta será Calidad del inventario. Los nombres sin enlace corresponden a etapas futuras.</p>
-<div class="groups">
-<div><strong>Mercado y demanda</strong><a href="<?= $h($viewUrl('evolucion')) ?>">Inteligencia de demanda</a><span>Inteligencia de precios</span></div>
-<div><strong>Inventario</strong><span>Calidad del inventario</span><span>Rotación inmobiliaria</span><span>Composición del portafolio</span></div>
-<div><strong>Propietarios y competencia</strong><span>Fidelización de propietarios</span><span>Inteligencia competitiva</span></div>
-<div><strong>Mercadeo</strong><span>Rentabilidad del mercadeo</span><a href="<?= $h($plan) ?>">Plan de mercadeo 2027</a></div>
-</div></details>
-<div class="head"><a href="<?= $h($base) ?>/finanzas/objetivos-estrategicos/asesores?view=month">Gestión y desempeño comercial</a><a href="<?= $h($base) ?>/finanzas/objetivos-estrategicos">Objetivos estratégicos</a></div>
 <script><?php require __DIR__.'/demanda.js'; ?></script>
 </main></div></body></html>

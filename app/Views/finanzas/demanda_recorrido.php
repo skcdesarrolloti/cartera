@@ -33,32 +33,6 @@ $hours=static fn($n)=>is_numeric($n)?number_format($n,1,',','.').' h':'—'; ?>
 <tr><td><?= $h($fmt($r['desde']??null).' → '.$fmt($r['hasta']??$tramo)) ?></td><td><?= $num($x['con_dato']??null) ?> / <?= $num($x['aplican']??null) ?></td>
 <td><?= $hours($x['mediana_horas']??null) ?></td><td><?= $hours($x['p90_horas']??null) ?></td><td><?= $hours($r['equipo']['mediana_horas']??null) ?></td><td><?= $hours($r['anio_anterior']['mediana_horas']??null) ?></td><td><?= $num($x['vencidos']??null) ?></td></tr>
 <?php endforeach ?></table></div></section>
-<?php elseif($tab==='demanda'): ?>
-<section id="q2"><h2>2. ¿Qué revelan los motivos y las observaciones?</h2>
-<p>La API entrega categorías y eventos. Las notas libres quedan fuera de la consulta. Abre cada etapa para distinguir los motivos documentados de los casos sin explicación.</p>
-<?php foreach(['sin_estudio'=>'Sin estudio','sin_aprobado'=>'Sin aprobación','sin_colocar'=>'Aprobados sin entrega vinculada'] as $key=>$stage):
-$reasons=$model['motives'][$key]??[]; ?>
-<details><summary><?= $stage ?> · <?= $reasons?$num(array_sum($reasons)):'Sin detalle' ?></summary>
-<?php $bars($reasons,array_sum($reasons)); ?></details>
-<?php endforeach ?>
-<?php if(isset($j['unique'])): ?>
-<p>El campo de cierre se registra por separado. Los motivos del embudo y los del cierre pueden referirse a las mismas búsquedas.</p>
-<?php foreach(['causa'=>'Causa registrada','subcausa'=>'Detalle de la causa'] as $metric=>$title): ?>
-<details><summary><?= $title ?> · <?= $num($j['coverage'][$metric]??0) ?> identificadas · <?= $num($j['unknown'][$metric]??0) ?> sin determinar</summary>
-<?php if(!empty($j['counts'][$metric])): $bars($j['counts'][$metric],$j['unique']);else: ?><p>Sin clasificación específica.</p><?php endif ?></details>
-<?php endforeach; endif ?></section>
-<section><h2>Perfil de las búsquedas</h2><p>Se cuenta cada búsqueda de origen una vez por opción. Puede haber varios barrios por búsqueda. La base de cada porcentaje es el total de búsquedas, incluidas las que carecen del dato.</p>
-<?php foreach(['tipo'=>['q3','3. ¿Qué inmuebles buscan?','Confirma el tipo solicitado al abrir la tarea.'],
-'zona'=>['q4','4. ¿En qué barrios buscan?','Registra los barrios aceptados por el cliente. El barrio de un inmueble ofrecido no demuestra preferencia.'],
-'canon'=>['q5','5. ¿Cuánto están dispuestos a pagar?','Registra el tope mensual y si incluye administración. El precio cotizado no sustituye el tope.']] as $metric=>[$anchor,$title,$advice]):
-$known=$j['coverage'][$metric]??0; ?>
-<details id="<?= $anchor ?>" <?= $metric==='tipo'?'open':'' ?>><summary><?= $title ?></summary>
-<?php if(isset($j['unique'])): ?>
-<p><strong><?= $num($known) ?> de <?= $num($j['unique']) ?></strong> con dato · <?= $pct($known,$j['unique']) ?> de cobertura</p>
-<?php if($known)$bars($j['counts'][$metric],$j['unique']); ?>
-<?php if($known<$j['unique']): ?><div class="note"><?= $num($j['unique']-$known) ?> sin dato. <?= $advice ?></div><?php endif ?>
-<?php else: ?><p>Detalle pendiente para este período.</p><?php endif ?></details>
-<?php endforeach ?></section>
 <?php elseif($tab==='cierres'&&isset($j['events'])): ?>
 <section id="historial"><a href="<?= $h($linkCase(0)) ?>">← Volver al listado</a><h2>Historial del ticket #<?= $j['ticket'] ?></h2>
 <p>Eventos registrados en Reportes. Las notas privadas y los datos de contacto quedan fuera.</p>

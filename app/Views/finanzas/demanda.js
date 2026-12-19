@@ -28,7 +28,7 @@
     if (dest.href === location.href) reveal();
     else location.assign(dest.href);
   }
-  jump.addEventListener('change', () => {
+  jump?.addEventListener('change', () => {
     if (jump.value) navigate(jump.value);
     jump.selectedIndex = 0;
   });
@@ -42,7 +42,7 @@
   const find = document.querySelector('#findCase');
   if (!find) return;
   const normalize = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-  const groups = [...document.querySelectorAll('details.cases')].map(el => ({
+  const groups = [...document.querySelectorAll('.cases')].map(el => ({
     el, rows:[...el.querySelectorAll('tr')].slice(1).map(row => [row,normalize(row.textContent)])
   }));
   find.addEventListener('input', () => {
@@ -55,7 +55,7 @@
         if (!row.hidden) found++;
       }
       el.hidden = !!term && !found;
-      el.open = !!term && found > 0;
+      if (el.matches('details')) el.open = !!term && found > 0;
       count += found;
     }
     document.querySelector('#matches').textContent = term ? count + (count === 1 ? ' coincidencia' : ' coincidencias') : '';

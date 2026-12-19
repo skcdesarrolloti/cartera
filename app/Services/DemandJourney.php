@@ -14,7 +14,7 @@ final class DemandJourney
 
     public static function read(array $auth,int $year,int $month,int $cut,int $id,string $tab,int $ticket):array
     {
-        if(!in_array($tab,['cierres','tiempos','demanda','evolucion'],true))return [];
+        if(!in_array($tab,['cierres','tiempos','demanda','evolucion','precios','cotizados'],true))return [];
         $manager=self::manager($auth);
         if($tab==='cierres'&&!$manager&&(!$id||$id!==(int)($auth['id_empleado']??0)))return ['warning'=>'Selecciona tu propia ficha para consultar el detalle. El acceso de equipo requiere perfil de gerencia o supervisor. Cargo de tu sesión · '.(trim($auth['cargo']??'')?:'sin definir')];
         $query=['year'=>$year,'tema'=>'Arriendo','rol'=>$id?'consultor':'gerencia']
@@ -50,7 +50,12 @@ final class DemandJourney
             $query['cursor']=$cursor;
         }while(count($rows)<$total);
         if(count($rows)!==$total)return ['warning'=>'Faltan páginas del detalle. Actualiza la consulta para conciliar los totales.'];
-        return self::group($rows);
+        $result=self::group($rows);
+        if(in_array($tab,['demanda','precios','cotizados'],true)){
+            $result['evidence']=DemandEvidence::summarize($rows);
+            if(!$manager&&(!$id||$id!==(int)($auth['id_empleado']??0)))unset($result['evidence']['findings']);
+        }
+        return $result;
     }
 
     public static function group(array $rows):array
