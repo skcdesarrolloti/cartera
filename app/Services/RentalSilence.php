@@ -74,12 +74,12 @@ final class RentalSilence
             $attempt=$delay($start,$first);
             $send=$delay($start,$quote);
             $attempts=[];
-            $close=self::time($r['cierre']['fecha']??null);
+            $visited=!empty($r['hitos']['primera_visita']);
             foreach($events[$key]??[] as [$type,$when,$source,$precision,$automatic]){
                 if($target)$types[$type][$key]=true;
-                if($automatic||$source!=='real'||$precision==='dia'||$type!=='intento_humano')continue;
+                if($automatic||$source!=='real'||$precision==='dia'||!in_array($type,['intento_humano','llamada_saliente'],true))continue;
                 $time=self::time($when);
-                if(!$time||($start&&$time<$start)||($close&&$time>$close))continue;
+                if(!$time||($start&&$time<$start))continue;
                 $attempts[$time]=$time;
             }
             sort($attempts);
@@ -90,13 +90,22 @@ final class RentalSilence
                     break;
                 }
             }
-            $eligible=$first&&$close&&$close-$first>=86400;
+            $after=null;
+            if($quote)foreach($attempts as $time){
+                if($time>$quote&&gmdate('Y-m-d',$time-18000)!==gmdate('Y-m-d',$quote-18000)){
+                    $after=$delay($quote,$time);
+                    break;
+                }
+            }
             $metrics=['n'=>1,'first'=>$attempt,'quote'=>$send,'second'=>$second,
                 'lateFirst'=>(int)($attempt>24),'lateQuote'=>(int)($send>24),
                 'noQuote'=>(int)empty($r['conteos']['cotizaciones']),
-                'history'=>(int)!empty($events[$key]),'repeat'=>(int)(count($attempts)>1),
-                'eligible'=>(int)$eligible,'noNext'=>(int)($eligible&&$second===null),
-                'over48'=>(int)($second>48),'quoteRecorded'=>(int)!empty($r['hitos']['primera_cotizacion'])];
+                'history'=>(int)!empty($events[$key]),'after'=>$after,
+                'noNext'=>(int)($send!==null&&$after===null),
+                'over48'=>(int)($after>48),'within'=>(int)($after!==null&&$after<=48),
+                'week'=>(int)($after>168),'month'=>(int)($after>720),
+                'visitGap'=>(int)($visited&&empty($r['conteos']['cotizaciones'])),
+                'same'=>(int)($first&&$first===$quote)];
             foreach(['all',$agent] as $who){
                 $groups[$who]['name']=$who==='all'?'Empresa':$finding['name'];
                 foreach($metrics as $field=>$value){
@@ -104,7 +113,7 @@ final class RentalSilence
                     if($value!==null)$groups[$who][(int)$target][$field][]=$value;
                 }
             }
-            if($target)$tickets[$key]=['name'=>$finding['name'],'date'=>substr($r['creada'],0,10),
+            if($target)$tickets[$key]=['name'=>$finding['name'],'date'=>substr($r['creada']??'—',0,10),
                 'attempts'=>count($attempts),'reason'=>$finding['stage']]+$metrics;
         }
         uasort($groups,static fn($a,$b)=>count($b[1]['n']??[])<=>count($a[1]['n']??[]));

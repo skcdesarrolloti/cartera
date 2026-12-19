@@ -79,4 +79,17 @@ $more['demanda']['extraidos_de_texto'][]=['campo'=>'canon_tope','valor'=>2100000
 $e=App\Services\DemandEvidence::summarize([23=>$lost,24=>$lost,33=>$more]);
 checkDemand($e['stats']['lost']===2&&$e['stats']['bothNotes']===2&&$e['stats']['singlePrice']===1);
 checkDemand($e['mentions']['lost']['districts']['Manga']===2&&$e['mentions']['lost']['median']===2000000.0);
+$lost['cierre']['causa_inferida']['motivo']='El cliente dejó de responder';
+$lost['cierre']['fecha']='2026-03-10T10:00:00-05:00';
+$lost['hitos']=['tarea_creada'=>'2026-03-05T10:00:00-05:00','primer_intento_humano'=>'2026-03-05T11:00:00-05:00','primera_cotizacion'=>'2026-03-06T12:00:00-05:00'];
+$lost['hitos_evidencia']=array_fill_keys(array_keys($lost['hitos']),['tipo_hora'=>'real']);
+$lost['conteos']['cotizaciones']=1;
+$attempt=['intento_humano','2026-03-05T11:00:00-05:00','real','hora',false];
+$later=['intento_humano','2026-03-07T12:00:00-05:00','real','hora',false];
+$audit=App\Services\RentalSilence::analyze([23=>$lost],[23=>[$attempt,$attempt,$later]]);
+$case=$audit['tickets'][23];
+checkDemand($case['attempts']===2&&$case['first']==1&&$case['lateQuote']===1&&$case['after']==24&&$case['second']==49&&$case['noNext']===0);
+$later[4]=true;
+$audit=App\Services\RentalSilence::analyze([23=>$lost],[23=>[$attempt,$later]]);
+checkDemand($audit['tickets'][23]['noNext']===1);
 echo "OK demanda, períodos, vistas y exclusiones\n";
