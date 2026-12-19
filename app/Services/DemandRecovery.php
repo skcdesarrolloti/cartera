@@ -5,8 +5,8 @@ namespace App\Services;
 final class DemandRecovery
 {
     public const SALES=[
-        'Asignación'=>[null,null,5],
-        'Primera gestión'=>[30,60,120],
+        'AsignaciÃ³n'=>[null,null,5],
+        'Primera gestiÃ³n'=>[30,60,120],
         'Propuesta de compra'=>[120,240,480],
         'Seguimiento'=>[480,960,1440],
         'Estancamiento'=>[1440,null,1920],
@@ -31,7 +31,7 @@ final class DemandRecovery
         return $stmt->fetch()?(float)$rate:7.0;
     }
 
-    // Solo eventos reales de la misma búsqueda. Nunca usar la fecha de la simulación.
+    // Solo eventos reales de la misma bÃºsqueda. Nunca usar la fecha de la simulaciÃ³n.
     public static function outcome(array $chain,array $events,int $cut):?array
     {
         $start=$end=null;
@@ -49,31 +49,63 @@ final class DemandRecovery
 
     public static function sales(int $year,int $month,int $cut,int $id):array
     {
-        $q=['year'=>$year,'tema'=>'Venta','month_from'=>1,'month_to'=>$cut];
-        $queries=['roster'=>['route'=>'reportes/tickets']+$q];
-        if($id||$month)$queries['filtered']=['route'=>'reportes/tickets','month_from'=>$month?:1,'month_to'=>$month?:$cut]+($id?['id_empleado'=>$id]:[])+$q;
+        if(!$cut||$month>$cut)return [];
+        $q=['route'=>'reportes/tickets','year'=>$year,'tema'=>'Venta'];
+        $queries=['roster'=>$q+['month_from'=>1,'month_to'=>$cut]];
+        if($month||$id){
+            foreach($month?[$month]:range(1,$cut) as $m)$queries[$m]=$q+['month'=>$m];
+        }
         $result=[];
-        foreach(ReportesApi::many($queries,6,35) as $key=>[$body,$http]){
-            $d=json_decode((string)$body,true);
-            $filters=$d['filters']??[];
-            if($http!==200||!ReportesApi::valid($d)||(int)($d['year']??$year)!==$year||
-               strtolower($filters['tema']??'')!=='venta'||(int)($filters['id_empleado']??0)!==($queries[$key]['id_empleado']??0))continue;
-            $result[$key]=$d;
+        foreach(array_chunk($queries,4,true) as $batch){
+            foreach(ReportesApi::many($batch,6,35) as $key=>[$body,$http]){
+                $d=json_decode((string)$body,true);
+                if($http!==200||!ReportesApi::valid($d)||(int)($d['year']??$year)!==$year||
+                    strtolower($d['filters']['tema']??'')!=='venta')continue;
+                $result[$key]=$d;
+            }
         }
-        $people=$series=$byAgent=[];
-        foreach($result['roster']['por_funcionario']??[] as $r){
-            $key=(int)($r['id_empleado']??$r['func_id']??0);
-            if($key)$people[$key]=$r['funcionario']??$r['categoria']??"Consultor #$key";
+        $people=$series=$byAgent=$recovery=[];
+        $roster=$result['roster']??[];
+        // Reportes agrupa por nombre. Mantener esta clave local fuera de los ID de empleado.
+        foreach($roster['por_funcionario']??[] as $r){
+            $name=trim($r['funcionario']??$r['categoria']??'Sin asignar');
+            $key=crc32('venta:'.$name)?:1;
+            if(isset($people[$key]))return [];
+            $people[$key]=$name;
         }
-        $d=$result[$id||$month?'filtered':'roster']??[];
-        foreach($d['serie_mensual']??[] as $r){
+        if($id&&!isset($people[$id]))return compact('people');
+        foreach($roster['serie_mensual']??[] as $r){
             $m=(int)($r['month']??0);
-            if($m>=1&&$m<=$cut&&(!$month||$m===$month)&&isset($r['total']))$series[$m]=(int)$r['total'];
+            if($m<1||$m>$cut||($month&&$month!==$m)||!isset($r['total']))continue;
+            $series[$m]=(int)$r['total'];
+            if($month||$id){
+                $rows=$result[$m]['por_funcionario']??null;
+                if(!is_array($rows)||array_sum(array_column($rows,'total'))!==$series[$m])return compact('people');
+                if($id)$series[$m]=self::countFor($rows,$people[$id]);
+            }
         }
-        foreach($d['por_funcionario']??[] as $r){
-            if(isset($r['total']))$byAgent[]=[$r['funcionario']??$r['categoria']??'Sin asignar',(int)$r['total']];
+        $rows=($month?$result[$month]??[]:$roster)['por_funcionario']??[];
+        if($id)$byAgent[]=[$people[$id],self::countFor($rows,$people[$id])];
+        else foreach($rows as $r)$byAgent[]=[$r['funcionario']??$r['categoria']??'Sin asignar',(int)$r['total']];
+        if(!$series||array_sum($series)!==array_sum(array_column($byAgent,1)))return compact('people');
+        // Extensión opcional del informe. Totales únicos ya conciliados en origen.
+        foreach(($month?$result[$month]??[]:$roster)['recuperacion_mensual']??[] as $r){
+            $ym=$r['mes']??'';
+            if(!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/D',$ym)||(int)substr($ym,0,4)!==$year||(int)substr($ym,5)>$cut)continue;
+            if(($r['funcionario']??null)!==($id?$people[$id]:null))continue;
+            $n=(int)($r['intervenidas']??0);
+            $won=(int)($r['vendidas']??-1);
+            if($n>0&&$won>=0&&$won<=$n)$recovery[$ym]=[$n,$won];
         }
-        if(!$series||array_sum($series)!==array_sum(array_column($byAgent,1)))$series=$byAgent=[];
-        return compact('people','series','byAgent');
+        ksort($recovery);
+        return compact('people','series','byAgent','recovery');
+    }
+
+    private static function countFor(array $rows,string $name):int
+    {
+        foreach($rows as $r){
+            if(trim($r['funcionario']??$r['categoria']??'Sin asignar')===$name)return (int)$r['total'];
+        }
+        return 0;
     }
 }

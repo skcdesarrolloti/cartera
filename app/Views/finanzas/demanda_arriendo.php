@@ -28,13 +28,13 @@ $viewUrl=static fn($view)=>$url.'?'.http_build_query(['view'=>$view,'year'=>$yea
 <div class="head"><div class="kicker">Inteligencia inmobiliaria / Mercadeo y demanda</div>
 <small>Consulta del <?= $now->format('d/m/Y H:i') ?> · Bogotá</small></div>
 <div class="head"><h1><?= $title ?></h1>
-<a class="switch-tool" href="<?= $h($viewUrl($pricing?'demanda':'precios')) ?>"><?= $pricing?'Inteligencia de demanda':'Inteligencia de precios' ?> →</a></div>
+<?php if(!$sales): ?><a class="switch-tool" href="<?= $h($viewUrl($pricing?'demanda':'precios')) ?>"><?= $pricing?'Inteligencia de demanda':'Inteligencia de precios' ?> →</a><?php endif ?></div>
 <?php if(!$pricing): ?><div class="lines">
 <?php foreach(['arriendo'=>'Arriendos','venta'=>'Ventas'] as $code=>$text): ?>
 <a href="<?= $h($url.'?'.http_build_query(['view'=>'alertas','line'=>$code,'year'=>$year,'month'=>$month])) ?>" <?= ($code==='venta')===$sales?'aria-current="page"':'' ?>><?= $text ?></a>
 <?php endforeach ?></div><?php endif ?>
 <form method="get" action="<?= $h($url) ?>"><input type="hidden" name="view" value="<?= $tab ?>"><input type="hidden" name="line" value="<?= $sales?'venta':'arriendo' ?>">
-<?php foreach(['advisor'=>['Consultor/a',[0=>'Empresa consolidada']+$model['people'],$id],'year'=>['Año',array_combine(range($current,2023),range($current,2023)),$year],'month'=>['Período',$months,$month]] as $key=>[$name,$choices,$active]): ?>
+<?php foreach(['advisor'=>['Consultor/a',[0=>'Empresa consolidada']+$model['people'],$id],'year'=>['Año',array_combine(range($current+1,2023),range($current+1,2023)),$year],'month'=>['Período',$months,$month]] as $key=>[$name,$choices,$active]): ?>
 <label><?= $name ?><select name="<?= $key ?>"><?php foreach($choices as $value=>$title): ?><option value="<?= $h($value) ?>" <?= (int)$value===$active?'selected':'' ?>><?= $h($title) ?></option><?php endforeach ?></select></label>
 <?php endforeach ?><button type="submit">Consultar</button></form>
 <?php if(!$sales&&!$pricing): ?><div class="tools">
@@ -49,7 +49,8 @@ $viewUrl=static fn($view)=>$url.'?'.http_build_query(['view'=>$view,'year'=>$yea
 <?php if($sales): ?>
 <nav aria-label="Ventas"><a href="#ventas">Tareas de ventas</a><a href="#meta">Recuperación</a><a href="#plazos">Plazos propuestos</a></nav>
 <section id="ventas"><h2>Ventas · <?= $h($who) ?> · <?= $h($label) ?></h2>
-<?php if($pending||!$model['series']): ?><p class="note">Sin cifras conciliadas para ventas en este período.</p>
+<?php if($pending): ?><p class="note">Período sin cerrar. Resultados pendientes.</p>
+<?php elseif(!$model['series']): ?><p class="note">Sin cifras conciliadas para ventas en este período.</p>
 <?php else: ?><p><strong><?= $num(array_sum($model['series'])) ?> tareas de venta</strong> · Reportes por tema. No se suman a la colocación de arriendos.</p>
 <div class="two"><div><?php foreach($model['byAgent'] as [$name,$n]): ?><p><?= $h($name) ?> · <b><?= $num($n) ?></b></p><?php endforeach ?></div>
 <div><?php foreach($model['series'] as $m=>$n): ?><p><?= $months[$m] ?> · <b><?= $num($n) ?></b></p><?php endforeach ?></div></div>

@@ -22,7 +22,7 @@ final class RentalDemandController
         $area=FinancialAreaScopeService::forcedAreaId((new AreaRepository($db))->allReadOnly());
         $now=new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota'));
         $current=(int)$now->format('Y');
-        $year=max(2023,min($current,(int)$this->request->query('year',$current)));
+        $year=max(2023,min($current+1,(int)$this->request->query('year',$current)));
         $month=max(0,min(12,(int)$this->request->query('month',0)));
         $id=max(0,(int)$this->request->query('advisor',0));
         $tab=$this->request->query('view','evolucion');

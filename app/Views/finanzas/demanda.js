@@ -40,6 +40,14 @@
     navigate(link.href);
   });
 
+  if (document.getElementById('meta')) {
+    let edited = false;
+    document.querySelectorAll('main form').forEach(el => el.addEventListener('input', () => { edited = true; }));
+    window.setInterval(() => {
+      if (!document.hidden && !edited && progress.hidden && !document.querySelector('#findCase')?.value &&
+          !document.activeElement?.matches('input, select, button')) location.reload();
+    }, 15 * 60 * 1000);
+  }
   const find = document.querySelector('#findCase');
   if (!find) return;
   const normalize = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
