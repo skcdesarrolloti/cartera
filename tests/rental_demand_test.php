@@ -142,6 +142,7 @@ $coverage=App\Services\DistrictCoverage::cross(['names'=>['manga'=>'Manga'],'sto
 ['asked'=>['Crespo'],'notes'=>[],'type'=>'Casa','lost'=>false]],'Apartamento');
 $indexed=array_column($coverage,null,'name');
 checkDemand($indexed['Castillo Grande']['total']===1&&$indexed['Castillo Grande']['notes']===0);
+checkDemand($indexed['Crespo']['action']==='Validar zona sin oferta');
 checkDemand($indexed['Manga']['action']==='Explorar con campaña'&&$indexed['Crespo']['asked']===0);
 $nov=R::queries(2026,11,5,11,'evolucion');
 checkDemand($nov['previous']['month']===11&&$nov['personal']['month']===11&&$nov['previous']['year']===2025&&$nov['personal']['year']===2026);

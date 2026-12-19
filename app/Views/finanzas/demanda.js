@@ -88,7 +88,7 @@
         (action.value !== '' && r.lastElementChild.textContent !== action.value);
       if (!r.hidden) count++;
     }
-    document.querySelector('#zoneCount').textContent = count + ' barrios o zonas';
+    document.querySelector('#zoneCount').textContent = count === 1 ? '1 barrio o zona' : count + ' barrios o zonas';
   };
   search.oninput = action.onchange = filter;
   filter();

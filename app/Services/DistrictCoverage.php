@@ -91,6 +91,7 @@ final class DistrictCoverage
             $row['action']=match(true){
                 $row['total']===null=>'Verificar oferta',
                 !$row['asked']&&!$row['notes']=>!$row['total']?'Explorar con campaña':'Medir exposición',
+                !$row['asked']&&!$row['total']&&$row['lost']>0=>'Validar zona sin oferta',
                 !$row['asked']=>'Validar menciones',
                 !$row['total']=>'Validar para captar',
                 default=>'Contrastar requisitos'

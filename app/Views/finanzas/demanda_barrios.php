@@ -10,6 +10,17 @@ $districts=DistrictCoverage::cross($supply,$ev['profiles'],$kind);
 <?php if(!$complete): ?><p class="note">Oferta sin conciliar. Una raya indica información pendiente.</p><?php endif ?>
 <p>Oferta de toda la empresa al corte de <?= $months[$month?:$cut] ?> de <?= $year ?> según Reportes. Las búsquedas corresponden a <?= $h($who) ?>.</p>
 <p class="next-step">Primero confirma las menciones en los tickets. Donde falte oferta, prueba una campaña de búsqueda de interesados y registra el barrio, el tipo y el tope antes de captar.</p>
+<?php
+$priorities=array_values(array_filter($districts,static fn($r)=>$r['action']==='Validar zona sin oferta'));
+if($priorities): ?>
+<h3>Sin publicaciones al corte · revisar primero</h3>
+<div class="scroll"><table><thead><tr><th>Barrio</th><th>Menciones</th><th>Sin negocio</th><th>Tipo más frecuente en esos casos</th></tr></thead><tbody>
+<?php foreach(array_slice($priorities,0,3) as $r): ?>
+<tr><td><?= $h($r['name']) ?></td><td><?= $r['notes'] ?></td><td><?= $r['lost'] ?></td><td><?= $h(array_key_first($r['mix'])) ?> · <?= $num(max($r['mix'])) ?></td></tr>
+<?php endforeach ?></tbody></table></div>
+<small>Orden por búsquedas sin negocio con mención de la zona. Verifica en el historial si el cliente pidió ese barrio y qué impidió cerrar. Una publicación anterior pudo haberse retirado.</small>
+<?php endif ?>
+<h3>Todos los barrios</h3>
 <div class="two"><label>Buscar barrio<input id="zoneSearch" type="search" placeholder="Manga, Crespo…"></label>
 <label>Acción<select id="zoneAction"><option value="">Todas las acciones</option><?php foreach(array_unique(array_column($districts,'action')) as $action): ?><option><?= $h($action) ?></option><?php endforeach ?></select></label></div>
 <p id="zoneCount" aria-live="polite"></p>
