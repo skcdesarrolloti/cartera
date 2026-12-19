@@ -90,7 +90,7 @@ final class RentalAlertSimulation
         foreach(DemandEvidence::summarize($rows)['findings'] as $f){
             if($f['type']==='inferida'&&$f['why']==='El cliente dejó de responder')$silent[$f['id']]=true;
         }
-        $groups=$cases=$rules=$months=$chains=[];
+        $recovery=$groups=$cases=$rules=$months=$chains=[];
         $valid=0;
         foreach($rows as $key=>$row){
             if(in_array($row['estado']['comercial']??'',['Captado','Recaptado','Duplicado','Vendido'],true))continue;
@@ -102,6 +102,13 @@ final class RentalAlertSimulation
             $row=end($chain);
             $key=key($chain);
             $agent=(int)($row['responsable']['id_empleado']??0);
+            $actual=DemandRecovery::outcome($chain,$events,$cut);
+            if($actual){
+                [$ym,$won]=$actual;
+                $recovery[$ym]??=[0,0];
+                $recovery[$ym][0]++;
+                $recovery[$ym][1]+=$won;
+            }
             $signals=[];
             $delivered=false;
             foreach($chain as $ticket=>$part){
@@ -137,6 +144,7 @@ final class RentalAlertSimulation
         ksort($months);
         uasort($cases,static fn($a,$b)=>$a['date']<=>$b['date']);
         uasort($groups,static fn($a,$b)=>$b['total']<=>$a['total']);
-        return compact('groups','rules','months','cases','valid');
+        ksort($recovery);
+        return compact('recovery','groups','rules','months','cases','valid');
     }
 }

@@ -35,7 +35,7 @@
   });
   document.querySelector('main nav').addEventListener('click', e => {
     const link = e.target.closest('a');
-    if (!link || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    if (!link || link.hash || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     navigate(link.href);
   });

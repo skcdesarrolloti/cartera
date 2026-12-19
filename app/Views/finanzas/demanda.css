@@ -81,3 +81,9 @@ form label:first-of-type,form button{grid-column:1/-1}
 
 .help{display:inline-grid;place-items:center;width:22px;height:22px;border:1px solid #92b3c8;border-radius:50%;text-decoration:none;font-size:13px}
 #academia p:target{padding:10px;background:#e4f5f1;scroll-margin-top:40px}
+
+.lines,.goal{display:flex;flex-wrap:wrap;align-items:end;gap:8px;margin:14px 0}
+.lines a{padding:8px 18px;border-radius:8px;background:#edf3f8;text-decoration:none}
+.lines a[aria-current]{background:var(--accent);color:white}
+.goal input{max-width:160px;display:block}
+@media print{.lines,.goal{display:none}}

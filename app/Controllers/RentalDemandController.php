@@ -3,6 +3,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Http\Request;
+use App\Services\DemandRecovery;
 use App\Infrastructure\Database;
 use App\Navigation\DashboardSidebarMenuBuilder;
 use App\Repositories\AreaRepository;
@@ -31,7 +32,35 @@ final class RentalDemandController
         $base=rtrim(str_replace('\\','/',dirname($_SERVER['SCRIPT_NAME']??'/index.php')),'/');
         $url=$base.self::PATH;
         $sidebarSections=(new DashboardSidebarMenuBuilder())->build($year,$month,$area,0,'','informe_anio','','','','niif',$area,$current+1);
+        $sales=$this->request->query('line')==='venta';
+        $line=$sales?'venta':'arriendo';
+        if($sales)$tab='alertas';
+        $manager=DemandJourney::manager($_SESSION['cartera_auth']);
+        $csrf=$_SESSION['demanda_csrf']??=bin2hex(random_bytes(32));
+        $target=null;
+        $message='';
+        if($tab==='alertas'){
+            $save=$this->request->method()==='POST';
+            if($save&&(!$manager||!is_string($this->request->post('csrf'))||!hash_equals($csrf,$this->request->post('csrf')))){
+                http_response_code(403);echo 'Sin autorización para cambiar la meta.';return;
+            }
+            try{
+                $target=DemandRecovery::target($db,$line,$year,$save?(string)$this->request->post('target',''):null);
+                if($save){
+                    header('Location: '.$url.'?'.http_build_query(compact('year','month','line')+['advisor'=>$id,'view'=>'alertas']).'#meta',true,303);
+                    return;
+                }
+            }catch(\InvalidArgumentException){$message='Usa un porcentaje de 0 a 100 con máximo dos decimales.';}
+            catch(\Throwable){$message='Meta pendiente. No se pudo confirmar el valor almacenado.';}
+        }
         if(session_status()===PHP_SESSION_ACTIVE)session_write_close();
+        if($sales){
+            $model=['people'=>[],'series'=>[],'byAgent'=>[],'funnel'=>null];
+            try{$model=array_replace($model,DemandRecovery::sales($year,$month,$cut,$id));}
+            catch(\Throwable){error_log('Pendiente el resumen de ventas de Reportes.');}
+            require dirname(__DIR__).'/Views/finanzas/demanda_arriendo.php';
+            return;
+        }
         $data=[];
         // El selector se alimenta del acumulado cerrado aunque el mes esté abierto.
         $roster=RentalDemand::queries($cut?$year:$year-1,0,0,$cut?:12,'cierres')['company'];

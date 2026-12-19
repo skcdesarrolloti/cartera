@@ -28,10 +28,10 @@ $allNotices=$tot['pre']+$tot['correct']+$tot['super'];
 <?php foreach($sim['months'] as $ym=>$count): ?><tr><td><?= $ym ?></td><td><?= $num($count) ?></td></tr><?php endforeach ?></table></div></section></div>
 <section><h2>¿Cuántas entregas adicionales serían posibles?</h2>
 <p>De <?= $num($tot['silent']) ?> búsquedas con pérdida inferida por falta de respuesta, <?= $num($tot['candidate']) ?> habrían escalado. Se excluyen entregas y contratos ya vinculados. Un aviso no garantiza rescatar el negocio.</p>
-<div class="scroll"><table><thead><tr><th>Responsable</th><th>Sin respuesta</th><th>Escaladas</th><th>Si se rescata 2 %</th><th>5 %</th><th>10 %</th></tr></thead><tbody>
+<div class="scroll"><table><thead><tr><th>Responsable</th><th>Sin respuesta</th><th>Escaladas</th><th>Si se rescata 2 %</th><th>Meta · <?= $rate ?></th><th>10 %</th></tr></thead><tbody>
 <?php foreach($sim['groups'] as $person=>$g): if(($id&&$person!=='all')||!$g['silent'])continue; ?>
 <tr><td><?= $h($person==='all'?$who:($f['people'][$person]['name']??'Sin asignar')) ?></td><td><?= $g['silent'] ?></td><td><?= $g['candidate'] ?></td>
-<?php foreach([.02,.05,.1] as $factor): ?><td><?= number_format($factor*$g['candidate'],2,',','.') ?></td><?php endforeach ?></tr>
+<?php foreach([2,$target,10] as $factor): ?><td><?= $factor===null?'—':number_format($factor*$g['candidate']/100,2,',','.') ?></td><?php endforeach ?></tr>
 <?php endforeach ?></tbody></table></div>
 <p>Porcentajes ilustrativos de conversión adicional entre los casos escalados sin respuesta. Sin un piloto con grupo comparable no se conoce el efecto de las alertas.</p></section>
 <details><summary>Cómo se simula · cobertura y límites</summary>

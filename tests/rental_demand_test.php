@@ -24,6 +24,7 @@ checkDemand(R::build([],2026,1,0,2)['gap']===null);
 $open=R::build(['roster'=>['por_funcionario'=>[['id_empleado'=>5,'funcionario'=>'Jocabeth']]]],2026,12,5,11);
 checkDemand($open['people'][5]==='Jocabeth'&&$open['funnel']===null);
 $year=$current=2026;$month=$id=0;$cut=2;$pending=false;$sidebarSections=[];$now=new DateTimeImmutable();$base='';$url='/demanda';
+$manager=false;$target=7.0;$message='';
 foreach(R::TABS as $tab=>$label){
     foreach(R::queries(2026,2,5,2,$tab) as $q)checkDemand(ReportesApi::RUTAS[$q['route']]==='GET');
     ob_start();require dirname(__DIR__).'/app/Views/finanzas/demanda_arriendo.php';$html=ob_get_clean();
@@ -127,4 +128,11 @@ checkDemand($sim['groups']['all']['pre']===2&&$sim['groups']['all']['correct']==
 $lost['hitos']['primera_cotizacion']='2026-03-05T12:00:00-05:00';
 $sim=App\Services\RentalAlertSimulation::run([23=>$lost],[23=>[$attempt]],strtotime('2026-04-01'));
 checkDemand($sim['groups']['all']['correct']===0&&$sim['groups']['all']['super']===0);
+$hit=['intervencion_sin_respuesta','2026-03-10T09:00:00-05:00','real','minuto',false];
+$done=['entrega','2026-03-11T09:00:00-05:00','real','minuto',false];
+$chain=[11=>['estado'=>['comercial'=>'Entregado']]];
+$cutAt=strtotime('2026-04-01');
+checkDemand(App\Services\DemandRecovery::outcome($chain,[11=>[$done]],$cutAt)===null);
+checkDemand(App\Services\DemandRecovery::outcome($chain,[11=>[$hit,$hit,$done]],$cutAt)===['2026-03',1]);
+checkDemand(App\Services\DemandRecovery::outcome($chain,[11=>[$hit,$done]],strtotime('2026-03-11'))===['2026-03',0]);
 echo "OK demanda, períodos, vistas y exclusiones\n";
