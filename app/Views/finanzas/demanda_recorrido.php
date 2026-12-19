@@ -104,7 +104,7 @@ foreach($priorities as $code=>[$reason,$action]): $items=$byPriority[$code]??[];
 <?php if($items): ?><tr><td colspan="3" style="white-space:normal"><details><summary>Consultar tickets</summary>
 <?php foreach($items as $caseId): ?><a href="<?= $h($linkCase($caseId)) ?>">#<?= (int)$caseId ?></a> &nbsp;<?php endforeach ?></details></td></tr><?php endif ?>
 <?php endforeach ?></tbody></table></div>
-<small>Cada ticket figura en su primera prioridad aplicable. Son casos para verificar, no incumplimientos confirmados.</small>
+<small>Cada ticket aparece una sola vez, en la primera prioridad que le corresponde. Si el compromiso está pendiente y la actualización está vencida, se cuenta en la primera fila. Las señales requieren verificación.</small>
 <?php endif ?>
 <p><strong>Preguntas para el consultor</strong> · ¿Qué pidió el cliente? ¿Qué opción se cotizó antes de la visita? ¿Qué impide avanzar y cuándo se retomará?</p></section>
 <?php if(isset($j['cases'])): ?>
@@ -112,15 +112,15 @@ foreach($priorities as $code=>[$reason,$action]): $items=$byPriority[$code]??[];
 <label>Buscar por ticket, consultor o señal<input type="search" id="findCase" placeholder="Número, nombre o motivo"></label><p id="matches" aria-live="polite"></p>
 <?php $lists=[];
 foreach($j['cases'] as $key=>$r){
-    $group=match($r['estado']['grupo']){'en_gestion'=>'En gestión','por_aclarar'=>'Por aclarar',default=>'Otras alertas'};
+    $group=match($r['estado']['grupo']){'en_gestion'=>'En gestión','por_aclarar'=>'Por aclarar',default=>'Otras señales de revisión'};
     $lists[$group][$key]=$r;
 }
-foreach(['En gestión','Por aclarar','Otras alertas'] as $caption): $list=$lists[$caption]??[]; ?>
+foreach(['En gestión','Por aclarar','Otras señales de revisión'] as $caption): $list=$lists[$caption]??[]; ?>
 <details class="cases"><summary><?= $caption ?> · <?= count($list) ?></summary><div class="scroll"><table><tr><th>Ticket</th><th>Responsable</th><th>Comercial / tarea</th><th>Último contacto</th><th>Próximo compromiso</th><th>Revisar</th></tr>
 <?php foreach($list as $key=>$r):
 $alerts=array_column($r['revision_sugerida']??[],'motivo');
 if(in_array($r['estado']['conciliacion']??'',['entregado_sin_vinculo','vinculado_otro_estado'],true))$alerts[]=$r['estado']['conciliacion']; ?>
 <tr><td><a href="<?= $h($linkCase($key)) ?>">#<?= $key ?></a></td><td><?= $h($r['responsable']['nombre']??'Sin asignar') ?></td><td><?= $h(($r['estado']['comercial']??'—').' / '.($r['estado']['tarea']??'—')) ?></td>
-<td><?= $h($stamp($r['ultimo_contacto_efectivo']['fecha']??null)) ?></td><td><?= $h($stamp($r['proxima_accion']['fecha_compromiso']??null)) ?></td><td style="white-space:normal;min-width:180px"><?= $h($fmt(implode(' · ',$alerts)?:($r['cierre']['causa']??null))) ?></td></tr>
+<td><?= $h($stamp($r['ultimo_contacto_efectivo']['fecha']??null)) ?></td><td><?= $h($stamp($r['proxima_accion']['fecha_compromiso']??null)) ?></td><td style="white-space:normal;min-width:180px"><?= $h($fmt(implode(' · ',$alerts)?:($r['cierre']['causa']??(empty($r['proxima_accion']['fecha_compromiso'])?'Confirmar desenlace o fecha':'Revisar compromiso')))) ?></td></tr>
 <?php endforeach ?></table></div></details><?php endforeach ?></section>
 <?php endif; endif ?>

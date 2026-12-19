@@ -37,7 +37,7 @@ $plan=$base.'/finanzas/objetivos-estrategicos/asesores?view=marketing&year=2027'
 <?php endforeach; endforeach ?></select></label>
 <a href="#mapa">Herramientas de inteligencia</a></div>
 </header>
-<div role="status" id="progress" hidden>Consultando Reportes…</div>
+<div role="status" id="progress" hidden>Consultando Reportes… El año completo puede tardar unos segundos.</div>
 <nav aria-label="Secciones de demanda"><?php foreach(RentalDemand::TABS as $key=>$name): ?><a <?= $key===$tab?'aria-current="page"':'' ?> href="<?= $h($viewUrl($key)) ?>"><?= $name ?></a><?php endforeach ?></nav>
 <section><h2><?= $h($who) ?> · <?= $h($label) ?></h2>
 <?php if($pending): ?><div class="note">Período sin cerrar. Se conserva pendiente y queda fuera del acumulado.</div>
@@ -45,7 +45,7 @@ $plan=$base.'/finanzas/objetivos-estrategicos/asesores?view=marketing&year=2027'
 <?php elseif(!$t['tasks']): ?><div class="note">Sin tareas de colocación registradas para este período.</div>
 <?php else: ?>
 <div class="cards"><?php foreach(['Tareas de arriendo'=>$num($t['tasks']),'Entregadas'=>$num($t['delivered']),'Conversión a entrega'=>$pct($t['delivered'],$t['tasks']),'Postergadas'=>$num($t['paused'])] as $title=>$v): ?><div><?= $title ?><b><?= $v ?></b></div><?php endforeach ?></div>
-<small>Tickets creados en el período · <?= $num($f['excluded']) ?> exclusiones por estado · La conversión usa el estado comercial actual.</small>
+<small>Tickets creados en el período · Exclusiones por estado · <?= $num($f['excluded']) ?> · La conversión usa el estado comercial actual.</small>
 <?php endif ?></section>
 <?php if(!$pending&&!empty($t['tasks'])): ?>
 <?php require __DIR__.'/demanda_recorrido.php'; ?>

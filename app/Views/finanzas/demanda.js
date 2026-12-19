@@ -58,6 +58,6 @@
       el.open = !!term && found > 0;
       count += found;
     }
-    document.querySelector('#matches').textContent = term ? count + ' coincidencias' : '';
+    document.querySelector('#matches').textContent = term ? count + (count === 1 ? ' coincidencia' : ' coincidencias') : '';
   });
 })();
