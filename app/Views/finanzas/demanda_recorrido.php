@@ -29,7 +29,7 @@ elseif($tab==='tiempos'&&!empty($j['intervals'])):
 $hours=static fn($n)=>is_numeric($n)?number_format($n,1,',','.').' h':'—'; ?>
 <section><h2>Atención en horas hábiles</h2>
 <details><summary>Calendario de Reportes</summary>
-<?php foreach(['horario_habil'=>'Horario','calendario'=>'Calendario','festivos'=>'Festivos','pausas'=>'Pausas'] as $property=>$caption):
+<?php foreach(['horario_habil'=>'Horario','festivos'=>'Festivos','pausas'=>'Pausas'] as $property=>$caption):
 $value=$j['schedule'][$property]??null; ?>
 <p><b><?= $caption ?></b> · <?= $h(is_array($value)?json_encode($value,JSON_UNESCAPED_UNICODE):($value??'Pendiente')) ?></p>
 <?php endforeach ?></details><p>La mediana marca el tiempo de la mitad de los casos medibles. El 90 % se atendió dentro del P90. Compara el mismo tramo y revisa cuántos casos tienen fecha. Una respuesta efectiva puede registrarse mucho después del primer intento. Verifica los tiempos extremos antes de evaluar al consultor.</p>

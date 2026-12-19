@@ -6,7 +6,17 @@ final class RentalSilence
 {
     public static function read(array $query,int $id):array
     {
-        $query+=['grupo'=>'perdida','limit'=>500];
+        $lost=self::fetch($query+['grupo'=>'perdida'],$id);
+        if(isset($lost['warning']))return $lost;
+        $won=self::fetch($query+['grupo'=>'entregada'],$id);
+        if(isset($won['warning']))return $won;
+        if(array_intersect_key($lost['rows'],$won['rows']))return ['warning'=>'Estados incompatibles. Vuelve a consultar.'];
+        return self::analyze($lost['rows']+$won['rows'],$lost['events']+$won['events']);
+    }
+
+    private static function fetch(array $query,int $id):array
+    {
+        $query['limit']=500;
         $rows=$events=[];
         $total=null;
         do{
@@ -42,7 +52,7 @@ final class RentalSilence
             $query['cursor']=$next;
         }while(count($rows)<$total);
         if(count($rows)!==$total)return ['warning'=>'Historial incompleto. No se presentan cifras parciales.'];
-        return self::analyze($rows,$events);
+        return compact('rows','events');
     }
 
     private static function time(?string $date):?int
@@ -53,14 +63,16 @@ final class RentalSilence
     public static function analyze(array $rows,array $events):array
     {
         $groups=$tickets=$types=$quality=[];
+        $silence=[];
         foreach(DemandEvidence::summarize($rows)['findings'] as $finding){
-            if(!$finding['why'])continue;
-            $target=$finding['type']==='inferida'&&$finding['why']==='El cliente dejó de responder';
-            $key=$finding['id'];
-            $r=$rows[$key];
+            if($finding['type']==='inferida'&&$finding['why']==='El cliente dejó de responder')$silence[$finding['id']]=true;
+        }
+        foreach($rows as $key=>$r){
+            $target=isset($silence[$key]);
+            if(!$target&&($r['estado']['comercial']??'')!=='Entregado')continue;
             $agent=(int)($r['responsable']['id_empleado']??0);
             $dates=[];
-            foreach(['tarea_creada','primer_intento_humano','primera_cotizacion'] as $hit){
+            foreach(['tarea_creada','primer_intento_humano','primera_cotizacion','primer_estudio','entrega'] as $hit){
                 $meta=$r['hitos_evidencia'][$hit]??[];
                 $origin=$meta['tipo_hora']??'sin clasificar';
                 $stamp=self::time($r['hitos'][$hit]??null);
@@ -70,9 +82,6 @@ final class RentalSilence
             $start=$dates['tarea_creada'];
             $first=$dates['primer_intento_humano'];
             $quote=$dates['primera_cotizacion'];
-            $delay=static fn($a,$b)=>$a&&$b&&$b>=$a?($b-$a)/3600:null;
-            $attempt=$delay($start,$first);
-            $send=$delay($start,$quote);
             $attempts=[];
             $visited=!empty($r['hitos']['primera_visita']);
             foreach($events[$key]??[] as [$type,$when,$source,$precision,$automatic]){
@@ -83,38 +92,37 @@ final class RentalSilence
                 $attempts[$time]=$time;
             }
             sort($attempts);
-            $second=null;
-            if($first)foreach($attempts as $time){
-                if($time>$first&&gmdate('Y-m-d',$time-18000)!==gmdate('Y-m-d',$first-18000)){
-                    $second=$delay($first,$time);
-                    break;
-                }
-            }
-            $after=null;
+            $stop=$dates['primer_estudio']??$dates['entrega'];
+            $retake=null;
             if($quote)foreach($attempts as $time){
-                if($time>$quote&&gmdate('Y-m-d',$time-18000)!==gmdate('Y-m-d',$quote-18000)){
-                    $after=$delay($quote,$time);
+                if($time>$quote&&(!$stop||$time<$stop)){
+                    $retake=$time;
                     break;
                 }
             }
-            $metrics=['n'=>1,'first'=>$attempt,'quote'=>$send,'second'=>$second,
-                'lateFirst'=>(int)($attempt>24),'lateQuote'=>(int)($send>24),
+            $firstHours=CommercialHours::elapsed($start,$first);
+            $quoteHours=CommercialHours::elapsed($start,$quote);
+            $afterHours=CommercialHours::elapsed($quote,$retake);
+            $advanced=$quote&&$stop&&$stop>=$quote&&CommercialHours::elapsed($quote,$stop)<=8;
+            $metrics=['n'=>1,'first'=>$firstHours,'quote'=>$quoteHours,'after'=>$afterHours,
+                'lateFirst'=>(int)($firstHours>1),'lateQuote'=>(int)($quoteHours>4),
                 'noQuote'=>(int)empty($r['conteos']['cotizaciones']),
-                'history'=>(int)!empty($events[$key]),'after'=>$after,
-                'noNext'=>(int)($send!==null&&$after===null),
-                'over48'=>(int)($after>48),'within'=>(int)($after!==null&&$after<=48),
-                'week'=>(int)($after>168),'month'=>(int)($after>720),
+                'history'=>(int)!empty($events[$key]),
+                'over8'=>(int)($afterHours>8),'within'=>(int)($afterHours!==null&&$afterHours<=8),
+                'advanced'=>(int)($advanced&&$afterHours===null),
+                'noNext'=>(int)($quoteHours!==null&&!$advanced&&$afterHours===null&&(!$stop||$stop>=$quote)),
+                'prior'=>(int)($quoteHours!==null&&$stop&&$stop<$quote),
                 'visitGap'=>(int)($visited&&empty($r['conteos']['cotizaciones'])),
                 'same'=>(int)($first&&$first===$quote)];
             foreach(['all',$agent] as $who){
-                $groups[$who]['name']=$who==='all'?'Empresa':$finding['name'];
+                $groups[$who]['name']=$who==='all'?'Empresa':($r['responsable']['nombre']??'Sin asignar');
                 foreach($metrics as $field=>$value){
                     $groups[$who][(int)$target][$field]??=[];
                     if($value!==null)$groups[$who][(int)$target][$field][]=$value;
                 }
             }
-            if($target)$tickets[$key]=['name'=>$finding['name'],'date'=>substr($r['creada']??'—',0,10),
-                'attempts'=>count($attempts),'reason'=>$finding['stage']]+$metrics;
+            $tickets[$key]=['cohort'=>$target?'Sin respuesta':'Entregada','name'=>($r['responsable']['nombre']??'Sin asignar'),'date'=>substr($r['creada']??'—',0,10),
+                'attempts'=>count($attempts)]+$metrics;
         }
         uasort($groups,static fn($a,$b)=>count($b[1]['n']??[])<=>count($a[1]['n']??[]));
         $types=array_map('count',$types);
