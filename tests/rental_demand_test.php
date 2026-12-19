@@ -98,4 +98,12 @@ $delivered['hitos_evidencia']['primer_estudio']=['tipo_hora'=>'real'];
 $sample=App\Services\RentalSilence::analyze([23=>$lost,24=>$delivered],[]);
 checkDemand($sample['groups']['all'][0]['advanced']===[1]&&$sample['groups']['all'][1]['noNext']===[1]);
 checkDemand(App\Services\CommercialHours::elapsed(strtotime('2026-03-21 11:00 -0500'),strtotime('2026-03-24 09:00 -0500'))===2.0);
+$points=[];
+foreach([[1,2,8,1],[4,4,16,0],[5,5,null,0],[null,null,null,1]] as [$a,$b,$c,$w]){
+    $points[]=['first'=>$a,'quote'=>$b,'after'=>$c,'won'=>$w,'agent'=>5,'prior'=>0,'advanced'=>0];
+}
+$series=App\Services\ConversionTiming::summarize($points)['all'];
+checkDemand($series['quote'][0]===[1,1]&&$series['after'][3]===[0,1]&&$series['after'][6]===[1,1]);
+checkDemand(App\Services\ConversionTiming::scenario($series,4,1)===0.625);
+checkDemand(App\Services\ConversionTiming::scenario($series,2,0)===0.5);
 echo "OK demanda, períodos, vistas y exclusiones\n";

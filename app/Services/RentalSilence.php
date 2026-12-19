@@ -71,49 +71,7 @@ final class RentalSilence
             $target=isset($silence[$key]);
             if(!$target&&($r['estado']['comercial']??'')!=='Entregado')continue;
             $agent=(int)($r['responsable']['id_empleado']??0);
-            $dates=[];
-            foreach(['tarea_creada','primer_intento_humano','primera_cotizacion','primer_estudio','entrega'] as $hit){
-                $meta=$r['hitos_evidencia'][$hit]??[];
-                $origin=$meta['tipo_hora']??'sin clasificar';
-                $stamp=self::time($r['hitos'][$hit]??null);
-                if($target)$quality[$hit][$origin]=($quality[$hit][$origin]??0)+1;
-                $dates[$hit]=$origin==='real'?$stamp:null;
-            }
-            $start=$dates['tarea_creada'];
-            $first=$dates['primer_intento_humano'];
-            $quote=$dates['primera_cotizacion'];
-            $attempts=[];
-            $visited=!empty($r['hitos']['primera_visita']);
-            foreach($events[$key]??[] as [$type,$when,$source,$precision,$automatic]){
-                if($target)$types[$type][$key]=true;
-                if($automatic||$source!=='real'||$precision==='dia'||!in_array($type,['intento_humano','llamada_saliente'],true))continue;
-                $time=self::time($when);
-                if(!$time||($start&&$time<$start))continue;
-                $attempts[$time]=$time;
-            }
-            sort($attempts);
-            $stop=$dates['primer_estudio']??$dates['entrega'];
-            $retake=null;
-            if($quote)foreach($attempts as $time){
-                if($time>$quote&&(!$stop||$time<$stop)){
-                    $retake=$time;
-                    break;
-                }
-            }
-            $firstHours=CommercialHours::elapsed($start,$first);
-            $quoteHours=CommercialHours::elapsed($start,$quote);
-            $afterHours=CommercialHours::elapsed($quote,$retake);
-            $advanced=$quote&&$stop&&$stop>=$quote&&CommercialHours::elapsed($quote,$stop)<=8;
-            $metrics=['n'=>1,'first'=>$firstHours,'quote'=>$quoteHours,'after'=>$afterHours,
-                'lateFirst'=>(int)($firstHours>1),'lateQuote'=>(int)($quoteHours>4),
-                'noQuote'=>(int)empty($r['conteos']['cotizaciones']),
-                'history'=>(int)!empty($events[$key]),
-                'over8'=>(int)($afterHours>8),'within'=>(int)($afterHours!==null&&$afterHours<=8),
-                'advanced'=>(int)($advanced&&$afterHours===null),
-                'noNext'=>(int)($quoteHours!==null&&!$advanced&&$afterHours===null&&(!$stop||$stop>=$quote)),
-                'prior'=>(int)($quoteHours!==null&&$stop&&$stop<$quote),
-                'visitGap'=>(int)($visited&&empty($r['conteos']['cotizaciones'])),
-                'same'=>(int)($first&&$first===$quote)];
+            $metrics=self::measure($r,$events[$key]??[],$types,$quality,$target);
             foreach(['all',$agent] as $who){
                 $groups[$who]['name']=$who==='all'?'Empresa':($r['responsable']['nombre']??'Sin asignar');
                 foreach($metrics as $field=>$value){
@@ -122,11 +80,74 @@ final class RentalSilence
                 }
             }
             $tickets[$key]=['cohort'=>$target?'Sin respuesta':'Entregada','name'=>($r['responsable']['nombre']??'Sin asignar'),'date'=>substr($r['creada']??'—',0,10),
-                'attempts'=>count($attempts)]+$metrics;
+                ]+$metrics;
         }
         uasort($groups,static fn($a,$b)=>count($b[1]['n']??[])<=>count($a[1]['n']??[]));
         $types=array_map('count',$types);
         arsort($types);
         return compact('groups','tickets','types','quality');
+    }
+
+    private static function measure(array $r,array $history,array &$types,array &$quality,bool $target):array
+    {
+        $dates=[];
+        foreach(['tarea_creada','primer_intento_humano','primera_cotizacion','primer_estudio','entrega'] as $hit){
+            $meta=$r['hitos_evidencia'][$hit]??[];
+            $origin=$meta['tipo_hora']??'sin clasificar';
+            $stamp=self::time($r['hitos'][$hit]??null);
+            if($target)$quality[$hit][$origin]=($quality[$hit][$origin]??0)+1;
+            $dates[$hit]=$origin==='real'?$stamp:null;
+        }
+        $start=$dates['tarea_creada'];
+        $first=$dates['primer_intento_humano'];
+        $quote=$dates['primera_cotizacion'];
+        $attempts=[];
+        $visited=!empty($r['hitos']['primera_visita']);
+        foreach($history as [$type,$when,$source,$precision,$automatic]){
+            if($target)$types[$type][$r['id']]=true;
+            if($automatic||$source!=='real'||$precision==='dia'||!in_array($type,['intento_humano','llamada_saliente'],true))continue;
+            $time=self::time($when);
+            if(!$time||($start&&$time<$start))continue;
+            $attempts[$time]=$time;
+        }
+        sort($attempts);
+        $stop=$dates['primer_estudio']??$dates['entrega'];
+        $retake=null;
+        if($quote)foreach($attempts as $time){
+            if($time>$quote&&(!$stop||$time<$stop)){
+                $retake=$time;
+                break;
+            }
+        }
+        $firstHours=CommercialHours::elapsed($start,$first);
+        $quoteHours=CommercialHours::elapsed($start,$quote);
+        $afterHours=CommercialHours::elapsed($quote,$retake);
+        $advanced=$quote&&$stop&&$stop>=$quote&&CommercialHours::elapsed($quote,$stop)<=8;
+        return ['attempts'=>count($attempts),'n'=>1,'first'=>$firstHours,'quote'=>$quoteHours,'after'=>$afterHours,
+            'lateFirst'=>(int)($firstHours>1),'lateQuote'=>(int)($quoteHours>4),
+            'noQuote'=>(int)empty($r['conteos']['cotizaciones']),
+            'history'=>(int)!empty($history),
+            'over8'=>(int)($afterHours>8),'within'=>(int)($afterHours!==null&&$afterHours<=8),
+            'advanced'=>(int)($advanced&&$afterHours===null),
+            'noNext'=>(int)($quoteHours!==null&&!$advanced&&$afterHours===null&&(!$stop||$stop>=$quote)),
+            'prior'=>(int)($quoteHours!==null&&$stop&&$stop<$quote),
+            'visitGap'=>(int)($visited&&empty($r['conteos']['cotizaciones'])),
+            'same'=>(int)($first&&$first===$quote)];
+    }
+
+    public static function conversion(array $query,int $id):array
+    {
+        $batch=self::fetch($query,$id);
+        if(isset($batch['warning']))return $batch;
+        $times=$types=$quality=[];
+        foreach($batch['rows'] as $key=>$r){
+            if(in_array($r['estado']['comercial']??'',['Captado','Recaptado','Duplicado','Vendido'],true))continue;
+            $times[]=self::measure($r,$batch['events'][$key]??[],$types,$quality,false)+[
+                'agent'=>(int)($r['responsable']['id_empleado']??0),
+                'won'=>(int)(($r['estado']['comercial']??'')==='Entregado'),
+                'month'=>(int)substr($r['creada'],5,2)
+            ];
+        }
+        return ['conversion'=>ConversionTiming::summarize($times)];
     }
 }

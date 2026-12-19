@@ -6,7 +6,7 @@ namespace App\Services;
 final class RentalDemand
 {
     public const TABS=[
-        'evolucion'=>'Evolución','embudo'=>'Embudo','demanda'=>'Demanda',
+        'evolucion'=>'Evolución','embudo'=>'Embudo','conversion'=>'Conversión','demanda'=>'Demanda',
         'tiempos'=>'Tiempos','cierres'=>'Supervisión','respuesta'=>'Sin respuesta'
     ];
     public const PRICES=['precios'=>'Presupuestos','cotizados'=>'Comparar cotizaciones'];
