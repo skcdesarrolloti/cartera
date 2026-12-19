@@ -5,7 +5,7 @@ namespace App\Services;
 /** Adaptador de lectura. No entrega al navegador datos de contacto ni respuestas crudas. */
 final class RentalDemand
 {
-    public const TABS=['embudo'=>'Embudo comercial','tiempos'=>'Tiempos de atención','demanda'=>'Demanda insatisfecha','cierres'=>'Negocios perdidos'];
+    public const TABS=['embudo'=>'Embudo comercial','tiempos'=>'Tiempos de atención','demanda'=>'Demanda insatisfecha','cierres'=>'Seguimiento y cierres'];
     private const EXCLUDE=['Captado','Recaptado','Duplicado','Vendido'];
     private const FIELDS=['total_tickets'=>'tasks','tickets_con_estudio'=>'study','tickets_con_estudio_aprobado'=>'approved','entregados'=>'linked'];
 
@@ -15,6 +15,11 @@ final class RentalDemand
         $person=$id?['id_empleado'=>$id]:[];
         $q=['company'=>['route'=>'reportes/tickets/conversion','year'=>$year]+$range];
         if($id)$q['personal']=$q['company']+$person;
+        if($tab==='embudo')$q['calls']=['route'=>'llamadas/estadisticas','year'=>$year,'motivo'=>'Arriendo','ligero'=>1,'include_advanced'=>0]+$range;
+        if($tab==='cierres'){
+            $q['active']=['route'=>'reportes/tickets','year'=>$year,'tema'=>'Arriendo','include_cumplimiento'=>1,'cumplimiento_limit'=>500]+$range+$person;
+            $q['tasks']=['route'=>'ejecucion/mensual','year'=>$year,'tipo'=>'Tareas asignadas en colocacion','area'=>'Arrendamientos','tipo_valor'=>'cantidad','incluir_detalle'=>1];
+        }
         if($tab==='embudo')$q['quotes']=['route'=>'reportes/cotizaciones','tipo'=>'Arriendo','year'=>$year]+$person;
         if($tab==='tiempos')$q['times']=['route'=>'reportes/colocaciones/indicadores'];
         if($tab==='demanda')$q['types']=['route'=>'reportes/tickets','tema'=>'Arriendo','estado_comercial'=>'Desistido','year'=>$year]+$range+$person;
@@ -29,7 +34,7 @@ final class RentalDemand
             $data=json_decode($body,true);
             if(!is_array($data)||(!ReportesApi::valid($data)&&!($key==='times'&&isset($data['colocaciones'])&&empty($data['error']))))continue;
             $query=$queries[$key];
-            if(isset($query['year'])&&(int)($data['year']??0)!==$query['year'])continue;
+            if($key!=='tasks'&&isset($query['year'])&&(int)($data['year']??0)!==$query['year'])continue;
             if(in_array($key,['personal','company','roster','types'],true)){
                 $filters=$data['filters']??[];
                 if((int)($filters['id_empleado']??0)!==($query['id_empleado']??0))continue;
@@ -67,6 +72,10 @@ final class RentalDemand
             $states[$state]=($states[$state]??0)+$n;
             $total[$status]+=$n;
             $people[$key][$status]+=$n;
+            if(in_array($status,['open','review'],true)){
+                $people[$key]['cases'][$status][$state]=($people[$key]['cases'][$status][$state]??0)+$n;
+            }
+            if($state==='Entregado')$total['matched']=($total['matched']??0)+(int)($r['entregados']??0);
             foreach(self::FIELDS as $field=>$metric){
                 if(!isset($r[$field])||!is_numeric($r[$field])||$r[$field]<0||$r[$field]>$n)return null;
                 $total[$metric]+=(int)$r[$field];
@@ -116,17 +125,51 @@ final class RentalDemand
                 foreach($q['serie_mensual_tickets_unicos']??[] as $r)if((int)$r['month']===$month)$unique=(int)$r['total'];
             }elseif($cut===12&&isset($q['tickets_unicos_year']))$unique=(int)$q['tickets_unicos_year'];
         }
-        $times=[];
-        foreach($data['times']['colocaciones']??[] as $r){
-            $m=(int)$r['month'];
-            if((int)$r['year']!==$year||$m<1||$m>$cut||($month&&$month!==$m)||($id&&$id!==(int)$r['funcionario_id']))continue;
-            foreach(['tarea','aprob','vitrina'] as $key){
-                if(!isset($r[$key.'_sum'],$r[$key.'_n'])||$r[$key.'_n']<=0)continue;
-                $times[$key]??=['sum'=>0,'n'=>0];
-                $times[$key]['sum']+=(float)$r[$key.'_sum'];
-                $times[$key]['n']+=(int)$r[$key.'_n'];
+        $calls=[];
+        $source=$data['calls']['data']??[];
+        if(array_column($source['por_motivo']??[],'categoria')===['Arriendo']){
+            foreach($source['por_funcionario']??[] as $r){
+                $calls[(int)$r['funcionario']]=[(int)$r['total'],(int)$r['tareas']];
+            }
+            $calls['all']=[(int)$source['total_llamadas'],(int)$source['tickets_creados']];
+        }
+
+        // El listado de cumplimiento puede traer otros meses. Cruzar siempre por el ID interno.
+        $active=$tickets=[];
+        foreach($data['tasks']['items']??[] as $item){
+            foreach($item['detalle']??[] as $r){
+                $m=(int)$r['month'];
+                if($r['tema_ayuda']!=='Arriendo'||(int)substr($r['fecha_evento'],0,4)!==$year||$m<1||$m>$cut||($month&&$month!==$m)||($id&&$id!==(int)$r['id_empleado']))continue;
+                $tickets[(int)$r['_ID']]=$r;
             }
         }
-        return compact('people','funnel','motives','gap','types','quotes','unique','times');
+        foreach($data['active']['cumplimiento_detalle']??[] as $r){
+            $ticket=(int)$r['_ID'];
+            $task=$tickets[$ticket]??null;
+            if(!$task||$ticket<=0||$r['tema_ayuda']!=='Arriendo')continue;
+            $person=(int)$task['id_empleado'];
+            $state=$r['estado_comercial'];
+            $groups=$funnel['people'][$person]['cases']??[];
+            if(!isset($groups['review'][$state])&&!isset($groups['open'][$state]))continue;
+            $active[$ticket]=['name'=>$funnel['people'][$person]['name'],'state'=>$state,'date'=>substr($task['fecha_evento'],0,10),
+                'days'=>$r['dias']??null,'limit'=>$r['sla_due_days']??null,'status'=>$r['sla_status']??''];
+        }
+        uasort($active,static fn($a,$b)=>$b['days']<=>$a['days']);
+        $samples=[];
+        foreach($data['times']['colocaciones']??[] as $r){
+            $m=(int)$r['month'];
+            $y=(int)$r['year'];
+            if(!in_array($y,[$year,$year-1],true)||$m<1||$m>$cut||($month&&$month!==$m))continue;
+            foreach(['tarea','aprob','vitrina'] as $key){
+                if(!isset($r[$key.'_sum'],$r[$key.'_n'])||$r[$key.'_n']<=0)continue;
+                foreach(['all',(int)$r['funcionario_id']] as $person){
+                    $samples[$y][$person][$key]??=['sum'=>0,'n'=>0];
+                    $samples[$y][$person][$key]['sum']+=(float)$r[$key.'_sum'];
+                    $samples[$y][$person][$key]['n']+=(int)$r[$key.'_n'];
+                }
+            }
+        }
+        $times=$samples[$year][$id?:'all']??[];
+        return compact('people','funnel','motives','gap','types','quotes','unique','times','samples','calls','active');
     }
 }

@@ -3,10 +3,10 @@ declare(strict_types=1);
 require dirname(__DIR__).'/app/autoload.php';
 use App\Services\{RentalDemand as R,ReportesApi};
 function checkDemand(bool $pass):void {if(!$pass)throw new RuntimeException('Falló una validación de demanda');}
-$row=static fn($id,$state,$n,$s=0,$a=0,$e=0)=>['id_empleado'=>$id,'funcionario'=>'Prueba '.$id,'categoria'=>$state,
+$makeRow=static fn($id,$state,$n,$s=0,$a=0,$e=0)=>['id_empleado'=>$id,'funcionario'=>'Prueba '.$id,'categoria'=>$state,
     'total_tickets'=>$n,'tickets_con_estudio'=>$s,'tickets_con_estudio_aprobado'=>$a,'entregados'=>$e];
 $fixture=['totales'=>['total_tickets'=>10],'por_funcionario_estado_comercial'=>[
-    $row(5,'Entregado',3,2,2,2),$row(5,'Captado',1),$row(5,'Postergado',2),$row(7,'Desistido',3,1),$row(7,'Duplicado',1)],
+    $makeRow(5,'Entregado',3,2,2,2),$makeRow(5,'Captado',1),$makeRow(5,'Postergado',2),$makeRow(7,'Desistido',3,1),$makeRow(7,'Duplicado',1)],
     'motivos_embudo'=>['sin_estudio'=>[['categoria'=>'No se encontró inmueble para su presupuesto','total'=>1]]]];
 $d=['company'=>$fixture,'quotes'=>['serie_mensual'=>[['month'=>1,'total'=>7],['month'=>2,'total'=>5]],
 'serie_mensual_tickets_unicos'=>[['month'=>1,'total'=>4],['month'=>2,'total'=>4]],'tickets_unicos_year'=>6],
@@ -29,4 +29,17 @@ foreach(R::TABS as $tab=>$label){
     ob_start();require dirname(__DIR__).'/app/Views/finanzas/demanda_arriendo.php';$html=ob_get_clean();
     checkDemand(str_contains($html,'37,50 %')&&str_contains($html,$label)&&!str_contains($html,'X-Reportes'));
 }
+$d['times']['colocaciones'][]=['year'=>2025,'month'=>2,'funcionario_id'=>5,'tarea_sum'=>24,'tarea_n'=>2];
+$d['times']['colocaciones'][]=['year'=>2026,'month'=>1,'funcionario_id'=>7,'tarea_sum'=>30,'tarea_n'=>1];
+$d['company']['por_funcionario_estado_comercial'][]=$makeRow(5,'Contactado',1);
+$d['company']['por_funcionario_estado_comercial'][]=$makeRow(5,'Finalizado',1);
+$d['company']['totales']['total_tickets']=12;
+$task=['_ID'=>17,'month'=>1,'tema_ayuda'=>'Arriendo','fecha_evento'=>'2026-01-02','id_empleado'=>5];
+$d['tasks']['items']=[['detalle'=>[$task,['month'=>3,'_ID'=>18]+$task]]];
+$case=['estado_comercial'=>'Contactado','dias'=>8,'sla_due_days'=>5,'sla_status'=>'atrasado']+$task;
+$d['active']['cumplimiento_detalle']=[$case,$case,['_ID'=>18]+$case];
+$m=R::build($d,2026,0,0,2);
+checkDemand($m['samples'][2025][5]['tarea']['n']===2&&$m['times']['tarea']===['sum'=>120.0,'n'=>4]);
+checkDemand($m['funnel']['total']['matched']===2&&$m['funnel']['people'][5]['cases']['open']['Contactado']===1);
+checkDemand($m['funnel']['total']['review']===1&&array_keys($m['active'])===[17]);
 echo "OK demanda, períodos, vistas y exclusiones\n";
