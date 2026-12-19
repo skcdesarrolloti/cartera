@@ -53,7 +53,8 @@ $viewUrl=static fn($view)=>$url.'?'.http_build_query(['view'=>$view,'year'=>$yea
 <?php if(!$pending&&!empty($t['tasks'])): ?>
 <?php require __DIR__.'/demanda_recorrido.php'; ?>
 <?php if($pricing||$tab==='demanda')require __DIR__.'/demanda_evidencia.php'; ?>
-<?php if($tab==='embudo'): ?>
+<?php if($tab==='respuesta'): require __DIR__.'/demanda_respuesta.php'; ?>
+<?php elseif($tab==='embudo'): ?>
 <?php $phone=$model['calls'][$id?:'all']??null; ?>
 <section><h2>Primer contacto · llamadas de arriendo</h2>
 <p><strong><?= $num($phone[0]??null) ?></strong> llamadas · <strong><?= $num($phone[1]??null) ?></strong> tickets creados desde llamadas · <?= $pct($phone[1]??0,$phone[0]??0) ?></p>
