@@ -8,7 +8,7 @@ if(isset($j['valid'])&&$j['valid']!==$t['tasks']): ?>
 <div class="note">El detalle devuelve <?= $num($j['valid']) ?> tareas válidas y el embudo <?= $num($t['tasks']) ?>. Actualiza antes de comparar.</div>
 <?php endif;
 if($tab==='evolucion'): ?>
-<section id="q1"><h2>1. ¿Cómo evoluciona la gestión comercial?</h2>
+<section id="q1"><h2>Comparación con el año anterior</h2>
 <p>Mismos meses de creación en ambos años. Los tickets recientes han tenido menos tiempo para llegar a entrega.</p>
 <div class="scroll"><table><tr><th>Indicador</th><th><?= $year-1 ?></th><th><?= $year ?></th><th>Cambio</th></tr>
 <?php $past=$prior['total']??[];
@@ -45,7 +45,7 @@ $value=$j['schedule'][$property]??null; ?>
 <div class="scroll"><table><tr><th>Fecha</th><th>Evento</th><th>Actor</th><th>Canal</th><th>Automático</th></tr>
 <?php foreach($j['events'] as $e): ?><tr><td><?= $h($stamp($e['fecha']??null)) ?></td><td><?= $h($fmt($e['tipo']??null)) ?></td><td><?= $h($fmt($e['actor']['tipo']??null)) ?></td><td><?= $h($fmt($e['canal']??null)) ?></td><td><?= !isset($e['automatico'])?'—':($e['automatico']?'Sí':'No') ?></td></tr><?php endforeach ?></table></div><?php endif ?></section>
 <?php elseif($tab==='cierres'): ?>
-<section id="q7"><h2>7. ¿Hay oportunidades sin atender?</h2>
+<section id="q7"><h2>Oportunidades por revisar</h2>
 <p><?= $num($t['open']) ?> en gestión · <?= $num($t['review']) ?> por aclarar · <?= $num($t['paused']) ?> postergadas</p>
 <?php if(isset($j['followUp'])): ?>
 <div class="cards" style="grid-template-columns:1fr 1fr"><div>En gestión con tarea cerrada<b><?= $num($j['followUp']['closed']??0) ?></b></div><div>En gestión sin fecha de próxima acción y sin cierre<b><?= $num($j['followUp']['undated']??0) ?></b></div></div>
@@ -53,7 +53,7 @@ $value=$j['schedule'][$property]??null; ?>
 <?php endif ?>
 <details><summary>Distribución de tareas</summary>
 <?php $bars(['Entregadas'=>$t['delivered'],'Desistidas o rechazadas'=>$t['loss'],'Postergadas'=>$t['paused'],'En gestión'=>$t['open'],'Por aclarar'=>$t['review']],$t['tasks']); ?></details></section>
-<section id="q8"><h2>8. ¿Cómo puede ayudar la IA en la auditoría?</h2>
+<section id="q8"><h2>Señales para la auditoría</h2>
 <p>Revisa primero las alertas de actualización y los compromisos sin fecha. Contrasta cada señal con el historial y documenta el acuerdo en Comercial. Son sugerencias de Reportes. No hay un agente automático que contacte al cliente o cierre tickets.</p>
 <?php if(!empty($j['reviewReasons'])): ?>
 <details><summary>Señales para la reunión · un ticket puede tener varias</summary>

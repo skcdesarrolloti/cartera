@@ -33,7 +33,7 @@ final class DemandEvidence
             $searches[$key][$id]=$r;
         }
         $mentions=['all'=>[],'lost'=>[]];
-        $team=$reasons=$zones=$findings=$quotes=$limits=$sources=[];
+        $lostZones=$team=$reasons=$zones=$findings=$quotes=$limits=$sources=[];
         $stats=['total'=>0,'zones'=>0,'limit'=>0,'lost'=>0,'declarada'=>0,'inferida'=>0,'desconocida'=>0,'linked'=>0,'text'=>0,'areaNotes'=>0,'priceNotes'=>0,'bothNotes'=>0,'singlePrice'=>0];
         foreach($searches as $chain){
             ksort($chain,SORT_NUMERIC);
@@ -103,7 +103,10 @@ final class DemandEvidence
                 $sources[$origin]=($sources[$origin]??0)+1;
                 if($quote)$quotes[]=[$limit,$quote];
             }
-            foreach($areas as $label)$zones[$label]=($zones[$label]??0)+1;
+            foreach($areas as $label){
+                $zones[$label]=($zones[$label]??0)+1;
+                if($lost)$lostZones[$label]=($lostZones[$label]??0)+1;
+            }
             if($lost)$reasons[$type][$why]=($reasons[$type][$why]??0)+1;
             if($notes||$areas||$limit||$lost){
                 $findings[]=['id'=>(int)$last['id'],'name'=>$name,'areas'=>implode(', ',$areas),'limit'=>$limit,
@@ -114,6 +117,7 @@ final class DemandEvidence
         }
         foreach($reasons as $type=>$list)arsort($reasons[$type]);
         arsort($zones);
+        arsort($lostZones);
         uasort($team,static fn($a,$b)=>$b['total']<=>$a['total']);
         foreach($mentions as $set=>$summary){
             if(!empty($summary['districts']))arsort($mentions[$set]['districts']);
@@ -125,6 +129,6 @@ final class DemandEvidence
         }
         $median=self::median($limits);
         $above=count(array_filter($quotes,static fn($p)=>$p[1]>$p[0]));
-        return compact('mentions','stats','team','zones','sources','findings','median','above','reasons')+['paired'=>count($quotes)];
+        return compact('lostZones','mentions','stats','team','zones','sources','findings','median','above','reasons')+['paired'=>count($quotes)];
     }
 }

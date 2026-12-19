@@ -5,8 +5,8 @@ namespace App\Services;
 final class DemandRecovery
 {
     public const SALES=[
-        'AsignaciÃ³n'=>[null,null,5],
-        'Primera gestiÃ³n'=>[30,60,120],
+        'Asignación'=>[null,null,5],
+        'Primera gestión'=>[30,60,120],
         'Propuesta de compra'=>[120,240,480],
         'Seguimiento'=>[480,960,1440],
         'Estancamiento'=>[1440,null,1920],
@@ -31,7 +31,7 @@ final class DemandRecovery
         return $stmt->fetch()?(float)$rate:7.0;
     }
 
-    // Solo eventos reales de la misma bÃºsqueda. Nunca usar la fecha de la simulaciÃ³n.
+    // Solo eventos reales de la misma búsqueda. Nunca usar la fecha de la simulación.
     public static function outcome(array $chain,array $events,int $cut):?array
     {
         $start=$end=null;
@@ -91,7 +91,7 @@ final class DemandRecovery
         // Extensión opcional del informe. Totales únicos ya conciliados en origen.
         foreach(($month?$result[$month]??[]:$roster)['recuperacion_mensual']??[] as $r){
             $ym=$r['mes']??'';
-            if(!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/D',$ym)||(int)substr($ym,0,4)!==$year||(int)substr($ym,5)>$cut)continue;
+            if(!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/D',$ym)||(int)substr($ym,0,4)!==$year||(int)substr($ym,5)<max(1,$month)||(int)substr($ym,5)>$cut)continue;
             if(($r['funcionario']??null)!==($id?$people[$id]:null))continue;
             $n=(int)($r['intervenidas']??0);
             $won=(int)($r['vendidas']??-1);

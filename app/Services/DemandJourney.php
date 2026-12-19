@@ -14,7 +14,7 @@ final class DemandJourney
 
     public static function read(array $auth,int $year,int $month,int $cut,int $id,string $tab,int $ticket):array
     {
-        if(!in_array($tab,['alertas','conversion','respuesta','cierres','tiempos','demanda','evolucion','precios','cotizados'],true))return [];
+        if($tab==='embudo'||!isset((RentalDemand::TABS+RentalDemand::PRICES)[$tab]))return [];
         $manager=self::manager($auth);
         if(in_array($tab,['alertas','respuesta','cierres'],true)&&!$manager&&(!$id||$id!==(int)($auth['id_empleado']??0)))return ['warning'=>'Selecciona tu propia ficha para consultar el detalle. El acceso de equipo requiere perfil de gerencia o supervisor. Cargo de tu sesión · '.(trim($auth['cargo']??'')?:'sin definir')];
         $query=['year'=>$year,'tema'=>'Arriendo','rol'=>$id?'consultor':'gerencia']
@@ -59,7 +59,7 @@ final class DemandJourney
         }while(count($rows)<$total);
         if(count($rows)!==$total)return ['warning'=>'Faltan páginas del detalle. Actualiza la consulta para conciliar los totales.'];
         $result=self::group($rows);
-        if(in_array($tab,['demanda','precios','cotizados'],true)){
+        if(isset((RentalDemand::PROFILE+RentalDemand::PRICES)[$tab])){
             $result['evidence']=DemandEvidence::summarize($rows);
             if(!$manager&&(!$id||$id!==(int)($auth['id_empleado']??0)))unset($result['evidence']['findings']);
         }

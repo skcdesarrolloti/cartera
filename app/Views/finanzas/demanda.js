@@ -1,6 +1,5 @@
 (() => {
   const form = document.querySelector('main form');
-  const jump = document.querySelector('#question');
   const progress = document.querySelector('#progress');
   const loading = () => { progress.hidden = false; };
 
@@ -24,17 +23,14 @@
   function navigate(url) {
     const dest = new URL(url, location.href);
     const values = new FormData(form);
-    for (const name of ['year','advisor','month']) dest.searchParams.set(name,values.get(name));
+    const sameLine = (dest.searchParams.get('line') || 'arriendo') === values.get('line');
+    for (const name of (sameLine ? ['year','advisor','month'] : ['year','month'])) dest.searchParams.set(name,values.get(name));
     if (dest.search !== location.search) loading();
     if (dest.href === location.href) reveal();
     else location.assign(dest.href);
   }
-  jump?.addEventListener('change', () => {
-    if (jump.value) navigate(jump.value);
-    jump.selectedIndex = 0;
-  });
-  document.querySelector('main nav').addEventListener('click', e => {
-    const link = e.target.closest('a');
+  document.querySelector('main').addEventListener('click', e => {
+    const link = e.target.closest('nav a, .switch-tool, .lines a');
     if (!link || link.hash || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     navigate(link.href);

@@ -28,7 +28,7 @@ $manager=false;$target=7.0;$message='';
 foreach(R::TABS as $tab=>$label){
     foreach(R::queries(2026,2,5,2,$tab) as $q)checkDemand(ReportesApi::RUTAS[$q['route']]==='GET');
     ob_start();require dirname(__DIR__).'/app/Views/finanzas/demanda_arriendo.php';$html=ob_get_clean();
-    checkDemand(str_contains($html,'37,50 %')&&str_contains($html,$label)&&!str_contains($html,'X-Reportes'));
+    checkDemand((isset(R::PROFILE[$tab])||str_contains($html,'37,50 %'))&&str_contains($html,R::TABS[$tab])&&!str_contains($html,'X-Reportes'));
 }
 $d['times']['colocaciones'][]=['year'=>2025,'month'=>2,'funcionario_id'=>5,'tarea_sum'=>24,'tarea_n'=>2];
 $d['times']['colocaciones'][]=['year'=>2026,'month'=>1,'funcionario_id'=>7,'tarea_sum'=>30,'tarea_n'=>1];
@@ -56,10 +56,11 @@ $section=array_column($menu,'entries','title')['SEGUIMIENTO DE LOS OBJETIVOS EST
 checkDemand(array_column($section,'label')===['Inteligencia inmobiliaria','Gestión y desempeño comercial','Objetivos estratégicos']);
 $journey=$sample+['evidence'=>App\Services\DemandEvidence::summarize([3=>['id'=>3]+$one])];
 foreach([0,5] as $id){
-    foreach(R::QUESTIONS as $tab=>$questions){
+    foreach(R::PROFILE as $tab=>$caption){
         ob_start();require dirname(__DIR__).'/app/Views/finanzas/demanda_arriendo.php';$html=ob_get_clean();
-        foreach(array_keys(R::QUESTIONS[$tab]) as $anchor)checkDemand(substr_count($html,'id="'.$anchor.'"')===1);
-        checkDemand(str_contains($html,'advisor='.$id.'#q1'));
+        checkDemand(!str_contains($html,'Ir a una pregunta')&&str_contains($html,'view=barrios&amp;year=2026&amp;month=0&amp;advisor='.$id));
+        checkDemand(substr_count($html,'aria-current="page" href="/demanda?view='.$tab)===1);
+        checkDemand(str_contains($html,'id="q4"')===($tab==='barrios'));
     }
 }
 $lost=['id'=>23,'id_busqueda'=>23,'estado'=>['grupo'=>'perdida','comercial'=>'Desistido'],
@@ -68,6 +69,7 @@ $lost=['id'=>23,'id_busqueda'=>23,'estado'=>['grupo'=>'perdida','comercial'=>'De
     'demanda'=>['barrios_pedidos'=>['Centro','CENTRO'],'barrios_ofrecidos'=>['Otro'],'canon_tope'=>1200000,'canon_cotizado'=>['minimo'=>1400000]]];
 $report=App\Services\DemandEvidence::summarize([23=>$lost,24=>['id'=>24]+$lost,25=>['id'=>25,'id_busqueda'=>25,'controles'=>['entrega_vinculada'=>true]]+$lost]);
 checkDemand($report['stats']['total']===2&&$report['stats']['lost']===1&&$report['stats']['inferida']===1&&$report['stats']['linked']===1);
+checkDemand($report['lostZones']===['Centro'=>1]);
 checkDemand($report['zones']===['Centro'=>2]&&$report['paired']===2&&$report['above']===2);
 foreach(R::PRICES as $tab=>$title){
     ob_start();require dirname(__DIR__).'/app/Views/finanzas/demanda_arriendo.php';$html=ob_get_clean();

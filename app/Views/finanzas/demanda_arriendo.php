@@ -35,15 +35,8 @@ $viewUrl=static fn($view)=>$url.'?'.http_build_query(['view'=>$view,'year'=>$yea
 <?php endforeach ?></div><?php endif ?>
 <form method="get" action="<?= $h($url) ?>"><input type="hidden" name="view" value="<?= $tab ?>"><input type="hidden" name="line" value="<?= $sales?'venta':'arriendo' ?>">
 <?php foreach(['advisor'=>['Consultor/a',[0=>'Empresa consolidada']+$model['people'],$id],'year'=>['Año',array_combine(range($current+1,2023),range($current+1,2023)),$year],'month'=>['Período',$months,$month]] as $key=>[$name,$choices,$active]): ?>
-<label><?= $name ?><select name="<?= $key ?>"><?php foreach($choices as $value=>$title): ?><option value="<?= $h($value) ?>" <?= (int)$value===$active?'selected':'' ?>><?= $h($title) ?></option><?php endforeach ?></select></label>
+<label><?= $name ?><select name="<?= $key ?>"><?php foreach($choices as $value=>$choice): ?><option value="<?= $h($value) ?>" <?= (int)$value===$active?'selected':'' ?>><?= $h($choice) ?></option><?php endforeach ?></select></label>
 <?php endforeach ?><button type="submit">Consultar</button></form>
-<?php if(!$sales&&!$pricing): ?><div class="tools">
-<label class="jump">Ir a una pregunta
-<select id="question"><option value="">Elige una de las ocho preguntas</option>
-<?php foreach(RentalDemand::QUESTIONS as $view=>$questions): foreach($questions as $anchor=>$question): ?>
-<option value="<?= $h($viewUrl($view).'#'.$anchor) ?>"><?= substr($anchor,1) ?>. <?= $h($question) ?></option>
-<?php endforeach; endforeach ?></select></label>
-</div><?php endif ?>
 </header>
 <div role="status" id="progress" hidden>Consultando Reportes… El año completo puede tardar unos segundos.</div>
 <?php if($sales): ?>
@@ -56,19 +49,34 @@ $viewUrl=static fn($view)=>$url.'?'.http_build_query(['view'=>$view,'year'=>$yea
 <div><?php foreach($model['series'] as $m=>$n): ?><p><?= $months[$m] ?> · <b><?= $num($n) ?></b></p><?php endforeach ?></div></div>
 <?php endif ?></section>
 <?php require __DIR__.'/demanda_meta.php'; else: ?>
-<nav aria-label="<?= $title ?>"><?php foreach(($pricing?RentalDemand::PRICES:RentalDemand::TABS) as $key=>$name): ?><a <?= $key===$tab?'aria-current="page"':'' ?> href="<?= $h($viewUrl($key)) ?>"><?= $name ?></a><?php endforeach ?></nav>
+<?php if(!$pricing): ?>
+<nav class="groups" aria-label="Secciones de arriendos">
+<?php foreach(RentalDemand::GROUPS as $group=>$items):
+    $activeGroup=isset($items[$tab]);
+    if($activeGroup)$tabs=$items; ?>
+<a <?= $activeGroup?'aria-current="true"':'' ?> href="<?= $h($viewUrl($activeGroup?$tab:array_key_first($items))) ?>"><?= $group ?></a>
+<?php endforeach ?></nav>
+<?php else: $tabs=RentalDemand::PRICES; endif ?>
+<nav class="topics" aria-label="Análisis del período"><?php foreach($tabs as $key=>$name): ?><a <?= $key===$tab?'aria-current="page"':'' ?> href="<?= $h($viewUrl($key)) ?>"><?= $name ?></a><?php endforeach ?></nav>
 <section><h2><?= $h($who) ?> · <?= $h($label) ?></h2>
 <?php if($pending): ?><div class="note">Período sin cerrar. Se conserva pendiente y queda fuera del acumulado.</div>
 <?php elseif(!$t): ?><div class="note">No se pudo conciliar la consulta de tareas de arriendo. Vuelve a consultar. Las cifras quedan pendientes.</div>
 <?php elseif(!$t['tasks']): ?><div class="note">Sin tareas de colocación registradas para este período.</div>
-<?php elseif(!$pricing): ?>
+<?php elseif(!$pricing&&!isset(RentalDemand::PROFILE[$tab])): ?>
 <div class="cards"><?php foreach(['Tareas de arriendo'=>$num($t['tasks']),'Entregadas'=>$num($t['delivered']),'Conversión a entrega'=>$pct($t['delivered'],$t['tasks']),'Postergadas'=>$num($t['paused'])] as $title=>$v): ?><div><?= $title ?><b><?= $v ?></b></div><?php endforeach ?></div>
 <small>Tickets creados en el período · Exclusiones por estado · <?= $num($f['excluded']) ?> · La conversión usa el estado comercial actual.</small>
 <?php endif ?></section>
 <?php if($tab==='alertas')require __DIR__.'/demanda_meta.php'; ?>
 <?php if(!$pending&&!empty($t['tasks'])): ?>
 <?php require __DIR__.'/demanda_recorrido.php'; ?>
-<?php if($pricing||$tab==='demanda')require __DIR__.'/demanda_evidencia.php'; ?>
+<?php if($tab==='demanda'): ?>
+<section id="q6"><h2>Sin oferta dentro del presupuesto</h2>
+<div class="cards" style="grid-template-columns:1fr 1fr"><div>Tareas antes del estudio<b><?= $num($model['gap']) ?></b></div><div>Sobre las tareas<b><?= $model['gap']===null?'Pendiente':$pct($model['gap'],$t['tasks']) ?></b></div></div>
+<p class="next-step">Confirma barrio, tope y oferta disponible en la fecha de búsqueda antes de solicitar captaciones. Un silencio o aplazamiento por sí solo no indica falta de oferta.</p>
+<details><summary>Inmuebles en todos los desistimientos</summary><p>Incluye otros motivos. No se atribuye esta distribución a los casos sin oferta.</p>
+<?php if($model['types']): $bars($model['types'],array_sum($model['types']));else: ?><p>Sin desglose conciliado.</p><?php endif ?></details></section>
+<?php endif ?>
+<?php if($pricing||isset(RentalDemand::PROFILE[$tab]))require __DIR__.'/demanda_evidencia.php'; ?>
 <?php if($tab==='alertas'): require __DIR__.'/demanda_alertas.php'; ?>
 <?php elseif($tab==='conversion'): require __DIR__.'/demanda_conversion.php'; ?>
 <?php elseif($tab==='respuesta'): require __DIR__.'/demanda_respuesta.php'; ?>
@@ -107,12 +115,6 @@ if(!$id&&$k!=='all'&&!$r&&!$b)continue; ?>
 <?php endforeach ?></tbody></table></div><br>
 <?php endforeach ?>
 </section>
-<?php elseif($tab==='demanda'): ?>
-<section id="q6"><h2>6. ¿Qué demanda quedó insatisfecha?</h2>
-<div class="cards" style="grid-template-columns:1fr 1fr"><div>Sin oferta para el presupuesto<b><?= $num($model['gap']) ?></b></div><div>Sobre las tareas<b><?= $model['gap']===null?'Pendiente':$pct($model['gap'],$t['tasks']) ?></b></div></div>
-<p>Reportes identifica este motivo antes del estudio. No incluye silencios ni aplazamientos. Para orientar la captación hay que confirmar zona, tope y oferta disponible en la fecha de búsqueda.</p>
-<details><summary>Inmuebles en todos los desistimientos</summary><p>Incluye otros motivos. No se atribuye esta distribución a los casos sin oferta.</p>
-<?php if($model['types']): $bars($model['types'],array_sum($model['types']));else: ?><p>Sin desglose conciliado.</p><?php endif ?></details></section>
 <?php elseif($tab==='cierres'&&!isset($j['events'])): ?>
 <?php
 $commercial='https://sucasainmobiliaria.com.co/dashboard-comercial/public/index.php';
