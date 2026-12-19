@@ -27,6 +27,28 @@ final class DemandJourney
         }
         if($tab==='conversion')return RentalSilence::conversion($query,$id);
         if($tab==='respuesta')return RentalSilence::read($query,$id);
+        if($tab==='barrios'&&!$month){
+            unset($query['month_from'],$query['month_to']);
+            $queries=[];
+            foreach(range(1,$cut) as $m)$queries[$m]=['route'=>'reportes/tickets/conversion/detalle','month'=>$m,'limit'=>500]+$query;
+            $rows=[];
+            foreach(array_chunk($queries,4,true) as $batch){
+                $responses=ReportesApi::many($batch,5,32);
+                foreach($batch as $m=>$_){
+                    [$raw,$http]=$responses[$m]??[null,0];
+                    $d=json_decode((string)$raw,true);
+                    if($http!==200||!ReportesApi::valid($d)||!is_array($d['filas']??null)||count($d['filas'])!==(int)($d['paginacion']['total']??-1))
+                        return ['warning'=>"Detalle incompleto del mes $m. Consulta el mes por separado."];
+                    foreach($d['filas'] as $r){
+                        $key=(int)($r['id']??0);
+                        if(!$key||isset($rows[$key])||($id&&$id!==(int)($r['responsable']['id_empleado']??0)))
+                            return ['warning'=>'Hay tareas repetidas o fuera del filtro.'];
+                        $rows[$key]=$r;
+                    }
+                }
+            }
+            return self::summarize($rows,$tab,$manager,$id,$auth);
+        }
         $type=$tab==='tiempos'?'tiempos':($tab==='cierres'&&$ticket?'eventos':'detalle');
         if($type==='eventos')$query+=['id_ticket'=>$ticket,'incluir_llamadas_sin_tarea'=>0];
         if($type==='detalle')$query['limit']=500;
@@ -58,6 +80,11 @@ final class DemandJourney
             $query['cursor']=$cursor;
         }while(count($rows)<$total);
         if(count($rows)!==$total)return ['warning'=>'Faltan páginas del detalle. Actualiza la consulta para conciliar los totales.'];
+        return self::summarize($rows,$tab,$manager,$id,$auth);
+    }
+
+    private static function summarize(array $rows,string $tab,bool $manager,int $id,array $auth):array
+    {
         $result=self::group($rows);
         if(isset((RentalDemand::PROFILE+RentalDemand::PRICES)[$tab])){
             $result['evidence']=DemandEvidence::summarize($rows);

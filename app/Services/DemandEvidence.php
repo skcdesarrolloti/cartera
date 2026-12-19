@@ -33,7 +33,7 @@ final class DemandEvidence
             $searches[$key][$id]=$r;
         }
         $mentions=['all'=>[],'lost'=>[]];
-        $lostZones=$team=$reasons=$zones=$findings=$quotes=$limits=$sources=[];
+        $profiles=$lostZones=$team=$reasons=$zones=$findings=$quotes=$limits=$sources=[];
         $stats=['total'=>0,'zones'=>0,'limit'=>0,'lost'=>0,'declarada'=>0,'inferida'=>0,'desconocida'=>0,'linked'=>0,'text'=>0,'areaNotes'=>0,'priceNotes'=>0,'bothNotes'=>0,'singlePrice'=>0];
         foreach($searches as $chain){
             ksort($chain,SORT_NUMERIC);
@@ -79,6 +79,8 @@ final class DemandEvidence
                 $why='Sin determinar';
                 $type='desconocida';
             }
+            $profiles[]=['asked'=>array_values($areas),'notes'=>array_keys($textAreas),'lost'=>$lost,
+                'type'=>self::clean($last['demanda']['tipo_inmueble']??''),'limit'=>$limit];
             $flags=['total'=>true,'zones'=>(bool)$areas,'limit'=>(bool)$limit,'lost'=>$lost,
                 'linked'=>$delivered&&$last['estado']['grupo']==='perdida','text'=>(bool)$notes];
             if($lost){
@@ -129,6 +131,6 @@ final class DemandEvidence
         }
         $median=self::median($limits);
         $above=count(array_filter($quotes,static fn($p)=>$p[1]>$p[0]));
-        return compact('lostZones','mentions','stats','team','zones','sources','findings','median','above','reasons')+['paired'=>count($quotes)];
+        return compact('profiles','lostZones','mentions','stats','team','zones','sources','findings','median','above','reasons')+['paired'=>count($quotes)];
     }
 }

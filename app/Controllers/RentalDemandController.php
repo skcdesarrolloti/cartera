@@ -75,6 +75,13 @@ final class RentalDemandController
         $previous=$data['previous']??[];
         $prior=RentalDemand::funnel($previous['por_funcionario_estado_comercial']??[],(int)($previous['totales']['total_tickets']??-1));
         unset($data);
+        $kind=$this->request->query('kind','');
+        if(!in_array($kind,\App\Services\DistrictCoverage::TYPES,true))$kind='';
+        $supply=[];
+        if($tab==='barrios'&&!$pending){
+            try{$supply=\App\Services\DistrictCoverage::load($year,$month?:$cut,$kind);}
+            catch(\Throwable){error_log('Oferta por barrio pendiente');}
+        }
         $ticket=max(0,(int)$this->request->query('ticket',0));
         $journey=[];
         if(!$pending&&!empty($model['funnel']['total']['tasks'])){

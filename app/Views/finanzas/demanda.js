@@ -66,3 +66,30 @@
     document.querySelector('#matches').textContent = term ? count + (count === 1 ? ' coincidencia' : ' coincidencias') : '';
   });
 })();
+
+(() => {
+  const dialog = document.querySelector('#explanation');
+  document.addEventListener('click', e => {
+    const button = e.target.closest('[data-explain]');
+    if (!button) return;
+    dialog.querySelector('p').textContent = button.dataset.explain;
+    dialog.showModal();
+  });
+  dialog.querySelector('button').onclick = () => dialog.close();
+  const search = document.querySelector('#zoneSearch');
+  if (!search) return;
+  const action = document.querySelector('#zoneAction');
+  const rows = [...document.querySelectorAll('#zoneTable tbody tr')];
+  const clean = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\s]/g,'');
+  const filter = () => {
+    let count = 0;
+    for (const r of rows) {
+      r.hidden = !clean(r.cells[0].textContent).includes(clean(search.value)) ||
+        (action.value !== '' && r.lastElementChild.textContent !== action.value);
+      if (!r.hidden) count++;
+    }
+    document.querySelector('#zoneCount').textContent = count + ' barrios o zonas';
+  };
+  search.oninput = action.onchange = filter;
+  filter();
+})();

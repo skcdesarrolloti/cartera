@@ -3,6 +3,7 @@ use App\Services\{AdvisorReview,RentalDemand};
 $h=static fn($s)=>htmlspecialchars((string)$s,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
 $num=static fn($n)=>$n===null?'Pendiente':number_format($n,0,',','.');
 $pct=static fn($n,$d)=>$d?number_format(100*$n/$d,2,',','.').' %':'—';
+$help=static fn(string $text)=>'<button type="button" class="explain" aria-label="Explicar cálculo" data-explain="'.$h($text).'">?</button>';
 $months=[0=>'Todo el año']+AdvisorReview::MONTHS;
 $label=$month?$months[$month].' '.$year:($cut===12?"Año $year":($cut?'Enero a '.mb_strtolower($months[$cut]).' '.$year:"Año $year"));
 $who=$id?($model['people'][$id]??'Consultor seleccionado'):'Empresa consolidada';
@@ -36,7 +37,10 @@ $viewUrl=static fn($view)=>$url.'?'.http_build_query(['view'=>$view,'year'=>$yea
 <form method="get" action="<?= $h($url) ?>"><input type="hidden" name="view" value="<?= $tab ?>"><input type="hidden" name="line" value="<?= $sales?'venta':'arriendo' ?>">
 <?php foreach(['advisor'=>['Consultor/a',[0=>'Empresa consolidada']+$model['people'],$id],'year'=>['Año',array_combine(range($current+1,2023),range($current+1,2023)),$year],'month'=>['Período',$months,$month]] as $key=>[$name,$choices,$active]): ?>
 <label><?= $name ?><select name="<?= $key ?>"><?php foreach($choices as $value=>$choice): ?><option value="<?= $h($value) ?>" <?= (int)$value===$active?'selected':'' ?>><?= $h($choice) ?></option><?php endforeach ?></select></label>
-<?php endforeach ?><button type="submit">Consultar</button></form>
+<?php endforeach ?>
+<?php if($tab==='barrios'&&!$sales): ?><label>Tipo solicitado<select name="kind"><option value="">Todos los tipos</option>
+<?php foreach(\App\Services\DistrictCoverage::TYPES as $property): ?><option <?= ($kind??'')===$property?'selected':'' ?>><?= $property ?></option><?php endforeach ?></select></label><?php endif ?>
+<button type="submit">Consultar</button></form>
 </header>
 <div role="status" id="progress" hidden>Consultando Reportes… El año completo puede tardar unos segundos.</div>
 <?php if($sales): ?>
@@ -143,6 +147,8 @@ $link=$commercial.'?'.http_build_query(['tab'=>'todas','estado'=>$state,'tema'=>
 <p>Registrar en Comercial la última respuesta, qué impide avanzar, quién retoma la gestión y en qué fecha. En cierres o traslados, comprobar el resultado y el ticket de destino.</p></section>
 <?php endif; endif ?>
 <details id="academia"><summary>Academia · Cómo interpretar los resultados</summary>
+<p><b>Cómo leer las fracciones.</b> El número de arriba o antes de la barra cuenta las tareas con estado Entregado. El segundo cuenta todas las tareas de esa franja, incluso las abiertas. Por ejemplo, 3 / 28 significa que 3 de las 28 tareas terminaron en entrega. Se divide 3 entre 28 y se multiplica por 100 para obtener 10,71 %. El guion indica que no hay base. Con 0 / 14 sí hay 14 tareas y ninguna entrega.</p>
+<p>En cada tabla las franjas reparten las mismas tareas por una etapa distinta. El total divide las entregas entre las tareas del período. No sumes las tres tablas ni promedies sus porcentajes. El cambio entre dos tasas se calcula en puntos porcentuales con los valores sin redondear.</p>
 <p id="alcance0"><b>Llamadas</b> · Registros de llamadas con motivo arriendo, atribuidos al funcionario de la llamada. Una persona puede comunicarse varias veces. No equivale a clientes únicos.</p>
 <p id="alcance1"><b>Tickets de llamadas</b> · Tickets que el informe de llamadas registra como creados a partir de esas comunicaciones. Una llamada de seguimiento puede continuar un ticket ya existente.</p>
 <p id="alcance2"><b>Tareas</b> · Tickets válidos de colocación creados en el período, de todos los canales y agrupados por responsable. Incluyen solicitudes digitales y pueden cambiar de responsable. Se excluyen captaciones, recaptaciones, duplicados y ventas identificadas por estado.</p>
@@ -152,5 +158,6 @@ $link=$commercial.'?'.http_build_query(['tab'=>'todas','estado'=>$state,'tema'=>
 <p><b>Conversión.</b> Entregadas según estado comercial ÷ tareas válidas. En los pasos intermedios solo se usan registros vinculados. La ausencia de vínculo histórico no confirma que se perdió un negocio.</p>
 <p><b>Fuentes.</b> Reportes Gerenciales · conversión de tickets, cotizaciones, indicadores de colocación y tareas por estado. La hora de consulta corresponde a esta pantalla. Reportes puede reutilizar resultados en caché.</p></details>
 <?php endif ?>
+<dialog id="explanation"><h2>Cómo se calcula</h2><p></p><button type="button">Cerrar</button></dialog>
 <script><?php require __DIR__.'/demanda.js'; ?></script>
 </main></div></body></html>

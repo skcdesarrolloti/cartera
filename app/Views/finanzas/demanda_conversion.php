@@ -11,21 +11,24 @@ foreach($rates as $person=>$g){
 }
 $names=['all'=>$who];
 foreach($f['people'] as $person=>$item)$names[$person]=$item['name'];
-$cell=static function($pair)use($pct,$num){
+$cell=static function($pair,$context)use($pct,$num,$help){
     [$w,$n]=$pair??[0,0];
-    if(!$n)return '—';
-    return '<b>'.$pct($w,$n).'</b><small style="display:block">'.$num($w).' / '.$num($n).'</small>';
+    if(!$n)return '— '.$help($context.' · No hay tareas en esta franja. No se puede calcular una tasa.');
+    return '<b>'.$pct($w,$n).'</b><small style="display:block">'.$num($w).' / '.$num($n).' '.$help($context.' · De '.$n.' tareas en este grupo, '.$w.' figuran como Entregado. '.$w.' ÷ '.$n.' × 100 = '.$pct($w,$n).'. Fuente: Reportes, cronología y estado comercial de los tickets de arriendo creados en el período.').'</small>';
 };
 ?>
 <section><h2>¿Cómo cambia la conversión con el tiempo?</h2>
 <p>Cada celda muestra entregas por estado comercial entre tareas de la franja. Lee cada tabla por separado. Las mismas tareas pasan por varias etapas.</p>
 <p>Horas hábiles de Bogotá · lunes a viernes de 8 a 12 y de 14 a 18, sábado de 8 a 12. Se excluyen domingos y festivos nacionales. No se descuentan pausas internas.</p>
 <?php foreach(['first'=>'Primera gestión desde la creación','quote'=>'Primera cotización desde la creación','after'=>'Seguimiento después de cotizar'] as $stage=>$caption): ?>
-<h3><?= $caption ?></h3>
+<h3><?= $caption ?> <?= $help(match($stage){
+'first'=>'Desde la creación del ticket hasta el primer intento humano registrado. Sin tiempo significa que falta una hora válida o las fechas están invertidas.',
+'quote'=>'Desde la creación hasta la primera cotización registrada. Sin tiempo no demuestra que no se cotizó.',
+'after'=>'Desde la primera cotización hasta el siguiente intento humano antes del estudio o entrega. Sin retoma indica que falta ese intento y no consta avance en ocho horas. Avance previo es un estudio o entrega anterior a la cotización. Sin base significa que falta una cotización con tiempo válido.'}) ?></h3>
 <div class="scroll"><table><thead><tr><th>Consultor</th><?php foreach(ConversionTiming::BANDS[$stage] as $band): ?><th><?= $band ?></th><?php endforeach ?><th>Total</th></tr></thead><tbody>
 <?php foreach($rates as $person=>$g): if($id&&$person!=='all')continue; ?>
 <tr><td><?= $h($names[$person]) ?></td>
-<?php foreach(ConversionTiming::BANDS[$stage] as $i=>$unused): ?><td><?= $cell($g[$stage][$i]??null) ?></td><?php endforeach ?><td><?= $cell($g['total'][0]) ?></td></tr>
+<?php foreach(ConversionTiming::BANDS[$stage] as $i=>$unused): ?><td><?= $cell($g[$stage][$i]??null,$names[$person].' · '.$label.' · '.$caption.' · '.$unused) ?></td><?php endforeach ?><td><?= $cell($g['total'][0],$names[$person].' · '.$label.' · Total de todas las franjas, incluidas las tareas sin hora') ?></td></tr>
 <?php endforeach ?></tbody></table></div><br>
 <?php endforeach ?>
 <details><summary>Cómo interpretar los tiempos</summary>

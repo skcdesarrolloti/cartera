@@ -56,22 +56,7 @@ $reasons=$model['motives'][$key]??[]; ?>
 <?php $bars(array_slice($lostNotes['districts'],0,5,true),$stats['lost']); endif ?>
 </details>
 <?php elseif($tab==='barrios'): ?>
-<section id="q4"><h2>Barrios solicitados</h2>
-<?php $districts=$ev['zones'];$mentions=$ev['mentions']['all']['districts']??[]; ?>
-<p><?= $num($stats['zones']) ?> de <?= $num($stats['total']) ?> búsquedas con barrio registrado. Una búsqueda puede incluir varias zonas.</p>
-<?php if($districts): ?>
-<div class="scroll"><table><thead><tr><th>Barrio</th><th>Búsquedas</th><th>Sin negocio</th><th>% sin negocio</th></tr></thead><tbody>
-<?php foreach($districts as $district=>$n): $lostCount=$ev['lostZones'][$district]??0; ?>
-<tr><td><?= $h($district) ?></td><td><?= $num($n) ?></td><td><?= $num($lostCount) ?></td><td><?= $pct($lostCount,$n) ?></td></tr>
-<?php endforeach ?></tbody></table></div>
-<?php endif ?>
-<p class="next-step"><?php if($ev['lostZones']): ?>Revisar primero <?= $h(array_key_first($ev['lostZones'])) ?> · <?= $num(max($ev['lostZones'])) ?> búsquedas sin negocio. Verifica el motivo y el canon antes de pedir nuevas captaciones.
-<?php else: ?>Confirmar el barrio solicitado en los tickets sin dato antes de priorizar una zona.<?php endif ?></p>
-<?php if($mentions): ?><details <?= !$districts?'open':'' ?>><summary>Barrios mencionados en las notas · por confirmar</summary>
-<p>La nota puede describir el inmueble ofrecido. Estas menciones no se suman a los barrios solicitados.</p>
-<?php $bars(array_slice($mentions,0,5,true),$stats['total']); ?>
-<?php if(count($mentions)>5): ?><details><summary>Ver más barrios</summary><?php $bars(array_slice($mentions,5,null,true),$stats['total']); ?></details><?php endif ?></details><?php endif ?>
-</section>
+<?php require __DIR__.'/demanda_barrios.php'; ?>
 <?php elseif($tab==='inmuebles'): ?>
 <section id="q3"><h2>Tipo de inmueble solicitado</h2>
 <?php $known=$j['coverage']['tipo']??0;$types=$j['counts']['tipo']??[]; ?>

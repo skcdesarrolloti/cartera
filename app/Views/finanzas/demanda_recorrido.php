@@ -8,14 +8,15 @@ if(isset($j['valid'])&&$j['valid']!==$t['tasks']): ?>
 <div class="note">El detalle devuelve <?= $num($j['valid']) ?> tareas válidas y el embudo <?= $num($t['tasks']) ?>. Actualiza antes de comparar.</div>
 <?php endif;
 if($tab==='evolucion'): ?>
-<section id="q1"><h2>Comparación con el año anterior</h2>
+<?php $comparePeriod=$month?$months[$month]:($cut===12?'Todo el año':'Enero a '.mb_strtolower($months[$cut])); ?>
+<section id="q1"><h2><?= $h($comparePeriod) ?> · Comparación con el año anterior <?= $help('Reportes → Conversión de tickets de arriendo. Mismo consultor y meses de creación en ambos años. Se cuentan tareas únicas por etapa según su estado actual, independientemente del mes en que ocurrió la entrega.') ?></h2>
 <p>Mismos meses de creación en ambos años. Los tickets recientes han tenido menos tiempo para llegar a entrega.</p>
-<div class="scroll"><table><tr><th>Indicador</th><th><?= $year-1 ?></th><th><?= $year ?></th><th>Cambio</th></tr>
+<div class="scroll"><table><tr><th>Indicador</th><th><?= $h($comparePeriod) ?> <?= $year-1 ?></th><th><?= $h($comparePeriod) ?> <?= $year ?></th><th>Cambio <?= $help('Al valor del período seleccionado se le resta el del año anterior. La diferencia entre porcentajes se expresa en puntos porcentuales (pp) y se redondea al final.') ?></th></tr>
 <?php $past=$prior['total']??[];
 foreach(['tasks'=>'Tareas','study'=>'Con estudio','approved'=>'Con aprobación','delivered'=>'Entregadas'] as $k=>$title): ?>
 <tr><td><?= $title ?></td><td><?= $num($past[$k]??null) ?></td><td><?= $num($t[$k]) ?></td><td><?= !empty($past['tasks'])?$num($t[$k]-$past[$k]):'—' ?></td></tr>
 <?php endforeach ?>
-<tr><td>Conversión a entrega</td><td><?= $pct($past['delivered']??0,$past['tasks']??0) ?></td><td><?= $pct($t['delivered'],$t['tasks']) ?></td><td><?= !empty($past['tasks'])?number_format(100*($t['delivered']/$t['tasks']-$past['delivered']/$past['tasks']),2,',','.').' pp':'—' ?></td></tr></table></div></section>
+<tr><td>Conversión a entrega</td><?php foreach([$past,$t] as $value): ?><td><?= $pct($value['delivered']??0,$value['tasks']??0) ?><?php if(!empty($value['tasks'])): ?> <?= $help($value['delivered'].' entregadas ÷ '.$value['tasks'].' tareas × 100 = '.$pct($value['delivered'],$value['tasks'])) ?><?php endif ?></td><?php endforeach ?><td><?= !empty($past['tasks'])?number_format(100*($t['delivered']/$t['tasks']-$past['delivered']/$past['tasks']),2,',','.').' pp':'—' ?></td></tr></table></div></section>
 <?php if(!empty($j['months'])): ?>
 <section><h2>Recorrido de las tareas por mes de creación</h2><p>Una cuenta por ticket en cada etapa con fecha registrada. Una visita requiere evidencia de realización. La última columna compara entregas por estado con tareas.</p>
 <div class="scroll"><table><tr><th>Mes</th><th>Tareas</th><th>Cotización</th><th>Visita</th><th>Estudio</th><th>Aprobación</th><th>Entrega</th><th>Conversión</th></tr>

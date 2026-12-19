@@ -137,4 +137,12 @@ $cutAt=strtotime('2026-04-01');
 checkDemand(App\Services\DemandRecovery::outcome($chain,[11=>[$done]],$cutAt)===null);
 checkDemand(App\Services\DemandRecovery::outcome($chain,[11=>[$hit,$hit,$done]],$cutAt)===['2026-03',1]);
 checkDemand(App\Services\DemandRecovery::outcome($chain,[11=>[$hit,$done]],strtotime('2026-03-11'))===['2026-03',0]);
+$coverage=App\Services\DistrictCoverage::cross(['names'=>['manga'=>'Manga'],'stock'=>['rent'=>[],'both'=>['castillogrande'=>1]]],[
+['asked'=>['Castillo Grande'],'notes'=>['Castillogrande','Crespo'],'type'=>'Apartamento','lost'=>true],
+['asked'=>['Crespo'],'notes'=>[],'type'=>'Casa','lost'=>false]],'Apartamento');
+$indexed=array_column($coverage,null,'name');
+checkDemand($indexed['Castillo Grande']['total']===1&&$indexed['Castillo Grande']['notes']===0);
+checkDemand($indexed['Manga']['action']==='Explorar con campaña'&&$indexed['Crespo']['asked']===0);
+$nov=R::queries(2026,11,5,11,'evolucion');
+checkDemand($nov['previous']['month']===11&&$nov['personal']['month']===11&&$nov['previous']['year']===2025&&$nov['personal']['year']===2026);
 echo "OK demanda, períodos, vistas y exclusiones\n";

@@ -90,3 +90,10 @@ form label:first-of-type,form button{grid-column:1/-1}
 .topics a:hover{color:var(--accent);background:#e3efee}
 .next-step{border-left:4px solid var(--accent);background:#edf8f5;padding:12px 16px;border-radius:5px}
 @media(max-width:620px){.topics a{padding:6px 8px;font-size:13px}.groups a{flex:1}}
+
+button.explain{padding:0;min-height:0;height:22px;width:22px;line-height:18px;border-radius:50%;font-size:13px;border:1px solid #84aac6;background:white;color:var(--blue)}
+button.explain:hover,button.explain:focus{background:var(--blue);color:white}
+#explanation{width:min(430px,92vw);padding:24px;border:0;border-radius:16px;color:var(--ink)}
+#explanation::backdrop{background:#0d284a66}
+#zoneTable td:first-child{position:sticky;left:0;background:white}
+@media(min-width:1050px){header form:has([name=kind]){grid-template-columns:2fr .8fr 1.1fr 1.2fr auto}}
