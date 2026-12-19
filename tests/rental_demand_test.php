@@ -61,4 +61,22 @@ foreach([0,5] as $id){
         checkDemand(str_contains($html,'advisor='.$id.'#q1'));
     }
 }
+$lost=['id'=>23,'id_busqueda'=>23,'estado'=>['grupo'=>'perdida','comercial'=>'Desistido'],
+    'responsable'=>['id_empleado'=>5,'nombre'=>'Ana'],
+    'cierre'=>['tipo_causa'=>'inferida','causa_inferida'=>['motivo'=>'Fuera de presupuesto']],
+    'demanda'=>['barrios_pedidos'=>['Centro','CENTRO'],'barrios_ofrecidos'=>['Otro'],'canon_tope'=>1200000,'canon_cotizado'=>['minimo'=>1400000]]];
+$report=App\Services\DemandEvidence::summarize([23=>$lost,24=>['id'=>24]+$lost,25=>['id'=>25,'id_busqueda'=>25,'controles'=>['entrega_vinculada'=>true]]+$lost]);
+checkDemand($report['stats']['total']===2&&$report['stats']['lost']===1&&$report['stats']['inferida']===1&&$report['stats']['linked']===1);
+checkDemand($report['zones']===['Centro'=>2]&&$report['paired']===2&&$report['above']===2);
+foreach(R::PRICES as $tab=>$title){
+    ob_start();require dirname(__DIR__).'/app/Views/finanzas/demanda_arriendo.php';$html=ob_get_clean();
+    checkDemand(str_contains($html,'Inteligencia de precios')&&!str_contains($html,'id="question"'));
+}
+$lost['demanda']['extraidos_de_texto']=[['campo'=>'barrio_pedido','valor'=>'Manga'],['campo'=>'canon_tope','valor'=>2000000]];
+$more=$lost;
+$more['id_busqueda']=33;
+$more['demanda']['extraidos_de_texto'][]=['campo'=>'canon_tope','valor'=>2100000];
+$e=App\Services\DemandEvidence::summarize([23=>$lost,24=>$lost,33=>$more]);
+checkDemand($e['stats']['lost']===2&&$e['stats']['bothNotes']===2&&$e['stats']['singlePrice']===1);
+checkDemand($e['mentions']['lost']['districts']['Manga']===2&&$e['mentions']['lost']['median']===2000000.0);
 echo "OK demanda, períodos, vistas y exclusiones\n";

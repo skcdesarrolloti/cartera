@@ -15,6 +15,14 @@ final class DemandEvidence
         return is_numeric($value)&&$value>0?(int)round((float)$value):null;
     }
 
+    private static function median(array $values):?float
+    {
+        if(!$values)return null;
+        sort($values,SORT_NUMERIC);
+        $n=count($values);
+        return ($values[intdiv($n-1,2)]+$values[intdiv($n,2)])/2;
+    }
+
     public static function summarize(array $rows):array
     {
         $searches=[];
@@ -24,8 +32,9 @@ final class DemandEvidence
             $key=($r['id_busqueda']??null)?:$id;
             $searches[$key][$id]=$r;
         }
+        $mentions=['all'=>[],'lost'=>[]];
         $team=$reasons=$zones=$findings=$quotes=$limits=$sources=[];
-        $stats=['total'=>0,'zones'=>0,'limit'=>0,'lost'=>0,'declarada'=>0,'inferida'=>0,'desconocida'=>0,'linked'=>0,'text'=>0];
+        $stats=['total'=>0,'zones'=>0,'limit'=>0,'lost'=>0,'declarada'=>0,'inferida'=>0,'desconocida'=>0,'linked'=>0,'text'=>0,'areaNotes'=>0,'priceNotes'=>0,'bothNotes'=>0,'singlePrice'=>0];
         foreach($searches as $chain){
             ksort($chain,SORT_NUMERIC);
             $last=end($chain);
@@ -33,7 +42,7 @@ final class DemandEvidence
             $who=(int)($last['responsable']['id_empleado']??0);
             $team[$who]??=['name'=>$name]+array_fill_keys(array_keys($stats),0);
             $agent=&$team[$who];
-            $areas=$notes=[];
+            $areas=$notes=$textAreas=$textPrices=[];
             $limit=$quote=null;
             $delivered=false;
             $origin='';
@@ -55,6 +64,8 @@ final class DemandEvidence
                     $field=self::clean($e['campo']??'');
                     $value=self::clean($e['valor']??'');
                     if(!preg_match('/barrio|zona|canon|presupuesto|motivo|causa/i',$field)||$value==='')continue;
+                    if($field==='barrio pedido')$textAreas[mb_convert_case($value,MB_CASE_TITLE,'UTF-8')]=true;
+                    if($field==='canon tope'&&self::price($value))$textPrices[self::price($value)]=true;
                     $notes[]=implode(' · ',array_filter([$field.' '.$value,self::clean($e['fuente']??''),self::clean($e['confianza']??''),substr((string)($e['fecha']??''),0,10),self::clean($e['evento']??'')]));
                 }
             }
@@ -70,7 +81,22 @@ final class DemandEvidence
             }
             $flags=['total'=>true,'zones'=>(bool)$areas,'limit'=>(bool)$limit,'lost'=>$lost,
                 'linked'=>$delivered&&$last['estado']['grupo']==='perdida','text'=>(bool)$notes];
-            if($lost)$flags[$type]=true;
+            if($lost){
+                $flags[$type]=true;
+                $flags['areaNotes']=(bool)$textAreas;
+                $flags['priceNotes']=(bool)$textPrices;
+                $flags['bothNotes']=$textAreas&&$textPrices;
+                $flags['singlePrice']=count($textPrices)===1;
+                if($flags['singlePrice'])$agent['amounts'][]=array_key_first($textPrices);
+            }
+            foreach($lost?['all','lost']:['all'] as $set){
+                foreach($textAreas as $district=>$_){
+                    $mentions[$set]['districts'][$district]=($mentions[$set]['districts'][$district]??0)+1;
+                }
+                if($textAreas)$mentions[$set]['areas']=($mentions[$set]['areas']??0)+1;
+                if($textPrices)$mentions[$set]['prices']=($mentions[$set]['prices']??0)+1;
+                if(count($textPrices)===1)$mentions[$set]['amounts'][]=array_key_first($textPrices);
+            }
             foreach($flags as $k=>$flag)if($flag){$agent[$k]++;$stats[$k]++;}
             if($limit){
                 $limits[]=$limit;
@@ -89,10 +115,16 @@ final class DemandEvidence
         foreach($reasons as $type=>$list)arsort($reasons[$type]);
         arsort($zones);
         uasort($team,static fn($a,$b)=>$b['total']<=>$a['total']);
-        sort($limits);
-        $n=count($limits);
-        $median=$n?($limits[intdiv($n-1,2)]+$limits[intdiv($n,2)])/2:null;
+        foreach($mentions as $set=>$summary){
+            if(!empty($summary['districts']))arsort($mentions[$set]['districts']);
+            $mentions[$set]['median']=self::median($summary['amounts']??[]);
+        }
+        foreach($team as $who=>$person){
+            $team[$who]['median']=self::median($person['amounts']??[]);
+            unset($team[$who]['amounts']);
+        }
+        $median=self::median($limits);
         $above=count(array_filter($quotes,static fn($p)=>$p[1]>$p[0]));
-        return compact('stats','team','zones','sources','findings','median','above','reasons')+['paired'=>count($quotes)];
+        return compact('mentions','stats','team','zones','sources','findings','median','above','reasons')+['paired'=>count($quotes)];
     }
 }

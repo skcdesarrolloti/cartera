@@ -12,6 +12,7 @@ if($pricing): ?>
 <h2>Presupuesto de los interesados</h2>
 <div class="cards"><div>Búsquedas<b><?= $num($stats['total']) ?></b></div><div>Con tope<b><?= $num($stats['limit']) ?></b></div><div>Mediana del tope<b><?= $money($ev['median']) ?></b></div><div>Cobertura<b><?= $pct($stats['limit'],$stats['total']) ?></b></div></div>
 <p>Solo se consideran topes positivos. La mediana describe las búsquedas con dato y no determina el precio de mercado.</p>
+<p>Referencia separada de las notas · <?= $num($ev['mentions']['all']['prices']??0) ?> con monto. Mediana de importes únicos · <?= $money($ev['mentions']['all']['median']) ?>. Pendiente de validación.</p>
 <?php $bars($j['counts']['canon']??[],$stats['total']); ?>
 <details><summary>Origen de los topes</summary><?php $bars($ev['sources'],$stats['limit']); ?></details>
 <?php else: ?>
@@ -30,9 +31,9 @@ if($pricing): ?>
 <?php foreach($summary as $k=>$caption): ?><td><?= $num($agent[$k]) ?></td><?php endforeach ?></tr><?php endforeach ?>
 <tr><td><strong>Empresa</strong></td><?php foreach($summary as $k=>$caption): ?><td><b><?= $num($stats[$k]) ?></b></td><?php endforeach ?></tr></tbody></table></div>
 <?php endif ?>
-<p>El consolidado agrupa los traslados por búsqueda original y usa el responsable del último ticket. <?= $num($stats['linked']) ?> con indicios de entrega requieren conciliación.</p>
+<p>Se usa el responsable del último ticket de cada búsqueda. Casos aparte por entrega vinculada · <?= $num($stats['linked']) ?>.</p>
 <?php foreach(['declarada'=>'Causas declaradas','inferida'=>'Causas inferidas · validar con el historial'] as $kind=>$title): ?>
-<details <?= $stats[$kind]?'open':'' ?>><summary><?= $title ?> · <?= $stats[$kind] ?></summary>
+<details ><summary><?= $title ?> · <?= $stats[$kind] ?></summary>
 <?php if($stats[$kind]): $bars($ev['reasons'][$kind],$stats['lost']);else: ?><p>Sin causas de esta clase.</p><?php endif ?></details>
 <?php endforeach ?>
 <details><summary>Motivos por etapa del embudo</summary><p>También incluyen trámites y esperas. No se suman a los cierres.</p>
@@ -40,11 +41,30 @@ if($pricing): ?>
 $reasons=$model['motives'][$key]??[]; ?>
 <details><summary><?= $stage ?> · <?= $num(array_sum($reasons)) ?></summary><?php $bars($reasons,array_sum($reasons)); ?></details><?php endforeach ?></details>
 </section>
-<section><h2>¿Qué pidieron los interesados?</h2>
-<p><?= $num($stats['total']) ?> búsquedas · <?= $num($stats['text']) ?> con datos extraídos del texto por Reportes. Las menciones pendientes de revisión se consultan en el detalle.</p>
+<section><h2>Barrios y presupuestos en las búsquedas no concretadas</h2>
+<p>Son menciones detectadas en descripciones y asuntos. Una zona puede corresponder a la oferta y un precio al inmueble anunciado. Valida el ticket antes de orientar una campaña.</p>
+<?php $lostNotes=$ev['mentions']['lost']; ?>
+<div class="scroll"><table><thead><tr><th>Consultor</th><th>Sin negocio</th><th>Con barrio</th><th>Con monto</th><th>Con ambos</th><th>Monto único</th><th>Mediana COP</th></tr></thead><tbody>
+<?php foreach(($id?[]:$ev['team'])+['total'=>['name'=>$who,'median'=>$lostNotes['median']]+$stats] as $agent): if(!$agent['lost'])continue; ?>
+<tr><td><?= $h($agent['name']) ?></td><?php foreach(['lost','areaNotes','priceNotes','bothNotes','singlePrice'] as $k): ?><td><?= $num($agent[$k]) ?></td><?php endforeach ?><td><?= $money($agent['median']) ?></td></tr>
+<?php endforeach ?></tbody></table></div>
+<small>Mediana de menciones con un solo monto por búsqueda. Se excluyen los importes contradictorios. Los conteos de texto y los de campos del sistema pueden solaparse.</small>
+<?php if(!empty($lostNotes['districts'])): ?>
+<h3>Barrios más mencionados en negocios no concretados</h3>
+<?php $bars(array_slice($lostNotes['districts'],0,5,true),$stats['lost']); endif ?>
+</section>
+<section><h2>Perfil de todas las búsquedas</h2>
+<p><?= $num($stats['total']) ?> búsquedas · <?= $num($stats['text']) ?> con datos extraídos del texto por Reportes. Consulta las menciones y su fuente en el detalle si tienes acceso.</p>
 <?php foreach(['tipo'=>['q3','3. Tipo de inmueble'],'zona'=>['q4','4. Barrios solicitados'],'canon'=>['q5','5. Presupuesto mensual']] as $metric=>[$anchor,$title]):
 $known=$j['coverage'][$metric]??0; ?>
-<details id="<?= $anchor ?>"><summary><?= $title ?> · <?= $num($known) ?> con dato</summary>
+<details id="<?= $anchor ?>"><summary><?= $title ?></summary>
+<?php if($metric==='zona'): ?>
+<p>Menciones en texto · <?= $num($ev['mentions']['all']['areas']??0) ?> búsquedas. Cada zona cuenta una vez por búsqueda.</p>
+<?php $bars($ev['mentions']['all']['districts']??[],$stats['total']); ?>
+<?php elseif($metric==='canon'): ?>
+<p>Con monto en texto · <?= $num($ev['mentions']['all']['prices']??0) ?>. Mediana de montos únicos · <?= $money($ev['mentions']['all']['median']) ?>.</p>
+<?php endif ?>
+<h3>Campo del sistema · <?= $num($known) ?> con dato</h3>
 <p><?= $num($stats['total']-$known) ?> sin dato. <?= $metric==='zona'?'Una búsqueda puede solicitar varios barrios. Se excluyen las zonas solo ofrecidas o consultadas.':($metric==='canon'?'El canon cotizado no sustituye el presupuesto.':'') ?></p>
 <?php $bars($metric==='zona'?$ev['zones']:($j['counts'][$metric]??[]),$stats['total']); ?></details>
 <?php endforeach ?>
