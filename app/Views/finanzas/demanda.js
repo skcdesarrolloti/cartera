@@ -7,7 +7,8 @@
   function reveal() {
     const target = document.getElementById(location.hash.slice(1));
     if (!target) return;
-    if (target.matches('details')) target.open = true;
+    const panel = target.closest('details');
+    if (panel) panel.open = true;
     target.scrollIntoView({block:'start'});
   }
   window.addEventListener('hashchange', reveal);

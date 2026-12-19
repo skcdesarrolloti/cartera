@@ -27,7 +27,12 @@ foreach($j['months'] as $m=>$r): ?>
 <?php endif;
 elseif($tab==='tiempos'&&!empty($j['intervals'])):
 $hours=static fn($n)=>is_numeric($n)?number_format($n,1,',','.').' h':'—'; ?>
-<section><h2>Atención en horas hábiles</h2><p>La mediana marca el tiempo de la mitad de los casos medibles. El 90 % se atendió dentro del P90. Compara el mismo tramo y revisa cuántos casos tienen fecha. Una respuesta efectiva puede registrarse mucho después del primer intento. Verifica los tiempos extremos antes de evaluar al consultor.</p>
+<section><h2>Atención en horas hábiles</h2>
+<details><summary>Calendario de Reportes</summary>
+<?php foreach(['horario_habil'=>'Horario','calendario'=>'Calendario','festivos'=>'Festivos','pausas'=>'Pausas'] as $property=>$caption):
+$value=$j['schedule'][$property]??null; ?>
+<p><b><?= $caption ?></b> · <?= $h(is_array($value)?json_encode($value,JSON_UNESCAPED_UNICODE):($value??'Pendiente')) ?></p>
+<?php endforeach ?></details><p>La mediana marca el tiempo de la mitad de los casos medibles. El 90 % se atendió dentro del P90. Compara el mismo tramo y revisa cuántos casos tienen fecha. Una respuesta efectiva puede registrarse mucho después del primer intento. Verifica los tiempos extremos antes de evaluar al consultor.</p>
 <div class="scroll"><table><tr><th>Tramo</th><th>Medibles / aplican</th><th>Mediana</th><th>P90</th><th>Mediana equipo</th><th>Mediana <?= $year-1 ?></th><th>Vencidos</th></tr>
 <?php foreach($j['intervals'] as $tramo=>$r): $x=$r['seleccion']??[]; ?>
 <tr><td><?= $h($fmt($r['desde']??null).' → '.$fmt($r['hasta']??$tramo)) ?></td><td><?= $num($x['con_dato']??null) ?> / <?= $num($x['aplican']??null) ?></td>

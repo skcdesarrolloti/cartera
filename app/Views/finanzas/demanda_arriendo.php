@@ -58,7 +58,7 @@ $viewUrl=static fn($view)=>$url.'?'.http_build_query(['view'=>$view,'year'=>$yea
 <?php $phone=$model['calls'][$id?:'all']??null; ?>
 <section><h2>Primer contacto · llamadas de arriendo</h2>
 <p><strong><?= $num($phone[0]??null) ?></strong> llamadas · <strong><?= $num($phone[1]??null) ?></strong> tickets creados desde llamadas · <?= $pct($phone[1]??0,$phone[0]??0) ?></p>
-<small>Por funcionario de la llamada. El responsable de la tarea puede cambiar. Las tareas también llegan por otros medios. Consulta los intervalos en Tiempos.</small></section>
+<small>Por funcionario de la llamada. El responsable de la tarea puede cambiar. Las tareas también llegan por otros medios. Consulta los intervalos en Tiempos. <a href="#academia">¿Cómo se cuentan las llamadas y tareas?</a></small></section>
 <div class="two"><section><h2>De las tareas a las entregas</h2><p>Porcentaje sobre las tareas de colocación seleccionadas.</p>
 <?php $bars(['Tareas'=>$t['tasks'],'Con estudio'=>$t['study'],'Con aprobación'=>$t['approved'],'Entrega vinculada al estudio'=>$t['linked']],$t['tasks']); ?>
 <?php if(($t['matched']??0)!==$t['delivered']||($t['matched']??0)!==$t['linked']): ?><div class="note"><?= $num($t['delivered']) ?> figuran como entregadas y <?= $num($t['linked']) ?> tienen entrega vinculada al estudio. Coinciden <?= $num($t['matched']??0) ?>. Sin vínculo · <?= $num($t['delivered']-($t['matched']??0)) ?>. Con vínculo y otro estado · <?= $num($t['linked']-($t['matched']??0)) ?>. No se suman.</div><?php endif ?>
@@ -67,7 +67,7 @@ $viewUrl=static fn($view)=>$url.'?'.http_build_query(['view'=>$view,'year'=>$yea
 <p><?= $name ?> <strong style="float:right"><?= $pct($t[$a],$t[$b]) ?></strong></p>
 <?php endforeach ?><hr style="border:0;border-top:1px solid #dbe5ed;margin:16px 0"><h3>Cotizaciones emitidas en el período</h3><p><strong><?= $num($model['quotes']) ?></strong> cotizaciones · Tickets únicos <strong><?= $num($model['unique']) ?></strong></p>
 <small>Pueden corresponder a solicitudes anteriores. Para el año en curso no se suman tickets únicos de varios meses, porque podrían repetirse.</small></section></div>
-<?php if(!$id): ?><section><h2>Comparativo por consultor</h2><div class="scroll"><table><thead><tr><th>Consultor/a</th><th>Llamadas</th><th>Tickets de llamadas</th><th>Tareas</th><th>Con estudio</th><th>Con aprobación</th><th>Entregadas</th><th>Conversión</th><th>Postergadas</th></tr></thead><tbody>
+<?php if(!$id): ?><section><h2>Comparativo por consultor</h2><div class="scroll"><table><thead><tr><th>Consultor/a</th><?php foreach(['Llamadas','Tickets de llamadas','Tareas'] as $index=>$heading): ?><th><?= $heading ?> <a class="help" href="#alcance<?= $index ?>" aria-label="Definición de <?= $heading ?>">?</a></th><?php endforeach ?><th>Con estudio</th><th>Con aprobación</th><th>Entregadas</th><th>Conversión</th><th>Postergadas</th></tr></thead><tbody>
 <?php foreach($f['people'] as $key=>$row): if(!$row['tasks'])continue; ?><tr><td><?php if($key): ?><a href="<?= $h($url.'?'.http_build_query(['view'=>'embudo','year'=>$year,'month'=>$month,'advisor'=>$key])) ?>"><?= $h($row['name']) ?></a><?php else: ?>Sin asignar<?php endif ?></td><td><?= $num($key?($model['calls'][$key][0]??null):null) ?></td><td><?= $num($key?($model['calls'][$key][1]??null):null) ?></td><?php foreach(['tasks','study','approved','delivered'] as $field): ?><td><?= $num($row[$field]) ?></td><?php endforeach ?><td><strong><?= $pct($row['delivered'],$row['tasks']) ?></strong></td><td><?= $num($row['paused']) ?></td></tr><?php endforeach ?>
 </tbody></table></div></section><?php endif ?>
 <?php elseif($tab==='tiempos'): ?>
@@ -122,7 +122,11 @@ $link=$commercial.'?'.http_build_query(['tab'=>'todas','estado'=>$state,'tema'=>
 <?php else: ?><p>Sin detalle activo conciliado. Consulta las listas por estado.</p><?php endif ?>
 <p>Registrar en Comercial la última respuesta, qué impide avanzar, quién retoma la gestión y en qué fecha. En cierres o traslados, comprobar el resultado y el ticket de destino.</p></section>
 <?php endif; endif ?>
-<details><summary>Academia · Cómo interpretar los resultados</summary>
+<details id="academia"><summary>Academia · Cómo interpretar los resultados</summary>
+<p id="alcance0"><b>Llamadas</b> · Registros de llamadas con motivo arriendo, atribuidos al funcionario de la llamada. Una persona puede comunicarse varias veces. No equivale a clientes únicos.</p>
+<p id="alcance1"><b>Tickets de llamadas</b> · Tickets que el informe de llamadas registra como creados a partir de esas comunicaciones. Una llamada de seguimiento puede continuar un ticket ya existente.</p>
+<p id="alcance2"><b>Tareas</b> · Tickets válidos de colocación creados en el período, de todos los canales y agrupados por responsable. Incluyen solicitudes digitales y pueden cambiar de responsable. Se excluyen captaciones, recaptaciones, duplicados y ventas identificadas por estado.</p>
+<p>Para Jocabeth, de enero a noviembre de 2026, Reportes registró 1.361 llamadas, 559 tickets desde llamadas y 646 tareas de colocación. Restar 559 de 646 no demuestra que 87 sean digitales. Hay que cruzar los identificadores y las reasignaciones. La conversión a entrega usa las tareas válidas como denominador.</p>
 <p><b>Una búsqueda.</b> Cada ticket de arriendo se cuenta una sola vez aunque haya varias cotizaciones o estudios. Se retiran los estados Captado, Recaptado, Duplicado y Vendido. Distintas solicitudes de una persona pueden tener tickets diferentes. El conteo de clientes únicos requiere una clave de contacto.</p>
 <p><b>Dos fechas.</b> El embudo parte de la creación de la tarea y muestra hasta dónde llegó. Los tiempos de colocación siguen la fecha de entrega del contrato. El acumulado llega hasta el último mes cerrado en Bogotá.</p>
 <p><b>Conversión.</b> Entregadas según estado comercial ÷ tareas válidas. En los pasos intermedios solo se usan registros vinculados. La ausencia de vínculo histórico no confirma que se perdió un negocio.</p>

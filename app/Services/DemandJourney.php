@@ -30,7 +30,7 @@ final class DemandJourney
             if($http!==200||!is_array($response)||!ReportesApi::valid($response)){
                 return ['warning'=>"Detalle de Reportes pendiente (HTTP $http). No se presentan datos parciales."];
             }
-            if($type==='tiempos')return ['intervals'=>$response['tramos']??[]];
+            if($type==='tiempos')return ['intervals'=>$response['tramos']??[],'schedule'=>$response['medicion']??[]];
             if($type==='eventos'){
                 $events=[];
                 foreach($response['eventos']??[] as $event){
