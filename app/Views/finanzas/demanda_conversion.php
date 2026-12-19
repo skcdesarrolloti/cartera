@@ -33,13 +33,14 @@ $cell=static function($pair)use($pct,$num){
 <p>La retoma es el primer intento humano o llamada saliente después de cotizar y antes del estudio o, a falta de este, de la entrega. Si la tarea avanzó en ocho horas sin retoma, se separa. Avance previo indica que el estudio o la entrega anteceden a la oferta registrada. Sin base indica que falta el tiempo de cotización.</p>
 <p>Hay diferencias de canal, inventario, antigüedad y registro. Un cliente interesado puede avanzar sin otro contacto. No se puede atribuir el resultado únicamente al tiempo ni sumar los efectos de las tres tablas.</p></details></section>
 <?php if($year!==2026||$month||$id)return;
+if(!isset($rates[5],$rates[1508],$rates[2837])){echo '<p class="note">Falta histórico de una consultora para simular la distribución.</p>';return;}
 $loads=AdvisorGrowth::TASKS;
 $goal=292;
 $volume=array_sum($loads);
 $baseline=$volume*$t['delivered']/$t['tasks'];
 $scenarioNames=['Ritmo histórico','Mitad de las tardías a ≤ 4 h','Todas las tardías a ≤ 4 h','Mitad de las tardías a ≤ 2 h','Todas las tardías a ≤ 2 h'];
 $scenarios=[[4,0],[4,0.5],[4,1],[2,0.5],[2,1]];
-$totals=array_fill(0,count($scenarios),0);
+$newTotals=$totals=array_fill(0,count($scenarios),0);
 ?>
 <section><h2>Escenarios de 2027 · <?= $goal ?> entregas en <?= $num($volume) ?> tareas</h2>
 <p>La meta exige <?= $pct($goal,$volume) ?>. Con el promedio general del período se obtendrían <?= $num($baseline) ?> entregas. Esta tabla aplica el reparto de tareas previsto para cada consultor.</p>
@@ -49,11 +50,29 @@ $source=$rates[$person]??$rates['all']; ?>
 <tr><td><?= $h($names[$person]??('Nueva consultora '.substr((string)$person,-1))) ?></td><td><?= $load ?></td>
 <?php foreach($scenarios as $i=>[$hours,$fraction]):
 $estimate=$load*ConversionTiming::scenario($source,$hours,$fraction);
-$totals[$i]+=$estimate; ?>
+$totals[$i]+=$estimate;
+if(!isset($rates[$person]))$newTotals[$i]+=$estimate; ?>
 <td><?= number_format($estimate,1,',','.') ?></td><?php endforeach ?></tr>
 <?php endforeach ?>
 <tr><td>Entregas estimadas</td><td><?= $num($volume) ?></td><?php foreach($totals as $estimate): ?><td><b><?= number_format($estimate,1,',','.') ?></b></td><?php endforeach ?></tr>
 <tr><td>Conversión</td><td>—</td><?php foreach($totals as $estimate): ?><td><?= $pct($estimate,$volume) ?></td><?php endforeach ?></tr>
 <tr><td>Diferencia frente a <?= $goal ?></td><td>—</td><?php foreach($totals as $estimate): ?><td><?= number_format($estimate-$goal,1,',','.') ?></td><?php endforeach ?></tr></tbody></table></div>
 <p>En cada escenario se adelanta una fracción de las cotizaciones que superan el límite y se les asigna la tasa observada dentro del límite para cada asesor. Las tareas sin tiempo de oferta conservan su resultado. Para las dos nuevas se usa la empresa como referencia provisional, sin ajuste por aprendizaje.</p>
+<?php
+$gain=$totals[4]-$totals[0];
+$needed=$gain>0?($goal-$totals[0])/$gain:null;
+?>
+<h3>¿Cuántas cotizaciones habría que adelantar?</h3>
+<?php if($needed!==null&&$needed>0&&$needed<=1): ?>
+<p>Con una mejora proporcional en todo el equipo, haría falta adelantar el <strong><?= $pct($needed,1) ?></strong> de las cotizaciones que hoy tardarían más de dos horas y enviarlas dentro de las dos primeras horas hábiles. La meta de empresa puede cumplirse aunque algún asesor quede por debajo de su meta.</p>
+<?php elseif($totals[0]>=$goal): ?><p>La referencia histórica alcanza la meta de empresa.</p>
+<?php else: ?><p>Adelantar las cotizaciones por sí solo no cubre la meta en este escenario.</p><?php endif ?>
+<div class="scroll"><table><thead><tr><th>Ofertas tardías adelantadas a ≤ 2 h</th><th>Rendimiento previsto</th><th>Nuevas con 20 % menos de conversión</th></tr></thead><tbody>
+<?php foreach([0,0.5,0.7,0.8,1] as $fraction):
+$forecast=$totals[0]+$fraction*$gain;
+$newForecast=$newTotals[0]+$fraction*($newTotals[4]-$newTotals[0]); ?>
+<tr><td><?= $pct($fraction,1) ?></td>
+<?php foreach([$forecast,$forecast-0.2*$newForecast] as $value): ?><td><?= number_format($value,1,',','.') ?> · <?= $pct($value,$volume) ?></td><?php endforeach ?>
+</tr><?php endforeach ?></tbody></table></div>
+<p>El descuento relativo del 20 % sobre la conversión anual de las dos nuevas es una prueba de sensibilidad elegida para evaluar el riesgo de aprendizaje. No es un dato observado.</p>
 <p>Ejercicio de sensibilidad, no una probabilidad de cumplimiento. Cada columna es independiente. Las cifras no cambian el presupuesto.</p></section>

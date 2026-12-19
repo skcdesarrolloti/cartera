@@ -79,8 +79,7 @@ final class RentalSilence
                     if($value!==null)$groups[$who][(int)$target][$field][]=$value;
                 }
             }
-            $tickets[$key]=['cohort'=>$target?'Sin respuesta':'Entregada','name'=>($r['responsable']['nombre']??'Sin asignar'),'date'=>substr($r['creada']??'—',0,10),
-                ]+$metrics;
+            $tickets[$key]=['cohort'=>$target?'Sin respuesta':'Entregada','name'=>($r['responsable']['nombre']??'Sin asignar'),'date'=>substr($r['creada']??'—',0,10)]+$metrics;
         }
         uasort($groups,static fn($a,$b)=>count($b[1]['n']??[])<=>count($a[1]['n']??[]));
         $types=array_map('count',$types);
@@ -145,7 +144,6 @@ final class RentalSilence
             $times[]=self::measure($r,$batch['events'][$key]??[],$types,$quality,false)+[
                 'agent'=>(int)($r['responsable']['id_empleado']??0),
                 'won'=>(int)(($r['estado']['comercial']??'')==='Entregado'),
-                'month'=>(int)substr($r['creada'],5,2)
             ];
         }
         return ['conversion'=>ConversionTiming::summarize($times)];

@@ -106,4 +106,14 @@ $series=App\Services\ConversionTiming::summarize($points)['all'];
 checkDemand($series['quote'][0]===[1,1]&&$series['after'][3]===[0,1]&&$series['after'][6]===[1,1]);
 checkDemand(App\Services\ConversionTiming::scenario($series,4,1)===0.625);
 checkDemand(App\Services\ConversionTiming::scenario($series,2,0)===0.5);
+$tab='conversion';$id=0;$month=0;
+$fixtureRate=['tasks'=>4,'delivered'=>2,'paused'=>0];
+$model['funnel']=['people'=>[],'total'=>['tasks'=>12,'delivered'=>6,'paused'=>0],'excluded'=>0];
+$journey=['conversion'=>['all'=>App\Services\ConversionTiming::summarize(array_merge($points,$points,$points))['all']]];
+foreach([5,1508,2837] as $agentId){
+    $model['funnel']['people'][$agentId]=$fixtureRate+['name'=>'Prueba'];
+    $journey['conversion'][$agentId]=$series;
+}
+ob_start();require dirname(__DIR__).'/app/Views/finanzas/demanda_arriendo.php';$html=ob_get_clean();
+checkDemand(str_contains($html,'Escenarios de 2027')&&str_contains($html,'3.091')&&str_contains($html,'20 % menos'));
 echo "OK demanda, períodos, vistas y exclusiones\n";
