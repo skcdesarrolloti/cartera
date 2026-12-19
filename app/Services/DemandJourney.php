@@ -16,7 +16,7 @@ final class DemandJourney
     {
         if(!in_array($tab,['cierres','tiempos','demanda','evolucion'],true))return [];
         $manager=self::manager($auth);
-        if(!$manager&&(!$id||$id!==(int)($auth['id_empleado']??0)))return ['warning'=>'Selecciona tu propia ficha para consultar el detalle. El acceso de equipo requiere perfil de gerencia o supervisor.'];
+        if($tab==='cierres'&&!$manager&&(!$id||$id!==(int)($auth['id_empleado']??0)))return ['warning'=>'Selecciona tu propia ficha para consultar el detalle. El acceso de equipo requiere perfil de gerencia o supervisor. Cargo de tu sesión · '.(trim($auth['cargo']??'')?:'sin definir')];
         $query=['year'=>$year,'tema'=>'Arriendo','rol'=>$id?'consultor':'gerencia']
             +($month?['month'=>$month]:['month_from'=>1,'month_to'=>$cut])+($id?['id_empleado'=>$id]:[]);
         $type=$tab==='tiempos'?'tiempos':($tab==='cierres'&&$ticket?'eventos':'detalle');
