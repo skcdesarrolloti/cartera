@@ -1,0 +1,104 @@
+<?php
+declare(strict_types=1);
+namespace App\Services;
+
+final class DemandJourney
+{
+    public static function manager(array $auth):bool
+    {
+        $allowed=explode(',',(string)getenv('CARTERA_DEMANDA_SUPERVISORES'));
+        $id=(int)($auth['id_empleado']??0);
+        return ($id>0&&in_array((string)$id,array_map('trim',$allowed),true))
+            ||preg_match('/^(gerencia general|gerente general|representante legal|rep\.? legal)$/iu',trim($auth['cargo']??''))===1;
+    }
+
+    public static function read(array $auth,int $year,int $month,int $cut,int $id,string $tab,int $ticket):array
+    {
+        if(!in_array($tab,['cierres','tiempos','demanda','evolucion'],true))return [];
+        $manager=self::manager($auth);
+        if(!$manager&&(!$id||$id!==(int)($auth['id_empleado']??0)))return ['warning'=>'Selecciona tu propia ficha para consultar el detalle. El acceso de equipo requiere perfil de gerencia o supervisor.'];
+        $query=['year'=>$year,'tema'=>'Arriendo','rol'=>$id?'consultor':'gerencia']
+            +($month?['month'=>$month]:['month_from'=>1,'month_to'=>$cut])+($id?['id_empleado'=>$id]:[]);
+        $type=$tab==='tiempos'?'tiempos':($tab==='cierres'&&$ticket?'eventos':'detalle');
+        if($type==='eventos')$query+=['id_ticket'=>$ticket,'incluir_llamadas_sin_tarea'=>0];
+        if($type==='detalle')$query['limit']=500;
+        $rows=[];$total=null;
+        do{
+            [$raw,$http]=ReportesApi::send('reportes/tickets/conversion/'.$type,$query,false,5,35);
+            $response=json_decode((string)$raw,true);
+            if($http!==200||!is_array($response)||!ReportesApi::valid($response)){
+                return ['warning'=>"Detalle de Reportes pendiente (HTTP $http). No se presentan datos parciales."];
+            }
+            if($type==='tiempos')return ['intervals'=>$response['tramos']??[]];
+            if($type==='eventos'){
+                $events=[];
+                foreach($response['eventos']??[] as $event){
+                    if((int)$event['id_tarea']===$ticket)$events[$event['id']]=$event;
+                }
+                return ['ticket'=>$ticket,'events'=>$events];
+            }
+            $page=$response['paginacion']??[];
+            $total??=(int)($page['total']??-1);
+            if($total!==(int)($page['total']??-1))break;
+            foreach($response['filas']??[] as $row){
+                $key=(int)($row['id']??0);
+                if(!$key||isset($rows[$key])||($id&&$id!==(int)($row['responsable']['id_empleado']??0)))return ['warning'=>'La página contiene una tarea repetida o fuera del filtro. Actualiza la consulta.'];
+                $rows[$key]=$row;
+            }
+            $cursor=(int)($page['siguiente_cursor']??0);
+            if(!$cursor||$cursor<=($query['cursor']??0)||empty($response['filas']))break;
+            $query['cursor']=$cursor;
+        }while(count($rows)<$total);
+        if(count($rows)!==$total)return ['warning'=>'Faltan páginas del detalle. Actualiza la consulta para conciliar los totales.'];
+        return self::group($rows);
+    }
+
+    public static function group(array $rows):array
+    {
+        $cases=$months=$counts=$searches=$controls=[];
+        $valid=0;
+        foreach($rows as $key=>$r){
+            $state=$r['estado'];
+            if($state['grupo']==='excluida'||in_array($state['comercial']??'', ['Captado','Recaptado','Duplicado','Vendido'],true))continue;
+            $valid++;
+            $month=(int)substr((string)$r['creada'],5,2);
+            $months[$month]??=array_fill_keys(['tasks','quotes','visits','studies','approved','delivered'],0);
+            $months[$month]['tasks']++;
+            foreach(['quotes'=>'primera_cotizacion','visits'=>'primera_visita','studies'=>'primer_estudio','approved'=>'aprobacion'] as $field=>$hit){
+                if(!empty($r['hitos'][$hit]))$months[$month][$field]++;
+            }
+            if($state['comercial']==='Entregado')$months[$month]['delivered']++;
+            $diff=in_array($state['conciliacion']??'',['entregado_sin_vinculo','vinculado_otro_estado'],true);
+            if($diff||in_array($state['grupo'],['en_gestion','por_aclarar'],true)||!empty($r['revision_sugerida']))$cases[$key]=$r;
+            $bucket=(string)($r['id_busqueda']?:$key);
+            $searches[$bucket]=true;
+            $d=$r['demanda']??[];
+            $price=$d['canon_tope']??null;
+            $band=is_numeric($price)&&$price>0?match(true){
+                $price<=1000000=>'Hasta $1 millón',$price<=2000000=>'Más de $1 a $2 millones',
+                $price<=3000000=>'Más de $2 a $3 millones',$price<=5000000=>'Más de $3 a $5 millones',default=>'Más de $5 millones'
+            }:null;
+            foreach(['tipo'=>[$d['tipo_inmueble']??null],'zona'=>$d['barrios']??[],'canon'=>[$band],
+                'causa'=>[$r['cierre']['causa']??null],'subcausa'=>[$r['cierre']['subcausa']??null]] as $metric=>$values){
+                foreach((array)$values as $label){
+                    if(is_array($label))$label=$label['nombre']??$label['barrio']??null;
+                    if(!is_string($label)||trim($label)==='')continue;
+                    $controls[$metric][trim($label)][$bucket]=true;
+                }
+            }
+        }
+        foreach($controls as $metric=>$entries){
+            $seen=[];
+            foreach($entries as $label=>$ids){
+                $counts[$metric][$label]=count($ids);
+                $seen+=$ids;
+            }
+            arsort($counts[$metric]);
+            $coverage[$metric]=count($seen);
+        }
+        $coverage??=[];
+        $unique=count($searches);
+        ksort($months);
+        return compact('months','counts','coverage','cases','valid','unique');
+    }
+}

@@ -36,14 +36,16 @@ $bars=static function(array $values,int $base)use($h,$pct,$num){
 <small>Una búsqueda por ticket creado en el período · <?= $num($f['excluded']) ?> exclusiones por estado · La conversión usa el estado comercial actual.</small>
 <?php endif ?></section>
 <?php if(!$pending&&!empty($t['tasks'])): ?>
-<?php if($tab==='embudo'): ?>
+<?php require __DIR__.'/demanda_recorrido.php'; ?>
+<?php if($tab==='evolucion'): ?>
+<?php elseif($tab==='embudo'): ?>
 <?php $phone=$model['calls'][$id?:'all']??null; ?>
 <section><h2>Primer contacto · llamadas de arriendo</h2>
 <p><strong><?= $num($phone[0]??null) ?></strong> llamadas · <strong><?= $num($phone[1]??null) ?></strong> tickets creados desde llamadas · <?= $pct($phone[1]??0,$phone[0]??0) ?></p>
 <small>Por funcionario de la llamada. El responsable de la tarea puede cambiar. Las tareas también llegan por otros medios. Falta el vínculo individual para medir asignación, primera respuesta, cotización, cita y visita efectiva.</small></section>
 <div class="two"><section><h2>De las tareas a las entregas</h2><p>Porcentaje sobre las tareas de colocación seleccionadas.</p>
 <?php $bars(['Tareas'=>$t['tasks'],'Con estudio'=>$t['study'],'Con aprobación'=>$t['approved'],'Entrega vinculada al estudio'=>$t['linked']],$t['tasks']); ?>
-<?php if(($t['matched']??0)!==$t['delivered']||($t['matched']??0)!==$t['linked']): ?><div class="note"><?= $num($t['delivered']) ?> figuran como entregadas y <?= $num($t['linked']) ?> tienen entrega vinculada al estudio. Coinciden <?= $num($t['matched']??0) ?>. Revisar <?= $num($t['delivered']-($t['matched']??0)) ?> sin vínculo y <?= $num($t['linked']-($t['matched']??0)) ?> vinculadas con otro estado. No se suman.</div><?php endif ?>
+<?php if(($t['matched']??0)!==$t['delivered']||($t['matched']??0)!==$t['linked']): ?><div class="note"><?= $num($t['delivered']) ?> figuran como entregadas y <?= $num($t['linked']) ?> tienen entrega vinculada al estudio. Coinciden <?= $num($t['matched']??0) ?>. Sin vínculo · <?= $num($t['delivered']-($t['matched']??0)) ?>. Con vínculo y otro estado · <?= $num($t['linked']-($t['matched']??0)) ?>. No se suman.</div><?php endif ?>
 </section><section><h2>Conversión entre etapas</h2>
 <?php foreach([['Tarea → estudio','study','tasks'],['Estudio → aprobación','approved','study'],['Aprobación → entrega vinculada','linked','approved']] as [$name,$a,$b]): ?>
 <p><?= $name ?> <strong style="float:right"><?= $pct($t[$a],$t[$b]) ?></strong></p>

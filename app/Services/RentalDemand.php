@@ -5,7 +5,7 @@ namespace App\Services;
 /** Adaptador de lectura. No entrega al navegador datos de contacto ni respuestas crudas. */
 final class RentalDemand
 {
-    public const TABS=['embudo'=>'Embudo comercial','tiempos'=>'Tiempos de atención','demanda'=>'Demanda insatisfecha','cierres'=>'Seguimiento y cierres'];
+    public const TABS=['evolucion'=>'Evolución','embudo'=>'Embudo comercial','tiempos'=>'Tiempos de atención','demanda'=>'Qué buscan y qué falta','cierres'=>'Seguimiento y cierres'];
     private const EXCLUDE=['Captado','Recaptado','Duplicado','Vendido'];
     private const FIELDS=['total_tickets'=>'tasks','tickets_con_estudio'=>'study','tickets_con_estudio_aprobado'=>'approved','entregados'=>'linked'];
 
@@ -14,6 +14,10 @@ final class RentalDemand
         $range=$month?['month'=>$month]:['month_from'=>1,'month_to'=>$cut];
         $person=$id?['id_empleado'=>$id]:[];
         $q=['company'=>['route'=>'reportes/tickets/conversion','year'=>$year]+$range];
+        if($tab==='evolucion'){
+            $past=$year-1;
+            if($past>=2023)$q['previous']=['route'=>'reportes/tickets/conversion','year'=>$past]+$range+$person;
+        }
         if($id)$q['personal']=$q['company']+$person;
         if($tab==='embudo')$q['calls']=['route'=>'llamadas/estadisticas','year'=>$year,'motivo'=>'Arriendo','ligero'=>1,'include_advanced'=>0]+$range;
         if($tab==='cierres'){
@@ -35,7 +39,7 @@ final class RentalDemand
             if(!is_array($data)||(!ReportesApi::valid($data)&&!($key==='times'&&isset($data['colocaciones'])&&empty($data['error']))))continue;
             $query=$queries[$key];
             if($key!=='tasks'&&isset($query['year'])&&(int)($data['year']??0)!==$query['year'])continue;
-            if(in_array($key,['personal','company','roster','types'],true)){
+            if(in_array($key,['personal','company','roster','types','previous'],true)){
                 $filters=$data['filters']??[];
                 if((int)($filters['id_empleado']??0)!==($query['id_empleado']??0))continue;
                 if($key==='types'){

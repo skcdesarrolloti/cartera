@@ -6,7 +6,7 @@ use App\Http\Request;
 use App\Infrastructure\Database;
 use App\Navigation\DashboardSidebarMenuBuilder;
 use App\Repositories\AreaRepository;
-use App\Services\{FinancialAreaScopeService,RentalDemand,StrategicObjectivesService};
+use App\Services\{DemandJourney,FinancialAreaScopeService,RentalDemand,StrategicObjectivesService};
 
 final class RentalDemandController
 {
@@ -43,7 +43,18 @@ final class RentalDemandController
         try{$data=RentalDemand::read($queries);}
         catch(\Throwable){error_log('Demanda de arriendo: no se pudo consultar Reportes.');}
         $model=RentalDemand::build($data,$year,$month,$id,$cut);
+        $previous=$data['previous']??[];
+        $prior=RentalDemand::funnel($previous['por_funcionario_estado_comercial']??[],(int)($previous['totales']['total_tickets']??-1));
         unset($data);
+        $ticket=max(0,(int)$this->request->query('ticket',0));
+        $journey=[];
+        if(!$pending&&!empty($model['funnel']['total']['tasks'])){
+            try{
+                $journey=DemandJourney::read($_SESSION['cartera_auth'],$year,$month,$cut,$id,$tab,$ticket);
+            }catch(\Throwable){
+                $journey=['warning'=>'No se pudo consultar el recorrido. Se mantiene pendiente.'];
+            }
+        }
         require dirname(__DIR__).'/Views/finanzas/demanda_arriendo.php';
     }
 }
