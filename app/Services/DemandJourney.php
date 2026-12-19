@@ -14,11 +14,17 @@ final class DemandJourney
 
     public static function read(array $auth,int $year,int $month,int $cut,int $id,string $tab,int $ticket):array
     {
-        if(!in_array($tab,['conversion','respuesta','cierres','tiempos','demanda','evolucion','precios','cotizados'],true))return [];
+        if(!in_array($tab,['alertas','conversion','respuesta','cierres','tiempos','demanda','evolucion','precios','cotizados'],true))return [];
         $manager=self::manager($auth);
-        if(in_array($tab,['respuesta','cierres'],true)&&!$manager&&(!$id||$id!==(int)($auth['id_empleado']??0)))return ['warning'=>'Selecciona tu propia ficha para consultar el detalle. El acceso de equipo requiere perfil de gerencia o supervisor. Cargo de tu sesión · '.(trim($auth['cargo']??'')?:'sin definir')];
+        if(in_array($tab,['alertas','respuesta','cierres'],true)&&!$manager&&(!$id||$id!==(int)($auth['id_empleado']??0)))return ['warning'=>'Selecciona tu propia ficha para consultar el detalle. El acceso de equipo requiere perfil de gerencia o supervisor. Cargo de tu sesión · '.(trim($auth['cargo']??'')?:'sin definir')];
         $query=['year'=>$year,'tema'=>'Arriendo','rol'=>$id?'consultor':'gerencia']
             +($month?['month'=>$month]:['month_from'=>1,'month_to'=>$cut])+($id?['id_empleado'=>$id]:[]);
+        if($tab==='alertas'){
+            $batch=RentalSilence::fetch($query,$id);
+            if(isset($batch['warning']))return $batch;
+            $cutoff=(new \DateTimeImmutable(sprintf('%04d-%02d-01',$year,$cut),new \DateTimeZone('America/Bogota')))->modify('first day of next month')->getTimestamp();
+            return ['simulation'=>RentalAlertSimulation::run($batch['rows'],$batch['events'],$cutoff)];
+        }
         if($tab==='conversion')return RentalSilence::conversion($query,$id);
         if($tab==='respuesta')return RentalSilence::read($query,$id);
         $type=$tab==='tiempos'?'tiempos':($tab==='cierres'&&$ticket?'eventos':'detalle');

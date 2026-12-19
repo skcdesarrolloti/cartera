@@ -30,6 +30,31 @@ final class CommercialHours
         return $cache[$year]=array_fill_keys($dates,true);
     }
 
+    private static function shifts(int $day):array
+    {
+        $dow=(int)gmdate('N',$day);
+        if($dow===7||isset(self::holidays((int)gmdate('Y',$day))[gmdate('m-d',$day)]))return [];
+        return $dow===6?[[8,12]]:[[8,12],[14,18]];
+    }
+
+    /** Instante del siguiente control de cinco minutos dentro de la jornada. */
+    public static function checkAt(int $start,int $minutes):int
+    {
+        $remaining=$minutes*60;
+        for($day=intdiv($start-18000,86400)*86400+18000;;$day+=86400){
+            foreach(self::shifts($day) as [$from,$until]){
+                $a=max($start,$day+$from*3600);
+                $b=$day+$until*3600;
+                if($a>=$b)continue;
+                if($remaining<$b-$a){
+                    $check=intdiv($a+$remaining+299,300)*300;
+                    if($check<$b)return $check;
+                }
+                $remaining=max(0,$remaining-($b-$a));
+            }
+        }
+    }
+
     public static function elapsed(?int $start,?int $end):?float
     {
         if(!$start||!$end||$start>$end)return null;
@@ -37,9 +62,7 @@ final class CommercialHours
         $seconds=0;
         $day=intdiv($start-18000,86400)*86400+18000;
         for(;$day<$end;$day+=86400){
-            $dow=(int)gmdate('N',$day);
-            if($dow===7||isset(self::holidays((int)gmdate('Y',$day))[gmdate('m-d',$day)]))continue;
-            foreach($dow===6?[[8,12]]:[[8,12],[14,18]] as [$from,$until]){
+            foreach(self::shifts($day) as [$from,$until]){
                 $seconds+=max(0,min($end,$day+$until*3600)-max($start,$day+$from*3600));
             }
         }

@@ -14,7 +14,7 @@ final class RentalSilence
         return self::analyze($lost['rows']+$won['rows'],$lost['events']+$won['events']);
     }
 
-    private static function fetch(array $query,int $id):array
+    public static function fetch(array $query,int $id):array
     {
         $query['limit']=500;
         $rows=$events=[];
@@ -45,7 +45,7 @@ final class RentalSilence
             }
             foreach($pages['history']['eventos'] as $e){
                 $key=(int)$e['id_tarea'];
-                if(isset($rows[$key]))$events[$key][$e['id']]=[$e['tipo'],$e['fecha'],$e['tipo_hora']??null,$e['precision']??null,!empty($e['automatico'])];
+                if(isset($rows[$key]))$events[$key][$e['id']]=[$e['tipo'],$e['fecha'],$e['tipo_hora']??null,$e['precision']??null,!empty($e['automatico']),$e['detalle']['a']??null];
             }
             $next=(int)($page['siguiente_cursor']??0);
             if($next<=($query['cursor']??0))break;

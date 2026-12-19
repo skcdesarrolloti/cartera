@@ -7,7 +7,7 @@ final class RentalDemand
 {
     public const TABS=[
         'evolucion'=>'Evolución','embudo'=>'Embudo','conversion'=>'Conversión','demanda'=>'Demanda',
-        'tiempos'=>'Tiempos','cierres'=>'Supervisión','respuesta'=>'Sin respuesta'
+        'tiempos'=>'Tiempos','cierres'=>'Supervisión','respuesta'=>'Sin respuesta','alertas'=>'Simular alertas'
     ];
     public const PRICES=['precios'=>'Presupuestos','cotizados'=>'Comparar cotizaciones'];
     public const QUESTIONS=[

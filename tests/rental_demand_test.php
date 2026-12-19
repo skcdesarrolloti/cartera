@@ -116,4 +116,15 @@ foreach([5,1508,2837] as $agentId){
 }
 ob_start();require dirname(__DIR__).'/app/Views/finanzas/demanda_arriendo.php';$html=ob_get_clean();
 checkDemand(str_contains($html,'Escenarios de 2027')&&str_contains($html,'3.091')&&str_contains($html,'20 % menos'));
+$start=strtotime('2026-03-20 17:30 -0500');
+checkDemand(App\Services\CommercialHours::checkAt($start,60)===strtotime('2026-03-21 08:30 -0500'));
+checkDemand(App\Services\CommercialHours::checkAt(strtotime('2026-03-21 11:00 -0500'),480)===strtotime('2026-03-24 17:00 -0500'));
+$lost['hitos']['asignacion']=$lost['hitos']['tarea_creada'];
+$lost['hitos_evidencia']['asignacion']=['tipo_hora'=>'real'];
+$sim=App\Services\RentalAlertSimulation::run([23=>$lost],[23=>[$attempt,$attempt]],strtotime('2026-04-01'));
+checkDemand($sim['groups']['all']['super']===1&&$sim['groups']['all']['candidate']===1&&$sim['cases'][23]['date']==='2026-03-05 16:00');
+checkDemand($sim['groups']['all']['pre']===2&&$sim['groups']['all']['correct']===1);
+$lost['hitos']['primera_cotizacion']='2026-03-05T12:00:00-05:00';
+$sim=App\Services\RentalAlertSimulation::run([23=>$lost],[23=>[$attempt]],strtotime('2026-04-01'));
+checkDemand($sim['groups']['all']['correct']===0&&$sim['groups']['all']['super']===0);
 echo "OK demanda, períodos, vistas y exclusiones\n";
