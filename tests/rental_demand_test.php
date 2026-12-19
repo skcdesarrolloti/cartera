@@ -21,6 +21,8 @@ checkDemand(R::build($d,2026,2,0,2)['unique']===4);
 checkDemand(R::build($d,2026,2,5,2)['funnel']===null);
 checkDemand(R::funnel($fixture['por_funcionario_estado_comercial'],9)===null);
 checkDemand(R::build([],2026,1,0,2)['gap']===null);
+$open=R::build(['roster'=>['por_funcionario'=>[['id_empleado'=>5,'funcionario'=>'Jocabeth']]]],2026,12,5,11);
+checkDemand($open['people'][5]==='Jocabeth'&&$open['funnel']===null);
 $year=$current=2026;$month=$id=0;$cut=2;$pending=false;$sidebarSections=[];$now=new DateTimeImmutable();$base='';$url='/demanda';
 foreach(R::TABS as $tab=>$label){
     foreach(R::queries(2026,2,5,2,$tab) as $q)checkDemand(ReportesApi::RUTAS[$q['route']]==='GET');

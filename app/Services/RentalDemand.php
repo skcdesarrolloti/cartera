@@ -30,7 +30,7 @@ final class RentalDemand
             if(!is_array($data)||(!ReportesApi::valid($data)&&!($key==='times'&&isset($data['colocaciones'])&&empty($data['error']))))continue;
             $query=$queries[$key];
             if(isset($query['year'])&&(int)($data['year']??0)!==$query['year'])continue;
-            if(in_array($key,['personal','company','types'],true)){
+            if(in_array($key,['personal','company','roster','types'],true)){
                 $filters=$data['filters']??[];
                 if((int)($filters['id_empleado']??0)!==($query['id_empleado']??0))continue;
                 if($key==='types'){
@@ -81,7 +81,7 @@ final class RentalDemand
     public static function build(array $data,int $year,int $month,int $id,int $cut):array
     {
         $people=[];
-        foreach($data['company']['por_funcionario']??[] as $r){
+        foreach(array_merge($data['roster']['por_funcionario']??[],$data['company']['por_funcionario']??[]) as $r){
             $key=(int)($r['id_empleado']??0);
             if($key>0)$people[$key]=(string)$r['funcionario'];
         }

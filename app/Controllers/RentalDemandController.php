@@ -33,10 +33,15 @@ final class RentalDemandController
         $sidebarSections=(new DashboardSidebarMenuBuilder())->build($year,$month,$area,0,'','informe_anio','','','','niif',$area,$current+1);
         if(session_status()===PHP_SESSION_ACTIVE)session_write_close();
         $data=[];
-        if(!$pending){
-            try{$data=RentalDemand::read(RentalDemand::queries($year,$month,$id,$cut,$tab));}
-            catch(\Throwable){error_log('Demanda de arriendo: no se pudo consultar Reportes.');}
+        // El selector se alimenta del acumulado cerrado aunque el mes esté abierto.
+        $roster=RentalDemand::queries($cut?$year:$year-1,0,0,$cut?:12,'cierres')['company'];
+        $queries=$pending?[]:RentalDemand::queries($year,$month,$id,$cut,$tab);
+        if($month||$pending){
+            if($id)unset($queries['company']);
+            $queries['roster']=$roster;
         }
+        try{$data=RentalDemand::read($queries);}
+        catch(\Throwable){error_log('Demanda de arriendo: no se pudo consultar Reportes.');}
         $model=RentalDemand::build($data,$year,$month,$id,$cut);
         unset($data);
         require dirname(__DIR__).'/Views/finanzas/demanda_arriendo.php';
