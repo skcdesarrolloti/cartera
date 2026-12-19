@@ -27,6 +27,8 @@ final class ReportesApi
         'reportes/contratos/desocupaciones'=>'GET',
         'reportes/captaciones'=>'GET',
         'reportes/tickets/conversion'=>'GET',
+        'reportes/tickets'=>'GET',
+        'reportes/cotizaciones'=>'GET',
         'reportes/colocaciones/indicadores'=>'GET',
         'reportes/financiero'=>'GET',
     ];
@@ -43,7 +45,9 @@ final class ReportesApi
         'reportes/estudios-aseguradoras'=>'Asesores: semanal y evaluación mensual',
         'reportes/contratos/desocupaciones'=>'Asesores: evaluación mensual',
         'reportes/captaciones'=>'Asesores: evaluación mensual',
-        'reportes/tickets/conversion'=>'Asesores: evaluación mensual',
+        'reportes/tickets/conversion'=>'Evaluación mensual e Inteligencia de demanda',
+        'reportes/tickets'=>'Inteligencia de demanda · tipo de inmueble en desistimientos',
+        'reportes/cotizaciones'=>'Inteligencia de demanda · cotizaciones de arriendo y tareas únicas',
         'reportes/colocaciones/indicadores'=>'Asesores: evaluación mensual y comparativo',
         'reportes/financiero'=>'Objetivos estratégicos: créditos a propietarios',
     ];
