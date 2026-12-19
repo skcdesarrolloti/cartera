@@ -137,13 +137,26 @@ $cutAt=strtotime('2026-04-01');
 checkDemand(App\Services\DemandRecovery::outcome($chain,[11=>[$done]],$cutAt)===null);
 checkDemand(App\Services\DemandRecovery::outcome($chain,[11=>[$hit,$hit,$done]],$cutAt)===['2026-03',1]);
 checkDemand(App\Services\DemandRecovery::outcome($chain,[11=>[$hit,$done]],strtotime('2026-03-11'))===['2026-03',0]);
-$coverage=App\Services\DistrictCoverage::cross(['names'=>['manga'=>'Manga'],'stock'=>['rent'=>[],'both'=>['castillogrande'=>1]]],[
-['asked'=>['Castillo Grande'],'notes'=>['Castillogrande','Crespo'],'type'=>'Apartamento','lost'=>true],
-['asked'=>['Crespo'],'notes'=>[],'type'=>'Casa','lost'=>false]],'Apartamento');
-$indexed=array_column($coverage,null,'name');
-checkDemand($indexed['Castillo Grande']['total']===1&&$indexed['Castillo Grande']['notes']===0);
-checkDemand($indexed['Crespo']['action']==='Validar zona sin oferta');
-checkDemand($indexed['Manga']['action']==='Explorar con campaña'&&$indexed['Crespo']['asked']===0);
+$sampleUnit=['ref'=>'abc','tipo'=>'Apartamento','modalidad'=>'mixta','situacion_al_corte'=>'disponible','clave_barrio'=>'castillogrande','barrio'=>'Castillogrande',
+'intervalos'=>[['inicio'=>'2026-05-01','fin'=>'2026-05-31'],['inicio'=>'2026-10-01','fin'=>null,'vigente'=>true]]];
+$apiTotals=['publicados'=>['arriendo'=>0,'mixta'=>2],'arrendados'=>0,'inciertos'=>0];
+$snap=['totales'=>$apiTotals,'cobertura_historica'=>['completa'=>true],'inmuebles'=>[$sampleUnit,$sampleUnit],
+'por_barrio'=>[['clave'=>'castillogrande','barrio'=>'Castillogrande','en_catalogo'=>true]+$apiTotals]];
+$supply=App\Services\DistrictCoverage::supply($snap,[['barrio'=>'Manga'],['barrio'=>'Crespo']]);
+checkDemand(count($supply['repeated'])===1&&$supply['tot']['both']===1);
+$profiles=[['asked'=>['Castillo Grande'],'notes'=>['Castillogrande','Crespo'],'type'=>'Apartamento','lost'=>true,'date'=>'2026-05-07'],
+['asked'=>['Crespo'],'notes'=>[],'type'=>'Casa','lost'=>false,'date'=>'2026-11-03']];
+$indexed=array_column(App\Services\DistrictCoverage::cross($supply,$profiles,'Apartamento'),null,'name');
+checkDemand($indexed['Castillogrande']['total']===1&&$indexed['Castillogrande']['notes']===0&&$indexed['Castillogrande']['listed']===1);
+checkDemand($indexed['Crespo']['gap']===1&&$indexed['Crespo']['asked']===0&&$indexed['Manga']['action']==='Explorar con campaña');
+$profiles[0]['date']='2026-08-02';
+$indexed=array_column(App\Services\DistrictCoverage::cross($supply,$profiles,''),null,'name');
+checkDemand($indexed['Castillogrande']['gap']===1&&$indexed['Castillogrande']['pairs'][0]['stock']===1);
+$supply['dates']['castillogrande']['apartamento'][]=['','2026-09-01',true];
+$indexed=array_column(App\Services\DistrictCoverage::cross($supply,$profiles,''),null,'name');
+checkDemand($indexed['Castillogrande']['unknown']===1&&$indexed['Castillogrande']['gap']===0);
+$snap['totales']['arrendados']=1;
+checkDemand(App\Services\DistrictCoverage::supply($snap,[])===[]);
 $nov=R::queries(2026,11,5,11,'evolucion');
 checkDemand($nov['previous']['month']===11&&$nov['personal']['month']===11&&$nov['previous']['year']===2025&&$nov['personal']['year']===2026);
 echo "OK demanda, períodos, vistas y exclusiones\n";

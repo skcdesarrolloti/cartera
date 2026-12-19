@@ -2,40 +2,57 @@
 use App\Services\DistrictCoverage;
 $kind=$kind??'';
 $supply=$supply??[];
-$complete=isset($supply['stock']['rent'],$supply['stock']['both']);
+if(($j['valid']??null)!==$t['tasks']||empty($ev['profiles'])): ?>
+<section id="q4"><p class="note">Falta conciliar las búsquedas del período. No se generan prioridades.</p></section>
+<?php return; endif;
 $districts=DistrictCoverage::cross($supply,$ev['profiles'],$kind);
+$summary=$supply['tot']??null;
+$pairs=[];
+foreach($districts as $row)foreach($row['pairs'] as $pair)$pairs[]=$pair;
+usort($pairs,static fn($a,$b)=>[$b['asked'],$b['n']]<=>[$a['asked'],$a['n']]?:strcmp($a['zone'],$b['zone']));
+$selected=array_filter($ev['profiles'],static fn($profile)=>$kind===''||DistrictCoverage::key($kind)===DistrictCoverage::key($profile['type']));
+$asked=count(array_filter($selected,static fn($p)=>!empty($p['asked'])));
 ?>
-<section id="q4"><h2>Cobertura y demanda · <?= $h($kind?:'Todos los tipos') ?></h2>
-<p><?= $num($stats['zones']) ?> de <?= $num($stats['total']) ?> búsquedas del período con barrio solicitado en el formulario, antes de filtrar por tipo.</p>
-<?php if(!$complete): ?><p class="note">Oferta sin conciliar. Una raya indica información pendiente.</p><?php endif ?>
-<p>Oferta de toda la empresa al corte de <?= $months[$month?:$cut] ?> de <?= $year ?> según Reportes. Las búsquedas corresponden a <?= $h($who) ?>.</p>
-<p class="next-step">Primero confirma las menciones en los tickets. Donde falte oferta, prueba una campaña de búsqueda de interesados y registra el barrio, el tipo y el tope antes de captar.</p>
-<?php
-$priorities=array_values(array_filter($districts,static fn($r)=>$r['action']==='Validar zona sin oferta'));
-if($priorities): ?>
-<h3>Sin publicaciones al corte · revisar primero</h3>
-<div class="scroll"><table><thead><tr><th>Barrio</th><th>Menciones</th><th>Sin negocio</th><th>Tipo más frecuente en esos casos</th></tr></thead><tbody>
-<?php foreach(array_slice($priorities,0,3) as $r): ?>
-<tr><td><?= $h($r['name']) ?></td><td><?= $r['notes'] ?></td><td><?= $r['lost'] ?></td><td><?= $h(array_key_first($r['mix'])) ?> · <?= $num(max($r['mix'])) ?></td></tr>
+<section id="q4"><h2>Cobertura histórica · <?= $h($kind?:'Todos los tipos') ?></h2>
+<p>Inventario de la empresa al <?= (new DateTimeImmutable(sprintf('%04d-%02d-01',$year,$month?:$cut)))->format('t/m/Y') ?> · Demanda de <?= $h($who) ?> en el período seleccionado.</p>
+<?php if($summary): ?>
+<div class="cards">
+<div>Disponibles para arriendo <?= $help('Arriendo exclusivo y mixtos publicados sin contrato vigente. Se excluyen ventas exclusivas y se cuenta cada referencia una sola vez.') ?><b><?= $num($summary['rent']+$summary['both']-$summary['occupiedMix']) ?></b></div>
+<div>Arrendados al corte<b><?= $num($summary['leased']) ?></b></div>
+<div>Disponibilidad incierta <?= $help('Arriendos o mixtos sin contrato vigente con fechas insuficientes. Se excluyen de los disponibles.') ?><b><?= $num($summary['uncertainRent']) ?></b></div>
+<div>Búsquedas con barrio pedido<b><?= $num($asked) ?> de <?= $num(count($selected)) ?></b></div>
+</div>
+<details><summary>Conciliar con Reportes · oferta y contratos</summary>
+<p>Reportes devuelve <?= $num($supply['raw']['rent']) ?> publicaciones exclusivas y <?= $num($supply['raw']['both']) ?> mixtas. Al depurar quedan <?= $num($summary['rent']) ?> exclusivas y <?= $num($summary['both']) ?> mixtas. Se excluyen <?= $num($summary['occupiedMix']) ?> mixtas arrendadas que siguen publicadas para venta.</p>
+<p>Registros inciertos de todas las modalidades antes de depurar · <?= $num($supply['raw']['uncertain']) ?>. Referencias repetidas contadas una vez · <?= $h(implode(', ',$supply['repeated'])?:'Ninguna') ?>.</p></details>
+<?php if(!$supply['full']): ?><p class="note">Historia parcial. No se clasifican faltantes.</p><?php endif ?>
+<?php else: ?><p class="note">Cobertura histórica sin conciliar. No se generan prioridades.</p><?php endif ?>
+<?php if(!$asked): ?><p class="note">No hay preferencias de barrio registradas para este filtro. Las menciones pueden corresponder al anuncio. Verifica la ubicación y el tipo con el cliente antes de fijar una meta.</p><?php endif ?>
+<?php if($pairs): ?>
+<h3>Dónde validar la captación <?= $help('Se ordena por pedidos explícitos sin negocio y luego por casos sin publicación conocida del mismo barrio y tipo el día de la búsqueda. Los intervalos inciertos quedan fuera. La ausencia de una publicación no demuestra el motivo de la pérdida.') ?></h3>
+<div class="scroll"><table id="priorities"><thead><tr><th>Barrio</th><th>Tipo registrado</th><th>Sin negocio</th><th>Sin publicación ese día</th><th>De ellos, pedidos</th><th>Disponibles al corte</th><th>Próximo paso</th></tr></thead><tbody>
+<?php foreach(array_slice($pairs,0,8) as $pair): ?>
+<tr><td><?= $h($pair['zone']) ?></td><td><?= $h($pair['type']) ?></td><td><?= $pair['lost'] ?></td><td><b><?= $pair['n'] ?></b></td><td><?= $pair['asked'] ?></td><td><?= $pair['stock'] ?></td>
+<td><?= $pair['stock']?'Revisar oferta actual':($pair['asked']?'Validar para captar':'Confirmar preferencia') ?></td></tr>
 <?php endforeach ?></tbody></table></div>
-<small>Orden por búsquedas sin negocio con mención de la zona. Verifica en el historial si el cliente pidió ese barrio y qué impidió cerrar. Una publicación anterior pudo haberse retirado.</small>
-<?php endif ?>
-<h3>Todos los barrios</h3>
+<p class="next-step">Contrasta las notas con el barrio solicitado y el tope de canon. Si se confirma el interés, busca propietarios de ese tipo de inmueble. Si ya había oferta, revisa las cotizaciones y los tiempos de atención.</p>
+<?php elseif($summary): ?><p>No hay búsquedas sin negocio con una brecha de publicación medible para este filtro.</p><?php endif ?>
+<h3>Barrios y zonas</h3>
 <div class="two"><label>Buscar barrio<input id="zoneSearch" type="search" placeholder="Manga, Crespo…"></label>
 <label>Acción<select id="zoneAction"><option value="">Todas las acciones</option><?php foreach(array_unique(array_column($districts,'action')) as $action): ?><option><?= $h($action) ?></option><?php endforeach ?></select></label></div>
 <p id="zoneCount" aria-live="polite"></p>
 <div class="scroll"><table id="zoneTable"><thead><tr>
-<th>Barrio</th><th>Arriendo <?= $help('Inmuebles publicados exclusivamente para arriendo. Reportes → Oferta, con corte en el mes elegido. La API no certifica la disponibilidad exacta del día en que preguntó el cliente.') ?></th>
-<th>Mixtos <?= $help('Publicados para arriendo o venta. La oferta para arrendar suma exclusivos y mixtos una vez. No incluye venta exclusiva ni contratos vigentes.') ?></th>
-<th>Pedidos <?= $help('Búsquedas únicas con este barrio en el formulario del cliente. Una búsqueda puede incluir más de un barrio. No sumes las filas para contar clientes.') ?></th>
-<th>Solo notas <?= $help('Menciones extraídas del texto sin ese mismo barrio en el formulario. Podrían describir un anuncio. No son solicitudes confirmadas.') ?></th>
-<th>Sin negocio <?= $help('Entre pedidos y menciones, búsquedas desistidas o rechazadas sin entrega vinculada. No implica que faltara inventario.') ?></th>
-<th>Tipos por validar <?= $help('Tipo registrado en las búsquedas sin negocio de la fila. Confirmar que sea el solicitado y no el del anuncio. Cada búsqueda aporta un tipo, usando el último ticket.') ?></th><th>Acción sugerida</th></tr></thead><tbody>
+<th>Barrio</th><th>Disponibles</th><th>Arrendados</th><th>Inciertos</th>
+<th>Pedidos <?= $help('Barrio solicitado en el formulario. Cada búsqueda cuenta una vez por barrio. No sumes zonas para contar clientes.') ?></th>
+<th>Solo notas <?= $help('Menciones sin ese mismo barrio en el campo solicitado. Pueden ser referencias de un anuncio.') ?></th>
+<th>Sin negocio <?= $help('Desistidas o rechazadas sin entrega vinculada. Las tres columnas siguientes distribuyen esos casos según el día en que comenzó la búsqueda.') ?></th>
+<th>Con publicación</th><th>Sin publicación</th><th>Sin base</th><th>Tipos sin publicación</th><th>Acción sugerida</th></tr></thead><tbody>
 <?php foreach($districts as $row): ?>
-<tr><td><?= $h($row['name']) ?></td><td><?= $row['rent']??'—' ?></td><td><?= $row['both']??'—' ?></td>
-<td><?= $row['asked'] ?></td><td><?= $row['notes'] ?></td><td><?= $row['lost'] ?></td>
-<td><?php foreach($row['mix'] as $typeName=>$n): ?><div><?= $h($typeName) ?> · <?= $n ?></div><?php endforeach ?><?= !$row['mix']?'—':'' ?></td><td><?= $h($row['action']) ?></td></tr>
+<tr><td><?= $h($row['name']) ?></td>
+<?php foreach(['total','leased','uncertainRent','asked','notes','lost','listed','gap','unknown'] as $field): ?><td><?= $row[$field]??'—' ?></td><?php endforeach ?>
+<td><?php foreach($row['pairs'] as $pair): ?><div><?= $h($pair['type']) ?> · <?= $pair['n'] ?></div><?php endforeach ?><?= !$row['pairs']?'—':'' ?></td><td><?= $h($row['action']) ?></td></tr>
 <?php endforeach ?></tbody></table></div>
-<details><summary>Fuentes y límites del cruce</summary>
-<p>Reportes · Directorio de barrios, oferta publicada y detalle de tareas. El directorio puede incluir zonas fuera de Cartagena. Se unen nombres sin distinguir tildes, mayúsculas ni la separación de Castillo Grande. Los nombres sin equivalencia pueden aparecer separados. Un cero indica ausencia de registros coincidentes.</p>
-<p>La oferta incluye publicaciones de años anteriores devueltas al corte. No reconstruye los retiros históricos. Los contratos arrendados y las viviendas DANE del mapa no están en este cruce. Al elegir un tipo se excluyen las búsquedas sin tipo confirmado en el campo correspondiente. El detalle de tickets inferior permite revisar las evidencias de todo el período.</p></details></section>
+<details><summary>Academia · Cómo se cruzan las fechas</summary>
+<p>Reportes → Cobertura histórica reconstruye publicaciones, retiros, republicaciones y contratos. El inventario corresponde al último día del mes o al último mes cerrado del año. No se suman saldos mensuales.</p>
+<p>Para cada búsqueda sin negocio se revisan los intervalos del mismo barrio y tipo en el día de creación del primer ticket del período. Basta una publicación en cualquier momento de ese día. No se comprueba que el inmueble encajara en precio, condiciones o disponibilidad exacta. Las filas sin tipo, fecha, equivalencia de barrio o intervalo fiable quedan sin base.</p>
+<p>Los registros de venta exclusiva no participan. Un inmueble mixto arrendado puede seguir anunciado. En cada zona se cuentan por separado los pedidos y las menciones. Una búsqueda puede mencionar varias zonas. El tipo de la tarea puede describir el anuncio. El listado de evidencia inferior corresponde a todo el período.</p></details></section>

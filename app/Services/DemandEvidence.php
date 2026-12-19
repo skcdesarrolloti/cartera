@@ -79,7 +79,7 @@ final class DemandEvidence
                 $why='Sin determinar';
                 $type='desconocida';
             }
-            $profiles[]=['asked'=>array_values($areas),'notes'=>array_keys($textAreas),'lost'=>$lost,
+            $profiles[]=['date'=>reset($chain)['creada']??null,'asked'=>array_values($areas),'notes'=>array_keys($textAreas),'lost'=>$lost,
                 'type'=>self::clean($last['demanda']['tipo_inmueble']??''),'limit'=>$limit];
             $flags=['total'=>true,'zones'=>(bool)$areas,'limit'=>(bool)$limit,'lost'=>$lost,
                 'linked'=>$delivered&&$last['estado']['grupo']==='perdida','text'=>(bool)$notes];

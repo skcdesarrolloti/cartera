@@ -87,7 +87,7 @@ final class RentalDemandController
         if(!in_array($kind,\App\Services\DistrictCoverage::TYPES,true))$kind='';
         $supply=[];
         if($tab==='barrios'&&!$pending){
-            try{$supply=\App\Services\DistrictCoverage::load($year,$month?:$cut,$kind);}
+            try{$supply=\App\Services\DistrictCoverage::load($year,$month?:$cut,$kind,$month?:1);}
             catch(\Throwable){error_log('Oferta por barrio pendiente');}
         }
         $ticket=max(0,(int)$this->request->query('ticket',0));
