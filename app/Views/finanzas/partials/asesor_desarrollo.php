@@ -38,6 +38,7 @@
 <h3>Plan sugerido para el próximo mes</h3>
 <?php foreach($dev['plan'] as $owner=>$step):?><p><strong><?= $h($owner) ?></strong> · <?= $h($step) ?></p><?php endforeach ?>
 <?php if($canReview):?>
+<?php if($year===(int)date('Y')):?><p><a href="?view=month&amp;advisor=<?= $id ?>&amp;year=<?= $year ?>&amp;month=<?= $m ?>&amp;pipeline=<?= $h($nonce) ?>">Cruzar pendientes actuales con inventario y brecha al corte</a></p><?php endif ?>
 <form method="post" action="#desarrollo">
 <input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="nonce" value="<?= $h($nonce) ?>"><input type="hidden" name="approve" value="1">
 <?php foreach($fields as $j=>$label):?><label><?= $h($label) ?><textarea name="note<?= $j ?>" maxlength="1200" required><?= $h($notes[$label]) ?></textarea></label><?php endforeach ?>

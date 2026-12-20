@@ -136,6 +136,19 @@ final class AdvisorReviewController
             $period=$m?Review::MONTHS[$m].' '.$year:'Todo el año '.$year.($cut&&$cut<12?' · a '.Review::MONTHS[$cut]:'');
 
             $scope="$area-$year-$m-$id";
+            if($r->query('pipeline')!==null){
+                $snapshot=$_SESSION['advisor_reviews'][(string)$r->query('pipeline')]??null;
+                if(!$canReview||($snapshot['scope']??null)!==$scope){http_response_code(403);return;}
+                $rows=$snapshot['data']['development']['progress']['rows']??[];
+                $remaining=(int)str_replace('.','',$rows[3][6]??'');
+                $amount=(int)str_replace('.','',$rows[5][6]??'');
+                if(!$remaining||!$amount){echo 'No hay una brecha comparable de entregas y cánones.';return;}
+                try{
+                    $p=\App\Services\AdvisorPipeline::read($id,$year,(int)ceil($amount/$remaining));
+                    require dirname(__DIR__).'/Views/finanzas/partials/asesor_oportunidades.php';
+                }catch(\Throwable){echo 'No se pudo conciliar el inventario y los tickets del año en curso.';}
+                return;
+            }
             if($r->query('preview')!==null){
                 $preview=$_SESSION['advisor_reviews'][(string)$r->query('preview')]??null;
                 if(($preview['scope']??null)!==$scope){http_response_code(404);echo 'Vuelve a consultar el período.';return;}
