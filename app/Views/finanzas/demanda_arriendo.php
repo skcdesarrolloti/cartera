@@ -34,7 +34,7 @@ if($dest==='supervision'&&!$manager)continue;?>
 <a href="<?= $h($base.\App\Controllers\AdvisorReviewController::PATH.'?'.http_build_query(['view'=>$dest,'line'=>($sales?'venta':'arriendo'),'year'=>$year,'month'=>$month,'advisor'=>$id])) ?>" <?= $dest==='month'?'aria-current="true"':'' ?>><?= $caption ?></a>
 <?php endforeach ?></nav>
 <?php endif ?>
-<div class="head"><div class="kicker">Inteligencia inmobiliaria / Mercadeo y demanda</div>
+<div class="head"><?php if($year>=2026):?><a class="switch-tool" href="<?= $h($base.\App\Controllers\AdvisorReviewController::PATH.'?'.http_build_query(['view'=>'month','line'=>$sales?'venta':'arriendo','year'=>$year,'month'=>$month,'advisor'=>$id])) ?>">← Volver al informe de <?= $sales?'Ventas':'Arriendos' ?></a><?php else:?><div class="kicker">Inteligencia inmobiliaria / Mercadeo y demanda</div><?php endif ?>
 <small>Consulta del <?= $now->format('d/m/Y H:i') ?> · Bogotá</small></div>
 <div class="head"><h1><?= $title ?></h1>
 <?php if(!$sales): ?><a class="switch-tool" href="<?= $h($viewUrl($pricing?'demanda':'precios')) ?>"><?= $pricing?'Inteligencia de demanda':'Inteligencia de precios' ?> →</a><?php endif ?></div>

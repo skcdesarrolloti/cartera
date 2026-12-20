@@ -68,6 +68,16 @@ final class RentalDemandController
             try{$model=array_replace($model,DemandRecovery::sales($year,$month,$cut,$id));}
             catch(\Throwable){error_log('Pendiente el resumen de ventas de Reportes.');}
             $model['people']+=\App\Services\SalesReview::EXTERNAL;
+            if(!$cut||$month>$cut||($id&&!isset($model['people'][$id]))){
+                try{
+                    [$body,$status]=\App\Services\ReportesApi::many(['staff'=>['route'=>'funcionarios/list']])['staff'];
+                    $staff=json_decode((string)$body,true);
+                    if($status===200&&\App\Services\ReportesApi::valid($staff)){
+                        foreach(\App\Services\SalesReview::roster($staff['funcionarios']??[]) as $key=>$person)
+                            $model['people'][$key]=$person['name'];
+                    }
+                }catch(\Throwable){error_log('No se recibió el directorio de Ventas.');}
+            }
             require dirname(__DIR__).'/Views/finanzas/demanda_arriendo.php';
             return;
         }

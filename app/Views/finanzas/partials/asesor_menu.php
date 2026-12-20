@@ -16,7 +16,7 @@ $submenus=[
 if($supervision)$submenus['month']=['equipo'=>'Equipo','acuerdos'=>'Acuerdos con Mercadeo']+($id&&$m?['desarrollo'=>'Informe individual']+(!empty($data['development'])&&!empty($canReview)?['reunion'=>'Reunión y compromisos']:[]):[]);
 $sales=$sales??false;
 $line=$sales?'venta':'arriendo';
-if($sales&&$workArea!=='markets')$submenus['month']=['resumen'=>'Resultados'];
+if($sales&&$workArea!=='markets')$submenus['month']=['resumen'=>'Metas y resultados']+(!empty($salesReport['schedule'])?['presupuesto'=>'Mes a mes']:[]);
 if(!empty($showRequests))$submenus[$view]['solicitudes']=$workArea==='markets'?'Solicitudes del equipo':($supervision?'Seguimiento':'Solicitudes y compromisos');
 $period=$m??0;
 $common=$context??['year'=>$year,'advisor'=>$id,'periodo'=>$period];
@@ -28,7 +28,11 @@ foreach($modules as $key=>$label){
 ?>
 <header class="advisor-menu">
 <div class="advisor-title">
-<div><small>Inteligencia inmobiliaria · <?= $workArea==='markets'?'Mercadeo':($sales?'Ventas':'Arriendos') ?></small>
+<div>
+<?php if($workArea!=='month'||$view!=='month'||$selectedAdvisor):?>
+<a href="?<?= $h(http_build_query(['view'=>'month','line'=>$line,'year'=>$year,'month'=>$period,'advisor'=>$workArea==='month'&&$view==='month'?0:$selectedAdvisor])) ?>">← <?= $workArea==='month'&&$view==='month'?'Volver al equipo':'Volver a Consultores' ?></a>
+<?php else:?><a href="<?= $h($base.\App\Controllers\StrategicObjectivesController::PATH) ?>?presupuesto_anio=<?= $year ?>">← Objetivos estratégicos</a><?php endif ?>
+<br><small>Inteligencia inmobiliaria · <?= $workArea==='markets'?'Mercadeo':($sales?'Ventas':'Arriendos') ?></small>
 <h1><?= $workLabels[$workArea] ?></h1></div>
 <form method="get" id="advisor-year">
 <input type="hidden" name="view" value="<?= $supervision?'supervision':$view ?>">
@@ -48,7 +52,7 @@ foreach($modules as $key=>$label){
 <?php foreach($weeks as $start=>$end):if($period&&(int)substr($start,5,2)!==$period&&(int)substr($end,5,2)!==$period)continue;?>
 <option value="<?= $start ?>" <?= $start===($weekKey??$from)?'selected':'' ?>><?= date('d/m',strtotime($start)) ?> – <?= date('d/m',strtotime($end)) ?></option><?php endforeach ?></select></label>
 <?php elseif(!empty($weekKey)):?><input type="hidden" name="week" value="<?= $weekKey ?>"><?php endif ?>
-<button>Aplicar</button>
+<button><?= $sales&&$workArea!=='markets'?'Consultar y actualizar':'Aplicar' ?></button>
 </form></div>
 <nav class="module-row" aria-label="Informes comerciales">
 <?php foreach($workLabels as $key=>$label):if($key==='markets'&&isset($mayUpdate)&&!$mayUpdate)continue;if($key==='supervision'&&isset($manager)&&!$manager)continue;?>
@@ -88,7 +92,12 @@ foreach($modules as $key=>$label){
  form.addEventListener('submit',()=>{if(location.hash==='#desarrollo')form.action=location.pathname+'#desarrollo';});
  fields.line.addEventListener('change',()=>{
    const next=new URL(location.pathname,location.origin);
-   next.search=new URLSearchParams({view:'<?= $workArea ?>',line:fields.line.value,year:year.value,month:fields.periodo.value,advisor:0});
+   let advisor=0;
+   try{
+     sessionStorage.setItem('skc.consultor.<?= $line ?>',fields.advisor.value);
+     advisor=sessionStorage.getItem('skc.consultor.'+fields.line.value)||0;
+   }catch{}
+   next.search=new URLSearchParams({view:'<?= $workArea ?>',line:fields.line.value,year:year.value,month:fields.periodo.value,advisor});
    location.assign(next);
  });
  const refreshWeeks=()=>{
