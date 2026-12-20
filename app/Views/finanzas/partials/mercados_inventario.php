@@ -47,7 +47,7 @@ $minimum=$year===2026?1750905:null;
 <script>
 (()=>{
 const sets=<?= json_encode(['current'=>$live['units']??[],'stock'=>$past['units']??[]],JSON_HEX_TAG|JSON_INVALID_UTF8_SUBSTITUTE) ?>;
-window.skcMarketCatalog=sets.current.map(({ref,rent,canon,sale,price})=>({ref,rent,canon,sale,price}));
+<?php if(!empty($canDiagnose)):?>window.skcMarketCatalog=sets.current.map(({ref,rent,canon,sale,price})=>({ref,rent,canon,sale,price}));<?php endif ?>
 const $=id=>document.getElementById('stock-'+id),fmt=n=>n.toLocaleString('es-CO'),money=n=>'$ '+fmt(n);
 const options=(id,labels)=>{const old=$(id).value;$(id).replaceChildren(new Option('Todos',''),...labels.map(x=>new Option(x,x)));$(id).value=labels.includes(old)?old:''};
 function render(){

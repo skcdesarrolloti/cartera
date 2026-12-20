@@ -39,7 +39,8 @@ if($hasResults)foreach($salesReport['byCode'] as $code=>$row){
 <?php endforeach ?>
 <?php if($hasResults):?><p>Revisa las tareas abiertas, confirma presupuesto y forma de pago, registra la última oferta y acuerda la fecha del siguiente contacto.</p><?php endif ?>
 <?php endif ?>
-<button type="button" onclick="window.print()">Imprimir informe / Guardar PDF</button>
+<?php if($id&&!$supervision):?><a class="btn active" href="<?= $h($reportUrl($id,$m).'&salesPdf=1') ?>">Descargar mi informe de ventas · PDF</a>
+<?php else:?><button type="button" onclick="window.print()">Imprimir informe / Guardar PDF</button><?php endif ?>
 </section>
 <?php if($plan):?>
 <section id="presupuesto">

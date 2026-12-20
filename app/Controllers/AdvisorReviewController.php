@@ -34,6 +34,8 @@ final class AdvisorReviewController
         };
         $auth=$_SESSION['cartera_auth'];
         $actor=(int)($auth['id_empleado']??0);
+        $canDiagnose=SalesReview::portalAccess($auth);
+        if(!$canDiagnose&&$this->request->query('portalPdf')!==null){http_response_code(403);return;}
         $mayUpdate=SalesReview::marketing($auth);
         $personalLine=SalesReview::personalLine($auth);
         if($personalLine&&(!$actor||($this->request->query('advisor')&&$actor!==(int)$this->request->query('advisor')))){
@@ -45,8 +47,7 @@ final class AdvisorReviewController
         if(!$sales&&!$team){http_response_code(404);echo 'No hay informe anual en esta área.';return;}
         $r=$this->request;$download=(string)$r->query('annual','');
         if($download!==''){
-            if($personalLine){http_response_code(403);return;}
-            if($sales||(!$mayUpdate&&in_array($download,['mercadeo','operativo','equipo'],true))){http_response_code(403);return;}
+            if($personalLine||$sales||!$mayUpdate){http_response_code(403);return;}
             if(!isset($team[$download])&&!in_array($download,['equipo','mercadeo','operativo'],true)){http_response_code(404);return;}
             $this->pdf($get($download),'SKC-2027-'.$download);return;
         }
@@ -123,6 +124,10 @@ final class AdvisorReviewController
             catch(\Throwable){$requestError='No se pudo confirmar el seguimiento. Actualiza antes de reintentar.';}
         }
         if($sales&&!$isMarket){
+            if($r->query('salesPdf')==='1'){
+                if(!$id||$supervision){http_response_code(403);return;}
+                $this->pdf(SalesReview::pdf($salesReport,$id,$requests),"Ventas-$year-$m-$id");return;
+            }
             require dirname(__DIR__).'/Views/finanzas/informe_asesores.php';return;
         }
         $marketRows=[];$marketError='';$marketData=[];
@@ -212,6 +217,13 @@ final class AdvisorReviewController
             $s->bind_param('iiii',$area,$year,$m,$id);$s->execute();
             $versions=$s->get_result()->fetch_all(MYSQLI_ASSOC);
             $version=(int)($versions[0]['version']??0);
+            if($personalLine){
+                // Antes de la validación por evento hay versiones con cifras compartidas.
+                $versions=array_values(array_filter($versions,static function($row)use($actor){
+                    $snapshot=json_decode($row['contenido'],true);
+                    return ($snapshot['verifiedAdvisor']??null)===$actor;
+                }));
+            }
             $last=json_decode($versions[0]['contenido']??'{}',true);
             $auth=$_SESSION['cartera_auth'];
             $reviewer=(int)($auth['id_empleado']??0);
@@ -248,7 +260,7 @@ final class AdvisorReviewController
             }
             if($r->query('preview')!==null){
                 $preview=$_SESSION['advisor_reviews'][(string)$r->query('preview')]??null;
-                if(($preview['scope']??null)!==$scope){http_response_code(404);echo 'Vuelve a consultar el período.';return;}
+                if(($preview['scope']??null)!==$scope||($personalLine&&($preview['personal']??0)!==$actor)){http_response_code(404);echo 'Vuelve a consultar el período.';return;}
                 $draft=$preview['data'];
                 if($guide&&!isset($draft['development']['questions'])){http_response_code(404);return;}
                 if(!$guide&&$id&&!$m&&!empty($draft['actual'])&&$draft['cut']){
@@ -269,7 +281,7 @@ final class AdvisorReviewController
             foreach($fields as $j=>$field)$notes[$field]=$post?trim((string)$r->post('note'.$j,'')):($last['notes'][$field]??'');
             $nonce=$post?(string)$r->post('nonce',''):bin2hex(random_bytes(16));
             $stored=$_SESSION['advisor_reviews'][$nonce]??null;
-            if($post&&(!hash_equals($csrf,(string)$r->post('csrf',''))||($stored['scope']??null)!==$scope)){
+            if($post&&(!hash_equals($csrf,(string)$r->post('csrf',''))||($stored['scope']??null)!==$scope||($personalLine&&($stored['personal']??0)!==$actor))){
                 http_response_code(409);echo 'La sesión venció. Vuelve atrás y conserva tus observaciones antes de actualizar.';return;
             }
             if(!$post){
@@ -311,6 +323,7 @@ final class AdvisorReviewController
                 }
                 $date=(new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota')))->format('d/m/Y H:i');
                 $data=['name'=>$personName,'period'=>$period,'month'=>$m,'series'=>$series,'results'=>$results,'goals'=>$goals,'aggregate'=>Review::values($accActual,$accTargets),'staff'=>$t['staff']??null,'annualGoals'=>$annualGoals,'cut'=>$cut,'date'=>$date,'metrics'=>$metrics,'kpi'=>Review::indicators($a,$t),'targetRate'=>Review::pct($t[9]??null,$t[14]??null),'actual'=>$a,'source'=>$source];
+                if($id)$data['verifiedAdvisor']=$id;
                 $data['amounts']=\App\Services\AdvisorAmounts::build($results,$goals,$cut,$company);
                 if($company)$data['comparison']=\App\Services\AdvisorComparison::build($sources,$results,$budgets,$team,$year,$m,$cut);
                 if($company)$data['movement']=\App\Services\AdvisorGrowth::movements($sources,$results,$team,$year,$cut);
@@ -353,7 +366,7 @@ final class AdvisorReviewController
                             $data['development']['carry'][$i]['result']=$n;
                 }
                 unset($sources);
-                $_SESSION['advisor_reviews'][$nonce]=['scope'=>$scope,'data'=>$data,'version'=>$version];
+                $_SESSION['advisor_reviews'][$nonce]=['scope'=>$scope,'data'=>$data,'version'=>$version,'personal'=>$personalLine?$actor:0];
                 $_SESSION['advisor_reviews']=array_slice($_SESSION['advisor_reviews'],-24,null,true);
             }else{
                 $data=$stored['data'];

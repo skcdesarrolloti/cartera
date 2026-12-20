@@ -16,9 +16,19 @@ final class SalesReview
         23=>'Recaptaciones',31=>'Tareas de captación'
     ];
 
+    public static function portalAccess(array $auth):bool
+    {
+        $id=(int)($auth['id_empleado']??0);
+        if($id<=0)return false;
+        $supervisors=array_map('trim',explode(',',(string)getenv('CARTERA_DEMANDA_SUPERVISORES')));
+        if(in_array((string)$id,$supervisors,true))return true;
+        $role=trim($auth['cargo']??'');
+        return preg_match('/^(?:supervisor(?:a)?(?: (?:comercial|de ventas?|de arriendos?))?|(?:(?:asistente|analista|coordinador(?:a)?|director(?:a)?|auxiliar|jefe|profesional|responsable) de )?(?:mercadeo|marketing|promoci[oó]n y colocaci[oó]n))$/iu',$role)===1;
+    }
+
     public static function marketing(array $auth):bool
     {
-        return DemandJourney::manager($auth)||preg_match('/\b(mercadeo|marketing|promoci[oó]n y colocaci[oó]n)\b/iu',$auth['cargo']??'')===1;
+        return DemandJourney::manager($auth)||self::portalAccess($auth)||in_array(mb_strtolower(trim($auth['cargo']??'')),['mercadeo','marketing'],true);
     }
 
     public static function personalLine(array $auth):?string
@@ -107,18 +117,77 @@ final class SalesReview
         if($id){
             foreach($sources['sale']['inventario_actual']??[] as $stock){
                 if((int)$stock['id_funcionario']!==$id)continue;
+                $portfolio['rentalCount']=(int)$stock['arriendo'];
                 $portfolio['sale']=(int)$stock['venta'];
                 $portfolio['missing']=max(0,$portfolio['sale']-(int)$stock['venta_n']);
             }
             foreach(['sale','mixed'] as $key){
                 $totals=$sources[$key]['por_tipo_negocio_historico']??[];
                 if(count($totals)!==1||($key==='sale'&&(int)$totals[0]['total']!==($portfolio['sale']??null)))continue;
+                if($key==='mixed'&&(int)$totals[0]['total']>($portfolio['rentalCount']??0))continue;
                 $zones=$sources[$key]['por_barrio_historico']??[];
                 if(array_sum(array_column($zones,'total'))!==(int)$totals[0]['total'])continue;
                 $portfolio[$key.'Zones']=array_slice($zones,0,4);
             }
         }
-        return compact('portfolio','team','rows','caption','available','assigned','missing','schedule','byCode','labels','end','cut');
+        $advisor=$id;
+        return compact('advisor','portfolio','team','rows','caption','available','assigned','missing','schedule','byCode','labels','end','cut');
+    }
+
+    public static function pdf(array $report,int $id,array $requests):string
+    {
+        if(!$id||!isset($report['team'][$id])||($report['advisor']??null)!==$id)throw new \InvalidArgumentException('Se necesita un informe individual.');
+        $pages=[];$page='';$y=0;
+        $put=static function(int $x,int $top,string $s,int $size=10,bool $bold=false,string $color='0.08 0.21 0.31')use(&$page){
+            $s=iconv('UTF-8','Windows-1252//TRANSLIT//IGNORE',preg_replace('/[\x00-\x1F]/u',' ',$s));
+            $page.="$color rg BT /".($bold?'F2':'F1')." $size Tf $x $top Td (".strtr($s,['\\'=>'\\\\','('=>'\\(',')'=>'\\)']).") Tj ET\n";
+        };
+        $start=static function()use(&$pages,&$page,&$y,$report,$id,$put){
+            if($page!=='')$pages[]=$page;
+            $page="0.045 0.16 0.26 rg 0 743 595 99 re f\n0 0.58 0.49 rg 34 743 90 5 re f\n";
+            $put(34,806,'SKC   /   VENTAS      ·      '.$report['caption'],11,true,'0.58 0.9 0.84');
+            $put(34,771,mb_strimwidth($report['team'][$id]['name'],0,48,'…'),17,true,'1 1 1');
+            $put(34,26,'Uso individual     /     Ventas     /     Página '.(count($pages)+1),9);
+            $y=704;
+        };
+        $text=static function(string $s,bool $heading=false)use(&$y,$put,$start){
+            if($heading&&$y<110)$start();
+            foreach(explode("\n",wordwrap(preg_replace('/\s+/u',' ',$s),$heading?60:86,"\n",true)) as $line){
+                if($y<56)$start();
+                $put(34,$y,$line,$heading?13:10,$heading,$heading?'0 0.4 0.36':'0.08 0.21 0.31');$y-=16;
+            }
+            $y-=8;
+        };
+        $start();
+        $text('Metas y resultados',true);
+        $rows=[['Actividad','Meta','Resultado','Ejecución','Faltan']];
+        foreach($report['rows'] as $row)if($row[1]!=='Sin asignar'||$row[2]!=='Pendiente')$rows[]=$row;
+        foreach($rows as $i=>$row){
+            $page.=($i?'0.94 0.97 0.98':'0.84 0.92 0.96')." rg 34 ".($y-8)." 527 22 re f\n";
+            foreach($row as $j=>$v)$put([40,200,302,400,462][$j],$y,$v,9,!$i||!$j);
+            $y-=24;
+        }
+        if(!$report['assigned'])$text($report['available']?'Sin metas asignadas en este período.':'Presupuesto pendiente de consulta.');
+        $text('Se evalúan meses cerrados. Los datos pendientes no se cuentan como cero.');
+        $text('Mi oferta actual',true);
+        $p=$report['portfolio'];
+        if(isset($p['sale'])){
+            $text("Solo venta · {$p['sale']} anuncios propios. Sin precio · {$p['missing']}.");
+            foreach(['saleZones'=>'Solo venta','mixedZones'=>'Mixtos'] as $key=>$label){
+                if(!empty($p[$key]))$text($label.' · '.implode(', ',array_map(static fn($r)=>$r['categoria'].' ('.$r['total'].')',$p[$key])));
+            }
+        }else $text('Sin oferta individual conciliada.');
+        $text('Próximos pasos',true);
+        $text(!empty($p['missing'])?'Completa los precios pendientes con cada propietario antes de enviar propuestas.':'Confirma disponibilidad y condiciones con el propietario antes de agendar una visita.');
+        $text('Valida presupuesto y forma de pago. Registra la oferta del interesado y acuerda una fecha para el siguiente contacto.');
+        foreach($requests as $r){
+            if((int)$r['asesor']!==$id||$r['linea']!=='venta')continue;
+            $text($r['clase'].' · '.$r['plazo'].' · '.$r['estado'],true);
+            $text($r['solicitud']);
+            if($r['evidencia']!=='')$text('Avance compartido · '.$r['evidencia']);
+        }
+        $pages[]=$page;
+        return AdvisorMonthlyPdf::encode($pages);
     }
 
     private static function result(array $sources,int $code,array $period,int $cut,int $id,int $month):?float

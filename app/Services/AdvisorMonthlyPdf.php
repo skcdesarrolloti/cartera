@@ -282,6 +282,7 @@ final class AdvisorMonthlyPdf
                     $put(129+105*$j++,$bottom,"$value / $goal");
                 }
             }
+            if(!empty($data['verifiedAdvisor']))$put(36,316,'Solo actividad propia de arriendo. Las precaptaciones incluyen las mixtas y excluyen las de solo venta.',9);
             $put(36,288,'Meta anual',10,true);
             $j=0;
             foreach($fields as $key=>$label)$put(129+105*$j++,288,(string)($data['annualGoals'][$key]??'-'),10,true);

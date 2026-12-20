@@ -14,6 +14,7 @@ $submenus=[
         ['plan'=>'Plan','canales'=>'Canales','calendario'=>'Calendario']
 ];
 if($supervision)$submenus['month']=['equipo'=>'Equipo','acuerdos'=>'Acuerdos con Mercadeo']+($id&&$m?['desarrollo'=>'Informe individual']+(!empty($data['development'])&&!empty($canReview)?['reunion'=>'Reunión y compromisos']:[]):[]);
+if(empty($canDiagnose))unset($submenus['markets']['portales'],$submenus['markets']['cupos']);
 $sales=$sales??false;
 $line=$sales?'venta':'arriendo';
 if($sales&&$workArea!=='markets')$submenus['month']=['resumen'=>'Metas y resultados']+(!empty($salesReport['schedule'])?['presupuesto'=>'Mes a mes']:[]);
@@ -60,7 +61,7 @@ foreach($modules as $key=>$label){
 <?php endforeach ?></nav>
 <nav class="report-nav" aria-label="Secciones de <?= $modules[$view] ?>">
 <?php foreach($submenus[$view] as $anchor=>$label):?><a href="#<?= $anchor ?>"><?= $label ?></a><?php endforeach ?>
-<?php if($workArea==='supervision'&&!empty($mayUpdate)):?><a data-route href="?view=markets&amp;line=<?= $line ?>&amp;year=<?= $year ?>&amp;advisor=<?= $selectedAdvisor ?>&amp;month=<?= $period ?>#portales">Diagnóstico de portales</a><?php endif ?>
+<?php if($workArea==='supervision'&&!empty($canDiagnose)):?><a data-route href="?view=markets&amp;line=<?= $line ?>&amp;year=<?= $year ?>&amp;advisor=<?= $selectedAdvisor ?>&amp;month=<?= $period ?>#portales">Diagnóstico de portales</a><?php endif ?>
 <?php if($sales&&$workArea!=='markets'):?>
 <a data-route href="<?= $h($base.\App\Controllers\RentalDemandController::PATH.'?'.http_build_query(['view'=>'alertas','line'=>'venta','advisor'=>$id,'year'=>$year,'month'=>$period])) ?>">Atención de ventas</a>
 <?php elseif($workArea==='month'):?>

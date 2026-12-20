@@ -74,6 +74,22 @@ final class AdvisorReview
         }
         return $result;
     }
+    /** La ejecución por funcionario puede incluir actividad de apoyo de otros responsables. */
+    public static function ownActivity(array $item,int $id):?int
+    {
+        $events=$item['detalle']??null;
+        if(!is_array($events)||!is_numeric($item['ejecutado']??null)||count($events)!=(int)$item['ejecutado'])return null;
+        $seen=[];$total=0;
+        foreach($events as $row){
+            $key=$row['_ID']??'';
+            if(!$key||isset($seen[$key])||!isset($row['id_empleado'],$row['categoria']))return null;
+            $seen[$key]=true;
+            if((int)$row['id_empleado']!==$id)continue;
+            if(in_array(mb_strtolower(trim($row['categoria'])),['arriendo','arriendo o venta','arriendo/venta','arriendo y venta'],true))$total++;
+        }
+        return $total;
+    }
+
     public static function yearActual(int $year,int $id,int $month=0,?array &$sources=null):array
     {
         $cut=StrategicObjectivesService::closedMonth($year);
@@ -90,7 +106,7 @@ final class AdvisorReview
         ];
         foreach([3=>'Precaptaciones',5=>'Captaciones'] as $k=>$label){
             $q[$k]=['route'=>'ejecucion/mensual','tipo'=>$label,'tipo_valor'=>'cantidad',
-                'area'=>'Arrendamientos','categoria'=>'Arriendo']+$scope;
+                'area'=>'Arrendamientos','categoria'=>'Arriendo','incluir_detalle'=>1,'year'=>$year];
         }
         if($id&&$sources!==null){
             foreach([4=>'Club PPH',13=>'Oferta inmobiliaria'] as $k=>$label)$q[$k]=['route'=>'ejecucion/mensual','tipo'=>$label,'tipo_valor'=>'cantidad','area'=>'Arrendamientos','categoria'=>'Arriendo']+$scope;
@@ -100,6 +116,16 @@ final class AdvisorReview
             elseif(!$month&&$cut<12)$q['open']=$q[14]+['month'=>$cut+1];
         }
         $reports=self::readSeries($q);
+        if($id){
+            foreach($reports['captures']['por_funcionario']??[] as $person){
+                if((int)($person['func_id']??0)!==$id){unset($reports['captures']);break;}
+            }
+        }
+        if($id)foreach([3,5] as $code){
+            foreach($reports[$code]['items']??[] as $i=>$item){
+                $reports[$code]['items'][$i]=['month'=>$item['month'],'ejecutado'=>self::ownActivity($item,$id),'individual'=>true];
+            }
+        }
         if($sources!==null)$sources=$reports;
         return self::monthlyRows($reports,$year,$id,$cut);
     }
@@ -123,7 +149,7 @@ final class AdvisorReview
                 }elseif($k==='tasks'){
                     foreach(['tasks'=>'total_tickets','linked'=>'tickets_con_estudio'] as $field=>$source)
                         if(is_numeric($r[$source]??null))$a[$m][$field]=(int)$r[$source];
-                }elseif(($r['ejecutado']??0)>0){
+                }elseif(($r['ejecutado']??0)>0||(!empty($r['individual'])&&$r['ejecutado']===0)){
                     $a[$m][$k]=(int)$r['ejecutado'];
                 }
             }

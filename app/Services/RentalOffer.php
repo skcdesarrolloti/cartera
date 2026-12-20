@@ -11,7 +11,7 @@ final class RentalOffer
             $queries[$key]=['route'=>'reportes/oferta','year'=>$year,'categoria'=>$category]+($id?['id_empleado'=>$id]:[]);
         }
         foreach([3=>'Precaptaciones',5=>'Captaciones'] as $k=>$label)
-            $queries[$k]=['route'=>'ejecucion/mensual','year'=>$year,'area'=>'Arrendamientos','categoria'=>'Arriendo','tipo'=>$label,'tipo_valor'=>'cantidad']+($id?['id_empleado'=>$id]:[]);
+            $queries[$k]=['route'=>'ejecucion/mensual','year'=>$year,'area'=>'Arrendamientos','categoria'=>'Arriendo','tipo'=>$label,'tipo_valor'=>'cantidad','incluir_detalle'=>1];
         $queries['targets']=['route'=>'presupuestos/list','year'=>$year,'sin_cache'=>1];
         $data=AdvisorReview::readSeries($queries);
         $portfolio=self::portfolio($data,$id);
@@ -19,8 +19,9 @@ final class RentalOffer
         $coverage=self::coverage($profiles,$supply);
         $results=[];
         foreach([3,5] as $k)foreach($data[$k]['items']??[] as $item){
-            if($item['month']<=($month?:$cut)&&$item['month']<=$cut&&is_numeric($item['ejecutado']??null)&&$item['ejecutado']>0)
-                $results[(int)$item['month']][$k]=(int)$item['ejecutado'];
+            $count=$id?AdvisorReview::ownActivity($item,$id):($item['ejecutado']??null);
+            if($item['month']<=($month?:$cut)&&$item['month']<=$cut&&is_numeric($count)&&($id||$count>0))
+                $results[(int)$item['month']][$k]=(int)$count;
         }
         return compact('portfolio','goals','coverage','results');
     }

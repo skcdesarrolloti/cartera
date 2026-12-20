@@ -27,6 +27,7 @@ $demandUrl=static fn($key)=>$base.\App\Controllers\RentalDemandController::PATH.
 <nav><a class="btn" href="<?= $h($demandUrl('oferta')) ?>">Oferta consolidada y PDF</a><a class="btn" href="<?= $h($demandUrl('barrios')) ?>">Cobertura por barrio</a><a class="btn" href="<?= $h($demandUrl('precios')) ?>">Precios</a></nav>
 </section>
 <?php $insight=$marketData['market']??[]; if($insight)require __DIR__.'/mercados_inventario.php'; ?>
+<?php if(!empty($canDiagnose)):?>
 <section id="portales">
 <h2>Diagnóstico y acciones · <?= $h($periodLabel) ?></h2>
 <?php if($portals||$insight):?>
@@ -59,4 +60,4 @@ $demandUrl=static fn($key)=>$base.\App\Controllers\RentalDemandController::PATH.
 <?php endif ?>
 </section>
 <?php if($insight)require __DIR__.'/mercados_cupos.php'; ?>
-<?php require __DIR__.'/mercados_acuerdos.php'; ?>
+<?php endif;require __DIR__.'/mercados_acuerdos.php'; ?>
