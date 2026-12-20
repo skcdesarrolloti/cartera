@@ -6,7 +6,7 @@ namespace App\Services;
 final class RentalDemand
 {
     public const PERFORMANCE=['evolucion'=>'Evolución','embudo'=>'Embudo','conversion'=>'Conversión'];
-    public const PROFILE=['inmuebles'=>'Inmuebles','barrios'=>'Barrios','presupuestos'=>'Presupuestos','motivos'=>'Motivos de pérdida','demanda'=>'Demanda insatisfecha'];
+    public const PROFILE=['oferta'=>'Oferta inmobiliaria','inmuebles'=>'Inmuebles','barrios'=>'Barrios','presupuestos'=>'Presupuestos','motivos'=>'Motivos de pérdida','demanda'=>'Demanda insatisfecha'];
     public const CARE=['tiempos'=>'Tiempos','cierres'=>'Supervisión','respuesta'=>'Sin respuesta','alertas'=>'Alertas y recuperación','calidad'=>'Calidad del servicio'];
     public const GROUPS=['Resultados'=>self::PERFORMANCE,'Demanda'=>self::PROFILE,'Atención'=>self::CARE];
     public const TABS=self::PERFORMANCE+self::PROFILE+self::CARE;

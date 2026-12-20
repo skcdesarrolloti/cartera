@@ -20,7 +20,7 @@ final class AdvisorMeeting
         $extra=[];
         foreach([13=>'Oferta inmobiliaria',4=>'Club PPH'] as $key=>$label){
             $r=array_column($sources[$key]['items']??[],null,'month')[$m]??[];
-            $extra[$label]=($r['ejecutado']??'—').' de '.($r['meta']??'—').' según Ejecución';
+            $extra[$label]=$key===13?'Meta al corte · '.($r['meta']??'—').'  /  Ver Oferta inmobiliaria':($r['ejecutado']??'—').' de '.($r['meta']??'—').' según Ejecución';
         }
         $extra+=[
             'Tareas / con estudio'=>($a['tasks']??'—').' / '.($a['linked']??'—'),
@@ -49,9 +49,10 @@ final class AdvisorMeeting
         $questions['Acumulado anual']='¿Qué ritmo exige el saldo anual en cantidad y canon? Revisar el resultado de los meses fuertes.';
         $questions['Embudo y conversiones']='¿Cuáles precaptaciones pasaron a captación? Verificar los inmuebles vinculados y las aprobaciones sin firma.';
         foreach($extra as $label=>$text)$questions[$label]=$text.'. ¿Qué explica el resultado y qué acción corresponde?';
+        $questions['Cobertura de demanda']='¿Qué búsquedas sin oferta por zona y tipo requieren captación? Acordar con Mercadeo una fecha y medir cobertura y registros pendientes.';
         $questions['Captaciones / precaptaciones']=$extra['Captaciones / precaptaciones'].'. ¿Qué propietarios siguen pendientes de autorización?';
         $questions['Desocupaciones']=$extra['Desocupaciones'].'. ¿Qué salida se pudo prevenir y qué contrato requiere seguimiento?';
-        $questions['Oferta inmobiliaria']=$extra['Oferta inmobiliaria'].'. Verificar qué cuenta la fuente y si cada oferta llegó al cliente.';
+        $questions['Oferta inmobiliaria']=$extra['Oferta inmobiliaria'].'. Verificar saldo inicial, altas, retiros y vigencia de los anuncios.';
         $questions['Club PPH']=$extra['Club PPH'].'. Revisar como referencia mientras se redefine el programa.';
         $questions['Canon medio de entrada']=$extra['Canon medio de entrada'].'. Revisar qué rango de canon necesita el presupuesto y si la demanda lo soporta.';
         foreach($d['rates'] as [$label,,$result,$ref])$questions[$label]="$result frente a $ref. ¿Qué cambio probaremos este mes?";

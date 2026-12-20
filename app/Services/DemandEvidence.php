@@ -43,6 +43,7 @@ final class DemandEvidence
             $team[$who]??=['name'=>$name]+array_fill_keys(array_keys($stats),0);
             $agent=&$team[$who];
             $areas=$notes=$textAreas=$textPrices=[];
+            $rangeMin=$rangeMax=null;
             $limit=$quote=null;
             $delivered=false;
             $origin='';
@@ -53,7 +54,13 @@ final class DemandEvidence
                     $label=self::clean(is_array($z)?($z['nombre']??$z['barrio']??''):$z);
                     if($label!=='')$areas[mb_strtolower($label)]=mb_convert_case($label,MB_CASE_TITLE,'UTF-8');
                 }
-                $price=self::price($d['canon_tope']??null);
+                $minBudget=self::price($d['canon_minimo']??null);
+                $maxBudget=self::price($d['canon_maximo']??null);
+                if($minBudget&&$maxBudget&&$minBudget<=$maxBudget){
+                    $rangeMin=$minBudget;
+                    $rangeMax=$maxBudget;
+                }
+                $price=self::price($d['canon_tope']??null)??$rangeMax;
                 if($price){
                     $limit=$price;
                     $origin=self::clean($d['canon_tope_fuente']??'')?:'Sin fuente específica';
@@ -80,7 +87,7 @@ final class DemandEvidence
                 $type='desconocida';
             }
             $profiles[]=['date'=>reset($chain)['creada']??null,'asked'=>array_values($areas),'notes'=>array_keys($textAreas),'lost'=>$lost,
-                'type'=>self::clean($last['demanda']['tipo_inmueble']??''),'limit'=>$limit];
+                'type'=>self::clean($last['demanda']['tipo_inmueble']??''),'limit'=>$limit,'rangeMin'=>$rangeMin,'rangeMax'=>$rangeMax];
             $flags=['total'=>true,'zones'=>(bool)$areas,'limit'=>(bool)$limit,'lost'=>$lost,
                 'linked'=>$delivered&&$last['estado']['grupo']==='perdida','text'=>(bool)$notes];
             if($lost){

@@ -115,7 +115,7 @@ final class DistrictCoverage
         return substr((string)$date,0,10);
     }
 
-    private static function compareDay(array $supply,string $k,string $kind,string $day):string
+    public static function compareDay(array $supply,string $k,string $kind,string $day):string
     {
         if(empty($supply['full'])||!isset($supply['catalog'][$k])||!in_array(self::key($kind),array_map(self::key(...),self::TYPES),true)
             ||!preg_match('/^\d{4}-\d{2}-\d{2}$/D',$day))return 'unknown';

@@ -86,7 +86,8 @@ final class RentalDemandController
         $kind=$this->request->query('kind','');
         if(!in_array($kind,\App\Services\DistrictCoverage::TYPES,true))$kind='';
         $supply=[];
-        if($tab==='barrios'&&!$pending){
+        if($tab==='oferta')$kind='';
+        if(in_array($tab,['oferta','barrios'],true)&&!$pending){
             try{$supply=\App\Services\DistrictCoverage::load($year,$month?:$cut,$kind,$month?:1);}
             catch(\Throwable){error_log('Oferta por barrio pendiente');}
         }
@@ -94,9 +95,22 @@ final class RentalDemandController
         $journey=[];
         if(!$pending&&!empty($model['funnel']['total']['tasks'])){
             try{
-                $journey=DemandJourney::read($_SESSION['cartera_auth'],$year,$month,$cut,$id,$tab,$ticket);
+                $journey=DemandJourney::read($_SESSION['cartera_auth'],$year,$month,$cut,$id,$tab==='oferta'?'barrios':$tab,$ticket);
             }catch(\Throwable){
                 $journey=['warning'=>'No se pudo consultar el recorrido. Se mantiene pendiente.'];
+            }
+        }
+        if($tab==='oferta'){
+            $profiles=isset($journey['valid'])&&$journey['valid']===($model['funnel']['total']['tasks']??null)?($journey['evidence']['profiles']??null):null;
+            try{$offer=\App\Services\RentalOffer::load($year,$month,$cut,$id,$profiles,$supply);}
+            catch(\Throwable){$offer=[];error_log('No se pudo conciliar la oferta comercial');}
+            if($this->request->query('pdf')==='1'){
+                if(empty($offer['portfolio'])||($id&&!isset($model['people'][$id]))){http_response_code(409);echo 'Actualiza la oferta antes de descargar.';return;}
+                $name=$id?$model['people'][$id]:'Empresa · Supervisión y Mercadeo';
+                $pdf=\App\Services\RentalOfferPdf::render($offer,$name,$year,$month,$cut,$now,$id);
+                header('Content-Type: application/pdf');
+                header('Content-Disposition: attachment; filename="Oferta-'.$year.'-'.$month.'-'.$id.'.pdf"');
+                echo $pdf;return;
             }
         }
         require dirname(__DIR__).'/Views/finanzas/demanda_arriendo.php';

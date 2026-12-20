@@ -14,6 +14,14 @@ Al calificar una solicitud de colocación, exigir la respuesta de ubicación en 
 
 Mantener separados el barrio del anuncio, demanda.barrios_pedidos (preferencias confirmadas del cliente) y barrios_sugeridos (alternativas propuestas por la IA). Preguntar por destinos frecuentes, tiempo de traslado aceptable, tope de canon y características indispensables. Recomendar barrios y opciones de inmuebles compatibles explicando el motivo. Registrar aceptación o descarte y fecha, añadiendo al listado pedido únicamente las alternativas aceptadas. Conservar fuente, ticket e identificador de búsqueda. Dos barrios confirmados aportan una sola búsqueda al consolidado y una mención en cada barrio. Las sugerencias sin respuesta no cuentan como demanda.
 
+## Presupuesto del cliente y oferta · contrato propuesto para el ingeniero
+
+Registrar la consulta inicial incluso si el cliente aún no sabe el precio. Para calificar la búsqueda, exigir un presupuesto mensual en COP confirmado por el cliente. Admitir un rango estimado con demanda.canon_minimo y demanda.canon_maximo positivos, mínimo menor o igual al máximo. Para monto exacto ambos son iguales. Si desconoce el rango, ofrecer franjas, permitir «por confirmar» y agendar retoma. Nunca completar con el precio del anuncio ni de la cotización. Validar en formulario y servidor. Registrar si incluye administración, fecha y origen de la confirmación. Mantener canon_tope para históricos, sin convertirlo en rango. Devolver los campos por búsqueda en reportes/tickets/conversion/detalle.
+
+Para medir conversión, devolver id_precaptacion, id_inmueble estable, id_consultor de origen, fecha de precaptación, fecha de captación, publicación, retiro y motivo. Vincular reactivaciones y traspasos sin duplicar. Medir sobre inmuebles únicos precaptados en el mismo período con igual plazo de seguimiento. Para medir oferta por consultor, devolver responsable al corte y modalidad por fecha junto con barrio, tipo, área, canon y administración históricos en oferta/cobertura. Confirmar si la meta 13 incluye las mixtas. Entregar saldo inicial, altas, retiros y reasignaciones del mes.
+
+Para verificar demanda insatisfecha devolver por búsqueda las referencias ofrecidas, motivo de incompatibilidad, fecha, respuesta del cliente y cierre validado. Una solicitud con alternativas aceptadas cuenta una vez. Mantener separados ausencia de publicación en fecha, incompatibilidad de precio o características y fallas en la atención. No atribuir pérdida de negocio automáticamente por ausencia de datos.
+
 ## Traslado
 
 1. Integrar RentalDemand, DemandJourney, RentalDemandController y las vistas demanda_arriendo y demanda_recorrido. Adaptar al menú y la sesión del panel comercial. Usar el transporte de servidor, nunca colocar el token en la vista. Registrar las rutas de ReportesApi en el catálogo de consumidores correspondiente.
