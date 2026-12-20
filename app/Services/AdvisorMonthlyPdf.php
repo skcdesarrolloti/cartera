@@ -37,15 +37,15 @@ final class AdvisorMonthlyPdf
                 $table('Acumulado de enero al cierre del mes',['Actividad','Real','Plan al corte','Cumpl.','Plan anual','Avance','Falta anual'],[39,145,216,287,348,425,486],$progress['rows'],697);
                 $put(35,498,'Cumplimiento frente al plan al corte y avance frente al año completo. Valores en COP.',9);
                 $put(35,482,'Una serie incompleta aparece con guion. Los meses posteriores al corte quedan fuera del resultado.',9);
-                $page.="0.91 0.96 0.95 rg 34 403 527 47 re f\n";
-                $put(46,421,'Mensaje de Dirección Comercial',14,true,'0 0.33 0.31');
-                $y=379;
+                $page.="0.91 0.96 0.95 rg 34 422 527 36 re f\n";
+                $put(46,434,'Mensaje de Dirección Comercial',14,true,'0 0.33 0.31');
+                $y=401;
                 foreach($progress['letter'] as $paragraph){
-                    foreach(explode("\n",wordwrap($paragraph,87,"\n")) as $s){
+                    foreach(explode("\n",wordwrap($paragraph,94,"\n")) as $s){
                         if($y<79){$pages[]=$page;$header(count($pages)+1,'Mensaje de Dirección Comercial');$y=685;}
-                        $put(40,$y,$s,11);$y-=16;
+                        $put(40,$y,$s,10);$y-=14;
                     }
-                    $y-=13;
+                    $y-=9;
                 }
                 $pages[]=$page;
             }
