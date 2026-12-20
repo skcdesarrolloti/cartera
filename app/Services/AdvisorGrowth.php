@@ -121,6 +121,54 @@ final class AdvisorGrowth
             $rates($row['tasks'],$row['studies'],$row['approved'],$row['deals']));
     }
 
+    public static function budgetCoverage(array $budgets,int $advisor):array
+    {
+        $labels=['3.cantidad'=>'Precaptaciones','5.cantidad'=>'Captaciones','56.cantidad'=>'Efectividad de precaptación',
+            '16.cantidad'=>'Tareas de colocación','14.cantidad'=>'Estudios','14.valor'=>'Valor de estudios',
+            '9.cantidad'=>'Negocios','9.valor'=>'Cánones','13.cantidad'=>'Oferta inmobiliaria',
+            '6.cantidad'=>'Actualizaciones','7.cantidad'=>'Recaptaciones','8.cantidad'=>'Retención','11.cantidad'=>'Avisos nuevos',
+            '15.cantidad'=>'Tareas de captación','12.cantidad'=>'Cuota mínima','51.cantidad'=>'Miembros del fondo PPH','4.cantidad'=>'Club PPH (en revisión)'];
+        if(!$advisor)$labels+=['50.cantidad'=>'Desocupaciones','49.valor'=>'Valor de salidas'];
+        $months=[];
+        foreach($budgets as $r){
+            $id=(int)$r['id_empleado'];
+            $m=(int)$r['month'];
+            if((int)$r['id_area']!==1||($advisor&&$id!==$advisor)||!$id||$m<1||$m>12||!is_numeric($r['value']??null))continue;
+            $key=$r['id_tipo'].'.'.$r['tipo_valor'];
+            if($key==='10.valor')$key='9.valor';
+            $months[$key][$id][$m]=true;
+        }
+        $coverage=[];
+        foreach($labels as $key=>$label){
+            $people=$advisor?[$advisor]:(in_array($key,['50.cantidad','49.valor'],true)?array_keys($months[$key]??[]):array_keys(self::TASKS));
+            $counts=array_map(static fn($id)=>count($months[$key][$id]??[]),$people);
+            $coverage[$label]=[array_sum($counts),12*max(1,count($people))];
+        }
+        return $coverage;
+    }
+
+    public static function objectives(array $data):array
+    {
+        $rows=$data['funnel']??[];
+        if(!$rows)return [];
+        $plan=$data['funnelTotal']??reset($rows);
+        $staff=$data['staff']??0;
+        $tasks=$plan['tasks'];
+        $studies=$plan['studies'];
+        $deals=$plan['deals'];
+        $required=$tasks>0?(int)ceil($tasks/5):null;
+        $gap=isset($required,$studies)?max(0,$required-$studies):null;
+        return [
+            'plan'=>$plan,'gap'=>$gap,'required'=>$required,
+            'metrics'=>[
+                'Eficacia'=>$deals>0?'100 %':'—',
+                'Eficiencia piloto'=>$tasks>0?'20 %':'—',
+                'Efectividad'=>AdvisorReview::pct($deals,$studies),
+                'Productividad'=>$staff&&isset($deals)?number_format($deals/$staff,2,',','.').' / mes':'—',
+            ],
+        ];
+    }
+
     public static function consolidated(array $rows,array $actual):array
     {
         if(!$actual&&in_array(true,array_column($rows,'historical'),true)){

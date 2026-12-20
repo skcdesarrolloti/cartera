@@ -18,6 +18,10 @@ if($hasResults)foreach($salesReport['byCode'] as $code=>$row){
 <?php elseif(!$salesReport['assigned']):?><p class="warn">Sin metas asignadas en este período. Cuando se guarden en el dashboard comercial aparecerán al consultar.</p>
 <?php else:?><p class="muted">Presupuesto del dashboard comercial · <?= count($salesReport['assigned']) ?> indicadores con meta. <?= $hasResults?'Resultados de meses cerrados.':'El período aún no ha cerrado.' ?></p>
 <?php endif ?>
+<?php if($year===2027):?>
+<p><?= $h(\App\Services\SalesReview::servicePilot()) ?></p>
+<p>Validar metas propias de Ventas para eficacia, eficiencia, efectividad, productividad y cumplimiento de plazos.</p>
+<?php endif ?>
 <?php if($visible):?>
 <div class="scroll"><table>
 <thead><tr><th>Actividad</th><th>Meta</th><?php if($hasResults):?><th>Resultado</th><th>Cumplimiento</th><th>Faltan</th><?php endif ?></tr></thead>

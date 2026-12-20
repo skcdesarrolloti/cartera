@@ -16,6 +16,13 @@ final class SalesReview
         23=>'Recaptaciones',31=>'Tareas de captación'
     ];
 
+    public static function servicePilot():string
+    {
+        $steps=[];
+        foreach(DemandRecovery::SALES as $name=>[, $limit])if($limit)$steps[]=mb_strtolower($name).' '.($limit/60).' h';
+        return 'Piloto en horas hábiles · '.implode(' · ',$steps).'.';
+    }
+
     public static function portalAccess(array $auth):bool
     {
         $id=(int)($auth['id_empleado']??0);
@@ -177,6 +184,7 @@ final class SalesReview
                 if(!empty($p[$key]))$text($label.' · '.implode(', ',array_map(static fn($r)=>$r['categoria'].' ('.$r['total'].')',$p[$key])));
             }
         }else $text('Sin oferta individual conciliada.');
+        $text(self::servicePilot());
         $text('Próximos pasos',true);
         $text(!empty($p['missing'])?'Completa los precios pendientes con cada propietario antes de enviar propuestas.':'Confirma disponibilidad y condiciones con el propietario antes de agendar una visita.');
         $text('Valida presupuesto y forma de pago. Registra la oferta del interesado y acuerda una fecha para el siguiente contacto.');

@@ -330,6 +330,7 @@ final class AdvisorReviewController
                 if($year===2026){
                     $data['observations']=\App\Services\AdvisorGrowth::observations($data['comparison']??[],$personName,$a,$t,$company);
                 }else{
+                    if($budgets)$data['coverage2027']=\App\Services\AdvisorGrowth::budgetCoverage($budgets,$id);
                     $data['funnel']=\App\Services\AdvisorGrowth::funnel($team,$data['comparison']??[],$id,$year,$m,$cut,$a,$t);
                     if($company)$data['funnelTotal']=\App\Services\AdvisorGrowth::consolidated($data['funnel'],$a);
                 }

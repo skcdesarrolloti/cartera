@@ -3,6 +3,7 @@ $live=$insight['current'];
 $past=$insight['stock'];
 $minimum=$year===2026?1750905:null;
 ?>
+<?php if($year===2027)require __DIR__.'/oferta_objetivo.php'; ?>
 <section id="inventario">
 <h2>Oferta inmobiliaria · Empresa</h2>
 <?php if($live):?>

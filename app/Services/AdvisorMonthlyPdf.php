@@ -15,6 +15,19 @@ final class AdvisorMonthlyPdf
             $str=iconv('UTF-8','Windows-1252//TRANSLIT//IGNORE',preg_replace('/[\x00-\x1F]/u',' ',$s));
             $page.="$color rg BT /".($bold?'F2':'F1')." $size Tf $x $y Td (".strtr($str,['\\'=>'\\\\','('=>'\\(',')'=>'\\)']).") Tj ET\n";
         };
+        $funnel=function(array $steps,int $top)use(&$page,$put){
+            $shades=['0.07 0.27 0.45','0.05 0.38 0.54','0 0.43 0.43','0 0.37 0.32'];
+            $previous=null;
+            foreach($steps as $i=>[$label,$value]){
+                $y=$top-35*$i;
+                $left=34+21*$i;$right=296-21*$i;
+                $page.=$shades[$i]." rg $left $y m $right $y l ".($right-18).' '.($y-31).' l '.($left+18).' '.($y-31)." l h f\n";
+                $put(150,$y-21,is_numeric($value)?number_format($value,0,',','.'):'—',14,true,'1 1 1');
+                $put(305,$y-20,$label,10,true);
+                if($previous>0&&is_numeric($value))$put(500,$y-20,AdvisorReview::pct($value,$previous),10,true,'0 0.37 0.32');
+                $previous=$value;
+            }
+        };
         if(isset($data['development'])){
             $report=$data['development'];
             $stamp=$data['reviewed']??'BORRADOR   /   Pendiente de revisión del supervisor';
@@ -117,6 +130,28 @@ final class AdvisorMonthlyPdf
                 $header(count($pages)+1,'Resultados, demanda y atención');
                 $y=698;
                 $review=$report['review'];
+                $a=$data['actual']??[];
+                if(isset($a['tasks'])){
+                    unset($review['Evolución y embudo']);
+                    $put(35,698,'Embudo comercial    /    paso entre etapas',13,true,'0 0.39 0.37');
+                    $funnel([['Tareas',$a['tasks']],['Estudios',$a['total']??null],['Aprobados',$a['aprobados']??null],['Entregas de aprobados',$a['entregados']??null]],682);
+                    $put(35,524,($a['linked']??'—').' tareas con estudio. Una tarea puede generar varios estudios. La primera tasa compara volúmenes.',9);
+                    $put(35,508,'Entregas por fecha de contrato · '.($a[9]??'—').'. Pueden proceder de estudios de otros períodos.',9);
+                    $put(35,477,'Atención    /    resultado y meta piloto',13,true,'0 0.39 0.37');
+                    foreach($report['service'] as $i=>[$label,$cases,$pct,$target]){
+                        $lineY=449-$i*25;
+                        $put(35,$lineY,$label,10);
+                        $page.="0.88 0.93 0.95 rg 194 $lineY 210 9 re f\n";
+                        if(is_numeric(substr($pct,0,1))){
+                            $width=(int)round(2.1*(float)str_replace(',','.',$pct));
+                            $page.="0 0.5 0.46 rg 194 $lineY $width 9 re f\n";
+                        }
+                        $tick=194+(int)round(2.1*(float)$target);
+                        $page.="0.08 0.22 0.34 rg $tick ".($lineY-3)." 2 15 re f\n";
+                        $put(421,$lineY,$pct.'   /   '.$target,10,true);
+                    }
+                    $y=365;
+                }
                 if(isset($report['extra'])){
                     $review=array_slice($review,0,3,true)+array_intersect_key($report['extra'],array_flip(['Club PPH','Captaciones / precaptaciones','Canon medio de entrada','Desocupaciones','Saldo neto']))+$review;
                 }
@@ -202,6 +237,17 @@ final class AdvisorMonthlyPdf
             $y-=$b?22:15;
         };
         if(!$offset){
+        $objectives=AdvisorGrowth::objectives($data);
+        if($objectives){
+            $plan=$objectives['plan'];
+            $line('Ruta prevista   /   Arriendos 2027',true);
+            $funnel([['Tareas previstas',$plan['tasks']],['Estudios',$plan['studies']],['Aprobaciones propuestas',$plan['approved']],['Entregas',$plan['deals']]],$y);
+            $y-=152;
+            foreach($objectives['metrics'] as $key=>$value)$line($key.'    /    '.$value);
+            if($objectives['gap'])$line('Revisar el 20 % piloto. Requiere '.$objectives['required'].' tareas distintas con estudio. Faltan al menos '.$objectives['gap'].' estudios.');
+            foreach(AdvisorDevelopment::SERVICE as [$name,$target])$line($name.'   /   '.$target.' % piloto');
+            $y-=12;
+        }
         $line('Resultados del período',true);
         foreach($data['metrics'] as [$label,$goal,$real,$rate]){
             $line($label.'     |     Meta '.$goal.'     |     Resultado '.$real.'     |     Cumplimiento '.$rate);

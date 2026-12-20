@@ -24,6 +24,7 @@ $fmt=static fn($row,$key)=>Money::number($row[$key]??null,Money::isMoney($key));
 <hr>Plan <?= $fmt($periodPlan,$key) ?> · <?= $fmt($periodPlan,$units) ?> contratos</div>
 <?php endforeach ?>
 </div>
+<?php if(!empty($data['funnel']))require __DIR__.'/asesor_objetivos.php'; ?>
 <?php if($company)require __DIR__.'/asesor_equipo.php'; ?>
 <?php if($company&&$through)require __DIR__.'/asesor_saldo.php'; ?>
 <?php require __DIR__.(isset($data['observations'])?'/asesor_observado.php':'/asesor_conversion.php'); ?>
