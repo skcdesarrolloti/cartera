@@ -14,6 +14,10 @@ $submenus=[
         ['plan'=>'Plan','canales'=>'Canales','calendario'=>'Calendario']
 ];
 if($supervision)$submenus['month']=['equipo'=>'Equipo','acuerdos'=>'Acuerdos con Mercadeo']+($id&&$m?['desarrollo'=>'Informe individual']+(!empty($data['development'])&&!empty($canReview)?['reunion'=>'Reunión y compromisos']:[]):[]);
+$sales=$sales??false;
+$line=$sales?'venta':'arriendo';
+if($sales&&$workArea!=='markets')$submenus['month']=['resumen'=>'Resultados'];
+if(!empty($showRequests))$submenus[$view]['solicitudes']=$workArea==='markets'?'Solicitudes del equipo':($supervision?'Seguimiento':'Solicitudes y compromisos');
 $period=$m??0;
 $common=$context??['year'=>$year,'advisor'=>$id,'periodo'=>$period];
 $navigation=[];
@@ -24,10 +28,12 @@ foreach($modules as $key=>$label){
 ?>
 <header class="advisor-menu">
 <div class="advisor-title">
-<div><small>Inteligencia inmobiliaria · Arrendamientos</small>
+<div><small>Inteligencia inmobiliaria · <?= $workArea==='markets'?'Mercadeo':($sales?'Ventas':'Arriendos') ?></small>
 <h1><?= $workLabels[$workArea] ?></h1></div>
 <form method="get" id="advisor-year">
 <input type="hidden" name="view" value="<?= $supervision?'supervision':$view ?>">
+<?php if($workArea==='markets'):?><input type="hidden" name="line" value="<?= $line ?>">
+<?php else:?><label>Línea<select name="line"><option value="arriendo">Arriendos</option><option value="venta" <?= $sales?'selected':'' ?>>Ventas</option></select></label><?php endif ?>
 <label>Año<select id="report-year" name="year">
 <?php foreach([2026,2027] as $yr):?><option value="<?= $yr ?>" <?= $year===$yr?'selected':'' ?>><?= $yr ?></option><?php endforeach ?>
 </select></label>
@@ -44,19 +50,21 @@ foreach($modules as $key=>$label){
 <?php elseif(!empty($weekKey)):?><input type="hidden" name="week" value="<?= $weekKey ?>"><?php endif ?>
 <button>Aplicar</button>
 </form></div>
-<nav class="module-row" aria-label="Informes de arrendamientos">
-<?php foreach($workLabels as $key=>$label):if($key==='supervision'&&isset($manager)&&!$manager)continue;?>
-<a href="?<?= $h(http_build_query(['view'=>$key,'advisor'=>$selectedAdvisor,'year'=>$year,'month'=>$period])) ?>" <?= $workArea===$key?'aria-current="page"':'' ?>><?= $label ?></a>
+<nav class="module-row" aria-label="Informes comerciales">
+<?php foreach($workLabels as $key=>$label):if($key==='markets'&&isset($mayUpdate)&&!$mayUpdate)continue;if($key==='supervision'&&isset($manager)&&!$manager)continue;?>
+<a href="?<?= $h(http_build_query(['view'=>$key,'line'=>$line,'advisor'=>$selectedAdvisor,'year'=>$year,'month'=>$period])) ?>" <?= $workArea===$key?'aria-current="page"':'' ?>><?= $label ?></a>
 <?php endforeach ?></nav>
 <nav class="report-nav" aria-label="Secciones de <?= $modules[$view] ?>">
 <?php foreach($submenus[$view] as $anchor=>$label):?><a href="#<?= $anchor ?>"><?= $label ?></a><?php endforeach ?>
-<?php if($workArea==='month'):?>
+<?php if($sales&&$workArea!=='markets'):?>
+<a data-route href="<?= $h($base.\App\Controllers\RentalDemandController::PATH.'?'.http_build_query(['view'=>'alertas','line'=>'venta','advisor'=>$id,'year'=>$year,'month'=>$period])) ?>">Atención de ventas</a>
+<?php elseif($workArea==='month'):?>
 <a data-route href="<?= $h($base.\App\Controllers\RentalDemandController::PATH.'?'.http_build_query(['view'=>'evolucion','advisor'=>$id,'year'=>$year,'month'=>$period])) ?>">Demanda y atención</a>
 <a data-route href="?<?= $h(http_build_query($navigation[$view==='annual'?'month':'annual'])) ?>"><?= $view==='annual'?'Desempeño mensual':'Informe anual' ?></a>
 <?php elseif($workArea==='supervision'):?>
 <a data-route href="?<?= $h(http_build_query(['view'=>$view==='weekly'?'supervision':'weekly','advisor'=>$id,'year'=>$year,'month'=>$period])) ?>"><?= $view==='weekly'?'Reuniones':'Seguimiento semanal' ?></a>
 <?php elseif($view==='markets'):?>
-<a data-plan href="?view=marketing&amp;year=2027&amp;advisor=<?= $selectedAdvisor ?>&amp;month=<?= $period ?>">Plan 2027</a>
+<a data-plan href="?view=marketing&amp;line=<?= $line ?>&amp;year=2027&amp;advisor=<?= $selectedAdvisor ?>&amp;month=<?= $period ?>">Plan 2027</a>
 <?php endif ?>
 </nav>
 </header>
@@ -78,6 +86,11 @@ foreach($modules as $key=>$label){
 
  const form=year.form,fields=form.elements;
  form.addEventListener('submit',()=>{if(location.hash==='#desarrollo')form.action=location.pathname+'#desarrollo';});
+ fields.line.addEventListener('change',()=>{
+   const next=new URL(location.pathname,location.origin);
+   next.search=new URLSearchParams({view:'<?= $workArea ?>',line:fields.line.value,year:year.value,month:fields.periodo.value,advisor:0});
+   location.assign(next);
+ });
  const refreshWeeks=()=>{
    if(!fields.week)return;
    if(fields.week.tagName!=='SELECT'){fields.week.value='';return;}

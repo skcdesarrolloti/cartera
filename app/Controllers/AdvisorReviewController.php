@@ -3,6 +3,8 @@ declare(strict_types=1);
 namespace App\Controllers;
 use App\Http\Request;
 use App\Services\AdvisorWeekly;
+use App\Services\SalesReview;
+use App\Repositories\CommercialRequests;
 use App\Services\AdvisorMeeting;
 use App\Repositories\AdvisorActionRepository;
 use App\Infrastructure\Database;
@@ -30,10 +32,16 @@ final class AdvisorReviewController
             $s=$db->prepare('SELECT archivo FROM finanzas_informe_asesor_archivos WHERE area_id=? AND anio=2027 AND clave=?');
             $s->bind_param('is',$area,$key);$s->execute();return $s->get_result()->fetch_row()[0]??'';
         };
-        $team=json_decode($get('plan'),true);
-        if(!$team){http_response_code(404);echo 'No hay informe anual en esta área.';return;}
+        $auth=$_SESSION['cartera_auth'];
+        $actor=(int)($auth['id_empleado']??0);
+        $mayUpdate=SalesReview::marketing($auth);
+        $sales=$this->request->query('line')==='venta';
+        $line=$sales?'venta':'arriendo';
+        $team=$sales?[]:json_decode($get('plan'),true);
+        if(!$sales&&!$team){http_response_code(404);echo 'No hay informe anual en esta área.';return;}
         $r=$this->request;$download=(string)$r->query('annual','');
         if($download!==''){
+            if($sales||(!$mayUpdate&&in_array($download,['mercadeo','operativo','equipo'],true))){http_response_code(403);return;}
             if(!isset($team[$download])&&!in_array($download,['equipo','mercadeo','operativo'],true)){http_response_code(404);return;}
             $this->pdf($get($download),'SKC-2027-'.$download);return;
         }
@@ -42,14 +50,26 @@ final class AdvisorReviewController
         $requested=(string)$r->query('view','month');
         $supervision=$requested==='supervision';
         $manager=\App\Services\DemandJourney::manager($_SESSION['cartera_auth']);
-        $mayUpdate=$manager||preg_match('/\b(mercadeo|marketing)\b/iu',$_SESSION['cartera_auth']['cargo']??'')===1;
+        $isMarket=in_array($requested,['markets','marketing'],true);
+        if(($isMarket&&!$mayUpdate)||($requested==='weekly'&&!$manager)){http_response_code(403);return;}
+        if($sales&&!$supervision&&!$isMarket)$requested='month';
         $view=$supervision?'month':$requested;$id=(int)$r->query('advisor',0);
         $year=(int)$r->query('year',$view==='marketing'||StrategicObjectivesService::closedMonth(2027)>0?2027:2026);
         $m=(int)$r->query('month',$r->query('periodo',0));
         if($r->query('month')===null&&$r->query('periodo')===null&&in_array($view,['month','markets'],true))$m=StrategicObjectivesService::closedMonth($year);
         if($supervision&&!$manager){http_response_code(403);echo 'Acceso reservado a Supervisión y Gerencia.';return;}
-        if(!isset($team[$id])&&$view==='markets')$id=0;
-        if(($id!==0&&!isset($team[$id]))||!in_array($year,[2026,2027],true)||($m!==0&&!isset(Review::MONTHS[$m]))||!in_array($view,['annual','month','marketing','weekly','markets'],true)){http_response_code(400);echo 'Filtro inválido.';return;}
+        if($sales&&!$isMarket){
+            if(!in_array($year,[2026,2027],true)||$m<0||$m>12||$id<0){http_response_code(400);return;}
+            $salesReport=SalesReview::load($year,$m,$id);
+            $team=$salesReport['team'];
+            if(!$team){http_response_code(503);echo 'No se recibió el directorio de Ventas. Actualiza la consulta.';return;}
+            if($id&&!isset($team[$id])&&$r->method()==='GET'){
+                header('Location: '.$url.'?'.http_build_query(['view'=>$requested,'line'=>$line,'year'=>$year,'month'=>$m,'advisor'=>0]));return;
+            }
+        }
+        if($isMarket&&$sales)$team=json_decode($get('plan'),true)?:[];
+        if(!$sales&&!isset($team[$id])&&$isMarket)$id=0;
+        if((!$isMarket&&$id!==0&&!isset($team[$id]))||!in_array($year,[2026,2027],true)||($m!==0&&!isset(Review::MONTHS[$m]))||!in_array($view,['annual','month','marketing','weekly','markets'],true)){http_response_code(400);echo 'Filtro inválido.';return;}
         $selectedAdvisor=$id;
         if(in_array($view,['markets','marketing'],true))$id=0;
         $weeks=AdvisorWeekly::weeks($year);
@@ -73,6 +93,31 @@ final class AdvisorReviewController
                 $sidebarSections[$sectionKey]['entries'][$index]['href'].='&'.http_build_query($context);
             }
         }
+        $requests=[];
+        $requestError='';
+        $showRequests=$view==='markets'||($view==='month'&&($manager||($id&&$actor===$id))&&($id||$supervision));
+        $canRequest=$id&&($manager||$actor===$id);
+        if($showRequests){
+            $requestScope="$year-$m-$line-$selectedAdvisor-$requested";
+            $requestToken=$_SESSION['request_token']??=bin2hex(random_bytes(24));
+            try{
+                $inbox=new CommercialRequests($db,$area);
+                if($r->method()==='POST'&&$r->post('commercial')!==null){
+                    if(!hash_equals($requestToken,(string)$r->post('csrf',''))||$r->post('scope')!==$requestScope||
+                        (!$isMarket&&!$canRequest)||($supervision&&!$sales)){
+                        http_response_code(403);echo 'Actualiza el informe antes de guardar.';return;
+                    }
+                    $inbox->save((array)$r->post('commercial'),$year*100+$m,$line,$id,$team[$id]['name']??'',$actor,$supervision,$isMarket);
+                    unset($_SESSION['request_token']);
+                    header('Location: '.$url.'?'.http_build_query(['view'=>$requested,'line'=>$line,'year'=>$year,'month'=>$m,'advisor'=>$selectedAdvisor]).'#solicitudes',true,303);return;
+                }
+                if($isMarket||$manager||$canRequest)$requests=$inbox->read($year,$m,$line,$id,$isMarket,$supervision);
+            }catch(\InvalidArgumentException $e){$requestError=$e->getMessage();}
+            catch(\Throwable){$requestError='No se pudo confirmar el seguimiento. Actualiza antes de reintentar.';}
+        }
+        if($sales&&!$isMarket){
+            require dirname(__DIR__).'/Views/finanzas/informe_asesores.php';return;
+        }
         $marketRows=[];$marketError='';$marketData=[];
         if($view==='markets'||$supervision){
             $cut=StrategicObjectivesService::closedMonth($year);
@@ -85,7 +130,7 @@ final class AdvisorReviewController
                         ||(!$supervision&&empty($input['id']))){http_response_code(403);return;}
                     $board->save($input,$year*100+$m,$id,(int)($_SESSION['cartera_auth']['id_empleado']??0),$manager);
                     $_SESSION['market_board_csrf']=bin2hex(random_bytes(32));
-                    header('Location: '.$url.'?'.http_build_query(['view'=>$requested,'year'=>$year,'month'=>$m,'advisor'=>$selectedAdvisor]).'#acuerdos',true,303);return;
+                    header('Location: '.$url.'?'.http_build_query(['view'=>$requested,'line'=>$line,'year'=>$year,'month'=>$m,'advisor'=>$selectedAdvisor]).'#acuerdos',true,303);return;
                 }
                 if($mayUpdate)$marketRows=$board->rows($year,$m);
             }catch(\InvalidArgumentException $e){$marketError=$e->getMessage();}
@@ -202,7 +247,7 @@ final class AdvisorReviewController
                 if(!$guide&&!$r->query('development'))unset($draft['development']);
                 $this->pdf(AdvisorMonthlyPdf::render($draft+['notes'=>[]],$guide),($guide?'Guia-':'')."SKC-$year-$m-$id");return;
             }
-            $post=$r->method()==='POST'&&$r->post('board')===null;
+            $post=$r->method()==='POST'&&$r->post('board')===null&&$r->post('commercial')===null;
             $latest=[];
             if($canReview)foreach($versions as $row){
                 $entry=json_decode($row['contenido'],true);

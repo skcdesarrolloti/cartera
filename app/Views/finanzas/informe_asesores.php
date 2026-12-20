@@ -52,10 +52,17 @@ main>.advisor-menu{padding:14px 20px 0}
 #acuerdos article{border-top:1px solid #d9e5ed;padding:12px 0}
 #equipo a[aria-current]{background:#00685f;color:white}
 @media print{body.market aside,body.market header,body.market #acuerdos,body.market button,body.market .btn{display:none!important}body.market .shell{display:block}body.market td,body.market th{font-size:9px;white-space:normal}body.market .scroll{overflow:visible}}
-</style></head><body class="<?= $view==='markets'?'market':'' ?>"><div class="shell"><aside><b>SKC · Gestión financiera</b>
+#solicitudes article{border-top:1px solid #d9e5ed;padding:14px 0;overflow-wrap:anywhere}
+#solicitudes form{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin-top:12px}
+#solicitudes label{flex:1 1 200px;min-width:0}
+#solicitudes input,#solicitudes textarea,#solicitudes select{width:100%;padding:9px;border:1px solid #aac2d5;border-radius:7px;font:inherit}
+#solicitudes textarea{min-height:74px}
+@media print{#solicitudes form,body.sales aside,body.sales header,body.sales button{display:none!important}body.sales .shell{display:block}body.sales .scroll{overflow:visible}body.sales article{break-inside:avoid}}
+</style></head><body class="<?= $view==='markets'?'market':(!empty($sales)?'sales':'') ?>"><div class="shell"><aside><b>SKC · Gestión financiera</b>
 <?php require dirname(__DIR__).'/dashboard/partials/legacy_sidebar_menu.php'; ?></aside><main>
 <?php require __DIR__.'/partials/asesor_menu.php'; ?>
 <?php if($view==='markets'): require __DIR__.'/partials/mercados.php';
+elseif(!empty($sales)): require __DIR__.'/partials/asesor_ventas.php';
 elseif($supervision): require __DIR__.'/partials/supervision.php';
 elseif($year===2026&&in_array($view,['annual','marketing'],true)):require __DIR__.'/partials/asesor_historico.php'; ?>
 <?php elseif($view==='weekly'):require __DIR__.'/partials/asesor_semanal.php'; ?>
@@ -86,4 +93,5 @@ elseif($year===2026&&in_array($view,['annual','marketing'],true)):require __DIR_
 <script>const form=document.querySelector('#review');let dirty=false;form.oninput=()=>dirty=true;form.onsubmit=()=>dirty=false;window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=''}};</script>
 <?php else:?><p>La evaluación escrita se habilita con resultados de un mes cerrado.</p><?php endif ?></section>
 <?php require __DIR__.'/partials/asesor_desarrollo.php'; else:require __DIR__.'/partials/plan_mercadeo.php';endif ?>
+<?php if(!empty($showRequests))require __DIR__.'/partials/solicitudes_comerciales.php'; ?>
 </main></div></body></html>

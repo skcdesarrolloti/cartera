@@ -44,9 +44,10 @@ $menuHref = static function (string $href) use ($basePath): string {
         <details class="skc-tree" <?= $intelInside?'open':'' ?>>
           <summary><?= htmlspecialchars($entry['label']) ?></summary>
           <?php foreach($entry['entries'] as $groupIndex=>$leaf):
+            if($groupIndex===1&&!\App\Services\SalesReview::marketing($_SESSION['cartera_auth']??[]))continue;
             if($groupIndex===2&&!\App\Services\DemandJourney::manager($_SESSION['cartera_auth']??[]))continue;
             $destination=$menuHref($leaf['href']);
-            if($intelInside)$destination.='&'.http_build_query(['advisor'=>(int)($_GET['advisor']??0),'year'=>max(2026,min(2027,(int)($year??2026))),'month'=>(int)($_GET['month']??$_GET['periodo']??0)]);
+            if($intelInside)$destination.='&'.http_build_query(['line'=>($_GET['line']??'')==='venta'?'venta':'arriendo','advisor'=>(int)($_GET['advisor']??0),'year'=>max(2026,min(2027,(int)($year??2026))),'month'=>(int)($_GET['month']??$_GET['periodo']??0)]);
           ?>
           <a class="menu-link sub" href="<?= htmlspecialchars($destination) ?>" <?= $intelInside&&$groupIndex===$intelActive?'aria-current="page"':'' ?>><?= htmlspecialchars($leaf['label']) ?></a>
           <?php endforeach ?>

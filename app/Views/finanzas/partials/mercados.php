@@ -7,7 +7,7 @@ $periodLabel=$m?$months[$m].' '.$year:($cut?'Enero a '.mb_strtolower($months[$cu
 $demandUrl=static fn($key)=>$base.\App\Controllers\RentalDemandController::PATH.'?'.http_build_query(['view'=>$key,'year'=>$year,'month'=>$m,'advisor'=>0]);
 ?>
 <section id="estrategia">
-<h2>Qué necesita el equipo · <?= $h($periodLabel) ?></h2>
+<h2>Demanda y oferta de Arriendos · <?= $h($periodLabel) ?></h2>
 <?php if($message):?><p class="warn"><?= $h($message) ?></p><?php endif ?>
 <div class="cards">
 <div class="card">Búsquedas únicas<b><?= $coverage['n']??'Pendiente' ?></b></div>

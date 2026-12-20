@@ -6,7 +6,7 @@
 <?php foreach(['tasks'=>'Tareas de arriendo','total'=>'Estudios','aprobados'=>'Aprobados',9=>'Negocios entregados'] as $code=>$label):?>
 <div class="card"><?= $label ?><b><?= isset($actual[$code])?number_format($actual[$code],0,',','.'):'—' ?></b></div>
 <?php endforeach ?></div>
-<p class="muted">Dashboard comercial · Meses cerrados con información disponible. El acuerdo y el plan de mercadeo de 2027 se consultan al elegir ese año.</p></section>
+<p class="muted">Dashboard comercial · Meses cerrados con información disponible. El acuerdo de 2027 se consulta al elegir ese año.</p></section>
 <?php if($view==='annual'):?>
 <section id="conversiones"><?php require __DIR__.'/asesor_observado.php'; ?></section>
 <section id="fichas"><h2>Evaluación y PDF de <?= $year ?></h2>

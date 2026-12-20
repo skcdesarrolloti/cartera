@@ -26,11 +26,12 @@ $viewUrl=static fn($view)=>$url.'?'.http_build_query(['view'=>$view,'year'=>$yea
 
 ?>
 <header>
-<?php if(!$sales&&$year>=2026):?>
+<?php if($year>=2026):?>
 <nav class="groups" aria-label="Inteligencia inmobiliaria">
 <?php foreach(['month'=>'Consultores','markets'=>'Inteligencia de Mercados','supervision'=>'Supervisión'] as $dest=>$caption):
+if($dest==='markets'&&!\App\Services\SalesReview::marketing($_SESSION['cartera_auth']??[]))continue;
 if($dest==='supervision'&&!$manager)continue;?>
-<a href="<?= $h($base.\App\Controllers\AdvisorReviewController::PATH.'?'.http_build_query(['view'=>$dest,'year'=>$year,'month'=>$month,'advisor'=>$id])) ?>" <?= $dest==='month'?'aria-current="true"':'' ?>><?= $caption ?></a>
+<a href="<?= $h($base.\App\Controllers\AdvisorReviewController::PATH.'?'.http_build_query(['view'=>$dest,'line'=>($sales?'venta':'arriendo'),'year'=>$year,'month'=>$month,'advisor'=>$id])) ?>" <?= $dest==='month'?'aria-current="true"':'' ?>><?= $caption ?></a>
 <?php endforeach ?></nav>
 <?php endif ?>
 <div class="head"><div class="kicker">Inteligencia inmobiliaria / Mercadeo y demanda</div>

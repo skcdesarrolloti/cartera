@@ -39,7 +39,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  const links=document.querySelectorAll('.report-nav a');
  function choose(){
    const key=location.hash.slice(1);
-   const target=({'detalle-mes':'evaluacion',documentos:'evaluacion'})[key]||(['actividad','indicadores','evaluacion','desarrollo'].includes(key)?key:'resumen');
+   const target=({'detalle-mes':'evaluacion',documentos:'evaluacion'})[key]||(['actividad','indicadores','evaluacion','desarrollo','solicitudes'].includes(key)?key:'resumen');
    document.querySelectorAll('[data-panel]').forEach(el=>el.classList.toggle('current',el.dataset.panel===target));
    links.forEach(link=>link.hash==='#'+target?link.setAttribute('aria-current','page'):link.removeAttribute('aria-current'));
    document.body.classList.add('switching');
