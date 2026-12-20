@@ -80,7 +80,7 @@ final class AdvisorDevelopment
         if($studyGoal>0&&$study>$studyGoal)$letter[]="Quiero reconocer tu trabajo en estudios. Lograste $study frente a $studyGoal previstos. Aprovechemos ese esfuerzo acompañando a cada cliente hasta la firma.";
         $previous=$year-1;
         if(isset($done,$last)){
-            $diff=abs($done-$last);
+            $diff=(int)abs($done-$last);
             $change=$diff===1?'una entrega':"$diff entregas";
             $letter[]="Al mismo corte de $previous llevabas $last entregas. ".($done===$last?'Igualaste ese resultado.':"Este año llevas $change ".($done>$last?'más.':'menos.'))." En $month de $previous hiciste ".$prior[$m][9]." y este mes hiciste ".$actual[$m][9].".";
         }else $letter[]="La comparación con $previous queda pendiente hasta contar con períodos completos.";
@@ -98,9 +98,19 @@ final class AdvisorDevelopment
                 $letter[]=$text.($hits?" Ya lograste $pace o más en $hits de los $m meses. Tu propio historial muestra que puedes hacerlo.":" Es un ritmo nuevo para ti este año. Acordemos qué apoyo necesitas de coordinación desde la primera semana.");
             }
         }
+        $canon=self::sum($actual,'entryCop',$m);
+        $annualCanon=self::sum($goals,'entryCop',12);
+        if(isset($canon,$annualCanon,$target,$done)&&$annualCanon>$canon&&$target>$done&&$m<12&&$remaining>0){
+            $gap=$fmt($annualCanon-$canon);
+            $avg=$fmt(ceil(($annualCanon-$canon)/($target-$done)));
+            $letter[]="Para completar la meta de cánones faltan \$$gap. Si cierras justo los negocios restantes, necesitarás un promedio de \$$avg por contrato. Revisemos juntos qué solicitudes encajan en ese rango.";
+        }
         $fall=$actual[$m]['aprobados_caidos']??null;
         $letter[]=$fall?"Esta semana revisemos las $fall aprobaciones caídas. Identifica qué frenó cada firma y acuerda el próximo paso con quienes aún estén buscando.":"Esta semana revisemos cada aprobación pendiente y acordemos con el cliente la fecha del siguiente paso.";
-        if(($preferences[1]??0)>0)$letter[]="En {$preferences[0]} de {$preferences[1]} búsquedas consta el barrio pedido. Pregunta qué zonas le sirven al cliente y por qué. Confirma las alternativas antes de registrarlas como preferencia.";
+        if(($preferences[1]??0)>0){
+            $record=$preferences[0]?"En {$preferences[0]} de {$preferences[1]} búsquedas consta el barrio pedido.":"Ninguna de las {$preferences[1]} búsquedas tiene un barrio pedido registrado.";
+            $letter[]="$record Pregunta qué zonas le sirven al cliente y confirma las alternativas antes de anotarlas como preferencia.";
+        }
         return compact('rows','letter');
     }
 
