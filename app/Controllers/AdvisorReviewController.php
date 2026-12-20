@@ -3,6 +3,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 use App\Http\Request;
 use App\Services\AdvisorWeekly;
+use App\Services\AdvisorMeeting;
 use App\Repositories\AdvisorActionRepository;
 use App\Infrastructure\Database;
 use App\Navigation\DashboardSidebarMenuBuilder;
@@ -120,17 +121,21 @@ final class AdvisorReviewController
             $versions=$s->get_result()->fetch_all(MYSQLI_ASSOC);
             $version=(int)($versions[0]['version']??0);
             $last=json_decode($versions[0]['contenido']??'{}',true);
+            $auth=$_SESSION['cartera_auth'];
+            $reviewer=(int)($auth['id_empleado']??0);
+            $guide=$r->query('guide')==='1';
+            if($guide&&(!$id||!$m||!$reviewer||$reviewer===$id||!\App\Services\DemandJourney::manager($auth))){http_response_code(403);return;}
             if($r->query('pdf')!==null){
                 foreach($versions as $v)if((int)$v['version']===(int)$r->query('pdf')){
-                    $this->pdf(AdvisorMonthlyPdf::render(json_decode($v['contenido'],true)),"SKC-$year-$m-$id-v".$v['version']);return;
+                    $savedReport=json_decode($v['contenido'],true);
+                    if($guide&&!isset($savedReport['meeting'])){http_response_code(404);return;}
+                    $this->pdf(AdvisorMonthlyPdf::render($savedReport,$guide),($guide?'Guia-':'')."SKC-$year-$m-$id-v".$v['version']);return;
                 }
                 http_response_code(404);return;
             }
             $cut=StrategicObjectivesService::closedMonth($year);
             $closed=$m===0?$cut>0:$m<=$cut;
             $company=$id===0;
-            $auth=$_SESSION['cartera_auth'];
-            $reviewer=(int)($auth['id_empleado']??0);
             $canReview=$id&&$m&&$reviewer>0&&$reviewer!==$id&&\App\Services\DemandJourney::manager($auth);
             $personName=$company?'Empresa consolidada · Arrendamientos':$team[$id]['name'];
             $period=$m?Review::MONTHS[$m].' '.$year:'Todo el año '.$year.($cut&&$cut<12?' · a '.Review::MONTHS[$cut]:'');
@@ -153,10 +158,17 @@ final class AdvisorReviewController
                 $preview=$_SESSION['advisor_reviews'][(string)$r->query('preview')]??null;
                 if(($preview['scope']??null)!==$scope){http_response_code(404);echo 'Vuelve a consultar el período.';return;}
                 $draft=$preview['data'];
-                if(!$r->query('development'))unset($draft['development']);
-                $this->pdf(AdvisorMonthlyPdf::render($draft+['notes'=>[]]),"SKC-$year-$m-$id");return;
+                if($guide&&!isset($draft['development']['questions'])){http_response_code(404);return;}
+                if(!$guide&&!$r->query('development'))unset($draft['development']);
+                $this->pdf(AdvisorMonthlyPdf::render($draft+['notes'=>[]],$guide),($guide?'Guia-':'')."SKC-$year-$m-$id");return;
             }
             $post=$r->method()==='POST';
+            $latest=[];
+            if($canReview)foreach($versions as $row){
+                $entry=json_decode($row['contenido'],true);
+                if(isset($entry['meeting'])){$latest=$entry['meeting'];break;}
+            }
+            $formMeeting=$post?(array)$r->post('meeting',[]):[];
             $fields=['Observaciones','Recomendaciones','Compromiso, responsable y próxima revisión'];
             $notes=[];
             foreach($fields as $j=>$field)$notes[$field]=$post?trim((string)$r->post('note'.$j,'')):($last['notes'][$field]??'');
@@ -214,6 +226,21 @@ final class AdvisorReviewController
                     if($company)$data['funnelTotal']=\App\Services\AdvisorGrowth::consolidated($data['funnel'],$a);
                 }
                 if($id&&$m&&$closed&&$a)$data['development']=\App\Services\AdvisorDevelopment::load($year,$m,$id,$data,$sources[9]??[]);
+                if(isset($data['development'])){
+                    $priorMonth=$m===1?12:$m-1;
+                    $priorYear=$m===1?$year-1:$year;
+                    $s=$db->prepare('SELECT contenido FROM finanzas_informe_asesor_mes WHERE area_id=? AND anio=? AND mes=? AND asesor=? ORDER BY version DESC');
+                    $s->bind_param('iiii',$area,$priorYear,$priorMonth,$id);$s->execute();
+                    $cursor=$s->get_result();$previous=[];
+                    while($row=$cursor->fetch_assoc()){
+                        $entry=json_decode($row['contenido'],true);
+                        if(isset($entry['meeting'])){$previous=$entry['meeting'];break;}
+                    }
+                    $data['development']+=AdvisorMeeting::prepare($data,$sources,$previous);
+                    foreach($latest['measured']??[] as $i=>$n)
+                        if(isset($data['development']['carry'][$i])&&($latest['measuredFor'][$i]??null)===hash('sha256',json_encode($previous['goals'][$i])))
+                            $data['development']['carry'][$i]['result']=$n;
+                }
                 unset($sources);
                 $_SESSION['advisor_reviews'][$nonce]=['scope'=>$scope,'data'=>$data,'version'=>$version];
                 $_SESSION['advisor_reviews']=array_slice($_SESSION['advisor_reviews'],-24,null,true);
@@ -221,19 +248,32 @@ final class AdvisorReviewController
                 $data=$stored['data'];
                 $approve=$r->post('approve')==='1';
                 if(!$approve)unset($data['development']);
-                if($approve&&(!$canReview||!isset($data['development'])||!$notes[$fields[2]]||$r->post('checked')!=='1'))
+                if($approve&&(!$canReview||!isset($data['development']['questions'])||!$notes[$fields[2]]||$r->post('checked')!=='1'))
                     $error='Se requiere revisión del supervisor y un compromiso con responsable y fecha.';
                 elseif(!$closed||!$data['actual'])$error='Faltan resultados de un mes cerrado.';
                 elseif($stored['version']!==$version)$error='Existe una versión posterior. Copia tus notas antes de volver a consultar.';
                 elseif(max(array_map('mb_strlen',$notes))>1200||!$notes[$fields[0]]||!$notes[$fields[1]])$error='Completa observaciones y recomendaciones, máximo 1200 caracteres por campo.';
                 else{
+                    if($approve){
+                        try{
+                            $data['meeting']=AdvisorMeeting::save($data['development'],$formMeeting);
+                            foreach($data['meeting']['measured']??[] as $i=>$n){
+                                $g=$data['development']['carry'][$i];
+                                unset($g['result']);
+                                $data['meeting']['measuredFor'][$i]=hash('sha256',json_encode($g));
+                                $data['development']['carry'][$i]['result']=$n;
+                            }
+                        }catch(\InvalidArgumentException $e){$error=$e->getMessage();}
+                    }
                     if($approve)$data['reviewed']='Revisado por supervisor #'.$reviewer.'   /   '.(new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota')))->format('d/m/Y H:i');
+                    if(empty($error)){
                     $next=$version+1;$json=json_encode($data+['notes'=>$notes],JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
                     try{
                         $s=$db->prepare('INSERT INTO finanzas_informe_asesor_mes(area_id,anio,mes,asesor,version,contenido) VALUES(?,?,?,?,?,?)');
                         $s->bind_param('iiiiis',$area,$year,$m,$id,$next,$json);$s->execute();
                         header('Location: '.$url.'?'.http_build_query(['view'=>'month','month'=>$m,'saved'=>$next]+$context).($approve?'#desarrollo':'#documentos'),true,303);return;
                     }catch(\Throwable){$error='No se guardó la evaluación. Conserva las notas y comprueba si otra persona guardó antes.';}
+                    }
                 }
             }
         }

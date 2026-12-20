@@ -5,11 +5,23 @@
     $record=json_decode($v['contenido'],true);
     if(!isset($record['reviewed']))continue; ?>
 <p><a class="report-link" href="?view=month&amp;advisor=<?= $id ?>&amp;year=<?= $year ?>&amp;month=<?= $m ?>&amp;pdf=<?= (int)$v['version'] ?>">Descargar PDF revisado · v<?= (int)$v['version'] ?></a> <?= $h($record['reviewed']) ?></p>
+<?php if($canReview&&isset($record['meeting'])):?><p><a href="?view=month&amp;advisor=<?= $id ?>&amp;year=<?= $year ?>&amp;month=<?= $m ?>&amp;pdf=<?= (int)$v['version'] ?>&amp;guide=1">Guía y acta privadas · v<?= (int)$v['version'] ?></a></p><?php endif ?>
 <?php endforeach ?>
 <?php if(empty($data['development'])):?>
 <p>Selecciona un consultor y un mes cerrado con resultados para preparar el informe.</p>
 <?php else: $dev=$data['development']; ?>
 <p>Vista actual · <a href="?view=month&amp;advisor=<?= $id ?>&amp;year=<?= $year ?>&amp;month=<?= $m ?>&amp;development=1&amp;preview=<?= $h($nonce) ?>">Descargar borrador mensual</a> · <?= $h($data['source'].' · '.$data['date']) ?></p>
+<?php if($canReview&&isset($dev['questions'])):?>
+<p><a class="report-link" href="?view=month&amp;advisor=<?= $id ?>&amp;year=<?= $year ?>&amp;month=<?= $m ?>&amp;guide=1&amp;preview=<?= $h($nonce) ?>">Guía del supervisor · PDF</a> <a href="#reunion" onclick="event.preventDefault();document.getElementById('reunion').scrollIntoView()">Preparar reunión</a></p>
+<?php endif ?>
+<nav class="consultant-links" aria-label="Explorar el mes del consultor">
+<?php foreach(\App\Services\RentalDemand::GROUPS as $label=>$items):?>
+<details><summary><?= $h($label) ?></summary>
+<?php foreach($items as $key=>$title):?>
+<a href="<?= $h($base.\App\Controllers\RentalDemandController::PATH.'?'.http_build_query(['view'=>$key,'advisor'=>$id,'year'=>$year,'month'=>$m])) ?>"><?= $h($title) ?></a>
+<?php endforeach ?></details><?php endforeach ?></nav>
+<?php if(!empty($dev['carry'])):?><h3>Compromisos del mes anterior</h3>
+<?php foreach($dev['carry'] as $g):?><p><?= $h(\App\Services\AdvisorMeeting::describe($g)) ?></p><?php endforeach;endif ?>
 <?php if(isset($dev['progress'])):?>
 <h3>Avance anual al cierre de <?= $h($data['period']) ?></h3>
 <div class="sheet"><table><thead><tr><th>Actividad</th><th>Acumulado real</th><th>Meta al corte</th><th>Cumplimiento</th><th>Meta anual</th><th>Avance anual</th><th>Falta anual</th></tr></thead>
@@ -33,14 +45,21 @@
 <details><summary>Cómo interpretar la atención y los barrios</summary>
 <p>Eficiencia usa la serie completa. Atención excluye captados, recaptados, vendidos y duplicados. Gestión y cotización desde la creación, incluidos los tickets sin tiempo registrado. Retoma desde la cotización, excluidos avances previos, avances en plazo y casos sin base. Horario de Bogotá de lunes a viernes de 8 a 12 y 14 a 18, sábado de 8 a 12, salvo festivos. Verifica la actuación del asesor antes de valorar el servicio.</p>
 <p>Se muestran hasta cuatro barrios del período, priorizando las brechas de oferta de la empresa. Confirma las menciones en notas antes de captar. Un cliente puede mencionar varios barrios.</p></details>
-<h3>Revisión del supervisor</h3>
+<?php foreach(['Resultados · Gestión inmobiliaria'=>'extra','Demanda'=>'demand'] as $label=>$sectionKey):?>
+<h3><?= $h($label) ?></h3><div class="sheet"><table><tbody>
+<?php foreach($dev[$sectionKey]??[] as $caption=>$value):?><tr><th><?= $h($caption) ?></th><td><?= $h($value) ?></td></tr><?php endforeach ?>
+</tbody></table></div><?php endforeach ?>
+<p>Captaciones y precaptaciones son volúmenes del período. Para verificar la conversión individual se necesita identificar el inmueble en ambas etapas.</p>
+<h3>Atención y seguimiento</h3>
 <?php foreach($dev['findings'] as $s):?><p><?= $h($s) ?></p><?php endforeach ?>
 <h3>Plan sugerido para el próximo mes</h3>
 <?php foreach($dev['plan'] as $owner=>$step):?><p><strong><?= $h($owner) ?></strong> · <?= $h($step) ?></p><?php endforeach ?>
 <?php if($canReview):?>
 <?php if($year===(int)date('Y')):?><p><a href="?view=month&amp;advisor=<?= $id ?>&amp;year=<?= $year ?>&amp;month=<?= $m ?>&amp;pipeline=<?= $h($nonce) ?>">Cruzar pendientes actuales con inventario y brecha al corte</a></p><?php endif ?>
-<form method="post" action="#desarrollo">
+<form method="post" action="#desarrollo" id="reunion">
 <input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="nonce" value="<?= $h($nonce) ?>"><input type="hidden" name="approve" value="1">
+<?php require __DIR__.'/asesor_reunion.php'; ?>
+<h3>Contenido compartido con el consultor</h3>
 <?php foreach($fields as $j=>$label):?><label><?= $h($label) ?><textarea name="note<?= $j ?>" maxlength="1200" required><?= $h($notes[$label]) ?></textarea></label><?php endforeach ?>
 <label class="review-check"><input type="checkbox" required name="checked" value="1">Revisé las cifras, los datos pendientes y el compromiso con su responsable y fecha.</label>
 <button>Guardar revisión y habilitar PDF revisado</button></form>

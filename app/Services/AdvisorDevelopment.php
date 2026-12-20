@@ -12,12 +12,13 @@ final class AdvisorDevelopment
 
     public static function load(int $year,int $month,int $id,array $data,array $placements):array
     {
-        $bins=$districts=$preferences=null;
+        $bins=$districts=$preferences=$evidence=null;
         try{
             $batch=RentalSilence::fetch(['year'=>$year,'month'=>$month,'tema'=>'Arriendo','rol'=>'consultor','id_empleado'=>$id],$id);
             $bins=RentalSilence::fromBatch($batch)['conversion']['all']??null;
             if($bins){
-                $profiles=DemandEvidence::summarize($batch['rows'])['profiles'];
+                $evidence=DemandEvidence::summarize($batch['rows']);
+                $profiles=$evidence['profiles'];
                 $preferences=[count(array_filter($profiles,static fn($p)=>!empty($p['asked']))),count($profiles)];
                 $supply=DistrictCoverage::load($year,$month,'',$month);
                 if($supply)$districts=DistrictCoverage::cross($supply,$profiles,'');
@@ -26,6 +27,23 @@ final class AdvisorDevelopment
         $report=self::summary($data,$bins,$districts);
         $prior=AdvisorReview::monthlyRows([9=>$placements],$year-1,$id,$month);
         $report['progress']=self::progress($data,$year,$prior,$preferences);
+        $types=[];
+        foreach($evidence['profiles']??[] as $profile){
+            $type=$profile['type']?:'Sin tipo';
+            $types[$type]=($types[$type]??0)+1;
+        }
+        arsort($types);
+        $main=array_key_first($types);
+        $lost=$evidence['stats']['lost']??'—';
+        $declared=$evidence['reasons']['declarada']??[];
+        $reason=array_key_first($declared);
+        $report['demand']=[
+            'Inmuebles'=>$main?"$main · ".$types[$main].' de '.array_sum($types).' búsquedas':'Sin base',
+            'Barrios'=>$preferences?"{$preferences[0]} de {$preferences[1]} con preferencia registrada":'Sin base',
+            'Presupuestos'=>isset($evidence['median'])?'Mediana del tope · '.AdvisorAmounts::number($evidence['median']):'Falta confirmar el tope de canon',
+            'Motivos de pérdida'=>$reason?mb_substr($reason,0,46).' ('.$declared[$reason].')':'Sin causa declarada verificable',
+            'Demanda insatisfecha'=>"$lost búsquedas sin negocio. Validar causa antes de captar."
+        ];
         return $report;
     }
 
@@ -161,10 +179,9 @@ final class AdvisorDevelopment
         $plan=[];
         if($total){
             $plan['Consultor · cada día']='Registrar la gestión humana y agendar el siguiente contacto al cotizar. Revisar antes del cierre los tickets que vencen en la próxima jornada.';
-            $plan['Supervisor · cada semana']='Verificar las retomas sin hora y las tardías. Contrastar el historial con el consultor y comparar el porcentaje en plazo con las metas piloto.';
         }
         if($zones)$plan['Consultor · próxima revisión']='Confirmar preferencias en '.$zones[0][0].'. Registrar barrio, tipo y canon máximo antes de pedir una captación.';
-        if(isset($a[9],$t[9])&&$a[9]<$t[9])$plan['Coordinación · cada viernes']='Revisar las aprobaciones sin firma y acordar una fecha de entrega. Brecha del mes frente a la meta · '.($t[9]-$a[9]).'.';
+        if(isset($a[9],$t[9])&&$a[9]<$t[9])$plan['Consultor · cada viernes']='Revisar las aprobaciones sin firma y acordar una fecha de entrega. Brecha del mes frente a la meta · '.($t[9]-$a[9]).'.';
         return compact('activity','rates','service','zones','findings','plan')+['coverage'=>$districts!==null,'tickets'=>$total];
     }
 }

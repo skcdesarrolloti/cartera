@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace App\Services;
 final class AdvisorMonthlyPdf
 {
-    public static function render(array $data):string
+    public static function render(array $data,bool $guide=false):string
     {
         $pages=[];$page='';$y=0;
         $put=function(int $x,int $y,string $s,int $size=10,bool $bold=false,string $color='0.08 0.21 0.31')use(&$page){
@@ -31,6 +31,46 @@ final class AdvisorMonthlyPdf
                     foreach($row as $j=>$s)$put($xs[$j],$y,mb_strimwidth((string)$s,0,$j===0?24:36,'…'),9,!$i||!$j);
                 }
             };
+            $paragraph=function(string $body,int $size=10,bool $bold=false)use(&$y,&$pages,&$page,$put,$header,$guide){
+                foreach(explode("\n",wordwrap(preg_replace('/\s+/u',' ',$body),$bold?74:87,"\n",true)) as $s){
+                    if($y<64){$pages[]=$page;$header(count($pages)+1,$guide?'Guía privada de supervisión':'Seguimiento de compromisos');$y=695;}
+                    $put(36,$y,$s,$size,$bold);$y-=15;
+                }
+                $y-=4;
+            };
+            if($guide){
+                $meeting=$data['meeting']??[];
+                $header(1,'Guía privada de supervisión');
+                $y=699;
+                $paragraph('Conversación individual   /   '.$data['period'],12,true);
+                $paragraph('Reconoce primero los avances. Pide evidencia cuando falten registros y elige de una a tres acciones medibles. Marca en el aplicativo los temas revisados.');
+                foreach($report['progress']['rows'] as [$label,$real,$goal,$pct,$annual,$rate,$gap])
+                    $paragraph("$label · $real de $goal al corte ($pct). Meta anual $annual. Faltan $gap.");
+                $paragraph('Prioridades del mes',11,true);
+                foreach($report['progress']['letter'] as $text)if(str_contains($text,'promedio de')||str_contains($text,'necesitas'))$paragraph($text);
+                foreach($report['findings'] as $finding)$paragraph($finding);
+                foreach($report['zones'] as [$district,$asked,$notes,$lost,$next])$paragraph("$district · $asked pedidos, $notes menciones, $lost sin negocio. $next.");
+                foreach($report['carry'] as $g)$paragraph('Revisar · '.AdvisorMeeting::describe($g));
+                foreach($report['questions'] as $topic=>$prompt){
+                    if($y<126){$pages[]=$page;$header(count($pages)+1,'Guía privada de supervisión');$y=695;}
+                    $paragraph((in_array($topic,$meeting['checked']??[],true)?'[X]  ':'[   ]  ').$topic,11,true);
+                    $paragraph($prompt);
+                }
+                $pages[]=$page;$header(count($pages)+1,'Acta de seguimiento individual');$y=698;
+                foreach(['Conversación privada'=>$meeting['discussion']??'','Observaciones compartidas'=>$data['notes']['Observaciones']??'','Acuerdos para el mes siguiente'=>$data['notes']['Recomendaciones']??''] as $label=>$body){
+                    $paragraph($label,12,true);
+                    if($body!=='')$paragraph($body);
+                    else for($i=0;$i<3;$i++)$paragraph(str_repeat('_',85));
+                }
+                if(!empty($data['notes']['Compromiso, responsable y próxima revisión']))$paragraph($data['notes']['Compromiso, responsable y próxima revisión']);
+                $paragraph('Acción, responsable, fecha, base, meta y medio de verificación',11,true);
+                foreach($meeting['goals']??[] as $g)$paragraph(AdvisorMeeting::describe($g));
+                if(!$meeting)for($i=0;$i<3;$i++){$paragraph('Compromiso '.($i+1),10,true);$paragraph(str_repeat('_',85));$paragraph(str_repeat('_',85));}
+                $pages[]=$page;
+                foreach($pages as &$content)$content=str_replace(' / 2) Tj',' / '.count($pages).') Tj',$content);
+                unset($content);
+                return self::encode($pages);
+            }
             if(isset($report['progress'])){
                 $progress=$report['progress'];
                 $header(1,'Tu avance hacia la meta anual');
@@ -61,6 +101,23 @@ final class AdvisorMonthlyPdf
             $put(35,123,'Lunes a viernes de 8 a 12 y 14 a 18, sábados de 8 a 12. Se excluyen domingos y festivos de Colombia.',9);
             $put(35,91,'Las metas piloto orientan la próxima revisión. No modifican la compensación ni el presupuesto.',10,true);
             $pages[]=$page;
+            if(isset($report['extra'])){
+                $header(count($pages)+1,'Resultados, demanda y atención');
+                $table('Resultados   /   Embudo y gestión inmobiliaria',['Indicador','Resultado'],[41,243],[],698);
+                $y=640;
+                foreach($report['extra'] as $key=>$v){$put(41,$y,$key,10,true);$put(243,$y,$v,9);$y-=21;}
+                $paragraph('La relación entre captaciones y precaptaciones compara volúmenes. Para saber qué inmuebles avanzaron hay que vincular cada registro de origen con su captación.');
+                $paragraph('Demanda   /   Qué buscan tus clientes',12,true);
+                foreach($report['demand'] as $label=>$s)$paragraph($label.' · '.$s);
+                $paragraph('Atención   /   Próximos pasos',12,true);
+                $paragraph('Revisa tus casos sin respuesta y alertas de recuperación. Registra el próximo contacto y contrasta los comentarios del cliente con la encuesta cuando esté disponible.');
+                foreach(['Compromisos del mes anterior'=>$report['carry'],'Acuerdos para el próximo corte'=>$data['meeting']['goals']??[]] as $label=>$goals){
+                    if(!$goals)continue;
+                    $paragraph($label,11,true);
+                    foreach($goals as $g)$paragraph(AdvisorMeeting::describe($g));
+                }
+                $pages[]=$page;
+            }
             $header(count($pages)+1,'Plan de mejora y seguimiento');
             $put(34,699,'04    Hallazgos para revisar',13,true,'0 0.39 0.37');
             foreach($report['findings'] as $i=>$s)$put(35,673-19*$i,$s,9);
@@ -72,7 +129,7 @@ final class AdvisorMonthlyPdf
             $put(34,380,!empty($data['notes'])?'06    Compromisos y revisión':'06    Plan sugerido para el próximo mes',13,true,'0 0.39 0.37');
             $y=350;
             $notes=$data['notes']??[];
-            if(!$notes)$notes=$report['plan']?:['Propuesta para discutir con el supervisor'=>'Agendar la retoma al enviar cada cotización. Revisar semanalmente los casos sin seguimiento y confirmar las preferencias de barrio. Acordar responsable y próxima revisión.'];
+            if(!$notes)$notes=array_filter($report['plan'],static fn($label)=>str_starts_with($label,'Consultor'),ARRAY_FILTER_USE_KEY)?:['Tu próxima acción'=>'Agendar la retoma al enviar cada cotización. Revisar semanalmente los casos sin seguimiento y confirmar las preferencias de barrio. Acordar responsable y próxima revisión.'];
             foreach($notes as $label=>$body){
                 if($y<95){$pages[]=$page;$header(count($pages)+1,'Continuación del plan');$y=690;}
                 $put(35,$y,$label,10,true);$y-=18;

@@ -92,6 +92,9 @@ final class AdvisorReview
             $q[$k]=['route'=>'ejecucion/mensual','tipo'=>$label,'tipo_valor'=>'cantidad',
                 'area'=>'Arrendamientos','categoria'=>'Arriendo']+$scope;
         }
+        if($id&&$sources!==null){
+            foreach([4=>'Club PPH',13=>'Oferta inmobiliaria'] as $k=>$label)$q[$k]=['route'=>'ejecucion/mensual','tipo'=>$label,'tipo_valor'=>'cantidad','area'=>'Arrendamientos','categoria'=>'Arriendo']+$scope;
+        }
         if($id===0&&$sources!==null){
             if($month&&$month<=$cut)$q['selected']=$q[14]+['month'=>$month];
             elseif(!$month&&$cut<12)$q['open']=$q[14]+['month'=>$cut+1];

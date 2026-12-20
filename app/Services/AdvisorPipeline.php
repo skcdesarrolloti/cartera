@@ -37,7 +37,7 @@ final class AdvisorPipeline
 
     public static function match(array $rows,array $stock,int $minimum):array
     {
-        $units=$groups=$types=$states=[];
+        $units=$groups=$types=$states=$cases=[];
         $eligible=$matched=$budget=$high=$asked=$priced=0;
         foreach($stock as $u){
             if(empty($u['ref'])||$u['situacion_al_corte']!=='disponible'||!empty($u['contrato_al_corte'])||!in_array($u['modalidad'],['arriendo','mixta'],true))continue;
@@ -64,6 +64,15 @@ final class AdvisorPipeline
             }
             if($zones)$asked++;
             $limit=$d['canon_tope']??null;
+            $hints=[];
+            foreach($d['extraidos_de_texto']??[] as $e){
+                if(in_array($e['campo']??'',['barrio pedido','canon tope'],true)&&is_scalar($e['valor']??null))
+                    $hints[]=mb_substr((string)$e['valor'],0,45);
+            }
+            $cases[]=[(int)$r['id'],substr($r['creada'],0,10),$state,
+                $type?:'—',implode(', ',$zones)?:'—',AdvisorAmounts::number($limit),
+                AdvisorAmounts::number($d['canon_cotizado']['minimo']??null),implode(' · ',array_unique($hints))?:'—',
+                substr($r['proxima_accion']['fecha_compromiso']??'',0,10)?:'—'];
             if(!is_numeric($limit)||$limit<=0)continue;
             $priced++;
             if($limit>=$minimum)$budget++;
@@ -78,6 +87,6 @@ final class AdvisorPipeline
             if($ok)$matched++;
             if($above)$high++;
         }
-        return ['available'=>count($units),'active'=>array_sum($states)]+compact('eligible','states','types','asked','priced','budget','matched','high','minimum');
+        return ['available'=>count($units),'active'=>array_sum($states)]+compact('cases','eligible','states','types','asked','priced','budget','matched','high','minimum');
     }
 }
