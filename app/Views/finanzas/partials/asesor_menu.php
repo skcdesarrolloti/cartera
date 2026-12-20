@@ -8,7 +8,7 @@ $submenus=[
     'markets'=>['estrategia'=>'Demanda','inventario'=>'Oferta inmobiliaria','portales'=>'Portales','cupos'=>'Auditar cupos','acuerdos'=>'Acuerdos con Supervisión'],
     'annual'=>$year===2026?['historico'=>'Resumen','conversiones'=>'Conversiones','fichas'=>'Fichas y PDF']:
         ['acuerdo'=>'Resumen','conversiones'=>'Conversiones']+(!empty($m)?[]:['prevencion'=>'Rechazos y desistimientos'])+['fichas'=>'Fichas y PDF'],
-    'month'=>['resumen'=>'Resumen','actividad'=>'Evolución mensual','indicadores'=>'Indicadores','evaluacion'=>'Evaluación escrita','desarrollo'=>'Informe mensual · PDF'],
+    'month'=>['resumen'=>'Resumen','actividad'=>'Evolución mensual','indicadores'=>'Indicadores','evaluacion'=>'Evaluación escrita','desarrollo'=>!empty($m)?'Informe mensual · PDF':'Informe anual · PDF'],
     'weekly'=>['corte'=>'Resumen','semana'=>!empty($allWeeks)?'Período':'Semana','acumulado'=>'Acumulado','causas'=>'Causas','acciones'=>'Acciones correctivas'],
     'marketing'=>$year===2026?['historico'=>'Resultados','canales'=>'Canales','publicidad'=>'Publicidad']:
         ['plan'=>'Plan','canales'=>'Canales','calendario'=>'Calendario']
@@ -29,14 +29,14 @@ foreach($modules as $key=>$label){
 <header class="advisor-menu">
 <div class="advisor-title">
 <div>
-<?php if($workArea!=='month'||$view!=='month'||$selectedAdvisor):?>
+<?php if(!empty($personalLine)&&$view==='month'):?>Mi informe<?php elseif($workArea!=='month'||$view!=='month'||$selectedAdvisor):?>
 <a href="?<?= $h(http_build_query(['view'=>'month','line'=>$line,'year'=>$year,'month'=>$period,'advisor'=>$workArea==='month'&&$view==='month'?0:$selectedAdvisor])) ?>">← <?= $workArea==='month'&&$view==='month'?'Volver al equipo':'Volver a Consultores' ?></a>
 <?php else:?><a href="<?= $h($base.\App\Controllers\StrategicObjectivesController::PATH) ?>?presupuesto_anio=<?= $year ?>">← Objetivos estratégicos</a><?php endif ?>
 <br><small>Inteligencia inmobiliaria · <?= $workArea==='markets'?'Mercadeo':($sales?'Ventas':'Arriendos') ?></small>
 <h1><?= $workLabels[$workArea] ?></h1></div>
 <form method="get" id="advisor-year">
 <input type="hidden" name="view" value="<?= $supervision?'supervision':$view ?>">
-<?php if($workArea==='markets'):?><input type="hidden" name="line" value="<?= $line ?>">
+<?php if($workArea==='markets'||!empty($personalLine)):?><input type="hidden" name="line" value="<?= $line ?>">
 <?php else:?><label>Línea<select name="line"><option value="arriendo">Arriendos</option><option value="venta" <?= $sales?'selected':'' ?>>Ventas</option></select></label><?php endif ?>
 <label>Año<select id="report-year" name="year">
 <?php foreach([2026,2027] as $yr):?><option value="<?= $yr ?>" <?= $year===$yr?'selected':'' ?>><?= $yr ?></option><?php endforeach ?>
@@ -45,7 +45,7 @@ foreach($modules as $key=>$label){
 <?php foreach([0=>'Todo el año']+$months as $num=>$monthName):?><option value="<?= $num ?>" <?= $num===$period?'selected':'' ?>><?= $monthName ?></option><?php endforeach ?></select></label>
 <?php if($workArea==='markets'):?><input type="hidden" name="advisor" value="<?= $selectedAdvisor ?>"><strong>Empresa consolidada</strong>
 <?php else:?><label>Consultor<select name="advisor">
-<?php foreach([0=>['name'=>'Consolidado']]+$team as $pid=>$p):?>
+<?php foreach((empty($personalLine)?[0=>['name'=>'Consolidado']]:[])+$team as $pid=>$p):?>
 <option value="<?= $pid ?>" <?= $pid===$id?'selected':'' ?>><?= $h($p['name']) ?></option><?php endforeach ?></select></label><?php endif ?>
 <?php if($view==='weekly'):?>
 <label>Semana<select name="week"><option value="">Todas</option>
@@ -60,6 +60,7 @@ foreach($modules as $key=>$label){
 <?php endforeach ?></nav>
 <nav class="report-nav" aria-label="Secciones de <?= $modules[$view] ?>">
 <?php foreach($submenus[$view] as $anchor=>$label):?><a href="#<?= $anchor ?>"><?= $label ?></a><?php endforeach ?>
+<?php if($workArea==='supervision'&&!empty($mayUpdate)):?><a data-route href="?view=markets&amp;line=<?= $line ?>&amp;year=<?= $year ?>&amp;advisor=<?= $selectedAdvisor ?>&amp;month=<?= $period ?>#portales">Diagnóstico de portales</a><?php endif ?>
 <?php if($sales&&$workArea!=='markets'):?>
 <a data-route href="<?= $h($base.\App\Controllers\RentalDemandController::PATH.'?'.http_build_query(['view'=>'alertas','line'=>'venta','advisor'=>$id,'year'=>$year,'month'=>$period])) ?>">Atención de ventas</a>
 <?php elseif($workArea==='month'):?>

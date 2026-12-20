@@ -31,6 +31,14 @@ if($hasResults)foreach($salesReport['byCode'] as $code=>$row){
 <?php if($salesReport['available']&&$salesReport['missing']):?><details><summary>Sin asignar en el período (<?= count($salesReport['missing']) ?>)</summary><p><?= $h(implode(' · ',$salesReport['missing'])) ?></p></details><?php endif ?>
 <?php if(!$id):?><p>El consolidado incluye la ejecución de toda la línea, incluso de antiguos colaboradores. Las metas corresponden a las asignaciones publicadas. Selecciona un consultor para revisar su gestión.</p><?php endif ?>
 <?php if($supervision):?><p>Revisa las brechas de captación y cierre. Acuerda con el consultor una acción medible, fecha y evidencia de cumplimiento.</p><?php endif ?>
+<?php if($id):$own=$salesReport['portfolio']; ?>
+<h3>Mi oferta actual y acciones de mejora</h3>
+<?php if(isset($own['sale'])):?><p>Solo venta · <?= $own['sale'] ?> anuncios a tu cargo. Sin precio · <?= $own['missing'] ?>. <?= $own['missing']?'Completa los precios antes de enviar propuestas.':'Verifica disponibilidad antes de agendar visitas.' ?></p><?php else:?><p>Sin inventario propio conciliado.</p><?php endif ?>
+<?php foreach(['saleZones'=>'Venta','mixedZones'=>'Mixtos'] as $key=>$label):if(empty($own[$key]))continue;?>
+<p><?= $label ?> · Principales barrios · <?= $h(implode(', ',array_map(static fn($r)=>$r['categoria'].' ('.$r['total'].')',$own[$key]))) ?></p>
+<?php endforeach ?>
+<?php if($hasResults):?><p>Revisa las tareas abiertas, confirma presupuesto y forma de pago, registra la última oferta y acuerda la fecha del siguiente contacto.</p><?php endif ?>
+<?php endif ?>
 <button type="button" onclick="window.print()">Imprimir informe / Guardar PDF</button>
 </section>
 <?php if($plan):?>

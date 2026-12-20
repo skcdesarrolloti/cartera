@@ -7,10 +7,13 @@
 <p><a class="report-link" href="?view=month&amp;advisor=<?= $id ?>&amp;year=<?= $year ?>&amp;month=<?= $m ?>&amp;pdf=<?= (int)$v['version'] ?>">Descargar PDF revisado · v<?= (int)$v['version'] ?></a> <?= $h($record['reviewed']) ?></p>
 <?php if($canReview&&isset($record['meeting'])):?><p><a href="?view=month&amp;advisor=<?= $id ?>&amp;year=<?= $year ?>&amp;month=<?= $m ?>&amp;pdf=<?= (int)$v['version'] ?>&amp;guide=1">Guía y acta privadas · v<?= (int)$v['version'] ?></a></p><?php endif ?>
 <?php endforeach ?>
-<?php if(empty($data['development'])):?>
+<?php if($id&&!$m&&!empty($data['actual'])):?>
+<p><a class="report-link" href="?view=month&amp;advisor=<?= $id ?>&amp;year=<?= $year ?>&amp;month=0&amp;preview=<?= $h($nonce) ?>">Descargar informe completo del año · PDF</a></p>
+<p>El informe cubre los meses cerrados. Incluye avance anual, resultados, demanda, atención y gráficas. Selecciona un mes para revisar los acuerdos de esa reunión.</p>
+<?php elseif(empty($data['development'])):?>
 <p>Selecciona un consultor y un mes cerrado con resultados para preparar el informe.</p>
 <?php else: $dev=$data['development']; ?>
-<p>Vista actual · <a href="?view=month&amp;advisor=<?= $id ?>&amp;year=<?= $year ?>&amp;month=<?= $m ?>&amp;development=1&amp;preview=<?= $h($nonce) ?>">Descargar borrador mensual</a> · <?= $h($data['source'].' · '.$data['date']) ?></p>
+<p>Vista actual · <a href="?view=month&amp;advisor=<?= $id ?>&amp;year=<?= $year ?>&amp;month=<?= $m ?>&amp;development=1&amp;preview=<?= $h($nonce) ?>">Descargar informe completo · Borrador</a> · <?= $h($data['source'].' · '.$data['date']) ?></p>
 <?php if($canReview&&isset($dev['questions'])):?>
 <p><a class="report-link" href="?view=month&amp;advisor=<?= $id ?>&amp;year=<?= $year ?>&amp;month=<?= $m ?>&amp;guide=1&amp;preview=<?= $h($nonce) ?>">Guía del supervisor · PDF</a> <a href="#reunion" onclick="event.preventDefault();document.getElementById('reunion').scrollIntoView()">Preparar reunión</a></p>
 <?php endif ?>
@@ -52,6 +55,8 @@
 <p>Captaciones y precaptaciones son volúmenes del período. Para verificar la conversión individual se necesita identificar el inmueble en ambas etapas.</p>
 <h3>Atención y seguimiento</h3>
 <?php foreach($dev['findings'] as $s):?><p><?= $h($s) ?></p><?php endforeach ?>
+<?php if(!empty($dev['review'])):?><details><summary>Diagnóstico individual y acciones por sección</summary>
+<?php foreach($dev['review'] as $topic=>$body):?><p><b><?= $h($topic) ?></b> · <?= $h($body) ?></p><?php endforeach ?></details><?php endif ?>
 <h3>Plan sugerido para el próximo mes</h3>
 <?php foreach($dev['plan'] as $owner=>$step):?><p><strong><?= $h($owner) ?></strong> · <?= $h($step) ?></p><?php endforeach ?>
 <?php if($canReview):?>

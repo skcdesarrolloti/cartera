@@ -31,7 +31,7 @@ $combined=Growth::consolidated($agreed,$baseline);
 <p>Las fichas originales conservan la negociación del 17 de diciembre de 2026. La evaluación consulta el dashboard vigente e incluye las metas por etapa.</p>
 <div class="scroll"><table><tr><th>Asesor</th><th>Ficha original</th><th>Evaluación y PDF actualizado</th></tr>
 <?php foreach($team+[0=>['name'=>'Empresa consolidada']] as $key=>$person):if($id&&$id!==$key)continue;?>
-<tr><td><?= $h($person['name']) ?></td><td><?php if($key||!empty($mayUpdate)):?><a href="?annual=<?= $key?:'equipo' ?>">Descargar PDF</a><?php else:?>—<?php endif ?></td>
+<tr><td><?= $h($person['name']) ?></td><td><?php if(empty($personalLine)&&($key||!empty($mayUpdate))):?><a href="?annual=<?= $key?:'equipo' ?>">Descargar PDF</a><?php else:?>—<?php endif ?></td>
 <td><a href="?<?= $h(http_build_query(['advisor'=>$key]+$navigation['month'])) ?>">Ver <?= $selectedPlan?mb_strtolower(Plan::MONTHS[$selectedPlan]):'todo el año' ?></a></td></tr>
 <?php endforeach ?></table></div>
 </section>

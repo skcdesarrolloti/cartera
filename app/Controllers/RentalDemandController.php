@@ -32,7 +32,13 @@ final class RentalDemandController
         $base=rtrim(str_replace('\\','/',dirname($_SERVER['SCRIPT_NAME']??'/index.php')),'/');
         $url=$base.self::PATH;
         $sidebarSections=(new DashboardSidebarMenuBuilder())->build($year,$month,$area,0,'','informe_anio','','','','niif',$area,$current+1);
-        $sales=$this->request->query('line')==='venta';
+        $personalLine=\App\Services\SalesReview::personalLine($_SESSION['cartera_auth']);
+        if($personalLine){
+            $actor=(int)($_SESSION['cartera_auth']['id_empleado']??0);
+            if(!$actor||($id&&$actor!==$id)||$tab==='cierres'){http_response_code(403);return;}
+            $id=$actor;
+        }
+        $sales=($personalLine??$this->request->query('line'))==='venta';
         $line=$sales?'venta':'arriendo';
         if($sales&&$tab!=='calidad')$tab='alertas';
         $manager=DemandJourney::manager($_SESSION['cartera_auth']);
@@ -99,7 +105,7 @@ final class RentalDemandController
         if(!in_array($kind,\App\Services\DistrictCoverage::TYPES,true))$kind='';
         $supply=[];
         if($tab==='oferta')$kind='';
-        if(in_array($tab,['oferta','barrios'],true)&&!$pending){
+        if(($tab==='oferta'||($tab==='barrios'&&!$personalLine))&&!$pending){
             try{$supply=\App\Services\DistrictCoverage::load($year,$month?:$cut,$kind,$month?:1);}
             catch(\Throwable){error_log('Oferta por barrio pendiente');}
         }

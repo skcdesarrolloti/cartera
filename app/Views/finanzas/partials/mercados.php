@@ -28,6 +28,13 @@ $demandUrl=static fn($key)=>$base.\App\Controllers\RentalDemandController::PATH.
 </section>
 <?php $insight=$marketData['market']??[]; if($insight)require __DIR__.'/mercados_inventario.php'; ?>
 <section id="portales">
+<h2>Diagnóstico y acciones · <?= $h($periodLabel) ?></h2>
+<?php if($portals||$insight):?>
+<a class="btn active" href="?view=markets&amp;year=<?= $year ?>&amp;month=<?= $m ?>&amp;advisor=<?= $selectedAdvisor ?>&amp;portalPdf=1">Informe de portales y acciones · PDF</a>
+<p class="muted">El diagnóstico orienta la revisión. Las diferencias entre etapas no prueban una pérdida ni una falla del consultor. Los umbrales son referencias de gestión.</p>
+<?php foreach(\App\Services\MarketIntelligence::diagnosis($portals,$insight) as $topic=>$diagnostic):?>
+<p><b><?= $h($topic) ?></b> · <?= $h($diagnostic) ?></p>
+<?php endforeach;endif ?>
 <?php if(!empty($insight['media'])):?><h2>Ventas · Tickets por medio · <?= $h($periodLabel) ?></h2>
 <div class="scroll"><table><tr><th>Medio</th><th>Tickets</th><th>Participación</th></tr>
 <?php foreach($insight['media'] as $origin=>$quantity):?><tr><td><?= $h($origin) ?></td><td><?= $quantity ?></td><td><?= Review::pct($quantity,array_sum($insight['media'])) ?></td></tr><?php endforeach ?></table></div><?php endif ?>
@@ -48,7 +55,7 @@ $demandUrl=static fn($key)=>$base.\App\Controllers\RentalDemandController::PATH.
 <?php endforeach ?>
 <p class="muted">Una ficha incompleta limita la selección de zonas. Compara cada portal con las solicitudes que puede atender el inventario antes de aumentar la pauta.</p>
 <p class="muted">El canon es el valor reportado de las colocaciones. El costo por negocio queda pendiente hasta conciliar gasto ejecutado por proveedor. No se distribuye publicidad compartida.</p>
-<a class="btn" href="?view=markets&amp;year=<?= $year ?>&amp;month=<?= $m ?>&amp;advisor=<?= $selectedAdvisor ?>&amp;portalPdf=1">Abrir informe de portales · PDF</a>
+
 <?php endif ?>
 </section>
 <?php if($insight)require __DIR__.'/mercados_cupos.php'; ?>

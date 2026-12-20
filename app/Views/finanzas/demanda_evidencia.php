@@ -56,7 +56,11 @@ $reasons=$model['motives'][$key]??[]; ?>
 <?php $bars(array_slice($lostNotes['districts'],0,5,true),$stats['lost']); endif ?>
 </details>
 <?php elseif($tab==='barrios'): ?>
-<?php require __DIR__.'/demanda_barrios.php'; ?>
+<?php if(empty($personalLine)):require __DIR__.'/demanda_barrios.php';else:?>
+<section><h2>Barrios solicitados en tus búsquedas</h2>
+<?php if(empty($ev['zones'])):?><p>Confirma el barrio con el cliente. La zona del anuncio puede ser distinta.</p><?php endif ?>
+<?php foreach($ev['zones']??[] as $zone=>$n):?><p><?= $h($zone) ?> · <?= $num($n) ?></p><?php endforeach ?></section>
+<?php endif ?>
 <?php elseif($tab==='inmuebles'): ?>
 <section id="q3"><h2>Tipo de inmueble solicitado</h2>
 <?php $known=$j['coverage']['tipo']??0;$types=$j['counts']['tipo']??[]; ?>

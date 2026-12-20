@@ -42,7 +42,47 @@ final class MarketIntelligence
         return $out;
     }
 
-    public static function pdf(array $groups,string $period):string
+    public static function diagnosis(array $groups,array $market):array
+    {
+        $out=[];
+        $portals=$groups['Portales']??[];
+        $all=array_sum(array_column($portals,'tareas'));
+        $won=array_sum(array_column($portals,'colocadas'));
+        if($all)$out['Embudo de arriendo']="$won colocaciones vinculadas a $all tareas de portales (".AdvisorReview::pct($won,$all).'). Cada tarea cuenta una vez por etapa. Los casos abiertos pueden avanzar.';
+        else $out['Embudo de arriendo']='Falta conciliar los resultados por medio. No calificar la conversión.';
+        foreach($portals as $name=>$r){
+            $n=$r['tareas'];$s=$r['con_estudio'];$a=$r['con_aprobado'];$d=$r['colocadas'];
+            if($n<$s||$s<$a||$a<$d){
+                $out[$name]='Etapas incompatibles. Conciliar identificadores y fechas antes de atribuir diferencias.';
+                continue;
+            }
+            $text=($n-$s).' sin estudio, '.($s-$a).' con estudio sin aprobación y '.($a-$d).' con aprobación sin colocación. ';
+            $text.=match(true){
+                $n<30=>'Muestra pequeña. Probar otra rotación antes de ampliar inversión.',
+                $s/$n<.10=>'Revisar precio, ficha y primera respuesta de los anuncios sin estudio.',
+                $s>0&&$a/$s<.60=>'Contrastar requisitos y motivos de rechazo antes de remitir más solicitudes.',
+                $a>$d=>'Revisar aprobaciones pendientes de firma y fecha de entrega.',
+                default=>'Identificar los anuncios con entregas y probar fichas comparables.'
+            };
+            $out[$name]=$text;
+        }
+        $media=$market['media']??[];
+        if($media)$out['Ventas · origen de tickets']=implode(' · ',array_map(static fn($k)=>$k.' '.$media[$k],array_keys(array_slice($media,0,8,true)))).'. Verificar escrituras y precio de cierre antes de medir rentabilidad.';
+        $live=$market['current']??[];
+        if($live){
+            $published=count($market['counts']??[])===3?array_sum($market['counts']):'pendiente';
+            $out['Inventario actual · '.$live['date']]='Anuncios en Reportes · '.$published.'. Referencias depuradas · '.count($live['units']).'. Mixtos ocupados aptos solo para venta · '.$live['occupied'].'. Confirmar en cada portal antes de retirar o promover.';
+            foreach(array_count_values(array_column($live['issues'],0)) as $label=>$number)$out[$label]="$number casos. Revisar referencias en Oferta inmobiliaria.";
+        }
+        $quota=[];
+        foreach(MarketInventory::PACKAGES as $key=>$title)$quota[]=$title.' '.($market['quotas'][$key]??'pendiente');
+        $out['Cupos asignados internamente']=implode(' / ',$quota).'.';
+        $out['Pendiente de verificar en cada proveedor']='Cruzar contrato y factura con el listado de anuncios activos, rechazos, precio y vigencia de las promociones. Falta confirmar consumo real y costo por negocio. El canon no es el ingreso de la inmobiliaria.';
+        $out['Próxima revisión']='Mercadeo verifica disponibilidad y reasigna cupos libres confirmados. Supervisión revisa avances y registra compromisos. Comparar las mismas tareas a 30 y 60 días.';
+        return $out;
+    }
+
+    public static function pdf(array $groups,string $period,array $market=[]):string
     {
         $pages=[];$page='';$y=0;
         $put=static function(int $x,int $top,string $text,int $size=10,bool $bold=false,string $ink='0.08 0.2 0.32')use(&$page){
@@ -54,7 +94,7 @@ final class MarketIntelligence
             $page="0.045 0.16 0.26 rg 0 746 595 96 re f\n0 0.58 0.49 rg 34 746 90 5 re f\n";
             $put(34,810,'SKC   /   INTELIGENCIA DE MERCADOS      ·      '.$period,11,true,'0.6 0.89 0.82');
             $put(34,780,'Portales y medios de origen',20,true,'1 1 1');
-            $put(34,27,'Reportes Gerenciales    /    Arrendamientos    /    Empresa consolidada',9);
+            $put(34,27,'Uso interno    /    Supervisión y Mercadeo    /    Empresa consolidada',9);
             $put(510,27,'Página '.(count($pages)+1),9);$y=709;
         };
         $start();
@@ -80,14 +120,16 @@ final class MarketIntelligence
             }
             $y-=15;
         }
-        if($y<205)$start();
-        $put(34,$y,'Acciones para Mercadeo',13,true,'0 0.41 0.37');$y-=25;
-        foreach($groups['Portales']??[] as $name=>$r){
-            $put(34,$y,$name,10,true);$put(139,$y,$r['action'],9);$y-=21;
+        $start();
+        $put(34,$y,'Diagnóstico y acciones por canal',14,true,'0 0.41 0.37');$y-=24;
+        $put(34,$y,'Las diferencias entre etapas son señales para investigar. No demuestran una falla de atención.',9);$y-=22;
+        foreach(self::diagnosis($groups,$market) as $name=>$message){
+            $lines=explode("\n",wordwrap($message,94,"\n",true));
+            if($y<85+count($lines)*14)$start();
+            $put(34,$y,$name,11,true,'0 0.41 0.37');$y-=18;
+            foreach($lines as $line){$put(34,$y,$line,9);$y-=14;}
+            $y-=11;
         }
-        $y-=10;
-        $put(34,$y,'Antes de modificar la pauta, contrasta los períodos cerrados y revisa los anuncios que originaron cada tarea.',9);
-        $put(34,$y-17,'Los cánones no son ingresos por publicidad. Costo por negocio pendiente del gasto ejecutado por proveedor.',9);
         $pages[]=$page;
         return AdvisorMonthlyPdf::encode($pages);
     }

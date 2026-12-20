@@ -5,6 +5,11 @@ final class AdvisorMonthlyPdf
 {
     public static function render(array $data,bool $guide=false):string
     {
+        return self::encode(self::pages($data,$guide));
+    }
+
+    private static function pages(array $data,bool $guide=false,int $offset=0):array
+    {
         $pages=[];$page='';$y=0;
         $put=function(int $x,int $y,string $s,int $size=10,bool $bold=false,string $color='0.08 0.21 0.31')use(&$page){
             $str=iconv('UTF-8','Windows-1252//TRANSLIT//IGNORE',preg_replace('/[\x00-\x1F]/u',' ',$s));
@@ -69,7 +74,7 @@ final class AdvisorMonthlyPdf
                 $pages[]=$page;
                 foreach($pages as &$content)$content=str_replace(' / 2) Tj',' / '.count($pages).') Tj',$content);
                 unset($content);
-                return self::encode($pages);
+                return $pages;
             }
             if(isset($report['progress'])){
                 $progress=$report['progress'];
@@ -90,7 +95,14 @@ final class AdvisorMonthlyPdf
                 $pages[]=$page;
             }
             $header(count($pages)+1,'Desempeño y desarrollo comercial');
-            $table('01    Resultados del mes',['Actividad','Mes anterior','Resultado','Meta','Ejecución','Faltan'],[42,166,251,337,420,490],$report['activity'],699);
+            if(!empty($report['annual'])){
+                $put(35,690,'01    Resultados al corte · tus prioridades',13,true,'0 0.39 0.37');
+                $y=658;
+                foreach($report['progress']['rows'] as [$label,$done,$planned,$rate]){
+                    $paragraph($label.'   /   '.$done.' frente a '.$planned.' previstos   ·   '.$rate);
+                }
+                $paragraph('Los valores del presupuesto anual y la brecha restante están en la primera página.');
+            }else $table('01    Resultados del mes',['Actividad','Mes anterior','Resultado','Meta','Ejecución','Faltan'],[42,166,251,337,420,490],$report['activity'],699);
             $put(35,503,'Valores en COP. Las entregas se cuentan por fecha de entrega. El guion indica falta de base.',9);
             $table('02    Indicadores del consultor',['Indicador','Cálculo','Resultado','Referencia'],[42,151,368,466],$report['rates'],467);
             $put(35,322,'* Eficiencia propuesta para el equipo. La efectividad esperada se calcula con las metas de entregas y estudios.',9);
@@ -101,7 +113,31 @@ final class AdvisorMonthlyPdf
             $put(35,123,'Lunes a viernes de 8 a 12 y 14 a 18, sábados de 8 a 12. Se excluyen domingos y festivos de Colombia.',9);
             $put(35,91,'Las metas piloto orientan la próxima revisión. No modifican la compensación ni el presupuesto.',10,true);
             $pages[]=$page;
-            if(isset($report['extra'])){
+            if(!empty($report['review'])){
+                $header(count($pages)+1,'Resultados, demanda y atención');
+                $y=698;
+                $review=$report['review'];
+                if(isset($report['extra'])){
+                    $review=array_slice($review,0,3,true)+array_intersect_key($report['extra'],array_flip(['Club PPH','Captaciones / precaptaciones','Canon medio de entrada','Desocupaciones','Saldo neto']))+$review;
+                }
+                foreach($review as $label=>$body){
+                    if($y<133){$pages[]=$page;$header(count($pages)+1,'Recomendaciones para tu gestión');$y=698;}
+                    $paragraph($label,11,true);
+                    $paragraph($body);
+                    $y-=9;
+                }
+                foreach($data['agreed']??[] as $month=>$goals){
+                    if(!$goals)continue;
+                    $paragraph('Revisión de '.AdvisorReview::MONTHS[$month],11,true);
+                    foreach($goals as $goal)$paragraph($goal);
+                }
+                foreach(['Compromisos de la revisión anterior'=>$report['carry']??[],'Acuerdos para el próximo corte'=>$data['meeting']['goals']??[]] as $label=>$goals){
+                    if(!$goals)continue;
+                    $paragraph($label,11,true);
+                    foreach($goals as $g)$paragraph(AdvisorMeeting::describe($g));
+                }
+                $pages[]=$page;
+            }elseif(isset($report['extra'])){
                 $header(count($pages)+1,'Resultados, demanda y atención');
                 $table('Resultados   /   Embudo y gestión inmobiliaria',['Indicador','Resultado'],[41,243],[],698);
                 $y=640;
@@ -125,13 +161,13 @@ final class AdvisorMonthlyPdf
             $table('05    Barrios para validar',['Barrio','Pedidos','Notas','Sin negocio','Acción'],[42,180,242,311,395],$report['zones'],579);
             if(!$report['zones'])$put(35,515,'Sin información suficiente para priorizar barrios.',10);
             $put(35,434,'Una nota puede referirse al anuncio. Confirmar barrio, tipo y presupuesto con el cliente antes de captar.',9);
-            $put(35,418,'La oferta es de la empresa. Un ticket puede mencionar varios barrios. No sumar estas filas como clientes.',9);
+            $put(35,418,'Un ticket puede mencionar varios barrios. No sumar estas filas como clientes.',9);
             $put(34,380,!empty($data['notes'])?'06    Compromisos y revisión':'06    Plan sugerido para el próximo mes',13,true,'0 0.39 0.37');
             $y=350;
             $notes=$data['notes']??[];
             if(!$notes)$notes=array_filter($report['plan'],static fn($label)=>str_starts_with($label,'Consultor'),ARRAY_FILTER_USE_KEY)?:['Tu próxima acción'=>'Agendar la retoma al enviar cada cotización. Revisar semanalmente los casos sin seguimiento y confirmar las preferencias de barrio. Acordar responsable y próxima revisión.'];
             foreach($notes as $label=>$body){
-                if($y<95){$pages[]=$page;$header(count($pages)+1,'Continuación del plan');$y=690;}
+                if($y<112){$pages[]=$page;$header(count($pages)+1,'Continuación del plan');$y=690;}
                 $put(35,$y,$label,10,true);$y-=18;
                 foreach(explode("\n",wordwrap(str_replace(["\r","\n"],' ',$body),79,"\n",true)) as $s){
                     if($y<65){$pages[]=$page;$header(count($pages)+1,'Continuación del plan');$y=690;}
@@ -140,24 +176,32 @@ final class AdvisorMonthlyPdf
                 $y-=13;
             }
             $pages[]=$page;
-            foreach($pages as &$content)$content=str_replace(' / 2) Tj',' / '.count($pages).') Tj',$content);
-            unset($content);
-            return self::encode($pages);
+            if(isset($data['series'],$data['metrics'],$data['kpi'],$data['aggregate'],$data['annualGoals'])){
+                unset($data['development'],$data['meeting']);
+                $data['notes']=[];
+                $pages=array_merge($pages,self::pages($data,false,count($pages)));
+            }
+            foreach($pages as $i=>$content){
+                $prefix='529 21 Td ('.($i+1).' / ';
+                $pages[$i]=str_replace($prefix.'2) Tj',$prefix.count($pages).') Tj',$content);
+            }
+            return $pages;
         }
-        $start=function()use(&$page,&$pages,&$y,$data,$put){
+        $start=function()use(&$page,&$pages,&$y,$data,$put,$offset){
             if($page!=='')$pages[]=$page;
             $page="0.07 0.21 0.33 rg 0 760 595 82 re f\n";
             $put(35,810,'SKC    /    EVALUACIÓN COMERCIAL     ·     '.$data['period'],11,true,'1 1 1');
             $put(35,781,$data['name'],17,true,'1 1 1');
-            $put(35,25,'Gestión Financiera   |   '.$data['date'].'   |   Uso interno   |   Página '.(count($pages)+1),9);
+            $put(35,25,'Gestión Financiera   |   '.$data['date'].'   |   Uso interno   |   Página '.($offset+count($pages)+1),9);
             $y=733;
         };
-        $start();
+        if(!$offset)$start();
         $line=function(string $s,bool $b=false)use(&$y,$put,$start){
             if($y<56)$start();
             $put(35,$y,$s,$b?12:10,$b,$b?'0 0.39 0.38':'0.08 0.21 0.31');
             $y-=$b?22:15;
         };
+        if(!$offset){
         $line('Resultados del período',true);
         foreach($data['metrics'] as [$label,$goal,$real,$rate]){
             $line($label.'     |     Meta '.$goal.'     |     Resultado '.$real.'     |     Cumplimiento '.$rate);
@@ -187,10 +231,11 @@ final class AdvisorMonthlyPdf
                 $line($row);
             }
         }
+        }
         if(isset($data['series'])){
             $start();
             $line('Evolución mensual y conversión',true);
-            $line('El fondo azul señala el mes seleccionado. El guion indica un período sin base comparable.');
+            $line($data['month']?'El fondo azul señala el mes seleccionado. El guion indica un período sin base comparable.':'El guion indica un período sin base comparable.');
             $line('Los porcentajes al corte usan los totales de los meses disponibles. La reserva no forma parte de las metas.');
             $palette=['0.08 0.35 0.58','0 0.44 0.40','0.43 0.28 0.58','0.62 0.3 0.09'];
             foreach([0,1,2,3,5,6] as $row=>$i){
@@ -395,7 +440,7 @@ final class AdvisorMonthlyPdf
             $start();
             $line('Conversión por asesor    /    Plan 2027',true);
             $line('Verde: período consultado o referencia de enero a noviembre de 2026 para el plan anual futuro.');
-            $line('Azul: plan operativo 2027 del mes o del año. Las tareas de Mercadeo están incluidas en el total.');
+            $line('Azul: plan operativo 2027 del mes o del año. Las tareas se cuentan una sola vez.');
             $line('Una tarea puede generar varios estudios. El guion indica que no hay referencia comparable.');
             foreach(array_values($data['funnel']) as $j=>$person){
                 $y=642-114*$j;
@@ -443,7 +488,7 @@ final class AdvisorMonthlyPdf
             }
         }
         $pages[]=$page;
-        return self::encode($pages);
+        return $pages;
     }
 
     public static function encode(array $pages):string

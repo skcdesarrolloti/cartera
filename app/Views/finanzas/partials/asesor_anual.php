@@ -32,7 +32,7 @@ $detail=static fn(int $month)=>'?'.http_build_query(['view'=>'month','advisor'=>
 </style>
 <section class="year-charts" id="comparativo">
 <div class="annual-head"><h2><?= $h($data['name']) ?> · <?= $h($data['period']) ?></h2>
-<a class="btn active screen-only" href="?view=month&amp;advisor=<?= $id ?>&amp;year=<?= $year ?>&amp;month=<?= $m ?>&amp;preview=<?= $h($nonce) ?>">Descargar PDF</a></div>
+<a class="btn active screen-only" href="?view=month&amp;advisor=<?= $id ?>&amp;year=<?= $year ?>&amp;month=<?= $m ?>&amp;preview=<?= $h($nonce) ?>"><?= $id?'Descargar informe completo · PDF':'Descargar consolidado · PDF' ?></a></div>
 <p class="muted"><?= $h($data['source'].' · '.$data['date']) ?> · Bogotá. <?= $through?'Resultados hasta '.mb_strtolower($months[$through]).' en meses con datos.':'Año por iniciar. Se muestran las metas.' ?></p>
 <script>
 document.addEventListener('DOMContentLoaded',()=>{

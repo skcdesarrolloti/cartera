@@ -38,12 +38,12 @@ if($dest==='supervision'&&!$manager)continue;?>
 <small>Consulta del <?= $now->format('d/m/Y H:i') ?> · Bogotá</small></div>
 <div class="head"><h1><?= $title ?></h1>
 <?php if(!$sales): ?><a class="switch-tool" href="<?= $h($viewUrl($pricing?'demanda':'precios')) ?>"><?= $pricing?'Inteligencia de demanda':'Inteligencia de precios' ?> →</a><?php endif ?></div>
-<?php if(!$pricing): ?><div class="lines">
+<?php if(!$pricing&&empty($personalLine)): ?><div class="lines">
 <?php foreach(['arriendo'=>'Arriendos','venta'=>'Ventas'] as $code=>$text): ?>
 <a href="<?= $h($url.'?'.http_build_query(['view'=>$tab==='calidad'?'calidad':'alertas','line'=>$code,'year'=>$year,'month'=>$month,'advisor'=>($code===($sales?'venta':'arriendo')?$id:0)])) ?>" <?= ($code==='venta')===$sales?'aria-current="page"':'' ?>><?= $text ?></a>
 <?php endforeach ?></div><?php endif ?>
 <form method="get" action="<?= $h($url) ?>"><input type="hidden" name="view" value="<?= $tab ?>"><input type="hidden" name="line" value="<?= $sales?'venta':'arriendo' ?>">
-<?php foreach(['advisor'=>['Consultor/a',($tab==='calidad'&&!$manager?[]:[0=>'Empresa consolidada'])+$model['people'],$id],'year'=>['Año',array_combine(range($current+1,2023),range($current+1,2023)),$year],'month'=>['Período',$months,$month]] as $key=>[$name,$choices,$active]): ?>
+<?php foreach(['advisor'=>['Consultor/a',(!empty($personalLine)?[$id=>$who]:((($tab==='calidad'&&!$manager)?[]:[0=>'Empresa consolidada'])+$model['people'])),$id],'year'=>['Año',array_combine(range($current+1,2023),range($current+1,2023)),$year],'month'=>['Período',$months,$month]] as $key=>[$name,$choices,$active]): ?>
 <label><?= $name ?><select name="<?= $key ?>"><?php foreach($choices as $value=>$choice): ?><option value="<?= $h($value) ?>" <?= (int)$value===$active?'selected':'' ?>><?= $h($choice) ?></option><?php endforeach ?></select></label>
 <?php endforeach ?>
 <?php if($tab==='barrios'&&!$sales): ?><label>Tipo solicitado<select name="kind"><option value="">Todos los tipos</option>
@@ -72,7 +72,7 @@ if($dest==='supervision'&&!$manager)continue;?>
 <?php endforeach ?></nav>
 <?php else: $tabs=RentalDemand::PRICES; endif ?>
 <nav class="topics" aria-label="Análisis del período"><?php foreach($tabs as $key=>$name): if($key==='cierres'&&!$manager&&$tab!=='cierres')continue; ?><a <?= $key===$tab?'aria-current="page"':'' ?> href="<?= $h($viewUrl($key)) ?>"><?= $name ?></a><?php endforeach ?>
-<?php if(!$pricing&&!$sales):?><a style="background:#ffeaac;color:#533600;border-radius:8px;padding:9px 14px" href="<?= $h($base.\App\Controllers\AdvisorReviewController::PATH.'?'.http_build_query(['view'=>'month','advisor'=>$id,'year'=>$year,'month'=>$month])) ?>#desarrollo">Informe mensual · PDF</a><?php endif ?></nav>
+<?php if(!$pricing&&!$sales):?><a style="background:#ffeaac;color:#533600;border-radius:8px;padding:9px 14px" href="<?= $h($base.\App\Controllers\AdvisorReviewController::PATH.'?'.http_build_query(['view'=>'month','advisor'=>$id,'year'=>$year,'month'=>$month])) ?>#desarrollo"><?= $month?'Informe mensual · PDF':'Informe anual · PDF' ?></a><?php endif ?></nav>
 <?php if($tab==='oferta'): require __DIR__.'/demanda_oferta.php'; elseif($tab==='calidad'): require __DIR__.'/demanda_calidad.php'; else: ?>
 <section><h2><?= $h($who) ?> · <?= $h($label) ?></h2>
 <?php if($pending): ?><div class="note">Período sin cerrar. Se conserva pendiente y queda fuera del acumulado.</div>

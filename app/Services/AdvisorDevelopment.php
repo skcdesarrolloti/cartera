@@ -12,21 +12,38 @@ final class AdvisorDevelopment
 
     public static function load(int $year,int $month,int $id,array $data,array $placements):array
     {
-        $bins=$districts=$preferences=$evidence=null;
+        $end=$month?:$data['cut'];
+        $period=$month?['month'=>$month]:['month_from'=>1,'month_to'=>$end];
+        $bins=$districts=$preferences=$evidence=$alerts=$quality=$portfolio=$coverage=null;
         try{
-            $batch=RentalSilence::fetch(['year'=>$year,'month'=>$month,'tema'=>'Arriendo','rol'=>'consultor','id_empleado'=>$id],$id);
+            $batch=RentalSilence::fetch(['year'=>$year,'tema'=>'Arriendo','rol'=>'consultor','id_empleado'=>$id]+$period,$id);
             $bins=RentalSilence::fromBatch($batch)['conversion']['all']??null;
             if($bins){
                 $evidence=DemandEvidence::summarize($batch['rows']);
                 $profiles=$evidence['profiles'];
                 $preferences=[count(array_filter($profiles,static fn($p)=>!empty($p['asked']))),count($profiles)];
-                $supply=DistrictCoverage::load($year,$month,'',$month);
+                $until=(new \DateTimeImmutable(sprintf('%04d-%02d-01',$year,$end),new \DateTimeZone('America/Bogota')))->modify('+1 month')->getTimestamp();
+                $alerts=RentalAlertSimulation::run($batch['rows'],$batch['events'],$until)['groups']['all']??null;
+                $supply=DistrictCoverage::load($year,$end,'',$month?:1);
+                if($supply)$coverage=RentalOffer::coverage($profiles,$supply);
                 if($supply)$districts=DistrictCoverage::cross($supply,$profiles,'');
             }
         }catch(\Throwable){error_log('Consulta parcial del informe de desarrollo comercial');}
+        try{
+            $scope=['route'=>'reportes/oferta','year'=>$year,'id_empleado'=>$id];
+            $info=AdvisorReview::readSeries([
+                'rent'=>$scope+['categoria'=>'Arriendo'],'mixed'=>$scope+['categoria'=>'Arriendo/Venta'],
+                'quality'=>['route'=>'reportes/tickets/calidad','tema'=>'Arriendo','year'=>$year,'id_empleado'=>$id,
+                    'month_from'=>$month?:1,'month_to'=>$end,'rol'=>'consultor']
+            ]);
+            $portfolio=RentalOffer::portfolio($info,$id);
+            if(isset($info['quality']))$quality=ServiceQuality::aggregate($info['quality'],'Arriendo',$year,$month?:1,$end,$id,false)['total'];
+        }catch(\Throwable){error_log('Oferta o calidad sin conciliar en desarrollo');}
         $report=self::summary($data,$bins,$districts);
-        $prior=AdvisorReview::monthlyRows([9=>$placements],$year-1,$id,$month);
-        $report['progress']=self::progress($data,$year,$prior,$preferences);
+        $prior=$data['priorDeliveries']??AdvisorReview::monthlyRows([9=>$placements],$year-1,$id,$end);
+        $report['progress']=self::progress(['month'=>$end]+$data,$year,$prior,$preferences);
+        $report['review']=self::review($data,$portfolio,$evidence,$alerts,$quality,$coverage,$bins);
+        $report['annual']=!$month;
         $types=[];
         foreach($evidence['profiles']??[] as $profile){
             $type=$profile['type']?:'Sin tipo';
@@ -37,14 +54,61 @@ final class AdvisorDevelopment
         $lost=$evidence['stats']['lost']??'—';
         $declared=$evidence['reasons']['declarada']??[];
         $reason=array_key_first($declared);
+        if($evidence){
+            unset($types['Sin tipo']);
+            $main=array_key_first($types);
+            $report['review']['Tipos solicitados']=$main?$main.' · '.$types[$main].' de '.$evidence['stats']['total'].' búsquedas.':'Sin tipo de inmueble confirmado.';
+            $report['review']['Presupuesto del cliente']=isset($evidence['median'])?'Mediana de los topes registrados · '.AdvisorAmounts::number($evidence['median']).'. No reemplaza los presupuestos faltantes.':'Falta confirmar el tope de canon.';
+        }
         $report['demand']=[
-            'Inmuebles'=>$main?"$main · ".$types[$main].' de '.array_sum($types).' búsquedas':'Sin base',
+            'Inmuebles'=>$main?"$main · ".$types[$main].' de '.$evidence['stats']['total'].' búsquedas':'Sin base',
             'Barrios'=>$preferences?"{$preferences[0]} de {$preferences[1]} con preferencia registrada":'Sin base',
             'Presupuestos'=>isset($evidence['median'])?'Mediana del tope · '.AdvisorAmounts::number($evidence['median']):'Falta confirmar el tope de canon',
             'Motivos de pérdida'=>$reason?mb_substr($reason,0,46).' ('.$declared[$reason].')':'Sin causa declarada verificable',
-            'Demanda insatisfecha'=>"$lost búsquedas sin negocio. Validar causa antes de captar."
+            'Búsquedas sin negocio'=>"$lost casos. Validar el motivo antes de solicitar captaciones."
         ];
         return $report;
+    }
+
+    public static function review(array $data,?array $portfolio,?array $evidence,?array $alerts,?array $quality,?array $coverage,?array $bins):array
+    {
+        $a=$data['actual'];
+        $summary=[];
+        $list=static function(array $items):string{
+            arsort($items);
+            $top=[];
+            foreach(array_slice($items,0,4,true) as $key=>$n)$top[]=mb_strimwidth((string)$key,0,38,'…').' ('.$n.')';
+            return implode(', ',$top)?:'Sin detalle confirmado';
+        };
+        $summary['Evolución y embudo']='Tareas '.($a['tasks']??'—').' · Con estudio '.($a['linked']??'—').' · Estudios '.($a['total']??'—').' · Aprobados '.($a['aprobados']??'—').' · Entregas de aprobados '.($a['entregados']??'—').'. Una tarea puede generar varios estudios.';
+        $summary['Estudios y seguimiento']='Rechazados · '.($a['rechazados']??'—').' / aplazados · '.($a['aplazados']??'—').' / aprobaciones caídas · '.($a['aprobados_caidos']??'—').'. Revisa documentos antes de radicar y acuerda la firma al aprobar.';
+        if(isset($a['linked'],$a['tasks'])&&$a['tasks']>0){
+            $needed=max(0,(int)ceil($a['tasks']*.2)-$a['linked']);
+            $summary['Eficiencia y conversión']=$needed?"Para llegar al 20 % de referencia con ese volumen, debían avanzar $needed tareas más a estudio. Confirma requisitos y acuerda la siguiente acción al cotizar.":'Alcanzaste el 20 % de referencia. Documenta cómo calificas al interesado y comparte una práctica replicable.';
+        }
+        $summary['Oferta inmobiliaria propia · hoy']='Sin inventario individual conciliado. Verifica la asignación de las fichas.';
+        if($portfolio){
+            $missing=$portfolio['count']-$portfolio['known'];
+            $summary['Oferta inmobiliaria propia · hoy']='Publicaciones de arriendo y mixtas a tu cargo · '.$portfolio['count'].'. Sin canon · '.$missing.'. '.($missing?'Completa el canon y confirma disponibilidad antes de cotizar.':'Comprueba vigencia y precio con el propietario antes de ofrecer.');
+            $summary['Composición de tu oferta']=$list($portfolio['mix']['tipo']??[]).'. Zonas · '.$list($portfolio['mix']['barrio']??[]).'.';
+        }
+        $stats=$evidence['stats']??null;
+        $summary['Inmuebles, barrios y presupuestos']=$stats?'De '.$stats['total'].' búsquedas, '.$stats['zones'].' registran barrio y '.$stats['limit'].' tienen tope. Confirma el tipo, las zonas aceptadas y el rango antes de ofertar.':'Sin detalle del período. Completa la ficha de cada búsqueda.';
+        $summary['Motivos de pérdida · declarados']=$list($evidence['reasons']['declarada']??[]);
+        $summary['Motivos inferidos · por comprobar']=$list($evidence['reasons']['inferida']??[]);
+        $summary['Demanda insatisfecha']=!empty($coverage['measured'])?$coverage['gap'].' de '.$coverage['measured'].' búsquedas medibles sin publicación de ese tipo y zona en la fecha. Valida el precio antes de solicitar apoyo.':'Sin base para atribuir pérdidas a la oferta. Confirma el barrio solicitado independientemente del anuncio.';
+        $summary['Atención · tiempos y conversión']='Sin tiempos comparables.';
+        if($bins){
+            $rates=[];
+            foreach(self::SERVICE as $key=>[$label]){
+                [$won,$total]=$bins[$key][0]??[0,0];
+                if($total)$rates[]=$label.' · '.$won.'/'.$total.' ('.AdvisorReview::pct($won,$total).')';
+            }
+            if($rates)$summary['Atención · tiempos y conversión']='Entregas por estado del ticket entre casos dentro del plazo. '.implode('. ',$rates).'. No sumar las etapas.';
+        }
+        $summary['Sin respuesta, alertas y recuperación']=$alerts?"Posible falta de respuesta en {$alerts['silent']} búsquedas. Simulación al corte · {$alerts['alerted']} con alerta, {$alerts['candidate']} para revisar. Verifica vigencia y deja fecha de retoma antes de postergar.":'Sin historial suficiente para simular alertas.';
+        $summary['Calidad del servicio']=!empty($quality['events'])?"Encuestas con acuse · {$quality['sent']}. Respuestas · {$quality['answered']}. Diferencias · {$quality['diff']}. Revisa los motivos con evidencia.":'Sin encuestas conciliadas. La ausencia de respuesta no equivale a una mala evaluación.';
+        return $summary;
     }
 
     private const ACTIVITIES=[3=>'Precaptaciones',5=>'Captaciones',14=>'Estudios',9=>'Entregas','studyCop'=>'Estudios ($)','entryCop'=>'Canon sin admón. ($)'];
@@ -136,8 +200,8 @@ final class AdvisorDevelopment
     {
         $m=$data['month'];
         $a=$data['actual'];
-        $t=$data['goals'][$m];
-        $prev=$data['results'][$m-1]??[];
+        $t=$m?$data['goals'][$m]:AdvisorReview::summary($data['results'],$data['goals'],$data['cut'])[1];
+        $prev=$m?($data['results'][$m-1]??[]):[];
         $num=static fn($n)=>isset($n)?number_format($n,0,',','.'):'—';
         $pct=static fn($n,$d)=>isset($n)&&$d>0?number_format(100*$n/$d,2,',','.').' %':'—';
         $activity=[];
@@ -152,7 +216,7 @@ final class AdvisorDevelopment
             ['Eficacia','Entregas / meta',$pct($kpi[0],100),'100 %'],
             ['Eficiencia',isset($a['linked'],$a['tasks'])?"Con estudio / tareas · {$a['linked']} de {$a['tasks']}":'Tareas con estudio / tareas' ,$pct($kpi[1],100),'20 % *'],
             ['Efectividad','Entregas de aprobados / estudios',$pct($kpi[2],100),$pct($t[9]??null,$t[14]??null)],
-            ['Productividad','Entregas por consultor al mes',$num($kpi[3]),$num($t[9]??null)]
+            ['Productividad','Entregas por consultor al mes',isset($kpi[3])?number_format($kpi[3],2,',','.'):'—',isset($t[9])&&($t['staff']??1)>0?number_format($t[9]/($t['staff']??1),2,',','.'):'—']
         ];
         $service=[];
         $total=$bins['total'][0][1]??null;
@@ -177,11 +241,18 @@ final class AdvisorDevelopment
             $findings[]='Sin hora de cotización · '.($bins['quote'][3][1]??0).'. Sin retoma registrada · '.($bins['after'][3][1]??0).'. Validar el historial antes de atribuir demoras.';
         }
         $plan=[];
+        if(isset($a[3],$a[5],$t[5])&&$a[5]<$t[5]){
+            $plan['Consultor · captación semanal']='Faltaron '.($t[5]-$a[5]).' captaciones frente a la meta. Revisa las precaptaciones pendientes de autorización y registra la respuesta del propietario. Verifica el vínculo entre ambas etapas antes de medir conversión.';
+        }
+        if(isset($a['entregados'],$a['total'],$t[9],$t[14])&&$t[14]>0&&$a['total']>0){
+            $gap=(int)ceil($a['total']*$t[9]/$t[14])-$a['entregados'];
+            if($gap>0)$plan['Consultor · efectividad']='Para alcanzar la tasa prevista con el volumen real de estudios habrían hecho falta '.$gap.' entregas adicionales de aprobados. Es una referencia de conversión, no una nueva meta contractual. Confirma fecha de firma al aprobar.';
+        }
         if($total){
             $plan['Consultor · cada día']='Registrar la gestión humana y agendar el siguiente contacto al cotizar. Revisar antes del cierre los tickets que vencen en la próxima jornada.';
         }
         if($zones)$plan['Consultor · próxima revisión']='Confirmar preferencias en '.$zones[0][0].'. Registrar barrio, tipo y canon máximo antes de pedir una captación.';
-        if(isset($a[9],$t[9])&&$a[9]<$t[9])$plan['Consultor · cada viernes']='Revisar las aprobaciones sin firma y acordar una fecha de entrega. Brecha del mes frente a la meta · '.($t[9]-$a[9]).'.';
+        if(isset($a[9],$t[9])&&$a[9]<$t[9])$plan['Consultor · cada viernes']='Revisar las aprobaciones sin firma y acordar una fecha de entrega. Brecha del período frente a la meta · '.($t[9]-$a[9]).'.';
         return compact('activity','rates','service','zones','findings','plan')+['coverage'=>$districts!==null,'tickets'=>$total];
     }
 }

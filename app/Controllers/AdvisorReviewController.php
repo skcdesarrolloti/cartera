@@ -35,12 +35,17 @@ final class AdvisorReviewController
         $auth=$_SESSION['cartera_auth'];
         $actor=(int)($auth['id_empleado']??0);
         $mayUpdate=SalesReview::marketing($auth);
-        $sales=$this->request->query('line')==='venta';
+        $personalLine=SalesReview::personalLine($auth);
+        if($personalLine&&(!$actor||($this->request->query('advisor')&&$actor!==(int)$this->request->query('advisor')))){
+            http_response_code(403);echo 'Consulta disponible solo para tu propia ficha.';return;
+        }
+        $sales=($personalLine??$this->request->query('line'))==='venta';
         $line=$sales?'venta':'arriendo';
         $team=$sales?[]:json_decode($get('plan'),true);
         if(!$sales&&!$team){http_response_code(404);echo 'No hay informe anual en esta área.';return;}
         $r=$this->request;$download=(string)$r->query('annual','');
         if($download!==''){
+            if($personalLine){http_response_code(403);return;}
             if($sales||(!$mayUpdate&&in_array($download,['mercadeo','operativo','equipo'],true))){http_response_code(403);return;}
             if(!isset($team[$download])&&!in_array($download,['equipo','mercadeo','operativo'],true)){http_response_code(404);return;}
             $this->pdf($get($download),'SKC-2027-'.$download);return;
@@ -53,23 +58,25 @@ final class AdvisorReviewController
         $isMarket=in_array($requested,['markets','marketing'],true);
         if(($isMarket&&!$mayUpdate)||($requested==='weekly'&&!$manager)){http_response_code(403);return;}
         if($sales&&!$supervision&&!$isMarket)$requested='month';
-        $view=$supervision?'month':$requested;$id=(int)$r->query('advisor',0);
+        $view=$supervision?'month':$requested;$id=$personalLine?$actor:(int)$r->query('advisor',0);
         $year=(int)$r->query('year',$view==='marketing'||StrategicObjectivesService::closedMonth(2027)>0?2027:2026);
         $m=(int)$r->query('month',$r->query('periodo',0));
         if($r->query('month')===null&&$r->query('periodo')===null&&in_array($view,['month','markets'],true))$m=StrategicObjectivesService::closedMonth($year);
         if($supervision&&!$manager){http_response_code(403);echo 'Acceso reservado a Supervisión y Gerencia.';return;}
+        if($personalLine&&($r->query('portalPdf')!==null||$r->query('guide')!==null||$r->query('pipeline')!==null)){http_response_code(403);return;}
         if($sales&&!$isMarket){
             if(!in_array($year,[2026,2027],true)||$m<0||$m>12||$id<0){http_response_code(400);return;}
             $salesReport=SalesReview::load($year,$m,$id);
             $team=$salesReport['team'];
             if(!$team){http_response_code(503);echo 'No se recibió el directorio de Ventas. Actualiza la consulta.';return;}
-            if($id&&!isset($team[$id])&&$r->method()==='GET'){
+            if(!$personalLine&&$id&&!isset($team[$id])&&$r->method()==='GET'){
                 header('Location: '.$url.'?'.http_build_query(['view'=>$requested,'line'=>$line,'year'=>$year,'month'=>$m,'advisor'=>0]));return;
             }
         }
         if($isMarket&&$sales)$team=json_decode($get('plan'),true)?:[];
         if(!$sales&&!isset($team[$id])&&$isMarket)$id=0;
         if((!$isMarket&&$id!==0&&!isset($team[$id]))||!in_array($year,[2026,2027],true)||($m!==0&&!isset(Review::MONTHS[$m]))||!in_array($view,['annual','month','marketing','weekly','markets'],true)){http_response_code(400);echo 'Filtro inválido.';return;}
+        if($personalLine)$team=[$id=>$team[$id]];
         $selectedAdvisor=$id;
         if(in_array($view,['markets','marketing'],true))$id=0;
         $weeks=AdvisorWeekly::weeks($year);
@@ -140,9 +147,9 @@ final class AdvisorReviewController
                 catch(\Throwable){$message='La consulta de Mercadeo está incompleta. Vuelve a actualizar.';}
             }
             if($view==='markets'&&$r->query('portalPdf')==='1'){
-                if(empty($marketData['channels'])){http_response_code(409);echo 'Sin datos conciliados para este corte.';return;}
-                $caption=$m?Review::MONTHS[$m].' '.$year:'Enero a '.mb_strtolower(Review::MONTHS[$cut]).' de '.$year;
-                $bytes=\App\Services\MarketIntelligence::pdf($marketData['channels'],$caption);
+                if(empty($marketData['channels'])&&empty($marketData['market'])){http_response_code(409);echo 'Sin datos conciliados para este corte.';return;}
+                $caption=$m?Review::MONTHS[$m].' '.$year:($cut?'Enero a '.mb_strtolower(Review::MONTHS[$cut]).' de '.$year:'Plan '.$year);
+                $bytes=\App\Services\MarketIntelligence::pdf($marketData['channels'],$caption,$marketData['market']??[]);
                 header('Content-Type: application/pdf');header('Content-Length: '.strlen($bytes));
                 header('Content-Disposition: inline; filename="Portales-'.$year.'-'.$m.'.pdf"');echo $bytes;return;
             }
@@ -244,7 +251,10 @@ final class AdvisorReviewController
                 if(($preview['scope']??null)!==$scope){http_response_code(404);echo 'Vuelve a consultar el período.';return;}
                 $draft=$preview['data'];
                 if($guide&&!isset($draft['development']['questions'])){http_response_code(404);return;}
-                if(!$guide&&!$r->query('development'))unset($draft['development']);
+                if(!$guide&&$id&&!$m&&!empty($draft['actual'])&&$draft['cut']){
+                    session_write_close();
+                    $draft['development']=\App\Services\AdvisorDevelopment::load($year,0,$id,$draft,[]);
+                }
                 $this->pdf(AdvisorMonthlyPdf::render($draft+['notes'=>[]],$guide),($guide?'Guia-':'')."SKC-$year-$m-$id");return;
             }
             $post=$r->method()==='POST'&&$r->post('board')===null&&$r->post('commercial')===null;
@@ -310,6 +320,22 @@ final class AdvisorReviewController
                     $data['funnel']=\App\Services\AdvisorGrowth::funnel($team,$data['comparison']??[],$id,$year,$m,$cut,$a,$t);
                     if($company)$data['funnelTotal']=\App\Services\AdvisorGrowth::consolidated($data['funnel'],$a);
                 }
+                if($id&&!$m&&$closed&&$a){
+                    $data['priorDeliveries']=Review::monthlyRows([9=>$sources[9]??[]],$year-1,$id,$cut);
+                    $agreed=$db->prepare('SELECT mes,contenido FROM finanzas_informe_asesor_mes WHERE area_id=? AND anio=? AND asesor=? AND mes BETWEEN 1 AND ? ORDER BY mes,version DESC');
+                    $agreed->bind_param('iiii',$area,$year,$id,$cut);
+                    $agreed->execute();
+                    $cursor=$agreed->get_result();
+                    while($entry=$cursor->fetch_assoc()){
+                        $n=(int)$entry['mes'];
+                        if(isset($data['agreed'][$n]))continue;
+                        $review=json_decode($entry['contenido'],true);
+                        if(empty($review['reviewed'])||empty($review['meeting']))continue;
+                        $data['agreed'][$n]=[];
+                        foreach($review['meeting']['goals']??[] as $goal)$data['agreed'][$n][]=AdvisorMeeting::describe($goal);
+                        foreach($review['development']['carry']??[] as $goal)$data['agreed'][$n][]='Seguimiento · '.AdvisorMeeting::describe($goal);
+                    }
+                }
                 if($id&&$m&&$closed&&$a)$data['development']=\App\Services\AdvisorDevelopment::load($year,$m,$id,$data,$sources[9]??[]);
                 if(isset($data['development'])){
                     $priorMonth=$m===1?12:$m-1;
@@ -332,7 +358,8 @@ final class AdvisorReviewController
             }else{
                 $data=$stored['data'];
                 $approve=$r->post('approve')==='1';
-                if(!$approve)unset($data['development']);
+                if(!$approve&&$id&&!$m&&$closed&&$data['actual'])$data['development']=\App\Services\AdvisorDevelopment::load($year,0,$id,$data,[]);
+                if(!$approve)unset($data['development']['questions']);
                 if($approve&&(!$supervision||!$canReview||!isset($data['development']['questions'])||!$notes[$fields[2]]||$r->post('checked')!=='1'))
                     $error='Se requiere revisión del supervisor y un compromiso con responsable y fecha.';
                 elseif(!$closed||!$data['actual'])$error='Faltan resultados de un mes cerrado.';

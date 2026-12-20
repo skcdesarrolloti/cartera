@@ -21,10 +21,18 @@ final class SalesReview
         return DemandJourney::manager($auth)||preg_match('/\b(mercadeo|marketing|promoci[oó]n y colocaci[oó]n)\b/iu',$auth['cargo']??'')===1;
     }
 
+    public static function personalLine(array $auth):?string
+    {
+        if(self::marketing($auth))return null;
+        return isset(self::EXTERNAL[(int)($auth['id_empleado']??0)])||preg_match('/\bventas?\b/iu',$auth['cargo']??'')?'venta':'arriendo';
+    }
+
     public static function load(int $year,int $month,int $id):array
     {
         $cut=StrategicObjectivesService::closedMonth($year);
         $queries=['staff'=>['route'=>'funcionarios/list'],'plans'=>['route'=>'presupuestos/list','year'=>$year,'sin_cache'=>1]];
+        if($id)foreach(['sale'=>'Venta','mixed'=>'Arriendo/Venta'] as $key=>$category)
+            $queries[$key]=['route'=>'reportes/oferta','year'=>$year,'id_empleado'=>$id,'categoria'=>$category];
         if($cut){
             $queries['tickets']=['route'=>'reportes/tickets','year'=>$year,'tema'=>'Venta','month_from'=>1,'month_to'=>$cut];
             if($month<=$cut)foreach(self::METRICS as $code=>$label){
@@ -95,7 +103,22 @@ final class SalesReview
         $byCode=$rows;
         $rows=array_values($rows);
         $caption=($month?AdvisorReview::MONTHS[$month]:($cut?'Enero a '.mb_strtolower(AdvisorReview::MONTHS[$cut]):'Plan anual')).' '.$year;
-        return compact('team','rows','caption','available','assigned','missing','schedule','byCode','labels','end','cut');
+        $portfolio=[];
+        if($id){
+            foreach($sources['sale']['inventario_actual']??[] as $stock){
+                if((int)$stock['id_funcionario']!==$id)continue;
+                $portfolio['sale']=(int)$stock['venta'];
+                $portfolio['missing']=max(0,$portfolio['sale']-(int)$stock['venta_n']);
+            }
+            foreach(['sale','mixed'] as $key){
+                $totals=$sources[$key]['por_tipo_negocio_historico']??[];
+                if(count($totals)!==1||($key==='sale'&&(int)$totals[0]['total']!==($portfolio['sale']??null)))continue;
+                $zones=$sources[$key]['por_barrio_historico']??[];
+                if(array_sum(array_column($zones,'total'))!==(int)$totals[0]['total'])continue;
+                $portfolio[$key.'Zones']=array_slice($zones,0,4);
+            }
+        }
+        return compact('portfolio','team','rows','caption','available','assigned','missing','schedule','byCode','labels','end','cut');
     }
 
     private static function result(array $sources,int $code,array $period,int $cut,int $id,int $month):?float
