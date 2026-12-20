@@ -19,7 +19,7 @@ $diff=isset($p,$target)&&$currentEnd&&$target>0?$target-$p['count']:null;
 @media print{aside,header,nav,.offer-head button,#progress,.switch-tool,.lines,.explain{display:none!important}.shell,.offer-columns{display:block!important}.offer-columns .scroll,.scroll{max-height:none!important;overflow:visible!important}tr,.cards,.next-step,h3{break-inside:avoid}section{box-shadow:none;padding:10px}table{min-width:0!important;font-size:10px}}
 </style>
 <section>
-<div class="offer-head"><h2><?= $id?'Oferta del consultor':'Oferta de la empresa · Supervisión y Mercadeo' ?></h2><?php if($p):?><a class="offer-download" href="<?= $h($viewUrl('oferta').'&pdf=1') ?>">Descargar <?= $id?'informe individual':'informe consolidado' ?> · PDF</a><?php endif ?></div>
+<div class="offer-head"><h2><?= $id?'Oferta del consultor':'Oferta de la empresa · Supervisión y Mercadeo' ?></h2><?php if($p):?><a class="offer-download" href="<?= $h($viewUrl('oferta').'&pdf=1') ?>">Abrir <?= $id?'informe individual':'informe consolidado' ?> · PDF</a><?php endif ?></div>
 <p><b><?= $h($who) ?></b> · <?= $h($label) ?></p>
 <h3>Inventario publicado hoy · <?= $now->format('d/m/Y') ?></h3>
 <?php if(!$p):?><p class="note">Pendiente de conciliar la oferta de arriendos de este filtro.</p>

@@ -109,7 +109,8 @@ final class RentalDemandController
                 $name=$id?$model['people'][$id]:'Empresa · Supervisión y Mercadeo';
                 $pdf=\App\Services\RentalOfferPdf::render($offer,$name,$year,$month,$cut,$now,$id);
                 header('Content-Type: application/pdf');
-                header('Content-Disposition: attachment; filename="Oferta-'.$year.'-'.$month.'-'.$id.'.pdf"');
+                header('Content-Length: '.strlen($pdf));
+                header('Content-Disposition: inline; filename="Oferta-'.$year.'-'.$month.'-'.$id.'.pdf"');
                 echo $pdf;return;
             }
         }

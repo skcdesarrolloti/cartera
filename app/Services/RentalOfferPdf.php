@@ -44,7 +44,7 @@ final class RentalOfferPdf
             $row(535-23*$i,[$label,$num($g[13]??null),isset($g[13],$goals[$i-1][13])?$g[13]-$goals[$i-1][13]:'—',
                 $num($r[3]??null).' / '.$num($g[3]??null),$num($r[5]??null).' / '.$num($g[5]??null)],$xs);
         }
-        $put(35,230,'Resultados hasta el corte seleccionado. Guion · sin dato verificable o fuera del corte. Las metas no se suman.',9);
+        $put(35,230,'Resultados hasta el corte seleccionado. Guion · sin dato o fuera del corte. No sumar las metas de oferta.',9);
         $put(35,213,'Para medir la conversión de precaptaciones se requiere vincular cada inmueble con su captación.',9);
         $put(34,174,'Demanda del período   /   '.$period,13,true,'0 0.4 0.37');
         if($c&&$c['n']){
