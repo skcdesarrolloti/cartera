@@ -80,8 +80,8 @@ final class AdvisorMonthlyPdf
                 $page.="0.91 0.96 0.95 rg 34 422 527 36 re f\n";
                 $put(46,434,'Mensaje de Dirección Comercial',14,true,'0 0.33 0.31');
                 $y=401;
-                foreach($progress['letter'] as $paragraph){
-                    foreach(explode("\n",wordwrap($paragraph,94,"\n")) as $s){
+                foreach($progress['letter'] as $message){
+                    foreach(explode("\n",wordwrap($message,94,"\n")) as $s){
                         if($y<79){$pages[]=$page;$header(count($pages)+1,'Mensaje de Dirección Comercial');$y=685;}
                         $put(40,$y,$s,10);$y-=14;
                     }

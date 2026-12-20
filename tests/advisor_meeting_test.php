@@ -4,7 +4,7 @@ use App\Services\{AdvisorDevelopment,AdvisorMeeting,AdvisorMonthlyPdf,AdvisorPip
 
 function verifyMeeting(bool $test):void { if(!$test)throw new RuntimeException('Validación fallida'); }
 $data=['name'=>'Prueba','period'=>'Diciembre 2026','date'=>'01/01/2027','month'=>12,'actual'=>[9=>4,3=>25,5=>20],'goals'=>[12=>[9=>5]]];
-$data['development']=AdvisorDevelopment::summary($data,null,null)+['demand'=>[],'progress'=>['rows'=>[],'letter'=>[]]];
+$data['development']=AdvisorDevelopment::summary($data,null,null)+['demand'=>[],'progress'=>['rows'=>[],'letter'=>['Mensaje al consultor']]];
 $data['development']+=AdvisorMeeting::prepare($data,[],[]);
 $goal=['action'=>'Revisar firma','owner'=>'Consultor','key'=>'deals','date'=>'2027-01-30','target'=>'5','base'=>'999'];
 $manual=['key'=>'sqm','target'=>'65','base'=>'50','action'=>'Medir área']+$goal;
