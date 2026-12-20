@@ -59,6 +59,7 @@ final class RentalDemandController
             if(!$manager)$id=$authId;
             $quality=\App\Services\ServiceQuality::read($sales?'Venta':'Arriendo',$year,$month,$cut,$id,$manager);
             $model=['people'=>$quality['people'],'funnel'=>null];
+            if($sales&&$manager)$model['people']+=\App\Services\SalesReview::EXTERNAL;
             require dirname(__DIR__).'/Views/finanzas/demanda_arriendo.php';
             return;
         }
@@ -66,6 +67,7 @@ final class RentalDemandController
             $model=['people'=>[],'series'=>[],'byAgent'=>[],'funnel'=>null];
             try{$model=array_replace($model,DemandRecovery::sales($year,$month,$cut,$id));}
             catch(\Throwable){error_log('Pendiente el resumen de ventas de Reportes.');}
+            $model['people']+=\App\Services\SalesReview::EXTERNAL;
             require dirname(__DIR__).'/Views/finanzas/demanda_arriendo.php';
             return;
         }

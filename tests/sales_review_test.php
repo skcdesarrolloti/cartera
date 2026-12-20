@@ -14,4 +14,13 @@ if(array_keys($r['team'])!==[1]||$r['rows'][5]!==['Negocios','3','2','66,7 %','1
 if(SalesReview::build($source,2026,11,11,0)['rows'][5][1]!=='8')throw new Exception('Consolidado');
 if(SalesReview::build($source,2026,11,10,1)['rows'][5][2]!=='Pendiente')throw new Exception('Corte');
 if(SalesReview::marketing(['cargo'=>'Consultor de Venta'])||!SalesReview::marketing(['cargo'=>'Mercadeo']))throw new Exception('Rol');
+foreach(SalesReview::EXTERNAL as $key=>$name){
+    $source['staff']['funcionarios'][]=['id_empleado'=>$key,'nombre'=>$name,'nombre_cargo'=>'Consultoría comercial'];
+    $source['tickets']['por_funcionario'][]=['id_empleado'=>$key];
+}
+foreach([2026,2027] as $year){
+    if($year===2027)unset($source['tickets']);
+    $report=SalesReview::build($source,$year,11,$year===2026?11:0,0);
+    if(array_keys($report['team'])!==[1,1223,1225])throw new Exception('Consultores externos');
+}
 echo "Ventas, metas, corte y perfiles verificados\n";

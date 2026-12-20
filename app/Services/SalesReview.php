@@ -4,6 +4,8 @@ namespace App\Services;
 
 final class SalesReview
 {
+    // Consultores externos de Ventas que participan incluso sin tickets del período.
+    public const EXTERNAL=[1223=>'Ciro Castillo Cabarcas',1225=>'Nancy Pizarro Escobar'];
     private const METRICS=[
         19=>'Precaptaciones',21=>'Captaciones',29=>'Oferta inmobiliaria',20=>'Club PPH',
         32=>'Tareas asignadas en colocacion',25=>'Numero de negocios',26=>'Valores de negocios'
@@ -42,7 +44,7 @@ final class SalesReview
         foreach($sources['staff']['funcionarios']??[] as $person){
             $key=(int)$person['id_empleado'];
             $role=$person['nombre_cargo']??'';
-            $external=isset($history[$key])&&preg_match('/consultor[ií]a comercial/iu',$role);
+            $external=isset(self::EXTERNAL[$key])||(isset($history[$key])&&preg_match('/consultor[ií]a comercial/iu',$role));
             if($key&&($external||preg_match('/consultor[a]? de ventas?\b/iu',$role)))
                 $team[$key]=['name'=>$person['nombre'].($external?' · externo':'')];
         }
