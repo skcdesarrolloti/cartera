@@ -14,6 +14,8 @@ $pdf=P::render(['development'=>$d]+$data);
 foreach(['Oferta inmobiliaria propia','Sin canon','Eficiencia','Productividad','Calidad del servicio','alertas','mensual y conversi','Faltaron 110'] as $word){
     if(!str_contains($pdf,$word))throw new Exception($word);
 }
+if(substr_count($pdf,'ESTE INFORME ES PERSONAL Y DE ALTA CONFIDENCIALIDAD. NO PUEDE SER DISTRIBUIDO.')!==substr_count($pdf,'/Type /Page '))throw new Exception('Aviso incompleto');
+if(!str_contains($pdf,'Cuatro indicadores')||!str_contains($pdf,'Reglamento Interno de Trabajo'))throw new Exception('Informe visual');
 if(str_contains($pdf,'PRIVADO')||str_contains($pdf,'Cupos asignados'))throw new Exception('Privacidad');
 if(Sales::personalLine(['cargo'=>'Consultor de Arriendo'])!=='arriendo'||Sales::personalLine(['cargo'=>'Mercadeo'])!==null)throw new Exception('Perfil');
 $portal=M::diagnosis(['Portales'=>['Prueba'=>['tareas'=>40,'con_estudio'=>9,'con_aprobado'=>5,'colocadas'=>4]]],[]);

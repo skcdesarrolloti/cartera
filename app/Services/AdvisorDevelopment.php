@@ -44,6 +44,8 @@ final class AdvisorDevelopment
         $report['progress']=self::progress(['month'=>$end]+$data,$year,$prior,$preferences);
         $report['review']=self::review($data,$portfolio,$evidence,$alerts,$quality,$coverage,$bins);
         $report['annual']=!$month;
+        if(!empty($portfolio['mix']))$report['ownMix']=array_intersect_key($portfolio['mix'],array_flip(['tipo','barrio']));
+        if($evidence)$report['profileStats']=array_intersect_key($evidence['stats'],array_flip(['total','zones','limit']));
         $types=[];
         foreach($evidence['profiles']??[] as $profile){
             $type=$profile['type']?:'Sin tipo';
@@ -188,7 +190,7 @@ final class AdvisorDevelopment
             $letter[]="Para completar la meta de cánones faltan \$$gap. Si cierras justo los negocios restantes, necesitarás un promedio de \$$avg por contrato. Revisemos juntos qué solicitudes encajan en ese rango.";
         }
         $fall=$actual[$m]['aprobados_caidos']??null;
-        $letter[]=$fall?"Esta semana revisemos las $fall aprobaciones caídas. Identifica qué frenó cada firma y acuerda el próximo paso con quienes aún estén buscando.":"Esta semana revisemos cada aprobación pendiente y acordemos con el cliente la fecha del siguiente paso.";
+        $letter[]=$fall?"Esta semana revisemos las $fall aprobaciones caídas de $month. Identifica qué frenó cada firma y acuerda el próximo paso con quienes aún estén buscando.":"Esta semana revisemos cada aprobación pendiente y acordemos con el cliente la fecha del siguiente paso.";
         if(($preferences[1]??0)>0){
             $record=$preferences[0]?"En {$preferences[0]} de {$preferences[1]} búsquedas consta el barrio pedido.":"Ninguna de las {$preferences[1]} búsquedas tiene un barrio pedido registrado.";
             $letter[]="$record Pregunta qué zonas le sirven al cliente y confirma las alternativas antes de anotarlas como preferencia.";

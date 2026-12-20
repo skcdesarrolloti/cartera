@@ -177,7 +177,8 @@ final class SalesReview
             $page="0.045 0.16 0.26 rg 0 743 595 99 re f\n0 0.58 0.49 rg 34 743 90 5 re f\n";
             $put(34,806,'SKC   /   VENTAS      ·      '.$report['caption'],11,true,'0.58 0.9 0.84');
             $put(34,771,mb_strimwidth($report['team'][$id]['name'],0,48,'…'),17,true,'1 1 1');
-            $put(34,26,'Uso individual     /     Ventas     /     Página '.(count($pages)+1),9);
+            AdvisorVisual::footer($page,$put,isset(self::EXTERNAL[$id]));
+            $put(34,36,'Uso individual     /     Ventas     /     Página '.(count($pages)+1),9);
             $y=704;
         };
         $text=static function(string $s,bool $heading=false)use(&$y,$put,$start){
@@ -195,8 +196,11 @@ final class SalesReview
         foreach($rows as $i=>$row){
             $page.=($i?'0.94 0.97 0.98':'0.84 0.92 0.96')." rg 34 ".($y-8)." 527 22 re f\n";
             foreach($row as $j=>$v)$put([40,200,302,400,462][$j],$y,$v,9,!$i||!$j);
+            if($i&&($pct=AdvisorVisual::value($row[3]))!==null)
+                AdvisorVisual::bar($page,400,$y-8,52,$pct/100,1.5,true);
             $y-=24;
         }
+        $text('La marca indica la meta. Las barras llegan hasta el 150 %. Repite lo que te ayudó a cerrar y elige una oportunidad pendiente para la próxima llamada.');
         if(!$report['assigned'])$text($report['available']?'Sin metas asignadas en este período.':'Presupuesto pendiente de consulta.');
         $text('Se evalúan meses cerrados. Los datos pendientes no se cuentan como cero.');
         $text('Mi oferta actual',true);
