@@ -8,6 +8,12 @@ El ingeniero ya incorporó las tres rutas GET reportes/tickets/conversion/detall
 
 La primera herramienta abarca evolución, embudo, tiempos, demanda y seguimiento de colocación. La segunda será Calidad del inventario. Después siguen inteligencia de precios, rotación, composición del portafolio, fidelización, competencia y rentabilidad del mercadeo.
 
+## Registro de ubicación para el dashboard comercial · pendiente de implementar en origen
+
+Al calificar una solicitud de colocación, exigir la respuesta de ubicación en el formulario y en la API de escritura. Admitir varios barrios del catálogo por búsqueda, sin repetir identificadores. Si el cliente es flexible, registrar explícitamente «Sin preferencia». Si todavía no responde, permitir crear el ticket y dejar la pregunta pendiente, sin inventar un barrio. Conservar los históricos sin respuesta.
+
+Mantener separados el barrio del anuncio, demanda.barrios_pedidos (preferencias confirmadas del cliente) y barrios_sugeridos (alternativas propuestas por la IA). Preguntar por destinos frecuentes, tiempo de traslado aceptable, tope de canon y características indispensables. Recomendar barrios y opciones de inmuebles compatibles explicando el motivo. Registrar aceptación o descarte y fecha, añadiendo al listado pedido únicamente las alternativas aceptadas. Conservar fuente, ticket e identificador de búsqueda. Dos barrios confirmados aportan una sola búsqueda al consolidado y una mención en cada barrio. Las sugerencias sin respuesta no cuentan como demanda.
+
 ## Traslado
 
 1. Integrar RentalDemand, DemandJourney, RentalDemandController y las vistas demanda_arriendo y demanda_recorrido. Adaptar al menú y la sesión del panel comercial. Usar el transporte de servidor, nunca colocar el token en la vista. Registrar las rutas de ReportesApi en el catálogo de consumidores correspondiente.

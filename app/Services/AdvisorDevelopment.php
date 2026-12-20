@@ -10,19 +10,98 @@ final class AdvisorDevelopment
         'after'=>['Retoma en 8 h',90],
     ];
 
-    public static function load(int $year,int $month,int $id,array $data):array
+    public static function load(int $year,int $month,int $id,array $data,array $placements):array
     {
-        $bins=$districts=null;
+        $bins=$districts=$preferences=null;
         try{
             $batch=RentalSilence::fetch(['year'=>$year,'month'=>$month,'tema'=>'Arriendo','rol'=>'consultor','id_empleado'=>$id],$id);
             $bins=RentalSilence::fromBatch($batch)['conversion']['all']??null;
             if($bins){
                 $profiles=DemandEvidence::summarize($batch['rows'])['profiles'];
+                $preferences=[count(array_filter($profiles,static fn($p)=>!empty($p['asked']))),count($profiles)];
                 $supply=DistrictCoverage::load($year,$month,'',$month);
                 if($supply)$districts=DistrictCoverage::cross($supply,$profiles,'');
             }
         }catch(\Throwable){error_log('Consulta parcial del informe de desarrollo comercial');}
-        return self::summary($data,$bins,$districts);
+        $report=self::summary($data,$bins,$districts);
+        $prior=AdvisorReview::monthlyRows([9=>$placements],$year-1,$id,$month);
+        $report['progress']=self::progress($data,$year,$prior,$preferences);
+        return $report;
+    }
+
+    private const ACTIVITIES=[3=>'Precaptaciones',5=>'Captaciones',14=>'Estudios',9=>'Entregas','studyCop'=>'Estudios ($)','entryCop'=>'Canon sin admón. ($)'];
+
+    private static function sum(array $series,int|string $key,int $end):?float
+    {
+        $total=0;
+        for($i=1;$i<=$end;$i++){
+            if(!is_numeric($series[$i][$key]??null))return null;
+            $total+=$series[$i][$key];
+        }
+        return round($total,2);
+    }
+
+    public static function progress(array $data,int $year,array $prior,?array $preferences):array
+    {
+        $m=$data['month'];
+        $actual=$data['results'];
+        $goals=$data['goals'];
+        $fmt=static fn($v)=>isset($v)?number_format($v,0,',','.'):'—';
+        $pct=static fn($v,$g)=>isset($v)&&$g>0?AdvisorReview::pct($v,$g):'—';
+        $rows=[];
+        foreach(self::ACTIVITIES as $k=>$label){
+            $n=self::sum($actual,$k===14?'total':$k,$m);
+            $plan=self::sum($goals,$k,$m);
+            $annual=self::sum($goals,$k,12);
+            $left=isset($n,$annual)?max(0,$annual-$n):null;
+            $rows[]=[$label,$fmt($n),$fmt($plan),$pct($n,$plan),$fmt($annual),$pct($n,$annual),$fmt($left)];
+        }
+        $done=self::sum($actual,9,$m);
+        $expected=self::sum($goals,9,$m);
+        $target=self::sum($goals,9,12);
+        $last=self::sum($prior,9,$m);
+        $name=explode(' ',trim($data['name']))[0];
+        $month=mb_strtolower(AdvisorReview::MONTHS[$m]);
+        $letter=[];
+        $intro=preg_match('/^(nuevo|nueva|asesor|consultor)\b/iu',$name)?'En tu evaluación, ':"$name, ";
+        if(isset($done,$expected)&&$expected>0){
+            $intro.="al cierre de $month llevas $done entregas frente a $expected previstas. ";
+            $delta=$done-$expected;
+            $intro.=match(true){
+                $delta>0=>"Vas por delante del plan por $delta. Conserva esa ventaja acompañando cada aprobación hasta la entrega.",
+                $delta<0=>"Tenemos una brecha de ".abs($delta).". Revisemos juntos qué casos necesitan apoyo para avanzar.",
+                ($actual[$m][9]??0)<($goals[$m][9]??0)=>"Aunque este mes quedaste por debajo de la meta, lo que adelantaste antes compensó la diferencia. Sigues al día.",
+                default=>"Cumpliste el plan acumulado. Gracias por sostener el ritmo."
+            };
+        }else $intro.='revisemos los meses sin registro antes de evaluar tu avance anual.';
+        $letter[]=$intro;
+        $study=$actual[$m]['total']??null;
+        $studyGoal=$goals[$m][14]??null;
+        if($studyGoal>0&&$study>$studyGoal)$letter[]="Quiero reconocer tu trabajo en estudios. Lograste $study frente a $studyGoal previstos. Aprovechemos ese esfuerzo acompañando a cada cliente hasta la firma.";
+        $previous=$year-1;
+        if(isset($done,$last)){
+            $diff=abs($done-$last);
+            $change=$diff===1?'una entrega':"$diff entregas";
+            $letter[]="Al mismo corte de $previous llevabas $last entregas. ".($done===$last?'Igualaste ese resultado.':"Este año llevas $change ".($done>$last?'más.':'menos.'))." En $month de $previous hiciste ".$prior[$m][9]." y este mes hiciste ".$actual[$m][9].".";
+        }else $letter[]="La comparación con $previous queda pendiente hasta contar con períodos completos.";
+        if(isset($done)&&$target>0){
+            $need=$target-$done;
+            $remaining=0;
+            for($i=$m+1;$i<=12;$i++)if($goals[$i][9]>0)$remaining++;
+            if($need<=0)$letter[]="¡Ya alcanzaste la meta de $target entregas del año! Comparte con el equipo qué te ha funcionado para cerrar.";
+            elseif(!$remaining)$letter[]="Al terminar los meses con meta te faltaron $need entregas para llegar a $target. Elijamos dos casos para revisar qué podemos hacer distinto en el próximo ciclo.";
+            else{
+                $pace=(int)ceil($need/$remaining);
+                $hits=0;
+                for($i=1;$i<=$m;$i++)if($actual[$i][9]>=$pace)$hits++;
+                $text=$m===11?"Para llegar a $target necesitas $need entregas en diciembre.":"Para llegar a $target faltan $need entregas. Meses con meta por delante · $remaining. Apunta a $pace por mes.";
+                $letter[]=$text.($hits?" Ya lograste $pace o más en $hits de los $m meses. Tu propio historial muestra que puedes hacerlo.":" Es un ritmo nuevo para ti este año. Acordemos qué apoyo necesitas de coordinación desde la primera semana.");
+            }
+        }
+        $fall=$actual[$m]['aprobados_caidos']??null;
+        $letter[]=$fall?"Esta semana revisemos las $fall aprobaciones caídas. Identifica qué frenó cada firma y acuerda el próximo paso con quienes aún estén buscando.":"Esta semana revisemos cada aprobación pendiente y acordemos con el cliente la fecha del siguiente paso.";
+        if(($preferences[1]??0)>0)$letter[]="En {$preferences[0]} de {$preferences[1]} búsquedas consta el barrio pedido. Pregunta qué zonas le sirven al cliente y por qué. Confirma las alternativas antes de registrarlas como preferencia.";
+        return compact('rows','letter');
     }
 
     public static function summary(array $data,?array $bins,?array $districts):array
@@ -34,7 +113,7 @@ final class AdvisorDevelopment
         $num=static fn($n)=>isset($n)?number_format($n,0,',','.'):'—';
         $pct=static fn($n,$d)=>isset($n)&&$d>0?number_format(100*$n/$d,2,',','.').' %':'—';
         $activity=[];
-        foreach([3=>'Precaptaciones',5=>'Captaciones',14=>'Estudios',9=>'Entregas','studyCop'=>'Estudios ($)','entryCop'=>'Canon sin admón. ($)'] as $k=>$label){
+        foreach(self::ACTIVITIES as $k=>$label){
             $key=$k===14?'total':$k;
             $real=$a[$key]??null;
             $goal=$t[$k]??null;

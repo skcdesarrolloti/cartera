@@ -31,7 +31,25 @@ final class AdvisorMonthlyPdf
                     foreach($row as $j=>$s)$put($xs[$j],$y,mb_strimwidth((string)$s,0,$j===0?24:36,'…'),9,!$i||!$j);
                 }
             };
-            $header(1,'Desempeño y desarrollo comercial');
+            if(isset($report['progress'])){
+                $progress=$report['progress'];
+                $header(1,'Tu avance hacia la meta anual');
+                $table('Acumulado de enero al cierre del mes',['Actividad','Real','Plan al corte','Cumpl.','Plan anual','Avance','Falta anual'],[39,145,216,287,348,425,486],$progress['rows'],697);
+                $put(35,498,'Cumplimiento frente al plan al corte y avance frente al año completo. Valores en COP.',9);
+                $put(35,482,'Una serie incompleta aparece con guion. Los meses posteriores al corte quedan fuera del resultado.',9);
+                $page.="0.91 0.96 0.95 rg 34 403 527 47 re f\n";
+                $put(46,421,'Mensaje de Dirección Comercial',14,true,'0 0.33 0.31');
+                $y=379;
+                foreach($progress['letter'] as $paragraph){
+                    foreach(explode("\n",wordwrap($paragraph,87,"\n")) as $s){
+                        if($y<79){$pages[]=$page;$header(count($pages)+1,'Mensaje de Dirección Comercial');$y=685;}
+                        $put(40,$y,$s,11);$y-=16;
+                    }
+                    $y-=13;
+                }
+                $pages[]=$page;
+            }
+            $header(count($pages)+1,'Desempeño y desarrollo comercial');
             $table('01    Resultados del mes',['Actividad','Mes anterior','Resultado','Meta','Ejecución','Faltan'],[42,166,251,337,420,490],$report['activity'],699);
             $put(35,503,'Valores en COP. Las entregas se cuentan por fecha de entrega. El guion indica falta de base.',9);
             $table('02    Indicadores del consultor',['Indicador','Cálculo','Resultado','Referencia'],[42,151,368,466],$report['rates'],467);
@@ -43,7 +61,7 @@ final class AdvisorMonthlyPdf
             $put(35,123,'Lunes a viernes de 8 a 12 y 14 a 18, sábados de 8 a 12. Se excluyen domingos y festivos de Colombia.',9);
             $put(35,91,'Las metas piloto orientan la próxima revisión. No modifican la compensación ni el presupuesto.',10,true);
             $pages[]=$page;
-            $header(2,'Plan de mejora y seguimiento');
+            $header(count($pages)+1,'Plan de mejora y seguimiento');
             $put(34,699,'04    Hallazgos para revisar',13,true,'0 0.39 0.37');
             foreach($report['findings'] as $i=>$s)$put(35,673-19*$i,$s,9);
             if(!$report['tickets'])$put(35,614,'Historial de atención sin base verificable.',9);

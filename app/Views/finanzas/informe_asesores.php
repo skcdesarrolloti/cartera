@@ -24,6 +24,7 @@ main>.advisor-menu{padding:14px 20px 0}
 .advisor-menu .report-nav a{font-size:14px;padding:9px 2px}
 .advisor-menu .report-nav a[href="#desarrollo"],.report-link{background:#ffeaac;color:#533600;border-radius:8px;padding:9px 14px;font-weight:bold}
 .advisor-menu .report-nav a[href="#desarrollo"][aria-current]{background:#00675e;color:white}
+#desarrollo .director-letter{padding:12px 20px;background:#eef8f6;border-left:4px solid #00675e;border-radius:8px;margin:18px 0 26px}#desarrollo .director-letter p{max-width:90ch;line-height:1.55}
 #desarrollo .sheet{overflow:auto;margin:12px 0 22px}
 #desarrollo .review-check{display:flex;gap:10px;align-items:center;margin:16px 0}
 #desarrollo input[type=checkbox]{width:20px;height:20px}

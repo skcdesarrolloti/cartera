@@ -154,7 +154,7 @@ final class AdvisorReviewController
             }
             if(!$post){
                 $goals=$results=array_fill(1,12,[]);
-                $budgets=[];$sources=$company?[]:null;
+                $budgets=[];$sources=[];
                 $source='Sin historial para esta asesora';
                 if($year===2027||$id<900000000){
                     try{
@@ -200,7 +200,7 @@ final class AdvisorReviewController
                     $data['funnel']=\App\Services\AdvisorGrowth::funnel($team,$data['comparison']??[],$id,$year,$m,$cut,$a,$t);
                     if($company)$data['funnelTotal']=\App\Services\AdvisorGrowth::consolidated($data['funnel'],$a);
                 }
-                if($id&&$m&&$closed&&$a)$data['development']=\App\Services\AdvisorDevelopment::load($year,$m,$id,$data);
+                if($id&&$m&&$closed&&$a)$data['development']=\App\Services\AdvisorDevelopment::load($year,$m,$id,$data,$sources[9]??[]);
                 unset($sources);
                 $_SESSION['advisor_reviews'][$nonce]=['scope'=>$scope,'data'=>$data,'version'=>$version];
                 $_SESSION['advisor_reviews']=array_slice($_SESSION['advisor_reviews'],-24,null,true);
