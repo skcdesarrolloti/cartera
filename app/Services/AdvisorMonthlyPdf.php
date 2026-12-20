@@ -10,6 +10,65 @@ final class AdvisorMonthlyPdf
             $str=iconv('UTF-8','Windows-1252//TRANSLIT//IGNORE',preg_replace('/[\x00-\x1F]/u',' ',$s));
             $page.="$color rg BT /".($bold?'F2':'F1')." $size Tf $x $y Td (".strtr($str,['\\'=>'\\\\','('=>'\\(',')'=>'\\)']).") Tj ET\n";
         };
+        if(isset($data['development'])){
+            $report=$data['development'];
+            $stamp=$data['reviewed']??'BORRADOR   /   Pendiente de revisión del supervisor';
+            $header=function(int $index,string $title)use(&$page,$data,$stamp,$put){
+                $page="0.045 0.16 0.26 rg 0 730 595 112 re f\n0 0.58 0.49 rg 34 730 90 5 re f\n";
+                $put(34,811,'SKC    /    ARRENDAMIENTOS                                      '.$data['period'],11,true,'0.54 0.89 0.84');
+                $put(34,778,$title,20,true,'1 1 1');
+                $put(34,750,$data['name'],13,false,'1 1 1');
+                $put(34,37,$stamp,9,true,'0.55 0.29 0.03');
+                $put(34,21,'Uso interno    /    '.$data['date'].'    /    Bogotá',8);
+                $put(529,21,"$index / 2",9,true);
+            };
+            $table=function($title,$columns,$xs,$rows,$top)use(&$page,$put){
+                $put(34,$top,$title,13,true,'0 0.39 0.37');
+                foreach(array_merge([$columns],$rows) as $i=>$row){
+                    $y=$top-30-24*$i;
+                    $bg=$i===0?'0.85 0.91 0.95':($i%2?'0.96 0.98 0.99':'0.92 0.96 0.97');
+                    $page.="$bg rg 34 ".($y-8)." 527 23 re f\n";
+                    foreach($row as $j=>$s)$put($xs[$j],$y,mb_strimwidth((string)$s,0,$j===0?24:36,'…'),9,!$i||!$j);
+                }
+            };
+            $header(1,'Desempeño y desarrollo comercial');
+            $table('01    Resultados del mes',['Actividad','Mes anterior','Resultado','Meta','Ejecución','Faltan'],[42,166,251,337,420,490],$report['activity'],699);
+            $put(35,503,'Valores en COP. Las entregas se cuentan por fecha de entrega. El guion indica falta de base.',9);
+            $table('02    Indicadores del consultor',['Indicador','Cálculo','Resultado','Referencia'],[42,151,368,466],$report['rates'],467);
+            $put(35,322,'* Eficiencia propuesta para el equipo. La efectividad esperada se calcula con las metas de entregas y estudios.',9);
+            $put(35,307,'Eficiencia usa la serie comercial completa. Atención excluye captados, recaptados, vendidos y duplicados.',9);
+            $table('03    Atención en horas hábiles  /  metas piloto',['Plazo','En plazo','Resultado','Objetivo','Faltan casos'],[42,201,299,393,478],$report['service'],283);
+            $put(35,157,'Gestión y cotización desde la creación del ticket. Se mide lo registrado y se incluyen los casos sin hora.',9);
+            $put(35,140,'Retoma desde la cotización. Se excluyen los avances previos o en plazo y los casos sin base.',9);
+            $put(35,123,'Lunes a viernes de 8 a 12 y 14 a 18, sábados de 8 a 12. Se excluyen domingos y festivos de Colombia.',9);
+            $put(35,91,'Las metas piloto orientan la próxima revisión. No modifican la compensación ni el presupuesto.',10,true);
+            $pages[]=$page;
+            $header(2,'Plan de mejora y seguimiento');
+            $put(34,699,'04    Hallazgos para revisar',13,true,'0 0.39 0.37');
+            foreach($report['findings'] as $i=>$s)$put(35,673-19*$i,$s,9);
+            if(!$report['tickets'])$put(35,614,'Historial de atención sin base verificable.',9);
+            $table('05    Barrios para validar',['Barrio','Pedidos','Notas','Sin negocio','Acción'],[42,180,242,311,395],$report['zones'],579);
+            if(!$report['zones'])$put(35,515,'Sin información suficiente para priorizar barrios.',10);
+            $put(35,434,'Una nota puede referirse al anuncio. Confirmar barrio, tipo y presupuesto con el cliente antes de captar.',9);
+            $put(35,418,'La oferta es de la empresa. Un ticket puede mencionar varios barrios. No sumar estas filas como clientes.',9);
+            $put(34,380,!empty($data['notes'])?'06    Compromisos y revisión':'06    Plan sugerido para el próximo mes',13,true,'0 0.39 0.37');
+            $y=350;
+            $notes=$data['notes']??[];
+            if(!$notes)$notes=$report['plan']?:['Propuesta para discutir con el supervisor'=>'Agendar la retoma al enviar cada cotización. Revisar semanalmente los casos sin seguimiento y confirmar las preferencias de barrio. Acordar responsable y próxima revisión.'];
+            foreach($notes as $label=>$body){
+                if($y<95){$pages[]=$page;$header(count($pages)+1,'Continuación del plan');$y=690;}
+                $put(35,$y,$label,10,true);$y-=18;
+                foreach(explode("\n",wordwrap(str_replace(["\r","\n"],' ',$body),79,"\n",true)) as $s){
+                    if($y<65){$pages[]=$page;$header(count($pages)+1,'Continuación del plan');$y=690;}
+                    $put(35,$y,$s,10);$y-=15;
+                }
+                $y-=13;
+            }
+            $pages[]=$page;
+            foreach($pages as &$content)$content=str_replace(' / 2) Tj',' / '.count($pages).') Tj',$content);
+            unset($content);
+            return self::encode($pages);
+        }
         $start=function()use(&$page,&$pages,&$y,$data,$put){
             if($page!=='')$pages[]=$page;
             $page="0.07 0.21 0.33 rg 0 760 595 82 re f\n";
@@ -309,6 +368,11 @@ final class AdvisorMonthlyPdf
             }
         }
         $pages[]=$page;
+        return self::encode($pages);
+    }
+
+    private static function encode(array $pages):string
+    {
         $objects=[1=>'<< /Type /Catalog /Pages 2 0 R >>',3=>'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',4=>'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'];$kids=[];$next=5;
         foreach($pages as$content){$page=$next++;$stream=$next++;$kids[]=$page.' 0 R';$objects[$page]='<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '.$stream.' 0 R >>';$objects[$stream]='<< /Length '.strlen($content).">>\nstream\n".$content."endstream";}$objects[2]='<< /Type /Pages /Count '.count($kids).' /Kids ['.implode(' ',$kids).'] >>';ksort($objects);$pdf="%PDF-1.4\n";$offsets=[];foreach($objects as$id=>$object){$offsets[$id]=strlen($pdf);$pdf.=$id." 0 obj\n".$object."\nendobj\n";}$xref=strlen($pdf);$pdf.="xref\n0 $next\n0000000000 65535 f \n";for($id=1;$id<$next;$id++)$pdf.=sprintf('%010d 00000 n ', $offsets[$id])."\n";$pdf.="trailer\n<< /Size $next /Root 1 0 R >>\nstartxref\n$xref\n%%EOF";return $pdf;
     }

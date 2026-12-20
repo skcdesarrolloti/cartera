@@ -63,7 +63,8 @@ $viewUrl=static fn($view)=>$url.'?'.http_build_query(['view'=>$view,'year'=>$yea
 <a <?= $activeGroup?'aria-current="true"':'' ?> href="<?= $h($viewUrl($activeGroup?$tab:array_key_first($items))) ?>"><?= $group ?></a>
 <?php endforeach ?></nav>
 <?php else: $tabs=RentalDemand::PRICES; endif ?>
-<nav class="topics" aria-label="Análisis del período"><?php foreach($tabs as $key=>$name): ?><a <?= $key===$tab?'aria-current="page"':'' ?> href="<?= $h($viewUrl($key)) ?>"><?= $name ?></a><?php endforeach ?></nav>
+<nav class="topics" aria-label="Análisis del período"><?php foreach($tabs as $key=>$name): ?><a <?= $key===$tab?'aria-current="page"':'' ?> href="<?= $h($viewUrl($key)) ?>"><?= $name ?></a><?php endforeach ?>
+<?php if(!$pricing&&!$sales):?><a style="background:#ffeaac;color:#533600;border-radius:8px;padding:9px 14px" href="<?= $h($base.\App\Controllers\AdvisorReviewController::PATH.'?'.http_build_query(['view'=>'month','advisor'=>$id,'year'=>$year,'month'=>$month])) ?>#desarrollo">Informe mensual · PDF</a><?php endif ?></nav>
 <?php if($tab==='calidad'): require __DIR__.'/demanda_calidad.php'; else: ?>
 <section><h2><?= $h($who) ?> · <?= $h($label) ?></h2>
 <?php if($pending): ?><div class="note">Período sin cerrar. Se conserva pendiente y queda fuera del acumulado.</div>

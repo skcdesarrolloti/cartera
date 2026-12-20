@@ -3,7 +3,7 @@ $modules=['annual'=>'Informe anual','month'=>'Desempeño comercial','weekly'=>'S
 $submenus=[
     'annual'=>$year===2026?['historico'=>'Resumen','conversiones'=>'Conversiones','fichas'=>'Fichas y PDF']:
         ['acuerdo'=>'Resumen','conversiones'=>'Conversiones']+(!empty($m)?[]:['prevencion'=>'Rechazos y desistimientos'])+['fichas'=>'Fichas y PDF'],
-    'month'=>['resumen'=>'Resumen','actividad'=>'Evolución mensual','indicadores'=>'Indicadores','evaluacion'=>'Evaluación escrita'],
+    'month'=>['resumen'=>'Resumen','actividad'=>'Evolución mensual','indicadores'=>'Indicadores','evaluacion'=>'Evaluación escrita','desarrollo'=>'Informe mensual · PDF'],
     'weekly'=>['corte'=>'Resumen','semana'=>!empty($allWeeks)?'Período':'Semana','acumulado'=>'Acumulado','causas'=>'Causas','acciones'=>'Acciones correctivas'],
     'marketing'=>$year===2026?['historico'=>'Resultados','canales'=>'Canales','publicidad'=>'Publicidad']:
         ['plan'=>'Plan','canales'=>'Canales','calendario'=>'Calendario']
@@ -62,6 +62,7 @@ foreach($modules as $key=>$label){
  mark();window.addEventListener('hashchange',mark);
 
  const form=year.form,fields=form.elements;
+ form.addEventListener('submit',()=>{if(location.hash==='#desarrollo')form.action=location.pathname+'#desarrollo';});
  const refreshWeeks=()=>{
    if(!fields.week)return;
    if(fields.week.tagName!=='SELECT'){fields.week.value='';return;}

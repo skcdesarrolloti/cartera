@@ -129,6 +129,9 @@ final class AdvisorReviewController
             $cut=StrategicObjectivesService::closedMonth($year);
             $closed=$m===0?$cut>0:$m<=$cut;
             $company=$id===0;
+            $auth=$_SESSION['cartera_auth'];
+            $reviewer=(int)($auth['id_empleado']??0);
+            $canReview=$id&&$m&&$reviewer>0&&$reviewer!==$id&&\App\Services\DemandJourney::manager($auth);
             $personName=$company?'Empresa consolidada · Arrendamientos':$team[$id]['name'];
             $period=$m?Review::MONTHS[$m].' '.$year:'Todo el año '.$year.($cut&&$cut<12?' · a '.Review::MONTHS[$cut]:'');
 
@@ -136,7 +139,9 @@ final class AdvisorReviewController
             if($r->query('preview')!==null){
                 $preview=$_SESSION['advisor_reviews'][(string)$r->query('preview')]??null;
                 if(($preview['scope']??null)!==$scope){http_response_code(404);echo 'Vuelve a consultar el período.';return;}
-                $this->pdf(AdvisorMonthlyPdf::render($preview['data']+['notes'=>[]]),"SKC-$year-$m-$id");return;
+                $draft=$preview['data'];
+                if(!$r->query('development'))unset($draft['development']);
+                $this->pdf(AdvisorMonthlyPdf::render($draft+['notes'=>[]]),"SKC-$year-$m-$id");return;
             }
             $post=$r->method()==='POST';
             $fields=['Observaciones','Recomendaciones','Compromiso, responsable y próxima revisión'];
@@ -195,20 +200,26 @@ final class AdvisorReviewController
                     $data['funnel']=\App\Services\AdvisorGrowth::funnel($team,$data['comparison']??[],$id,$year,$m,$cut,$a,$t);
                     if($company)$data['funnelTotal']=\App\Services\AdvisorGrowth::consolidated($data['funnel'],$a);
                 }
+                if($id&&$m&&$closed&&$a)$data['development']=\App\Services\AdvisorDevelopment::load($year,$m,$id,$data);
                 unset($sources);
                 $_SESSION['advisor_reviews'][$nonce]=['scope'=>$scope,'data'=>$data,'version'=>$version];
                 $_SESSION['advisor_reviews']=array_slice($_SESSION['advisor_reviews'],-24,null,true);
             }else{
                 $data=$stored['data'];
-                if(!$closed||!$data['actual'])$error='Faltan resultados de un mes cerrado.';
+                $approve=$r->post('approve')==='1';
+                if(!$approve)unset($data['development']);
+                if($approve&&(!$canReview||!isset($data['development'])||!$notes[$fields[2]]||$r->post('checked')!=='1'))
+                    $error='Se requiere revisión del supervisor y un compromiso con responsable y fecha.';
+                elseif(!$closed||!$data['actual'])$error='Faltan resultados de un mes cerrado.';
                 elseif($stored['version']!==$version)$error='Existe una versión posterior. Copia tus notas antes de volver a consultar.';
                 elseif(max(array_map('mb_strlen',$notes))>1200||!$notes[$fields[0]]||!$notes[$fields[1]])$error='Completa observaciones y recomendaciones, máximo 1200 caracteres por campo.';
                 else{
+                    if($approve)$data['reviewed']='Revisado por supervisor #'.$reviewer.'   /   '.(new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota')))->format('d/m/Y H:i');
                     $next=$version+1;$json=json_encode($data+['notes'=>$notes],JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
                     try{
                         $s=$db->prepare('INSERT INTO finanzas_informe_asesor_mes(area_id,anio,mes,asesor,version,contenido) VALUES(?,?,?,?,?,?)');
                         $s->bind_param('iiiiis',$area,$year,$m,$id,$next,$json);$s->execute();
-                        header('Location: '.$url.'?'.http_build_query(['view'=>'month','month'=>$m,'saved'=>$next]+$context).'#documentos',true,303);return;
+                        header('Location: '.$url.'?'.http_build_query(['view'=>'month','month'=>$m,'saved'=>$next]+$context).($approve?'#desarrollo':'#documentos'),true,303);return;
                     }catch(\Throwable){$error='No se guardó la evaluación. Conserva las notas y comprueba si otra persona guardó antes.';}
                 }
             }

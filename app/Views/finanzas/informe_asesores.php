@@ -22,6 +22,12 @@ main>.advisor-menu{padding:14px 20px 0}
 .module-row a:hover{background:#dce9f3}.module-row a[aria-current]{background:#175c93;color:#fff}
 .advisor-menu .report-nav{margin:5px 0 0;border:none;gap:22px}
 .advisor-menu .report-nav a{font-size:14px;padding:9px 2px}
+.advisor-menu .report-nav a[href="#desarrollo"],.report-link{background:#ffeaac;color:#533600;border-radius:8px;padding:9px 14px;font-weight:bold}
+.advisor-menu .report-nav a[href="#desarrollo"][aria-current]{background:#00675e;color:white}
+#desarrollo .sheet{overflow:auto;margin:12px 0 22px}
+#desarrollo .review-check{display:flex;gap:10px;align-items:center;margin:16px 0}
+#desarrollo input[type=checkbox]{width:20px;height:20px}
+@media print{#desarrollo{display:none}}
 .advisor-menu .report-nav a:hover{color:#00776d}
 .advisor-menu a:focus-visible{outline:2px solid #007c76;outline-offset:-2px}
 @media(min-width:900px) and (min-height:720px){main>.advisor-menu{position:sticky;top:0;z-index:5;box-shadow:0 4px 10px #15375409}main [id]{scroll-margin-top:var(--bar-height,230px)}}
@@ -66,5 +72,5 @@ main>.advisor-menu{padding:14px 20px 0}
 <p>Se conserva la información de esta consulta, incluidos los campos pendientes. No cambia la compensación ni envía mensajes.</p><button>Guardar evaluación y habilitar PDF</button></form>
 <script>const form=document.querySelector('#review');let dirty=false;form.oninput=()=>dirty=true;form.onsubmit=()=>dirty=false;window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=''}};</script>
 <?php else:?><p>La evaluación escrita se habilita con resultados de un mes cerrado.</p><?php endif ?></section>
-<?php else:require __DIR__.'/partials/plan_mercadeo.php';endif ?>
+<?php require __DIR__.'/partials/asesor_desarrollo.php'; else:require __DIR__.'/partials/plan_mercadeo.php';endif ?>
 </main></div></body></html>

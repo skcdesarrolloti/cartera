@@ -136,7 +136,11 @@ final class RentalSilence
 
     public static function conversion(array $query,int $id):array
     {
-        $batch=self::fetch($query,$id);
+        return self::fromBatch(self::fetch($query,$id));
+    }
+
+    public static function fromBatch(array $batch):array
+    {
         if(isset($batch['warning']))return $batch;
         $times=$types=$quality=[];
         foreach($batch['rows'] as $key=>$r){
