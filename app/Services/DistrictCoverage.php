@@ -13,7 +13,7 @@ final class DistrictCoverage
         return $s==='castillo grande'?'castillogrande':$s;
     }
 
-    public static function load(int $year,int $end,string $type,int $start=1):array
+    public static function load(int $year,int $end,string $type,int $start=1,bool $inventory=false):array
     {
         $from=sprintf('%04d-%02d-01',$year,$start);
         $date=sprintf('%04d-%02d-01',$year,$end);
@@ -29,7 +29,9 @@ final class DistrictCoverage
         $d=$data['coverage']??[];
         if(substr($d['corte']['fecha']??'',0,10)!==$to||substr($d['corte']['ventana_desde']??'',0,10)!==$from||
            self::key($d['filters']['tipo_inmueble']??'')!==self::key($type))return [];
-        return self::supply($d,$data['directory']['items']??[]);
+        $supply=self::supply($d,$data['directory']['items']??[]);
+        if($inventory&&$supply)$supply['inventory']=MarketInventory::inventory($d);
+        return $supply;
     }
 
     public static function supply(array $d,array $directory):array

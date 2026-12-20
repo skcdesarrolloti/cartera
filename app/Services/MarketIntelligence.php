@@ -14,8 +14,8 @@ final class MarketIntelligence
             $name=trim($r['medio']??'')?:'Sin medio';
             $name=match(mb_strtolower($name)){
                 'finca raíz','fincaraiz','finca raiz'=>'Finca Raíz','ciencuadras','cien cuadras'=>'Cien Cuadras',
-                'proppit'=>'Proppit',default=>$name};
-            $kind=in_array($name,['Finca Raíz','Cien Cuadras','Proppit'],true)?'Portales':'Otros medios';
+                'proppit'=>'Proppit','mercado libre','mercadolibre'=>'Mercado Libre',default=>$name};
+            $kind=in_array($name,['Finca Raíz','Cien Cuadras','Proppit','Mercado Libre'],true)?'Portales':'Otros medios';
             foreach(['tareas','con_estudio','con_aprobado','colocadas','canon'] as $field){
                 if(!is_numeric($r[$field]??null)||$r[$field]<0)return [];
                 $groups[$kind][$name][$field]=($groups[$kind][$name][$field]??0)+$r[$field];
@@ -97,20 +97,25 @@ final class MarketIntelligence
         $queries=RentalDemand::queries($year,$month,0,$cut,'oferta');
         $queries['times']=['route'=>'reportes/colocaciones/indicadores'];
         $closed=$cut&&$month<=$cut;
+        if($closed)$queries['sales']=['route'=>'reportes/tickets','tema'=>'Venta','year'=>$year]+($month?['month'=>$month]:['month_from'=>1,'month_to'=>$cut]);
         $source=$closed?RentalDemand::read($queries):[];
         $tot=$source['company']['totales']??[];
         $channels=self::channels($source['times']['embudo_medio']??[],$year,$month,$cut,
             isset($tot['total_tickets'])?(int)$tot['total_tickets']:null,isset($tot['tickets_con_estudio'])?(int)$tot['tickets_con_estudio']:null);
         $supply=[];$profiles=null;
+        if($closed){
+            try{$supply=DistrictCoverage::load($year,$month?:$cut,'',$month?:1,true);}
+            catch(\Throwable){error_log('Inventario al corte pendiente');}
+        }
         if($closed&&$tot){
             try{
                 $scope=RentalDemand::funnel($source['company']['por_funcionario_estado_comercial']??[],(int)$tot['total_tickets']);
                 $details=DemandJourney::read($auth,$year,$month,$cut,0,'barrios',0);
                 if(isset($details['valid'])&&$details['valid']===($scope['total']['tasks']??null))$profiles=$details['evidence']['profiles']??null;
-                $supply=DistrictCoverage::load($year,$month?:$cut,'',$month?:1);
             }catch(\Throwable){error_log('Cobertura comercial pendiente');}
         }
         $offer=RentalOffer::load($year,$month,$cut,0,$profiles,$supply);
-        return compact('channels','offer');
+        $market=MarketInventory::load($year,$month,$cut,$source['sales']??[],$profiles,$supply);
+        return compact('channels','offer','market');
     }
 }

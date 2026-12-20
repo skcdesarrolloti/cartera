@@ -5,7 +5,7 @@ $workArea=$supervision||$view==='weekly'?'supervision':(in_array($view,['marketi
 $workLabels=['month'=>'Consultores','markets'=>'Inteligencia de Mercados','supervision'=>'Supervisión'];
 $modules=['annual'=>'Informe anual','month'=>'Desempeño comercial','weekly'=>'Seguimiento semanal','marketing'=>'Plan de mercadeo','markets'=>'Inteligencia de Mercados'];
 $submenus=[
-    'markets'=>['estrategia'=>'Demanda y oferta','portales'=>'Informe de portales','acuerdos'=>'Acuerdos con Supervisión'],
+    'markets'=>['estrategia'=>'Demanda','inventario'=>'Oferta inmobiliaria','portales'=>'Portales','cupos'=>'Auditar cupos','acuerdos'=>'Acuerdos con Supervisión'],
     'annual'=>$year===2026?['historico'=>'Resumen','conversiones'=>'Conversiones','fichas'=>'Fichas y PDF']:
         ['acuerdo'=>'Resumen','conversiones'=>'Conversiones']+(!empty($m)?[]:['prevencion'=>'Rechazos y desistimientos'])+['fichas'=>'Fichas y PDF'],
     'month'=>['resumen'=>'Resumen','actividad'=>'Evolución mensual','indicadores'=>'Indicadores','evaluacion'=>'Evaluación escrita','desarrollo'=>'Informe mensual · PDF'],

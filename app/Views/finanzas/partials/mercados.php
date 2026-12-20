@@ -26,8 +26,12 @@ $demandUrl=static fn($key)=>$base.\App\Controllers\RentalDemandController::PATH.
 <?php if(!empty($portfolio['mix']['barrio'])):?><p><b>Mayor oferta actual</b> · <?php foreach(array_slice($portfolio['mix']['barrio'],0,4,true) as $zone=>$n):?><?= $h($zone) ?> (<?= $n ?>)  <?php endforeach ?></p><?php endif ?>
 <nav><a class="btn" href="<?= $h($demandUrl('oferta')) ?>">Oferta consolidada y PDF</a><a class="btn" href="<?= $h($demandUrl('barrios')) ?>">Cobertura por barrio</a><a class="btn" href="<?= $h($demandUrl('precios')) ?>">Precios</a></nav>
 </section>
+<?php $insight=$marketData['market']??[]; if($insight)require __DIR__.'/mercados_inventario.php'; ?>
 <section id="portales">
-<h2>Informe de portales · <?= $h($periodLabel) ?></h2>
+<?php if(!empty($insight['media'])):?><h2>Ventas · Tickets por medio · <?= $h($periodLabel) ?></h2>
+<div class="scroll"><table><tr><th>Medio</th><th>Tickets</th><th>Participación</th></tr>
+<?php foreach($insight['media'] as $origin=>$quantity):?><tr><td><?= $h($origin) ?></td><td><?= $quantity ?></td><td><?= Review::pct($quantity,array_sum($insight['media'])) ?></td></tr><?php endforeach ?></table></div><?php endif ?>
+<h2>Arriendos · Informe de portales · <?= $h($periodLabel) ?></h2>
 <?php if(!$portals):?><p class="warn">Faltan resultados cerrados o el detalle por medio no coincide con el total de tareas y tareas con estudio. No se calculan conversiones.</p>
 <?php else:?>
 <p>Las tareas se agrupan según su origen y mes de creación. Una tarea con varios estudios se cuenta una vez en «Con estudio». La colocación corresponde al embudo del medio y puede ocurrir después.</p>
@@ -47,4 +51,5 @@ $demandUrl=static fn($key)=>$base.\App\Controllers\RentalDemandController::PATH.
 <a class="btn" href="?view=markets&amp;year=<?= $year ?>&amp;month=<?= $m ?>&amp;advisor=<?= $selectedAdvisor ?>&amp;portalPdf=1">Abrir informe de portales · PDF</a>
 <?php endif ?>
 </section>
+<?php if($insight)require __DIR__.'/mercados_cupos.php'; ?>
 <?php require __DIR__.'/mercados_acuerdos.php'; ?>
