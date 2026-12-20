@@ -64,17 +64,10 @@ final class DashboardSidebarMenuBuilder
       ]],
       ['title' => 'SEGUIMIENTO DE LOS OBJETIVOS ESTRATÉGICOS', 'entries' => [
         ['kind'=>'intelligence','label'=>'Inteligencia inmobiliaria','entries'=>[
-          ['label'=>'Mercadeo y demanda','entries'=>[
-            $link('Inteligencia de demanda', \App\Controllers\RentalDemandController::PATH, ['view'=>'evolucion']),
-            $link('Inteligencia de precios', \App\Controllers\RentalDemandController::PATH, ['view'=>'precios']),
-          ]],
-          ['label'=>'Inventario','planned'=>['Calidad del inventario','Rotación inmobiliaria','Composición del portafolio']],
-          ['label'=>'Propietarios y competencia','planned'=>['Fidelización de propietarios','Inteligencia competitiva']],
-          ['label'=>'Mercadeo','planned'=>['Rentabilidad del mercadeo'],'entries'=>[
-            $link('Plan de mercadeo', \App\Controllers\AdvisorReviewController::PATH, ['view'=>'marketing','year'=>2027]),
-          ]],
+          $link('Consultores', \App\Controllers\AdvisorReviewController::PATH, ['view'=>'month']),
+          $link('Inteligencia de Mercados', \App\Controllers\AdvisorReviewController::PATH, ['view'=>'markets']),
+          $link('Supervisión', \App\Controllers\AdvisorReviewController::PATH, ['view'=>'supervision']),
         ]],
-        $link('Gestión y desempeño comercial', \App\Controllers\AdvisorReviewController::PATH, ['view'=>'month']),
         $link('Objetivos estratégicos', \App\Controllers\StrategicObjectivesController::PATH, ['area_id'=>max(1,$financialAreaId),'presupuesto_anio'=>$budgetYear]),
       ]],
       ['title' => 'CARTERA Y RECAUDOS', 'entries' => [

@@ -53,7 +53,8 @@ checkDemand($sample['unknown']['causa']===1&&!isset($sample['coverage']['causa']
 checkDemand(App\Services\DemandJourney::manager(['cargo'=>'Gerencia']));
 $menu=(new App\Navigation\DashboardSidebarMenuBuilder())->build(2026,0,1,0,'','');
 $section=array_column($menu,'entries','title')['SEGUIMIENTO DE LOS OBJETIVOS ESTRATÉGICOS'];
-checkDemand(array_column($section,'label')===['Inteligencia inmobiliaria','Gestión y desempeño comercial','Objetivos estratégicos']);
+checkDemand(array_column($section,'label')===['Inteligencia inmobiliaria','Objetivos estratégicos']);
+checkDemand(array_column($section[0]['entries'],'label')===['Consultores','Inteligencia de Mercados','Supervisión']);
 $journey=$sample+['evidence'=>App\Services\DemandEvidence::summarize([3=>['id'=>3]+$one])];
 foreach([0,5] as $id){
     foreach(R::PROFILE as $tab=>$caption){

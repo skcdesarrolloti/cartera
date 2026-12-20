@@ -14,12 +14,12 @@
 <?php if($canReview&&isset($dev['questions'])):?>
 <p><a class="report-link" href="?view=month&amp;advisor=<?= $id ?>&amp;year=<?= $year ?>&amp;month=<?= $m ?>&amp;guide=1&amp;preview=<?= $h($nonce) ?>">Guía del supervisor · PDF</a> <a href="#reunion" onclick="event.preventDefault();document.getElementById('reunion').scrollIntoView()">Preparar reunión</a></p>
 <?php endif ?>
-<nav class="consultant-links" aria-label="Explorar el mes del consultor">
+<?php if(empty($supervision)):?><nav class="consultant-links" aria-label="Explorar el mes del consultor">
 <?php foreach(\App\Services\RentalDemand::GROUPS as $label=>$items):?>
 <details><summary><?= $h($label) ?></summary>
-<?php foreach($items as $key=>$title):?>
+<?php foreach($items as $key=>$title):if($key==='cierres')continue;?>
 <a href="<?= $h($base.\App\Controllers\RentalDemandController::PATH.'?'.http_build_query(['view'=>$key,'advisor'=>$id,'year'=>$year,'month'=>$m])) ?>"><?= $h($title) ?></a>
-<?php endforeach ?></details><?php endforeach ?></nav>
+<?php endforeach ?></details><?php endforeach ?></nav><?php endif ?>
 <?php if(!empty($dev['carry'])):?><h3>Compromisos del mes anterior</h3>
 <?php foreach($dev['carry'] as $g):?><p><?= $h(\App\Services\AdvisorMeeting::describe($g)) ?></p><?php endforeach;endif ?>
 <?php if(isset($dev['progress'])):?>
@@ -55,7 +55,7 @@
 <h3>Plan sugerido para el próximo mes</h3>
 <?php foreach($dev['plan'] as $owner=>$step):?><p><strong><?= $h($owner) ?></strong> · <?= $h($step) ?></p><?php endforeach ?>
 <?php if($canReview):?>
-<?php if($year===(int)date('Y')):?><p><a href="?view=month&amp;advisor=<?= $id ?>&amp;year=<?= $year ?>&amp;month=<?= $m ?>&amp;pipeline=<?= $h($nonce) ?>">Cruzar pendientes actuales con inventario y brecha al corte</a></p><?php endif ?>
+<?php if($year===(int)date('Y')):?><p><a href="?view=supervision&amp;advisor=<?= $id ?>&amp;year=<?= $year ?>&amp;month=<?= $m ?>&amp;pipeline=<?= $h($nonce) ?>">Cruzar pendientes actuales con inventario y brecha al corte</a></p><?php endif ?>
 <form method="post" action="#desarrollo" id="reunion">
 <input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="nonce" value="<?= $h($nonce) ?>"><input type="hidden" name="approve" value="1">
 <?php require __DIR__.'/asesor_reunion.php'; ?>
@@ -63,5 +63,6 @@
 <?php foreach($fields as $j=>$label):?><label><?= $h($label) ?><textarea name="note<?= $j ?>" maxlength="1200" required><?= $h($notes[$label]) ?></textarea></label><?php endforeach ?>
 <label class="review-check"><input type="checkbox" required name="checked" value="1">Revisé las cifras, los datos pendientes y el compromiso con su responsable y fecha.</label>
 <button>Guardar revisión y habilitar PDF revisado</button></form>
+<?php elseif(!empty($manager)&&!$supervision):?><p><a class="btn" href="?view=supervision&amp;year=<?= $year ?>&amp;advisor=<?= $id ?>&amp;month=<?= $m ?>#reunion">Ir a Supervisión para revisar la reunión</a></p>
 <?php else:?><p>El supervisor o la gerencia habilita la versión revisada al confirmar las cifras y guardar los compromisos.</p><?php endif ?>
 <?php endif ?></section>

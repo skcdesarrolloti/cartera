@@ -28,6 +28,8 @@ use App\Services\AdvisorMeeting;
 <?php endfor ?>
 <script>
 const meetingForm=document.getElementById('reunion');
-meetingForm.oninput=()=>dirty=true;
-meetingForm.onsubmit=()=>dirty=false;
+let editedMeeting=false;
+meetingForm.oninput=()=>editedMeeting=true;
+meetingForm.onsubmit=()=>editedMeeting=false;
+window.addEventListener('beforeunload',event=>{if(editedMeeting){event.preventDefault();event.returnValue=''}});
 </script>

@@ -37,24 +37,18 @@ $menuHref = static function (string $href) use ($basePath): string {
     <?php foreach ((array)$section['entries'] as $entry): ?>
       <?php if (($entry['kind'] ?? '') === 'intelligence'): ?>
         <?php
-        $insideDemand=str_ends_with((string)parse_url($_SERVER['REQUEST_URI']??'',PHP_URL_PATH),'/objetivos-estrategicos/demanda');
-        $priceView=in_array($_GET['view']??'',['precios','cotizados'],true);
+        $intelPath=(string)parse_url($_SERVER['REQUEST_URI']??'',PHP_URL_PATH);
+        $intelInside=str_ends_with($intelPath,'/objetivos-estrategicos/demanda')||str_ends_with($intelPath,'/objetivos-estrategicos/asesores');
+        $intelActive=match($_GET['view']??''){'marketing','markets'=>1,'weekly','supervision'=>2,default=>0};
         ?>
-        <details class="skc-tree" <?= $insideDemand?'open':'' ?>>
+        <details class="skc-tree" <?= $intelInside?'open':'' ?>>
           <summary><?= htmlspecialchars($entry['label']) ?></summary>
-          <?php foreach($entry['entries'] as $groupIndex=>$branch): ?>
-          <details <?= $insideDemand&&$groupIndex===0?'open':'' ?>>
-            <summary><?= htmlspecialchars($branch['label']) ?></summary>
-            <?php foreach($branch['entries']??[] as $childIndex=>$leaf):
-                $destination=$menuHref($leaf['href']);
-                if($insideDemand&&$groupIndex===0){
-                    $destination.='&'.http_build_query(array_intersect_key($_GET,array_flip(['advisor','month','year'])));
-                } ?>
-              <a class="menu-link sub" href="<?= htmlspecialchars($destination) ?>" <?= $insideDemand&&$groupIndex===0&&$childIndex===(int)$priceView?'aria-current="page"':'' ?>><?= htmlspecialchars($leaf['label']) ?></a>
-            <?php endforeach ?>
-            <?php if(!empty($branch['planned'])): ?><span class="planned">Próximamente</span>
-            <?php foreach($branch['planned'] as $future): ?><span class="planned"><?= htmlspecialchars($future) ?></span><?php endforeach; endif ?>
-          </details>
+          <?php foreach($entry['entries'] as $groupIndex=>$leaf):
+            if($groupIndex===2&&!\App\Services\DemandJourney::manager($_SESSION['cartera_auth']??[]))continue;
+            $destination=$menuHref($leaf['href']);
+            if($intelInside)$destination.='&'.http_build_query(['advisor'=>(int)($_GET['advisor']??0),'year'=>max(2026,min(2027,(int)($year??2026))),'month'=>(int)($_GET['month']??$_GET['periodo']??0)]);
+          ?>
+          <a class="menu-link sub" href="<?= htmlspecialchars($destination) ?>" <?= $intelInside&&$groupIndex===$intelActive?'aria-current="page"':'' ?>><?= htmlspecialchars($leaf['label']) ?></a>
           <?php endforeach ?>
         </details>
       <?php elseif (($entry['kind'] ?? '') === 'group'): ?>

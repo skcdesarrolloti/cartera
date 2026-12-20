@@ -47,10 +47,17 @@ main>.advisor-menu{padding:14px 20px 0}
 .team-bars i{display:block;height:100%;border-radius:5px;background:#17689e}
 .team-bars td:nth-child(-n+3) i{background:#007e73}
 @media print{.team-bars td,.team-bars th{font-size:10px;padding:4px}}
-</style></head><body><div class="shell"><aside><b>SKC · Gestión financiera</b>
+#acuerdos input,#acuerdos select,#acuerdos textarea{border:1px solid #b5cadb;border-radius:7px;padding:9px;width:100%;font:inherit;min-width:0}
+#acuerdos .board-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));align-items:end;gap:12px;margin-top:14px}
+#acuerdos article{border-top:1px solid #d9e5ed;padding:12px 0}
+#equipo a[aria-current]{background:#00685f;color:white}
+@media print{body.market aside,body.market header,body.market #acuerdos,body.market button,body.market .btn{display:none!important}body.market .shell{display:block}body.market td,body.market th{font-size:9px;white-space:normal}body.market .scroll{overflow:visible}}
+</style></head><body class="<?= $view==='markets'?'market':'' ?>"><div class="shell"><aside><b>SKC · Gestión financiera</b>
 <?php require dirname(__DIR__).'/dashboard/partials/legacy_sidebar_menu.php'; ?></aside><main>
 <?php require __DIR__.'/partials/asesor_menu.php'; ?>
-<?php if($year===2026&&in_array($view,['annual','marketing'],true)):require __DIR__.'/partials/asesor_historico.php'; ?>
+<?php if($view==='markets'): require __DIR__.'/partials/mercados.php';
+elseif($supervision): require __DIR__.'/partials/supervision.php';
+elseif($year===2026&&in_array($view,['annual','marketing'],true)):require __DIR__.'/partials/asesor_historico.php'; ?>
 <?php elseif($view==='weekly'):require __DIR__.'/partials/asesor_semanal.php'; ?>
 <?php elseif($view==='annual'):?>
 <?php require __DIR__.'/partials/asesor_acuerdo.php'; ?>

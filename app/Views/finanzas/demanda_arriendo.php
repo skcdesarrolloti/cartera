@@ -26,6 +26,13 @@ $viewUrl=static fn($view)=>$url.'?'.http_build_query(['view'=>$view,'year'=>$yea
 
 ?>
 <header>
+<?php if(!$sales&&$year>=2026):?>
+<nav class="groups" aria-label="Inteligencia inmobiliaria">
+<?php foreach(['month'=>'Consultores','markets'=>'Inteligencia de Mercados','supervision'=>'Supervisión'] as $dest=>$caption):
+if($dest==='supervision'&&!$manager)continue;?>
+<a href="<?= $h($base.\App\Controllers\AdvisorReviewController::PATH.'?'.http_build_query(['view'=>$dest,'year'=>$year,'month'=>$month,'advisor'=>$id])) ?>" <?= $dest==='month'?'aria-current="true"':'' ?>><?= $caption ?></a>
+<?php endforeach ?></nav>
+<?php endif ?>
 <div class="head"><div class="kicker">Inteligencia inmobiliaria / Mercadeo y demanda</div>
 <small>Consulta del <?= $now->format('d/m/Y H:i') ?> · Bogotá</small></div>
 <div class="head"><h1><?= $title ?></h1>
@@ -63,7 +70,7 @@ $viewUrl=static fn($view)=>$url.'?'.http_build_query(['view'=>$view,'year'=>$yea
 <a <?= $activeGroup?'aria-current="true"':'' ?> href="<?= $h($viewUrl($activeGroup?$tab:array_key_first($items))) ?>"><?= $group ?></a>
 <?php endforeach ?></nav>
 <?php else: $tabs=RentalDemand::PRICES; endif ?>
-<nav class="topics" aria-label="Análisis del período"><?php foreach($tabs as $key=>$name): ?><a <?= $key===$tab?'aria-current="page"':'' ?> href="<?= $h($viewUrl($key)) ?>"><?= $name ?></a><?php endforeach ?>
+<nav class="topics" aria-label="Análisis del período"><?php foreach($tabs as $key=>$name): if($key==='cierres'&&!$manager&&$tab!=='cierres')continue; ?><a <?= $key===$tab?'aria-current="page"':'' ?> href="<?= $h($viewUrl($key)) ?>"><?= $name ?></a><?php endforeach ?>
 <?php if(!$pricing&&!$sales):?><a style="background:#ffeaac;color:#533600;border-radius:8px;padding:9px 14px" href="<?= $h($base.\App\Controllers\AdvisorReviewController::PATH.'?'.http_build_query(['view'=>'month','advisor'=>$id,'year'=>$year,'month'=>$month])) ?>#desarrollo">Informe mensual · PDF</a><?php endif ?></nav>
 <?php if($tab==='oferta'): require __DIR__.'/demanda_oferta.php'; elseif($tab==='calidad'): require __DIR__.'/demanda_calidad.php'; else: ?>
 <section><h2><?= $h($who) ?> · <?= $h($label) ?></h2>

@@ -39,11 +39,19 @@ final class AdvisorReviewController
         }
         $base=rtrim(str_replace('\\','/',dirname($_SERVER['SCRIPT_NAME']??'/index.php')),'/');
         $url=$base.self::PATH;
-        $view=(string)$r->query('view','annual');$id=(int)$r->query('advisor',0);
-        $year=(int)$r->query('year',$r->query('advisor')!==null||StrategicObjectivesService::closedMonth(2027)>0?2027:2026);
+        $requested=(string)$r->query('view','month');
+        $supervision=$requested==='supervision';
+        $manager=\App\Services\DemandJourney::manager($_SESSION['cartera_auth']);
+        $mayUpdate=$manager||preg_match('/\b(mercadeo|marketing)\b/iu',$_SESSION['cartera_auth']['cargo']??'')===1;
+        $view=$supervision?'month':$requested;$id=(int)$r->query('advisor',0);
+        $year=(int)$r->query('year',$view==='marketing'||StrategicObjectivesService::closedMonth(2027)>0?2027:2026);
         $m=(int)$r->query('month',$r->query('periodo',0));
-        if($view!=='month')$year=(int)$r->query('year',2027);
-        if(($id!==0&&!isset($team[$id]))||!in_array($year,[2026,2027],true)||($m!==0&&!isset(Review::MONTHS[$m]))||!in_array($view,['annual','month','marketing','weekly'],true)){http_response_code(400);echo 'Filtro inválido.';return;}
+        if($r->query('month')===null&&$r->query('periodo')===null&&in_array($view,['month','markets'],true))$m=StrategicObjectivesService::closedMonth($year);
+        if($supervision&&!$manager){http_response_code(403);echo 'Acceso reservado a Supervisión y Gerencia.';return;}
+        if(!isset($team[$id])&&$view==='markets')$id=0;
+        if(($id!==0&&!isset($team[$id]))||!in_array($year,[2026,2027],true)||($m!==0&&!isset(Review::MONTHS[$m]))||!in_array($view,['annual','month','marketing','weekly','markets'],true)){http_response_code(400);echo 'Filtro inválido.';return;}
+        $selectedAdvisor=$id;
+        if(in_array($view,['markets','marketing'],true))$id=0;
         $weeks=AdvisorWeekly::weeks($year);
         $weekKey=(string)$r->query('week','');
         if(!isset($weeks[$weekKey])||($m&&(int)substr($weekKey,5,2)!==$m&&(int)substr($weeks[$weekKey],5,2)!==$m))$weekKey='';
@@ -63,6 +71,38 @@ final class AdvisorReviewController
             foreach($section['entries'] as $index=>$item){
                 if(!str_starts_with($item['href']??'',self::PATH.'?'))continue;
                 $sidebarSections[$sectionKey]['entries'][$index]['href'].='&'.http_build_query($context);
+            }
+        }
+        $marketRows=[];$marketError='';$marketData=[];
+        if($view==='markets'||$supervision){
+            $cut=StrategicObjectivesService::closedMonth($year);
+            $boardCsrf=$_SESSION['market_board_csrf']??=bin2hex(random_bytes(32));
+            try{
+                $board=new \App\Repositories\MarketCommitments($db,$area);
+                if($r->method()==='POST'&&$r->post('board')!==null){
+                    $input=(array)$r->post('board');
+                    if(!$mayUpdate||!hash_equals($boardCsrf,(string)$r->post('csrf',''))||$r->post('context')!=="$year-$m-$selectedAdvisor-$requested"
+                        ||(!$supervision&&empty($input['id']))){http_response_code(403);return;}
+                    $board->save($input,$year*100+$m,$id,(int)($_SESSION['cartera_auth']['id_empleado']??0),$manager);
+                    $_SESSION['market_board_csrf']=bin2hex(random_bytes(32));
+                    header('Location: '.$url.'?'.http_build_query(['view'=>$requested,'year'=>$year,'month'=>$m,'advisor'=>$selectedAdvisor]).'#acuerdos',true,303);return;
+                }
+                if($mayUpdate)$marketRows=$board->rows($year,$m);
+            }catch(\InvalidArgumentException $e){$marketError=$e->getMessage();}
+            catch(\Throwable){$marketError='No se pudo confirmar la versión de los acuerdos. Actualiza antes de continuar.';}
+            if($view==='markets'){
+                try{$marketData=\App\Services\MarketIntelligence::load($year,$m,$cut,$_SESSION['cartera_auth']);}
+                catch(\Throwable){$message='La consulta de Mercadeo está incompleta. Vuelve a actualizar.';}
+            }
+            if($view==='markets'&&$r->query('portalPdf')==='1'){
+                if(empty($marketData['channels'])){http_response_code(409);echo 'Sin datos conciliados para este corte.';return;}
+                $caption=$m?Review::MONTHS[$m].' '.$year:'Enero a '.mb_strtolower(Review::MONTHS[$cut]).' de '.$year;
+                $bytes=\App\Services\MarketIntelligence::pdf($marketData['channels'],$caption);
+                header('Content-Type: application/pdf');header('Content-Length: '.strlen($bytes));
+                header('Content-Disposition: inline; filename="Portales-'.$year.'-'.$m.'.pdf"');echo $bytes;return;
+            }
+            if($view==='markets'||!$id||!$m){
+                require dirname(__DIR__).'/Views/finanzas/informe_asesores.php';return;
             }
         }
         if($view==='weekly'){
@@ -136,7 +176,7 @@ final class AdvisorReviewController
             $cut=StrategicObjectivesService::closedMonth($year);
             $closed=$m===0?$cut>0:$m<=$cut;
             $company=$id===0;
-            $canReview=$id&&$m&&$reviewer>0&&$reviewer!==$id&&\App\Services\DemandJourney::manager($auth);
+            $canReview=$supervision&&$id&&$m&&$reviewer>0&&$reviewer!==$id&&\App\Services\DemandJourney::manager($auth);
             $personName=$company?'Empresa consolidada · Arrendamientos':$team[$id]['name'];
             $period=$m?Review::MONTHS[$m].' '.$year:'Todo el año '.$year.($cut&&$cut<12?' · a '.Review::MONTHS[$cut]:'');
 
@@ -162,7 +202,7 @@ final class AdvisorReviewController
                 if(!$guide&&!$r->query('development'))unset($draft['development']);
                 $this->pdf(AdvisorMonthlyPdf::render($draft+['notes'=>[]],$guide),($guide?'Guia-':'')."SKC-$year-$m-$id");return;
             }
-            $post=$r->method()==='POST';
+            $post=$r->method()==='POST'&&$r->post('board')===null;
             $latest=[];
             if($canReview)foreach($versions as $row){
                 $entry=json_decode($row['contenido'],true);
@@ -248,7 +288,7 @@ final class AdvisorReviewController
                 $data=$stored['data'];
                 $approve=$r->post('approve')==='1';
                 if(!$approve)unset($data['development']);
-                if($approve&&(!$canReview||!isset($data['development']['questions'])||!$notes[$fields[2]]||$r->post('checked')!=='1'))
+                if($approve&&(!$supervision||!$canReview||!isset($data['development']['questions'])||!$notes[$fields[2]]||$r->post('checked')!=='1'))
                     $error='Se requiere revisión del supervisor y un compromiso con responsable y fecha.';
                 elseif(!$closed||!$data['actual'])$error='Faltan resultados de un mes cerrado.';
                 elseif($stored['version']!==$version)$error='Existe una versión posterior. Copia tus notas antes de volver a consultar.';
@@ -271,7 +311,7 @@ final class AdvisorReviewController
                     try{
                         $s=$db->prepare('INSERT INTO finanzas_informe_asesor_mes(area_id,anio,mes,asesor,version,contenido) VALUES(?,?,?,?,?,?)');
                         $s->bind_param('iiiiis',$area,$year,$m,$id,$next,$json);$s->execute();
-                        header('Location: '.$url.'?'.http_build_query(['view'=>'month','month'=>$m,'saved'=>$next]+$context).($approve?'#desarrollo':'#documentos'),true,303);return;
+                        header('Location: '.$url.'?'.http_build_query(['view'=>$requested,'month'=>$m,'saved'=>$next]+$context).($approve?'#desarrollo':'#documentos'),true,303);return;
                     }catch(\Throwable){$error='No se guardó la evaluación. Conserva las notas y comprueba si otra persona guardó antes.';}
                     }
                 }
