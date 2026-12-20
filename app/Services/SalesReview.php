@@ -68,6 +68,22 @@ final class SalesReview
         return self::build($sources,$year,$month,$cut,$id);
     }
 
+    public static function planned(array $rows,string $area):array
+    {
+        $ids=[];
+        foreach($rows as $row){
+            $id=(int)($row['id_empleado']??0);
+            $value=$row['value']??$row[($row['tipo_valor']??'')==='valor'?'amount':'cantidad']??null;
+            if($id<=0||$id===2998||($row['area']??'')!==$area||(int)($row['year']??0)!==2027
+                ||(int)($row['month']??0)<1||(int)$row['month']>12||!is_numeric($value)||$value<=0)continue;
+            if($area==='Arrendamientos'&&!isset(AdvisorGrowth::TASKS[$id]))continue;
+            $ids[$id]=true;
+        }
+        return $ids;
+    }
+
+    public const SUPPORT='Alianza comercial · acordar oportunidades, apoyo en visitas y próximo contacto. Revisar avances frente a lo pactado, sin aplicar cuotas ni plazos del personal.';
+
     public static function roster(array $staff,array $history=[]):array
     {
         $team=[];
@@ -76,7 +92,7 @@ final class SalesReview
             $role=$person['nombre_cargo']??'';
             $external=isset(self::EXTERNAL[$key])||(isset($history[$key])&&preg_match('/consultor[ií]a comercial/iu',$role));
             if($key&&($external||preg_match('/consultor[a]? de ventas?\b/iu',$role)))
-                $team[$key]=['name'=>$person['nombre'].($external?' · externo':'')];
+                $team[$key]=['name'=>$person['nombre'].(isset(self::EXTERNAL[$key])?' · alianza':($external?' · externo':''))];
         }
         return $team;
     }
@@ -88,6 +104,12 @@ final class SalesReview
             $history[(int)($person['id_empleado']??0)]=true;
         }
         $team=self::roster($sources['staff']['funcionarios']??[],$history);
+        $scope=null;
+        if($year===2027){
+            $scope=self::planned($sources['plans']['presupuestos']??[],'Ventas');
+            $team=array_intersect_key($team,$scope);
+            $scope=array_fill_keys(array_keys($team),true);
+        }
         $end=$month?:($cut?:12);
         $period=$month?[$month]:range(1,$end);
         $available=is_array($sources['plans']['presupuestos']??null);
@@ -97,6 +119,7 @@ final class SalesReview
             $key=(int)$p['id_empleado'];
             $n=(int)$p['month'];
             $code=(int)$p['id_tipo'];
+            if($scope!==null&&!isset($scope[$key]))continue;
             if($p['area']!=='Ventas'||(int)$p['year']!==$year||($id&&$key!==$id)||$n<1||$n>12||!isset($labels[$code]))continue;
             $value=$p[$p['tipo_valor']==='valor'?'amount':'cantidad']??null;
             if(is_numeric($value))$monthly[$code][$n][$key]=(float)$value;
@@ -112,7 +135,7 @@ final class SalesReview
             $goal=$code===57?($goals[$end]??null):($selected?array_sum($selected):null);
             if($selected)$assigned[$code]=$labels[$code];
             else $missing[$code]=$labels[$code];
-            $actual=self::result($sources,$code,$period,$cut,$id,$month);
+            $actual=self::result($sources,$code,$period,$cut,$id,$month,$scope);
             $rows[$code]=[$labels[$code],$selected?($code===57&&array_key_exists($end,$selected)&&$goal===null?'Ver por consultor':$format($goal)):($available?'Sin asignar':'Sin conexión'),
                 $format($actual),$goal&&$actual!==null?number_format(100*$actual/$goal,1,',','.').' %':'—',
                 $goal&&$actual!==null?$format(max(0,$goal-$actual)):'—'];
@@ -184,7 +207,7 @@ final class SalesReview
                 if(!empty($p[$key]))$text($label.' · '.implode(', ',array_map(static fn($r)=>$r['categoria'].' ('.$r['total'].')',$p[$key])));
             }
         }else $text('Sin oferta individual conciliada.');
-        $text(self::servicePilot());
+        $text(isset(self::EXTERNAL[$id])?self::SUPPORT:self::servicePilot());
         $text('Próximos pasos',true);
         $text(!empty($p['missing'])?'Completa los precios pendientes con cada propietario antes de enviar propuestas.':'Confirma disponibilidad y condiciones con el propietario antes de agendar una visita.');
         $text('Valida presupuesto y forma de pago. Registra la oferta del interesado y acuerda una fecha para el siguiente contacto.');
@@ -198,7 +221,7 @@ final class SalesReview
         return AdvisorMonthlyPdf::encode($pages);
     }
 
-    private static function result(array $sources,int $code,array $period,int $cut,int $id,int $month):?float
+    private static function result(array $sources,int $code,array $period,int $cut,int $id,int $month,?array $scope):?float
     {
         if(max($period)>$cut)return null;
         if($code===32){
@@ -206,6 +229,7 @@ final class SalesReview
             if(($report['filters']['tema']??'')!=='Venta'||empty($report['por_funcionario']))return null;
             $count=0;
             foreach($report['por_funcionario'] as $person){
+                if($scope!==null&&!isset($scope[(int)($person['id_empleado']??0)]))continue;
                 if(!$id||(int)($person['id_empleado']??0)===$id)$count+=(int)$person['total'];
             }
             return $count;
@@ -224,12 +248,13 @@ final class SalesReview
                     $amount=$code===26?($event['precio_venta']??null):1;
                     if(!is_numeric($amount))return null;
                     $sum+=$amount;
+                    if($scope!==null&&!isset($scope[(int)$event['id_empleado']]))continue;
                     if(in_array($code,[19,21],true)&&($event['categoria']??'')!=='Venta')continue;
                     if(!$id||(int)$event['id_empleado']===$id)$totalForPerson+=$amount;
                 }
                 if(abs($sum-$total)>.005)return null;
                 $total=$totalForPerson;
-            }elseif($total&&($id||$code===19))return null;
+            }elseif($total&&($scope!==null||$id||$code===19))return null;
             $values[$n]=$total;
         }
         return count($values)===count($period)?array_sum($values):null;

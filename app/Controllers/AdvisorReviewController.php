@@ -65,10 +65,20 @@ final class AdvisorReviewController
         if($r->query('month')===null&&$r->query('periodo')===null&&in_array($view,['month','markets'],true))$m=StrategicObjectivesService::closedMonth($year);
         if($supervision&&!$manager){http_response_code(403);echo 'Acceso reservado a Supervisión y Gerencia.';return;}
         if($personalLine&&($r->query('portalPdf')!==null||$r->query('guide')!==null||$r->query('pipeline')!==null)){http_response_code(403);return;}
+        if(!$sales&&!$isMarket&&$year===2027){
+            try{$annualRows=(new DashboardBudgetApi())->budgets($year);}
+            catch(\Throwable){http_response_code(503);echo 'No se pudo verificar el equipo con presupuesto de 2027.';return;}
+            $team=array_intersect_key($team,SalesReview::planned($annualRows,'Arrendamientos'));
+            if(!$team||($personalLine&&!isset($team[$id]))){echo 'Sin presupuesto de Arriendos asignado para 2027.';return;}
+            if(!$personalLine&&$id&&!isset($team[$id])&&$r->method()==='GET')$id=0;
+        }
         if($sales&&!$isMarket){
             if(!in_array($year,[2026,2027],true)||$m<0||$m>12||$id<0){http_response_code(400);return;}
             $salesReport=SalesReview::load($year,$m,$id);
             $team=$salesReport['team'];
+            if($year===2027&&$salesReport['available']&&(!$team||($personalLine&&!isset($team[$id])))){
+                echo 'Sin presupuesto de Ventas asignado para 2027. <a href="?view=month&amp;line=venta&amp;year=2026">Consultar 2026</a>';return;
+            }
             if(!$team){http_response_code(503);echo 'No se recibió el directorio de Ventas. Actualiza la consulta.';return;}
             if(!$personalLine&&$id&&!isset($team[$id])&&$r->method()==='GET'){
                 header('Location: '.$url.'?'.http_build_query(['view'=>$requested,'line'=>$line,'year'=>$year,'month'=>$m,'advisor'=>0]));return;
@@ -290,7 +300,7 @@ final class AdvisorReviewController
                 $source='Sin historial para esta asesora';
                 if($year===2027||$id<900000000){
                     try{
-                        $budgets=(new DashboardBudgetApi())->budgets($year);
+                        $budgets=$annualRows??(new DashboardBudgetApi())->budgets($year);
                         $goals=Review::yearGoals($budgets,$id);
                         $source='Dashboard comercial · Arrendamientos';
                     }catch(\Throwable){

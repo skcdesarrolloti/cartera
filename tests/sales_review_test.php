@@ -21,7 +21,7 @@ foreach(SalesReview::EXTERNAL as $key=>$name){
 foreach([2026,2027] as $year){
     if($year===2027)unset($source['tickets']);
     $report=SalesReview::build($source,$year,11,$year===2026?11:0,0);
-    if(array_keys($report['team'])!==[1,1223,1225])throw new Exception('Consultores externos');
+    if(array_keys($report['team'])!==($year===2027?[]:[1,1223,1225]))throw new Exception('Consultores externos');
 }
 $plan=['staff'=>$source['staff'],'plans'=>['presupuestos'=>[]]];
 foreach([1223,1225] as $key){
@@ -30,9 +30,15 @@ foreach([1223,1225] as $key){
     $plan['plans']['presupuestos'][]=$row;
     $plan['plans']['presupuestos'][]=$row;
     $r=SalesReview::build($plan,2027,0,0,$key);
+    if(!str_contains($r['team'][$key]['name']??'','alianza'))throw new Exception('Alianza con presupuesto');
     if($r['schedule'][26]!==[2=>'$ 150.000.000']||$r['byCode'][26][2]!=='Pendiente')throw new Exception('Asignación individual');
 }
 if(SalesReview::build($plan,2027,0,0,0)['byCode'][26][1]!=='$ 300.000.000')throw new Exception('Duplicidad');
+$plan['staff']['funcionarios'][]=['id_empleado'=>2998,'nombre'=>'Retirada','nombre_cargo'=>'Consultor de Venta'];
+$plan['plans']['presupuestos'][]=['id_empleado'=>2998]+$row;
+$plan['plans']['presupuestos'][]=['id_empleado'=>1,'amount'=>0]+$row;
+$check=SalesReview::build($plan,2027,0,0,0);
+if(array_keys($check['team'])!==[1223,1225]||$check['byCode'][26][1]!=='$ 300.000.000')throw new Exception('Retirada o sin asignación');
 $plan[19]['items'][]=['month'=>2,'ejecutado'=>3,'detalle'=>[
     ['_ID'=>1,'id_empleado'=>1225,'categoria'=>'Venta'],
     ['_ID'=>2,'id_empleado'=>1225,'categoria'=>'Arriendo'],

@@ -40,6 +40,17 @@ final class RentalDemandController
         }
         $sales=($personalLine??$this->request->query('line'))==='venta';
         $line=$sales?'venta':'arriendo';
+        $eligible=null;
+        if($year===2027){
+            try{
+                $plans=(new \App\Services\DashboardBudgetApi())->budgets($year);
+                $eligible=\App\Services\SalesReview::planned($plans,$sales?'Ventas':'Arrendamientos');
+            }catch(\Throwable){http_response_code(503);echo 'No se pudo validar el presupuesto de 2027.';return;}
+            if($id&&!isset($eligible[$id])){
+                if($personalLine||$this->request->method()!=='GET'){echo 'Sin presupuesto asignado para 2027.';return;}
+                $id=0;
+            }
+        }
         if($sales&&$tab!=='calidad')$tab='alertas';
         $manager=DemandJourney::manager($_SESSION['cartera_auth']);
         $csrf=$_SESSION['demanda_csrf']??=bin2hex(random_bytes(32));
@@ -66,6 +77,7 @@ final class RentalDemandController
             $quality=\App\Services\ServiceQuality::read($sales?'Venta':'Arriendo',$year,$month,$cut,$id,$manager);
             $model=['people'=>$quality['people'],'funnel'=>null];
             if($sales&&$manager)$model['people']+=\App\Services\SalesReview::EXTERNAL;
+            if($eligible!==null)$model['people']=array_intersect_key($model['people'],$eligible);
             require dirname(__DIR__).'/Views/finanzas/demanda_arriendo.php';
             return;
         }
@@ -84,6 +96,7 @@ final class RentalDemandController
                     }
                 }catch(\Throwable){error_log('No se recibió el directorio de Ventas.');}
             }
+            if($eligible!==null)$model['people']=array_intersect_key($model['people'],$eligible);
             require dirname(__DIR__).'/Views/finanzas/demanda_arriendo.php';
             return;
         }
@@ -98,6 +111,13 @@ final class RentalDemandController
         try{$data=RentalDemand::read($queries);}
         catch(\Throwable){error_log('Demanda de arriendo: no se pudo consultar Reportes.');}
         $model=RentalDemand::build($data,$year,$month,$id,$cut);
+        if($eligible!==null){
+            $model['people']=array_intersect_key($model['people'],$eligible);
+            foreach($plans as $row){
+                $key=(int)$row['id_empleado'];
+                if(isset($eligible[$key]))$model['people'][$key]??=$row['nombre_funcionario']??('Consultor '.$key);
+            }
+        }
         $previous=$data['previous']??[];
         $prior=RentalDemand::funnel($previous['por_funcionario_estado_comercial']??[],(int)($previous['totales']['total_tickets']??-1));
         unset($data);
