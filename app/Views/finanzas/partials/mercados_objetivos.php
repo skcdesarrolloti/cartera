@@ -51,9 +51,9 @@ if(isset($entries,$exits)):?>
 <?php endif ?>
 <h3>¿Qué le corresponde a Mercadeo?</h3>
 <div class="actions">
-<article><strong>1 · Identificar qué falta</strong><p>Compara las solicitudes con los inmuebles disponibles por barrio, tipo y precio. Confirma los casos inciertos antes de pautar.</p><a href="#objetivo-oferta">Revisar demanda y oferta →</a></article>
-<article><strong>2 · Conseguir propietarios</strong><p>Elige un canal para cada faltante. Registra la procedencia y confirma con Captación qué unidades llegaron a publicarse.</p><a href="#origenes">Ver origen de captaciones →</a></article>
-<article><strong>3 · Atraer arrendatarios</strong><p>Promueve la oferta disponible. Revisa con los consultores qué consultas pasaron a estudio y llegaron a entrega.</p><a href="#mercado-canales">Comparar canales →</a></article>
+<article><strong>1 · Identificar qué falta</strong><p>Compara las solicitudes con los inmuebles disponibles por barrio, tipo y precio. Confirma los casos inciertos antes de pautar.</p><a href="<?= $h($markets??'') ?>#objetivo-oferta">Revisar demanda y oferta →</a></article>
+<article><strong>2 · Conseguir propietarios</strong><p>Elige un canal para cada faltante. Registra la procedencia y confirma con Captación qué unidades llegaron a publicarse.</p><a href="<?= $h($markets??'') ?>#origenes">Ver origen de captaciones →</a></article>
+<article><strong>3 · Atraer arrendatarios</strong><p>Promueve la oferta disponible. Revisa con los consultores qué consultas pasaron a estudio y llegaron a entrega.</p><a href="<?= $h($markets??'') ?>#mercado-canales">Comparar canales →</a></article>
 </div>
 <?php if(!empty($growth['scenarios'])):?>
 <h3>Oportunidades de Mercadeo · escenarios anuales <?= $year ?></h3>
@@ -94,5 +94,5 @@ foreach($growth['scenarios'] as $segment=>$scenario):?>
 <?php endif ?>
 <p><strong>Aporte atribuible a Mercadeo · pendiente de integración.</strong> La API debe vincular cada oportunidad con su origen y resultado, incluso cuando se pierde.</p>
 <p><strong>Cierre semanal</strong> · Revisa los pendientes antes de abrir otra solicitud. Acuerda con el consultor una acción, un responsable y una fecha de revisión.</p>
-<a class="btn active" href="#necesidades">Revisar solicitudes y pendientes →</a>
+<a class="btn active" href="<?= $h($markets??'') ?>#necesidades">Revisar solicitudes y pendientes →</a>
 </section>

@@ -158,6 +158,18 @@ final class AdvisorReviewController
         }
         $requests=[];
         $requestError='';
+        $growthOnly=$view==='markets'&&$r->method()==='GET'&&$r->query('focus')==='growth'&&$r->query('portalPdf')===null;
+        if($growthOnly){
+            $cut=StrategicObjectivesService::closedMonth($year);
+            $marketData=[];
+            header('Cache-Control: private, no-store');
+            ReportReadSteps::begin($area);
+            try{$marketData['growth']=\App\Services\MarketGrowth::load($year,$m,$cut);}
+            catch(\Throwable){error_log('Objetivos de Mercadeo pendientes de conciliación');}
+            ReportReadSteps::finish();
+            require dirname(__DIR__).'/Views/finanzas/informe_asesores.php';
+            return;
+        }
         $showRequests=$view==='markets'||($view==='month'&&($manager||($id&&$actor===$id))&&($id||$supervision));
         $canRequest=$id&&($manager||$actor===$id);
         if($showRequests){

@@ -65,7 +65,7 @@ final class DashboardSidebarMenuBuilder
       ['title' => 'SEGUIMIENTO DE LOS OBJETIVOS ESTRATÉGICOS', 'entries' => [
         ['kind'=>'intelligence','label'=>'Inteligencia inmobiliaria','entries'=>[
           $link('Consultores', \App\Controllers\AdvisorReviewController::PATH, ['view'=>'month']),
-          $link('Inteligencia de Mercados', \App\Controllers\AdvisorReviewController::PATH, ['view'=>'markets']),
+          $link('Inteligencia de Mercados', \App\Controllers\AdvisorReviewController::PATH, ['view'=>'markets','focus'=>'growth']),
           $link('Supervisión', \App\Controllers\AdvisorReviewController::PATH, ['view'=>'supervision']),
         ]],
         $link('Objetivos estratégicos', \App\Controllers\StrategicObjectivesController::PATH, ['area_id'=>max(1,$financialAreaId),'presupuesto_anio'=>$budgetYear]),

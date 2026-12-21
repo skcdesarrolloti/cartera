@@ -7,6 +7,23 @@ final class MarketGrowth
     private const METRICS=[3=>'Precaptaciones',5=>'Captaciones',14=>'Estudios',9=>'Negocios entregados',50=>'Desocupaciones máximas'];
     public const RENTAL_PLAN_2027=[604,107,573,270,270];
 
+    public static function load(int $year,int $month,int $cut):array
+    {
+        $queries=['plan'=>['route'=>'presupuestos/list','year'=>$year,'sin_cache'=>1]];
+        if($cut&&$month<=$cut){
+            foreach([3=>'Precaptaciones',5=>'Captaciones'] as $id=>$label)
+                $queries[$id]=['route'=>'ejecucion/mensual','year'=>$year,'area'=>'Arrendamientos','categoria'=>'Arriendo','tipo'=>$label,'tipo_valor'=>'cantidad'];
+            $queries[14]=['route'=>'reportes/estudios-aseguradoras','year'=>$year];
+            $queries[9]=['route'=>'reportes/colocaciones/indicadores','year'=>$year];
+            $queries['exits']=['route'=>'reportes/contratos/desocupaciones','year'=>$year];
+        }
+        $reports=AdvisorReview::readSeries($queries);
+        $goals=RentalOffer::targets($reports['plan']['presupuestos']??[],0,$year,array_keys(self::METRICS));
+        if(!$goals)throw new \RuntimeException('Presupuesto pendiente');
+        unset($reports['plan']);
+        return self::build(['goals'=>$goals,'growthSources'=>$reports],$reports[9]??[],$year,$month,$cut);
+    }
+
     private static function scenarios(int $year,array $goals):array
     {
         if($year!==2027)return [];
@@ -45,7 +62,7 @@ final class MarketGrowth
             if((int)($sources[$k]['year']??$year)!==$year)unset($sources[$k]);
         $monthly=AdvisorReview::monthlyRows([9=>$placements]+$sources,$year,0,$cut);
         foreach($monthly as $n=>$row){
-            foreach([14=>'total',9=>9,50=>50] as $key=>$field)
+            foreach([3=>3,5=>5,14=>'total',9=>9,50=>50] as $key=>$field)
                 if(isset($row[$field]))$results[$n][$key]=$row[$field];
         }
         $end=$month?:$cut;
