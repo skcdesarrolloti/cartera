@@ -161,7 +161,7 @@ final class MarketInventory
         return $rows;
     }
 
-    public static function load(int $year,int $month,int $cut,array $sales,?array $profiles,array $supply,array $options=[]):array
+    public static function load(int $year,int $month,int $cut,array $sales,?array $profiles,array $supply,array $options=[],?int $quota=null):array
     {
         $now=new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota'));
         $queries=['staff'=>['route'=>'funcionarios/list'],
@@ -174,6 +174,10 @@ final class MarketInventory
         $baseYear=$closed&&$month<=$closed?$year:$year-1;
         $reference=StrategicObjectivesService::closedMonth($baseYear,$now);
         $priorYear=$baseYear-1;
+        if($month && $quota>0 && $reference && $baseYear!==$year){
+            $last=(new \DateTimeImmutable(sprintf('%d-%02d-01',$baseYear,$reference)))->format('Y-m-t');
+            $queries['rotation']=['route'=>'reportes/oferta/cobertura','desde'=>"$baseYear-01-01",'fecha_corte'=>$last,'incluir_inmuebles'=>1];
+        }
         if($reference&&$month<=$reference){
             $start=sprintf('%04d-%02d-01',$baseYear,$month?:1);
             $end=(new \DateTimeImmutable(sprintf('%04d-%02d-01',$baseYear,$month?:$reference)))->format('Y-m-t');
@@ -272,6 +276,68 @@ final class MarketInventory
         $pairs=$profiles===null?null:DistrictCoverage::cross($supply,$profiles,'');
         $weekly=MarketWeekly::build($data['zones']['items']??[],$current,$history,$prior,$targets,$pairs,$month,$reference,$year);
         if($weekly){$weekly['baseYear']=$baseYear;$weekly['searchStats']=$searchStats;}
-        return compact('searchStats','options','baseYear','weekly','targets','reference','signals','current','stock','quotas','agents','counts','strata','byMonth','needs','media');
+        $mix=[];
+        if(isset($last,$weekly['lines']['arriendo'],$searchStats)
+            &&substr($data['rotation']['corte']['fecha']??'',0,10)===$last
+            &&substr($data['rotation']['corte']['ventana_desde']??'',0,10)==="$baseYear-01-01"){
+            $refs=self::inventory($data['rotation'],$options)['rentRefs']??[];
+            $mix=self::allocation($refs,"$baseYear-01-01",$last,$current,$weekly['lines']['arriendo']['rows'],$options,$quota);
+        }
+        return compact('mix','searchStats','options','baseYear','weekly','targets','reference','signals','current','stock','quotas','agents','counts','strata','byMonth','needs','media');
+    }
+
+    /** Conserva las prioridades y reparte el resto por cierres de referencias únicas. */
+    public static function allocation(array $refs,string $from,string $to,array $current,array $requests,array $options,int $quota):array
+    {
+        $rows=[];
+        $profile=static function($zone,$type,$stratum,$price)use($options,&$rows){
+            [$low,$high]=self::band('arriendo',$price,$options);
+            $stratum=self::stratum($stratum);
+            if(!$stratum||$low===null||!$zone||!$type)return null;
+            $key=implode('|',[DistrictCoverage::key($zone),DistrictCoverage::key($type),$stratum,$low]);
+            $rows[$key]??=compact('zone','type','stratum','low','high')+['leased'=>0,'stock'=>0,'first'=>0,'qty'=>0];
+            return $key;
+        };
+        foreach($refs as $r){
+            if(!OfferProjection::outcome($r,$from,$to)[0])continue;
+            $key=$profile($r['barrio'],$r['tipo'],$r['estrato']??null,$r['canon']??null);
+            if($key!==null)$rows[$key]['leased']++;
+        }
+        foreach($current['units'] as $u)if($u['rent']){
+            $key=$profile($u['zone'],$u['type'],$u['stratum'],$u['canon']);
+            if($key!==null)$rows[$key]['stock']++;
+        }
+        $left=$quota;
+        foreach($requests as $r)if($r['qty']>0){
+            $key=$profile($r['zone'],$r['type'],$r['stratum'],max(1,$r['low']));
+            if($key===null)continue;
+            $rows[$key]['first']=$rows[$key]['qty']=min($left,$r['qty']);
+            $left-=$rows[$key]['qty'];
+        }
+        $total=array_sum(array_column($rows,'leased'));
+        if(!$total)return [];
+        $weights=[];
+        foreach($rows as $k=>$r)if($r['leased'])$weights[$k]=$r['leased']/(1+$r['stock']+$r['first']);
+        $split=static function(array $weights,int $qty):array{
+            $sum=array_sum($weights);
+            $parts=$fractions=[];
+            foreach($weights as $k=>$weight){
+                $share=$qty*$weight/$sum;
+                $parts[$k]=(int)$share;
+                $fractions[$k]=$share-$parts[$k];
+            }
+            uksort($fractions,static fn($a,$b)=>$fractions[$b]<=>$fractions[$a]?:$weights[$b]<=>$weights[$a]?:strcmp($a,$b));
+            foreach(array_slice(array_keys($fractions),0,$qty-array_sum($parts)) as $k)$parts[$k]++;
+            return $parts;
+        };
+        $types=[];
+        foreach($weights as $k=>$w)$types[$rows[$k]['type']][$k]=$w;
+        foreach($split(array_map('array_sum',$types),$left) as $type=>$n){
+            foreach($split($types[$type],$n) as $k=>$qty)$rows[$k]['qty']+=$qty;
+        }
+        $groups=[];
+        foreach($rows as $r)if($r['qty'])$groups[$r['type']][]=$r;
+        uasort($groups,static fn($a,$b)=>array_sum(array_column($b,'qty'))<=>array_sum(array_column($a,'qty')));
+        return compact('total','groups');
     }
 }

@@ -54,6 +54,29 @@ foreach($targets as $row)$groups[$row['op']][\App\Services\DistrictCoverage::key
 <p>Histórico de <?= $m?$h($months[$m]):'enero a '.mb_strtolower($months[$reference]) ?> de <?= $insight['baseYear'] ?> · Oferta al <?= $h($insight['current']['date']??'corte pendiente') ?>.</p>
 <?php endif ?>
 <p data-source="arriendo"><strong>Presupuesto de Arrendamientos · <?= $m?$h($months[$m]):'Año' ?> <?= (int)$year ?></strong> &nbsp; <?= $planFor(9)??'Pendiente' ?> negocios · <?= $planQty??'Pendiente' ?> captaciones · <?= $planFor(3)??'Pendiente' ?> precaptaciones</p>
+<?php if(!empty($insight['mix']['groups'])):?>
+<div data-source="arriendo">
+<h3>Distribución sugerida de las <?= $planQty ?> captaciones · Empresa</h3>
+<p>Abre cada tipo para ver barrios, estratos y cánones. La prioridad inmediata ya está incluida en la propuesta.</p>
+<div class="projection-scroll"><table class="plan-table" id="monthly-mix">
+<thead><tr><th>Tipo de inmueble</th><th>Captaciones sugeridas</th><th>Participación</th><th>Prioridad inmediata</th></tr></thead>
+<tbody>
+<?php $firstTotal=0;foreach($insight['mix']['groups'] as $typeName=>$profiles):
+$qty=array_sum(array_column($profiles,'qty'));$first=array_sum(array_column($profiles,'first'));$firstTotal+=$first;
+usort($profiles,static fn($a,$b)=>$b['first']<=>$a['first']?:$b['qty']<=>$a['qty']?:strcmp($a['zone'],$b['zone']));?>
+<tr><td><details><summary><strong><?= $h($typeName) ?></strong> · Ver barrios</summary>
+<table class="plan-table"><thead><tr><th>Barrio</th><th>Estrato o uso</th><th>Canon mensual COP</th><th>Arrendados</th><th>Disponibles</th><th>Captar</th></tr></thead>
+<tbody><?php foreach($profiles as $p):?>
+<tr><td><?= $h($p['zone']) ?><?= $p['first']?' · Prioridad ('.$p['first'].')':'' ?></td><td><?= $h($p['stratum']) ?></td>
+<td><?= $h($bandLabel($p['low'],$p['high'])) ?></td><td><?= $p['leased'] ?></td><td><?= $p['stock'] ?></td><td class="priority-count"><?= $p['qty'] ?></td></tr>
+<?php endforeach ?></tbody></table></details></td>
+<td class="priority-count"><?= $qty ?></td><td><?= number_format(100*$qty/$planQty,1,',','.') ?> %</td><td><?= $first ?></td></tr>
+<?php endforeach ?></tbody><tfoot><tr><td>Total del mes</td><td><?= $planQty ?></td><td>100 %</td><td><?= $firstTotal ?></td></tr></tfoot></table></div>
+<p>Se reservan <?= $firstTotal ?> por prioridad de demanda. Las otras <?= $planQty-$firstTotal ?> son propuestas de reposición para validar con Comercial antes de contactar propietarios.</p>
+<details><summary>¿Cómo se distribuyó la meta?</summary>
+<p>Usamos <?= $insight['mix']['total'] ?> referencias distintas arrendadas con perfil completo entre enero y <?= $h($months[$reference]) ?> de <?= $historyYear ?>. Cada perfil pesa según sus arriendos divididos entre uno más sus disponibles y sus prioridades ya asignadas. Repartimos por tipo y después por perfil, redondeando los mayores residuos. Los empates exactos se ordenan por nombre. Los precios corresponden a las fichas.</p>
+<p>Es una propuesta para distribuir el presupuesto completo. Los filtros inferiores solo afectan el diagnóstico de demanda del período comparable. Confirma los perfiles con pocas observaciones y revisa las solicitudes abiertas antes de actuar.</p></details></div>
+<?php elseif($m && $historyYear!==$year && $planQty):?><p data-source="arriendo" class="warn">Distribución pendiente. Falta conciliar los arriendos históricos, el mapa o las búsquedas.</p><?php endif ?>
 <details <?= !empty($projectionWarning)?'open':'' ?>><summary>Fuentes, búsquedas y parámetros de proyección</summary>
 <div data-source="arriendo">
 <p><a class="btn" href="<?= $h('?'.http_build_query(['view'=>'markets','year'=>$historyYear,'month'=>$m,'advisor'=>$selectedAdvisor,'listingReview'=>1])) ?>">Inmuebles más consultados por barrio · <?= (int)$historyYear ?></a></p>
@@ -100,7 +123,7 @@ document.getElementById('projection-reset').onclick=()=>{
 <?php endforeach ?>
 <button id="segment-reset" type="button">Limpiar filtros</button>
 </div>
-<h3>1. ¿Qué debemos captar por tipo de inmueble?</h3>
+<h3>1. ¿Qué faltantes indica la demanda del período comparable?</h3>
 <div class="projection-scroll"><table class="plan-table" id="type-plan">
 <thead><tr><th>Tipo de inmueble</th><th>Oferta objetivo</th><th>Cubiertos</th><th>Captar primero</th><th>Por validar</th><th>Detalle</th></tr></thead>
 <tbody></tbody><tfoot></tfoot></table></div>
@@ -235,8 +258,8 @@ $action=match(true){
    if(valid.length)group(foot,'Total',valid);
    const needed=count(valid),msg=box.querySelector('#plan-message');
    const all=op.value==='arriendo'&&filters.every(f=>!f.value);
-   msg.textContent=valid.length?'Priorizar '+needed+' inmuebles al corte. ':'Sin base suficiente para recomendar captaciones.';
-   if(valid.length && all && planQty!==null){
+   msg.textContent=valid.length?'Priorizar '+needed+(needed===1?' inmueble':' inmuebles')+' al corte. ':'Sin base suficiente para recomendar captaciones.';
+   if(valid.length && all && planQty!==null && !box.querySelector('#monthly-mix')){
      msg.textContent+=needed<=planQty?'De la meta de '+planQty+' captaciones, quedan '+(planQty-needed)+' sin perfil prioritario asignado por este cálculo.':'La necesidad supera la meta en '+(needed-planQty)+' unidades. Revisar con Comercial.';
    }
    if(valid.length)msg.textContent+=' Antes de solicitar, confirma disponibilidad y revisa las solicitudes abiertas. Las prioridades se actualizan y pueden repetirse entre semanas.';
