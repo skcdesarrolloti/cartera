@@ -26,6 +26,10 @@ foreach([2026,2027] as $year){
             if((!in_array($view,['markets','marketing'],true)&&!str_contains($html,'>Consolidado</option>'))||!str_contains($html,'>Todo el año</option>'))
                 throw new Exception('Falta el consolidado o el período anual');
             if(substr_count($html,'aria-current="page"')!==1||!str_contains($html,'value="2837"'))throw new Exception('Selector');
+            if(in_array($view,['markets','marketing'],true)){
+                foreach(['Demanda y oferta','Gestión del inventario','Captación y propietarios','Mercado y publicidad','Plan y seguimiento'] as $title)
+                    if(!str_contains($html,'>'.$title.'</a>'))throw new Exception('Mercados · '.$title);
+            }
             if($view==='month'){
                 foreach(['Resultados','9 KPI y conversiones','Demanda y atención','Mi oferta','Indicadores','Evaluación y compromisos'] as $title)
                     if(!str_contains($html,'>'.$title.'</a>'))throw new Exception($title);

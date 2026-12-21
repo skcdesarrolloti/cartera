@@ -3,7 +3,6 @@ $live=$insight['current'];
 $past=$insight['stock'];
 $minimum=$year===2026?1750905:null;
 ?>
-<?php if($year===2027)require __DIR__.'/oferta_objetivo.php'; ?>
 <section id="inventario">
 <h2>Oferta inmobiliaria · Empresa</h2>
 <?php if($live):?>
@@ -82,22 +81,5 @@ $('reset').onclick=()=>{for(const s of $('controls').querySelectorAll('select'))
 render();
 })();
 </script>
-<?php endif ?>
-<?php if($insight['signals']):?>
-<h3 style="margin-top:22px">Dónde validar captaciones · <?= $h($periodLabel) ?></h3>
-<p>Consultas vinculadas a anuncios del período frente a las opciones de hoy. Se incluyen anuncios retirados y se excluyen mixtos del conteo de consultas porque falta identificar la operación. El barrio del anuncio no acredita la preferencia del cliente.</p>
-<div class="scroll" style="max-height:340px"><table><tr><th>Zona</th><th>Negocio</th><th>Tipo</th><th>Tareas vinculadas</th><th>Anuncios consultados</th><th>Opciones hoy</th><th>Desde COP</th><th>Hasta COP</th><th>Acción sugerida</th></tr>
-<?php foreach($insight['signals'] as [$op,$zone,$type,$hits,$listings,$count,$low,$high]):?>
-<tr><td><?= $h($zone) ?></td><td><?= $h(ucfirst($op)) ?></td><td><?= $h($type) ?></td><td><?= $hits ?></td><td><?= $listings ?></td><td><?= $count??'—' ?></td><td><?= $money($low) ?></td><td><?= $money($high) ?></td><td><?= $count===null?'Verificar oferta':($hits>=3&&$count<=2?'Confirmar demanda y captar':($count?'Revisar precio y exposición':'Validar preferencia')) ?></td></tr>
-<?php endforeach ?></table></div>
-<p class="muted">Criterio inicial de revisión · tres o más tareas y máximo dos opciones actuales. No equivale a clientes únicos ni a demanda perdida.</p>
-<?php endif ?>
-<h3 style="margin-top:22px">Demanda por mes · <?= $h($periodLabel) ?></h3>
-<?php if(!$insight['byMonth']):?><p class="warn">Sin meses cerrados conciliados para este filtro.</p><?php else:?>
-<div class="scroll"><table><tr><th>Mes</th><th>Búsquedas de arriendo</th><th>Con zona y tipo medibles</th><th>Sin publicación</th><th>Tickets de venta</th></tr>
-<?php foreach($insight['byMonth'] as $n=>$row):$measured=($row['listed']??0)+($row['gap']??0);?>
-<tr><td><a href="?view=markets&amp;line=<?= $sales?'venta':'arriendo' ?>&amp;advisor=<?= $selectedAdvisor ?>&amp;year=<?= $year ?>&amp;month=<?= (int)$n ?>#inventario"><?= $h($months[$n]) ?></a></td><td><?= $row['rent']??'—' ?></td><td><?= isset($row['rent'])?$measured:'—' ?></td><td><?= $measured?($row['gap']??0):'—' ?></td><td><?= $row['sales']??'—' ?></td></tr><?php endforeach ?></table></div>
-<p>En arriendo cada búsqueda cuenta una vez. Si pidió varios barrios, basta una publicación del tipo solicitado en uno de ellos el día del pedido. El precio se contrasta por separado. Ventas muestra tickets, sin afirmar preferencias de compra.</p>
-<a class="btn" href="#estrategia">Ver qué solicitudes podemos atender hoy</a>
 <?php endif ?>
 </section>

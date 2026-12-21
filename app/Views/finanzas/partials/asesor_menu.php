@@ -65,13 +65,11 @@ if($workArea==='month'){
     }
 }elseif($workArea==='markets'){
     $markets=$view==='markets'?'':$to('markets');
-    $tabs['Oferta vs. demanda']=$markets.'#estrategia';
-    $tabs['Origen de captaciones']=$markets.'#origenes';
-    $tabs['Inventario']=$markets.'#inventario';
-    $tabs['Precios']=$base.\App\Controllers\RentalDemandController::PATH.'?'.http_build_query(['view'=>'precios','year'=>$year,'month'=>$period,'advisor'=>0,'origin'=>'markets','backAdvisor'=>$selectedAdvisor,'backLine'=>$line]);
-    if(!empty($canDiagnose))$tabs['Portales y publicidad']=$markets.'#portales';
-    $tabs[$year===2027?'Plan de mercadeo':'Canales y publicidad']=$view==='marketing'?($year===2027?'#plan':'#historico'):$to('marketing');
-    $tabs['Solicitudes y compromisos']=$markets.'#solicitudes';
+    $tabs['Demanda y oferta']=$markets.'#objetivo-oferta';
+    $tabs['Gestión del inventario']=$markets.'#inventario';
+    $tabs['Captación y propietarios']=$markets.'#origenes';
+    $tabs['Mercado y publicidad']=$view==='marketing'&&$year!==2027?'#historico':$markets.'#publicidad';
+    $tabs['Plan y seguimiento']=$view==='marketing'&&$year===2027?'#plan':$markets.'#seguimiento';
 }else{
     $super=$view==='weekly'?$to('supervision'):'';
     $tabs['Equipo']=$super.($sales?'#resumen':'#equipo');
@@ -85,6 +83,15 @@ foreach($tabs as $label=>$dest):?>
 <a <?= str_starts_with($dest,'#')?'':'data-route' ?> href="<?= $h($dest) ?>"><?= $h($label) ?></a>
 <?php endforeach ?>
 </nav>
+<?php if($view==='markets'):?>
+<nav id="market-links" style="display:flex;flex-wrap:wrap;gap:6px 18px;padding:10px 4px;font-size:.9rem">
+<span data-tab="objetivo-oferta"><a href="#objetivo-oferta">Necesidades futuras</a> · <a href="#estrategia">Solicitudes y cobertura</a> · <a href="#historico-demanda">Demanda histórica</a></span>
+<span data-tab="inventario" hidden><a href="<?= $h($base.\App\Controllers\RentalDemandController::PATH.'?'.http_build_query(['view'=>'precios','year'=>$year,'month'=>$period,'advisor'=>0,'origin'=>'markets','backAdvisor'=>$selectedAdvisor,'backLine'=>$line])) ?>">Inteligencia de precios</a></span>
+<?php if(!empty($canDiagnose)):?><span data-tab="publicidad" hidden><a href="#portales">Diagnóstico de portales</a> · <a href="#cupos">Cupos</a></span><?php endif ?>
+<span data-tab="<?= $year===2027?'seguimiento':'publicidad' ?>" hidden><a href="<?= $h($to('marketing')) ?>"><?= $year===2027?'Plan de mercadeo y calendario':'Canales y publicidad' ?></a></span>
+<span data-tab="seguimiento" hidden><a href="#acuerdos">Compromisos</a><?php if(!empty($showRequests)):?> · <a href="#solicitudes">Solicitudes</a><?php endif ?></span>
+</nav>
+<?php elseif($view==='marketing'):?><a href="<?= $h($to('markets',$year===2027?'#seguimiento':'#publicidad')) ?>">← Volver a Inteligencia de Mercados</a><?php endif ?>
 </header>
 <script>
 (()=>{
@@ -95,9 +102,13 @@ foreach($tabs as $label=>$dest):?>
  reveal(nav,nav.querySelector('[aria-current]'));
  const mark=()=>{
    const key=location.hash.slice(1);
-   const aliases={score:'kpi',actividad:'resumen','detalle-mes':'indicadores',documentos:'evaluacion',cupos:'portales','objetivo-oferta':'inventario',acuerdos:'solicitudes'};
+   const aliases={score:'kpi',actividad:'resumen','detalle-mes':'indicadores',documentos:'evaluacion',cupos:'portales',acuerdos:'solicitudes'};
    if(<?= json_encode($workArea==='month'&&!$sales) ?>)Object.assign(aliases,{solicitudes:'evaluacion',desarrollo:'evaluacion'});
    if(<?= json_encode($supervision) ?>)Object.assign(aliases,{solicitudes:'reunion',acuerdos:'reunion',reunion:'solicitudes'});
+   if(<?= json_encode($view==='markets') ?>)Object.assign(aliases,{
+     estrategia:'objetivo-oferta','historico-demanda':'objetivo-oferta',
+     portales:'publicidad',cupos:'publicidad',acuerdos:'seguimiento',solicitudes:'seguimiento'
+   });
    const mapped=aliases[key]||key;
    const local=[...sub.querySelectorAll('a:not([data-route])')];
    const matched=local.find(a=>a.hash==='#'+mapped)||local.find(a=>a.hash==='#'+key)||(key==='acuerdos'&&local.find(a=>a.hash==='#solicitudes'))||local[0]||sub.firstElementChild;
@@ -122,9 +133,9 @@ foreach($tabs as $label=>$dest):?>
 
    }
    if(<?= json_encode($view==='markets') ?>){
-     const groups={cupos:'portales',acuerdos:'solicitudes','objetivo-oferta':'inventario'};
+     document.querySelectorAll('#market-links [data-tab]').forEach(el=>el.hidden=el.dataset.tab!==panel);
      document.querySelectorAll('main > section[id]').forEach(el=>{
-       el.hidden=(groups[el.id]||el.id)!==panel;
+       el.hidden=(aliases[el.id]||el.id)!==panel;
      });
    }
  };
@@ -166,6 +177,10 @@ foreach($tabs as $label=>$dest):?>
  fields.periodo.addEventListener('change',refreshWeeks);
  form.addEventListener('submit',()=>{
 
+   if(<?= json_encode($view==='markets') ?>&&document.getElementById(location.hash.slice(1))?.matches('main > section')){
+     form.action=location.pathname+location.hash;
+     return;
+   }
    const active=sub.querySelector('[aria-current]');
    if(active&&!active.hasAttribute('data-route'))form.action=location.pathname+active.hash;
  });

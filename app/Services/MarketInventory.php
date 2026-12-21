@@ -13,7 +13,7 @@ final class MarketInventory
 
     public static function inventory(array $source):array
     {
-        $pricesByAd=$units=$issues=$seen=$interest=[];
+        $segments=$units=$issues=$seen=$interest=[];
         $modes=['arriendo'=>0,'mixta'=>0,'venta'=>0];
         $occupied=$duplicates=$uncertain=0;
         foreach($source['inmuebles']??[] as $r){
@@ -23,7 +23,7 @@ final class MarketInventory
             $leased=!empty($r['contrato_al_corte']);
             $status=$r['situacion_al_corte'];
             $label=$r['barrio'].' · '.$r['tipo'].' · '.$mode;
-            $signature=[$status,$mode,$leased,$r['tipo'],$r['barrio']];
+            $signature=[$status,$mode,$leased,$r['tipo'],$r['barrio'],$r['estrato']??null,$r['canon']??null,$r['precio_venta']??null];
             if(isset($seen[$ref])){
                 if($seen[$ref]!==$signature)return [];
                 if($status==='disponible'){$duplicates++;$issues[]=['Referencia repetida',$label,$ref];}
@@ -31,13 +31,19 @@ final class MarketInventory
             }
             $seen[$ref]=$signature;
             $hits=$r['consultas']['tareas']??null;
-            if($hits>0&&$mode!=='mixta'){
+            if($hits>0&&$mode!=='mixta'&&!empty($r['barrio'])&&!empty($r['tipo'])){
                 $key=$mode.'|'.DistrictCoverage::key($r['barrio']).'|'.$r['tipo'];
                 $interest[$key]??=[$mode,$r['barrio'],$r['tipo'],0,0];
                 $interest[$key][3]+=(int)$hits;
                 $interest[$key][4]++;
                 $price=$r[$mode==='venta'?'precio_venta':'canon']??null;
-                if(is_numeric($price)&&$price>0)$pricesByAd[$key][]=(float)$price;
+                $stratum=self::stratum($r['estrato']??null);
+                [$low,$high]=self::band($mode,$price);
+                $group=implode('|',[$mode,DistrictCoverage::key($r['barrio']),DistrictCoverage::key($r['tipo']),$stratum,$low]);
+                $segments[$group]??=['op'=>$mode,'zone'=>$r['barrio'],'type'=>$r['tipo'],
+                    'stratum'=>$stratum,'low'=>$low,'high'=>$high,'hits'=>0,'ads'=>0];
+                $segments[$group]['hits']+=(int)$hits;
+                $segments[$group]['ads']++;
             }
             if($status==='incierto'){
                 $uncertain++;
@@ -55,7 +61,7 @@ final class MarketInventory
         }
         if(!$seen)return [];
         $date=substr($source['corte']['fecha']??'',0,10);
-        return compact('date','units','modes','occupied','duplicates','uncertain','issues','interest','pricesByAd');
+        return compact('date','units','modes','occupied','duplicates','uncertain','issues','interest','segments');
     }
 
     public static function signals(array $stock,array $current):array
@@ -78,43 +84,56 @@ final class MarketInventory
         return $signals;
     }
 
-    /** Pilot stock by segment. Enquiries are ad activity, not unique buyers. */
-    public static function targets(array $base,array $live,array $closed,int $month,int $reference):array
+    private static function stratum(mixed $value):?string
     {
-        if(!$live||!$base||!$reference)return [];
-        $samples=$rows=[];
-        foreach($closed as $item)foreach($item['detalle']??[] as $r){
-            $m=(int)($r['month']??0);
-            $s=(int)($r['estrato']??0);
-            if(!$m||$m>$reference||($month&&$month!==$m)||$s<1||$s>6||empty($r['_ID']))continue;
-            $key=DistrictCoverage::key($r['barrio']).'|'.DistrictCoverage::key($r['tipo_inmueble']);
-            $samples[$key][$r['_ID']]=$s;
+        $label=ucfirst(strtolower(trim((string)$value)));
+        return in_array($label,['1','2','3','4','5','6','Comercial','Rural','Suburbano'],true)?$label:null;
+    }
+
+    /** COP. Each unit belongs to one half-open interval per operation. */
+    private static function band(string $op,mixed $price):array
+    {
+        if(!is_numeric($price)||$price<=0)return [null,null];
+        $limits=$op==='venta'?[150,250,400,600,1000,1500]:[1,1.5,2,3,4,5,7,10];
+        $low=0;
+        foreach($limits as $limit){
+            $high=(int)($limit*1000000);
+            if($price<$high)return [$low,$high];
+            $low=$high;
         }
-        foreach(self::signals($base,$live) as [$op,$zone,$type,$hits,$ads]){
-            if(!$zone||!$type||$hits<3)continue;
-            $key=DistrictCoverage::key($zone).'|'.$type;
-            $prices=$base['pricesByAd'][$op.'|'.$key]??[];
-            sort($prices,SORT_NUMERIC);
-            $n=count($prices);
-            $median=$n?($prices[intdiv($n-1,2)]+$prices[intdiv($n,2)])/2:null;
-            $low=$n?floor($median*90/100):null;
-            $high=$n?ceil($median*110/100):null;
-            $sample=$op==='arriendo'?($samples[DistrictCoverage::key($key)]??[]):[];
-            $freq=array_count_values($sample);
-            arsort($freq);
-            $stratum=$sample&&reset($freq)>count($sample)/2?array_key_first($freq):null;
-            $available=$unknown=0;
-            foreach($live['units'] as $unit){
-                if(!$unit[$op==='arriendo'?'rent':'sale']||DistrictCoverage::key($unit['zone']).'|'.$unit['type']!==$key)continue;
-                $price=$unit[$op==='arriendo'?'canon':'price'];
-                if(!$n||!($price>0))$unknown++;
-                elseif($price>=$low&&$price<=$high)$available++;
+        return [$low,null];
+    }
+
+    public static function targets(array $base,array $live,int $month,int $reference):array
+    {
+        if(!$live||!$base||!$reference||$month>$reference)return [];
+        $rows=[];
+        foreach($base['segments']??[] as $row){
+            if($row['hits']<3)continue;
+            $rent=$row['op']==='arriendo';
+            $zone=DistrictCoverage::key($row['zone']);
+            $type=DistrictCoverage::key($row['type']);
+            $available=$unknown=$goal=$gap=$verify=null;
+            if($zone&&$type&&$zone!=='sin barrio'&&$type!=='sin tipo'&&$row['stratum']!==null&&$row['low']!==null){
+                $available=$unknown=0;
+                foreach($live['units'] as $unit){
+                    if(!$unit[$rent?'rent':'sale']||DistrictCoverage::key($unit['zone'])!==$zone
+                        ||DistrictCoverage::key($unit['type'])!==$type)continue;
+                    $stratum=self::stratum($unit['stratum']??null);
+                    [$low]=self::band($row['op'],$unit[$rent?'canon':'price']??null);
+                    if(($stratum!==null&&$stratum!==$row['stratum'])||($low!==null&&$low!==$row['low']))continue;
+                    if($low===null||$stratum===null)$unknown++;
+                    else $available++;
+                }
+                $goal=min(3,(int)ceil($row['hits']/(5*($month?1:$reference))));
+                $gap=max(0,$goal-$available);
+                // A single listing or incomplete matches need review before commissioning captures.
+                $verify=$row['ads']===1?$gap:min($gap,$unknown);
+                $gap-=$verify;
             }
-            $goal=min(3,(int)ceil($hits/(5*($month?1:$reference))));
-            $gap=$n?max(0,$goal-$available):null;
-            $cases=count($sample);
-            $rows[]=compact('op','zone','type','hits','ads','low','high','n','stratum','cases','available','unknown','goal','gap');
+            $rows[]=$row+compact('available','unknown','goal','gap','verify');
         }
+        usort($rows,static fn($a,$b)=>[$b['gap']??-1,$b['verify'],$b['hits']]<=>[$a['gap']??-1,$a['verify'],$a['hits']]);
         return $rows;
     }
 
@@ -130,10 +149,10 @@ final class MarketInventory
             $end=(new \DateTimeImmutable(sprintf('2026-%02d-01',$month?:$reference)))->format('Y-m-t');
             $start=sprintf('2026-%02d-01',$month?:1);
             $queries['base']=['route'=>'reportes/oferta/cobertura','desde'=>$start,'fecha_corte'=>$end,'incluir_inmuebles'=>1];
-            $queries['closed']=['route'=>'ejecucion/mensual','year'=>2026,'tipo'=>'Numero de negocios','tipo_valor'=>'cantidad','area'=>'Arrendamientos','categoria'=>'Arriendo','incluir_detalle'=>1];
         }
         $data=AdvisorReview::readSeries($queries);
         $current=self::inventory($data['current']??[]);
+        if(($current['date']??'')!==$now->format('Y-m-d'))$current=[];
         $stock=$supply['inventory']??[];
         $quotas=$strata=$counts=$agents=$byMonth=$needs=$media=[];
         foreach($data['staff']['funcionarios']??[] as $person){
@@ -185,10 +204,11 @@ final class MarketInventory
         usort($needs,static fn($a,$b)=>[$b[3]==='gap',$b[4]]<=>[$a[3]==='gap',$a[4]]);
         ksort($byMonth);
         $signals=self::signals($stock,$current);
-        $targets=[];
+        $history=$year===2026&&$month<=$reference&&($month||$cut===$reference)?$stock:[];
         if(isset($start)&&substr($data['base']['corte']['fecha']??'',0,10)===$end&&substr($data['base']['corte']['ventana_desde']??'',0,10)===$start){
-            $targets=self::targets(self::inventory($data['base']),$current,$data['closed']['items']??[],$month,$reference);
+            $history=self::inventory($data['base']);
         }
+        $targets=self::targets($history,$current,$month,$reference);
         return compact('targets','reference','signals','current','stock','quotas','agents','counts','strata','byMonth','needs','media');
     }
 }
