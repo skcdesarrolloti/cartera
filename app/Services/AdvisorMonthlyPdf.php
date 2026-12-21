@@ -193,6 +193,7 @@ final class AdvisorMonthlyPdf
                     $paragraph('Tus solicitudes de apoyo',11,true);
                     foreach($data['support'] as $request){
                         $paragraph('#'.$request['id'].' · '.$request['estado'].' · '.$request['plazo'].' · '.$request['solicitud']);
+                        if(!empty($request['evidencia']))$paragraph('Avance compartido · '.$request['evidencia']);
                     }
                 }
                 foreach($data['agreed']??[] as $month=>$goals){

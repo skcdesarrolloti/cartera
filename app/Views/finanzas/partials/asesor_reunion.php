@@ -13,7 +13,7 @@ use App\Services\AdvisorMeeting;
 <label>Medición del acuerdo anterior · <?= $h($g['action']) ?><input type="number" min="0" step="any" name="meeting[measured][<?= $i ?>]" value="<?= $h($formMeeting['measured'][$i]??$g['result']??'') ?>"></label>
 <?php endforeach ?>
 <h3>De uno a tres compromisos compartidos para el mes siguiente</h3>
-<p>El sistema compara la meta con el resultado del próximo mes cerrado. Para barrio o m², indica la base y registra la medición en la siguiente revisión. Una medición vacía queda pendiente.</p>
+<p>Los indicadores automáticos se cumplen al alcanzar o superar la meta del siguiente mes cerrado. En los manuales, una meta inferior a la base indica que se busca reducir el valor. Para barrio o m², indica la base y registra la medición en la siguiente revisión. Una medición vacía queda pendiente.</p>
 <?php for($i=0;$i<3;$i++):$goal=$formMeeting['goal'][$i]??$latest['goals'][$i]??[];$field="meeting[goal][$i]";?>
 <fieldset class="agreement"><legend>Compromiso <?= $i+1 ?></legend>
 <label>Indicador<select name="<?= $field ?>[key]"><option value="">Seleccionar</option>

@@ -379,7 +379,7 @@ final class AdvisorReviewController
                 if($id&&isset($requests)){
                     foreach($requests as $req){
                         if((int)$req['asesor']!==$id||$req['linea']!==$line)continue;
-                        $data['support'][]=array_intersect_key($req,array_flip(['id','solicitud','plazo','estado']));
+                        $data['support'][]=array_intersect_key($req,array_flip(['id','solicitud','plazo','estado','evidencia']));
                     }
                 }
                 unset($sources);

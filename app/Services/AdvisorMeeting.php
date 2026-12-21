@@ -111,7 +111,9 @@ final class AdvisorMeeting
         if(!array_key_exists('result',$g))return $s;
         if(!isset($g['result']))return $s.' · Medición pendiente';
         $delta=$g['result']-$g['base'];
-        $met=$g['target']>=$g['base']?$g['result']>=$g['target']:$g['result']<=$g['target'];
+        // Una base alta no convierte una meta comercial en un máximo.
+        $reduce=in_array($g['key'],self::MANUAL,true)&&$g['target']<$g['base'];
+        $met=$reduce?$g['result']<=$g['target']:$g['result']>=$g['target'];
         return $s.' · Resultado '.$num($g['result']).' · Cambio '.($delta>0?'+':'').$num($delta).($met?' · Cumplido':' · Por alcanzar');
     }
 }

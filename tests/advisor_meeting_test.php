@@ -11,6 +11,10 @@ $manual=['key'=>'sqm','target'=>'65','base'=>'50','action'=>'Medir área']+$goal
 $form=['discussion'=>'PRIVADO123','checked'=>[0=>'1'],'goal'=>[$goal,$manual]];
 $meeting=AdvisorMeeting::save($data['development'],$form);
 verifyMeeting($meeting['goals'][0]['base']===4);
+$study=['key'=>'studies','target'=>10,'base'=>14]+$goal;
+verifyMeeting(str_contains(AdvisorMeeting::describe($study+['result'=>11]),'Cumplido'));
+verifyMeeting(str_contains(AdvisorMeeting::describe($study+['result'=>9]),'Por alcanzar'));
+verifyMeeting(str_contains(AdvisorMeeting::describe($study+['result'=>null]),'pendiente'));
 $data['meeting']=$meeting;
 $shared=AdvisorMonthlyPdf::render($data);
 $private=AdvisorMonthlyPdf::render($data,true);
