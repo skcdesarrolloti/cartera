@@ -91,6 +91,10 @@ final class AdvisorReviewController
         if($sales&&!$supervision&&!$isMarket)$requested='month';
         $view=$supervision?'month':$requested;$id=$personalLine?$actor:(int)$r->query('advisor',0);
         $year=(int)$r->query('year',$view==='marketing'||StrategicObjectivesService::closedMonth(2027)>0?2027:2026);
+        if($view==='markets'&&$r->query('year')===null){
+            $year=(int)(new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota')))->format('Y');
+            if(!StrategicObjectivesService::closedMonth($year))$year--;
+        }
         $m=(int)$r->query('month',$r->query('periodo',0));
         if($r->query('month')===null&&$r->query('periodo')===null&&in_array($view,['month','markets'],true))$m=StrategicObjectivesService::closedMonth($year);
         if($supervision&&!$manager){http_response_code(403);echo 'Acceso reservado a Supervisión y Gerencia.';return;}
@@ -116,7 +120,8 @@ final class AdvisorReviewController
         }
         if($isMarket&&$sales)$team=json_decode($get('plan'),true)?:[];
         if(!$sales&&!isset($team[$id])&&$isMarket)$id=0;
-        if((!$isMarket&&$id!==0&&!isset($team[$id]))||!in_array($year,[2026,2027],true)||($m!==0&&!isset(Review::MONTHS[$m]))||!in_array($view,['annual','month','marketing','weekly','markets'],true)){http_response_code(400);echo 'Filtro inválido.';return;}
+        $marketYears=range(2026,max(2027,(int)(new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota')))->format('Y')+1));
+        if((!$isMarket&&$id!==0&&!isset($team[$id]))||!in_array($year,$view==='markets'?$marketYears:[2026,2027],true)||($m!==0&&!isset(Review::MONTHS[$m]))||!in_array($view,['annual','month','marketing','weekly','markets'],true)){http_response_code(400);echo 'Filtro inválido.';return;}
         if($personalLine)$team=[$id=>$team[$id]];
         $selectedAdvisor=$id;
         if(in_array($view,['markets','marketing'],true))$id=0;
@@ -204,7 +209,13 @@ final class AdvisorReviewController
                     }
                 }catch(\InvalidArgumentException $e){$needsError=$e->getMessage();}
                 catch(\Throwable){$needsError='No se pudo confirmar el registro. Revisa el historial antes de reintentar.';}
-                try{$marketData=\App\Services\MarketIntelligence::load($year,$m,$cut,$_SESSION['cartera_auth']);}
+                $projectionWarning='';
+                try{$projectionOptions=\App\Services\OfferProjection::options((array)$r->query('projection',[]));}
+                catch(\InvalidArgumentException $e){
+                    $projectionWarning=$e->getMessage().' Se muestran los parámetros iniciales.';
+                    $projectionOptions=\App\Services\OfferProjection::options();
+                }
+                try{$marketData=\App\Services\MarketIntelligence::load($year,$m,$cut,$_SESSION['cartera_auth'],$projectionOptions);}
                 catch(\Throwable){$message='La consulta de Mercadeo está incompleta. Vuelve a actualizar.';}
             }
             if($view==='markets'&&$r->query('portalPdf')==='1'){

@@ -11,8 +11,11 @@ final class MarketInventory
         'mercado_libre_destacados'=>'Mercado Libre · Destacados'
     ];
 
-    public static function inventory(array $source):array
+    public static function inventory(array $source,array $options=[]):array
     {
+        $options=$options?:OfferProjection::options();
+        $from=substr($source['corte']['ventana_desde']??'',0,10);
+        $date=substr($source['corte']['fecha']??'',0,10);
         $routes=$unclear=$segments=$units=$issues=$seen=$interest=[];
         $modes=['arriendo'=>0,'mixta'=>0,'venta'=>0];
         $occupied=$duplicates=$uncertain=0;
@@ -42,12 +45,15 @@ final class MarketInventory
                 $interest[$key][4]++;
                 $price=$r[$mode==='venta'?'precio_venta':'canon']??null;
                 $stratum=self::stratum($r['estrato']??null);
-                [$low,$high]=self::band($mode,$price);
+                [$low,$high]=self::band($mode,$price,$options);
                 $group=implode('|',[$mode,DistrictCoverage::key($r['barrio']),DistrictCoverage::key($r['tipo']),$stratum,$low]);
                 $segments[$group]??=['op'=>$mode,'zone'=>$r['barrio'],'type'=>$r['tipo'],
-                    'stratum'=>$stratum,'low'=>$low,'high'=>$high,'hits'=>0,'ads'=>0];
+                    'stratum'=>$stratum,'low'=>$low,'high'=>$high,'hits'=>0,'ads'=>0,'closed'=>0,'durations'=>[]];
                 $segments[$group]['hits']+=(int)$hits;
                 $segments[$group]['ads']++;
+                [$closed,$duration]=OfferProjection::outcome($r,$from,$date);
+                if($closed)$segments[$group]['closed']++;
+                if($duration!==null)$segments[$group]['durations'][]=$duration;
                 if($low!==null&&$route&&$stratum)$segments[$group]['prices'][$route][]=(int)$price;
             }
             if($status==='incierto'){
@@ -67,7 +73,6 @@ final class MarketInventory
                 'route'=>$r['ruta']??null,'stratum'=>$r['estrato']??null];
         }
         if(!$seen)return [];
-        $date=substr($source['corte']['fecha']??'',0,10);
         return compact('date','units','modes','occupied','duplicates','uncertain','issues','interest','segments','routes','unclear');
     }
 
@@ -98,25 +103,31 @@ final class MarketInventory
     }
 
     /** COP. Each unit belongs to one half-open interval per operation. */
-    private static function band(string $op,mixed $price):array
+    private static function band(string $op,mixed $price,array $options):array
     {
         if(!is_numeric($price)||$price<=0)return [null,null];
-        $limits=$op==='venta'?[150,250,400,600,1000,1500]:[1,1.5,2,3,4,5,7,10];
         $low=0;
-        foreach($limits as $limit){
-            $high=(int)($limit*1000000);
+        foreach($options['bands'][$op] as $high){
             if($price<$high)return [$low,$high];
             $low=$high;
         }
         return [$low,null];
     }
 
-    public static function targets(array $base,array $live,int $month,int $reference):array
+    public static function targets(array $base,array $live,int $month,int $reference,array $options=[]):array
     {
         if(!$live||!$base||!$reference||$month>$reference)return [];
-        $rows=[];
+        $options=$options?:OfferProjection::options();
+        $rows=$pools=[];
         foreach($base['segments']??[] as $row){
-            if($row['hits']<3)continue;
+            $key=$row['op'].'|'.DistrictCoverage::key($row['type']);
+            $pools[$key]??=['hits'=>0,'closed'=>0,'durations'=>[]];
+            $pools[$key]['hits']+=$row['hits'];
+            $pools[$key]['closed']+=$row['closed']??0;
+            array_push($pools[$key]['durations'],...($row['durations']??[]));
+        }
+        foreach($base['segments']??[] as $row){
+            if($row['hits']<$options['min'])continue;
             $rent=$row['op']==='arriendo';
             $zone=DistrictCoverage::key($row['zone']);
             $type=DistrictCoverage::key($row['type']);
@@ -127,25 +138,26 @@ final class MarketInventory
                     if(!$unit[$rent?'rent':'sale']||DistrictCoverage::key($unit['zone'])!==$zone
                         ||DistrictCoverage::key($unit['type'])!==$type)continue;
                     $stratum=self::stratum($unit['stratum']??null);
-                    [$low]=self::band($row['op'],$unit[$rent?'canon':'price']??null);
+                    [$low]=self::band($row['op'],$unit[$rent?'canon':'price']??null,$options);
                     if(($stratum!==null&&$stratum!==$row['stratum'])||($low!==null&&$low!==$row['low']))continue;
                     if($low===null||$stratum===null)$unknown++;
                     else $available++;
                 }
-                $goal=min(3,(int)ceil($row['hits']/(5*($month?1:$reference))));
+                $row+=OfferProjection::estimate($row,$pools[$row['op'].'|'.$type],$month?1:$reference,$options);
+                $goal=$row['goal'];
                 $gap=max(0,$goal-$available);
                 // A single listing or incomplete matches need review before commissioning captures.
                 $verify=$row['ads']===1?$gap:min($gap,$unknown);
                 $gap-=$verify;
             }
-            unset($row['prices']);
+            unset($row['prices'],$row['durations']);
             $rows[]=$row+compact('available','unknown','goal','gap','verify');
         }
         usort($rows,static fn($a,$b)=>[$b['gap']??-1,$b['verify'],$b['hits']]<=>[$a['gap']??-1,$a['verify'],$a['hits']]);
         return $rows;
     }
 
-    public static function load(int $year,int $month,int $cut,array $sales,?array $profiles,array $supply):array
+    public static function load(int $year,int $month,int $cut,array $sales,?array $profiles,array $supply,array $options=[]):array
     {
         $now=new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota'));
         $queries=['staff'=>['route'=>'funcionarios/list'],
@@ -153,15 +165,19 @@ final class MarketInventory
         foreach(['arriendo'=>'Arriendo','mixta'=>'Arriendo/Venta','venta'=>'Venta'] as $k=>$category)
             $queries[$k]=['route'=>'reportes/oferta','year'=>(int)$now->format('Y'),'categoria'=>$category];
         $queries['zones']=['route'=>'barrios/listar','detalle'=>1];
-        $reference=StrategicObjectivesService::closedMonth(2026);
-        if($year===2027&&$reference&&$month<=$reference){
-            $end=(new \DateTimeImmutable(sprintf('2026-%02d-01',$month?:$reference)))->format('Y-m-t');
-            $start=sprintf('2026-%02d-01',$month?:1);
-            $queries['base']=['route'=>'reportes/oferta/cobertura','desde'=>$start,'fecha_corte'=>$end,'incluir_inmuebles'=>1];
-        }
+        $options=$options?:OfferProjection::options();
+        $closed=StrategicObjectivesService::closedMonth($year,$now);
+        $baseYear=$closed&&$month<=$closed?$year:$year-1;
+        $forecastYear=$baseYear+1;
+        $reference=StrategicObjectivesService::closedMonth($baseYear,$now);
+        $priorYear=$baseYear-1;
         if($reference&&$month<=$reference){
-            $priorEnd=(new \DateTimeImmutable(sprintf('2025-%02d-01',$month?:$reference)))->format('Y-m-t');
-            $priorStart=sprintf('2025-%02d-01',$month?:1);
+            $start=sprintf('%04d-%02d-01',$baseYear,$month?:1);
+            $end=(new \DateTimeImmutable(sprintf('%04d-%02d-01',$baseYear,$month?:$reference)))->format('Y-m-t');
+            if($baseYear!==$year||empty($supply['inventory'])||(!$month&&$cut!==$reference))
+                $queries['base']=['route'=>'reportes/oferta/cobertura','desde'=>$start,'fecha_corte'=>$end,'incluir_inmuebles'=>1];
+            $priorEnd=(new \DateTimeImmutable(sprintf('%04d-%02d-01',$priorYear,$month?:$reference)))->format('Y-m-t');
+            $priorStart=sprintf('%04d-%02d-01',$priorYear,$month?:1);
             $queries['prior']=['route'=>'reportes/oferta/cobertura','desde'=>$priorStart,'fecha_corte'=>$priorEnd,'incluir_inmuebles'=>1];
         }
         $data=AdvisorReview::readSeries($queries);
@@ -218,17 +234,18 @@ final class MarketInventory
         usort($needs,static fn($a,$b)=>[$b[3]==='gap',$b[4]]<=>[$a[3]==='gap',$a[4]]);
         ksort($byMonth);
         $signals=self::signals($stock,$current);
-        $history=$year===2026&&$month<=$reference&&($month||$cut===$reference)?$stock:[];
+        $history=isset($start)&&!isset($queries['base'])?$stock:[];
         if(isset($start)&&substr($data['base']['corte']['fecha']??'',0,10)===$end&&substr($data['base']['corte']['ventana_desde']??'',0,10)===$start){
-            $history=self::inventory($data['base']);
+            $history=self::inventory($data['base'],$options);
         }
-        $targets=self::targets($history,$current,$month,$reference);
+        $targets=self::targets($history,$current,$month,$reference,$options);
         $prior=null;
         if(isset($priorEnd)&&substr($data['prior']['corte']['fecha']??'',0,10)===$priorEnd
             &&substr($data['prior']['corte']['ventana_desde']??'',0,10)===$priorStart)
             $prior=self::inventory($data['prior'])?:null;
         $pairs=$profiles===null?null:DistrictCoverage::cross($supply,$profiles,'');
         $weekly=MarketWeekly::build($data['zones']['items']??[],$current,$history,$prior,$targets,$pairs,$month,$reference,$year);
-        return compact('weekly','targets','reference','signals','current','stock','quotas','agents','counts','strata','byMonth','needs','media');
+        if($weekly)$weekly['baseYear']=$baseYear;
+        return compact('options','baseYear','forecastYear','weekly','targets','reference','signals','current','stock','quotas','agents','counts','strata','byMonth','needs','media');
     }
 }

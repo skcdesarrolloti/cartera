@@ -19,7 +19,7 @@ final class MarketWeeklyPdf
                 $page="0.04 0.17 0.27 rg 0 753 595 89 re f\n";
                 $put(28,813,'SKC     /     MERCADEO                                      SEMANA     '.$report['week'],11,true,'1 1 1');
                 $put(28,775,'Captación semanal · '.ucfirst($op),21,true,'1 1 1');
-                $put(28,730,'Oferta al '.$report['date'].'   /   Consultas de anuncios · '.$report['base'].' de 2026',10);
+                $put(28,730,'Oferta al '.$report['date'].'   /   Consultas de anuncios · '.$report['base'].' de '.($report['baseYear']??($report['year']-1)),10);
                 $put(28,704,$data['qty'].' unidades sugeridas     /     '.count($data['missing']).' zonas sin oferta     /     '.$data['silent'].' de ellas sin consultas',11,true,$green);
                 $put(28,684,'P1   Buscar en zonas sin oferta      P2   Completar la oferta      P3   Validar antes de captar',10,true);
                 $page.="0.88 0.93 0.96 rg 25 645 545 24 re f\n";

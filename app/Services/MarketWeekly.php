@@ -48,7 +48,7 @@ final class MarketWeekly
                 $byType[$op][$k][$u['type']]=true;
             }
         }
-        foreach([2026=>$history,2025=>$prior] as $y=>$data)
+        foreach(['base'=>$history,'prior'=>$prior] as $y=>$data)
             foreach($data['interest']??[] as [$op,$zone,,$hits]){
                 $k=DistrictCoverage::key($zone);
                 $counts[$op][$y][$k]=($counts[$op][$y][$k]??0)+$hits;
@@ -58,7 +58,7 @@ final class MarketWeekly
             foreach($zones as $k=>$zone){
                 if(isset($stock[$op][$k]))continue;
                 if(isset($live['unclear'][$op][$k])){$uncertain++;continue;}
-                $missing[$k]=['zone'=>$zone,'hits'=>$counts[$op][2026][$k]??0,'prior'=>$prior?($counts[$op][2025][$k]??0):null];
+                $missing[$k]=['zone'=>$zone,'hits'=>$counts[$op]['base'][$k]??0,'prior'=>$prior?($counts[$op]['prior'][$k]??0):null];
             }
             foreach($targets as $t){
                 if($t['op']!==$op||(!$t['gap']&&!$t['verify']))continue;

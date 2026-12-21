@@ -2,9 +2,9 @@
 <section id="invisible">
 <h2>Demanda invisible · Informe semanal de Mercadeo</h2>
 <?php if(!$weekly):?>
-<p class="warn">Falta el inventario, el mapa o la base cerrada de 2026. Selecciona un período con información comparable.</p>
+<p class="warn">Falta el inventario, el mapa o la base cerrada del período. Selecciona un período con información comparable.</p>
 <?php else:?>
-<p><b>Semana del <?= $h($weekly['week']) ?></b> · Oferta al <?= $weekly['date'] ?> · Consultas de <?= $h($weekly['base']) ?> de 2026</p>
+<p><b>Semana del <?= $h($weekly['week']) ?></b> · Oferta al <?= $weekly['date'] ?> · Consultas de <?= $h($weekly['base']) ?> de <?= $insight['baseYear'] ?></p>
 <div style="display:flex;align-items:center;gap:15px;flex-wrap:wrap">
 <label>Informe por operación <select id="weekly-mode"><option value="arriendo">Arriendo</option><option value="venta">Venta</option></select></label>
 <a class="btn active" id="weekly-file" download="SKC-Mercadeo-<?= str_replace('/','-',$weekly['date']) ?>-<?= $year ?>-<?= $m ?>.pdf" href="data:application/pdf;base64,<?= base64_encode(\App\Services\MarketWeeklyPdf::render($weekly)) ?>">Descargar informe semanal · PDF de ambas líneas</a>
@@ -17,7 +17,7 @@
 <div data-weekly="<?= $op ?>" <?= $op==='venta'?'hidden':'' ?>>
 <div class="cards">
 <div class="card">Zonas sin oferta<b><?= count($detail['missing']) ?> de <?= $weekly['catalog'] ?></b></div>
-<div class="card">De ellas, sin consultas en 2026 para el período<b><?= $detail['silent'] ?></b></div>
+<div class="card">De ellas, sin consultas en <?= $insight['baseYear'] ?> para el período<b><?= $detail['silent'] ?></b></div>
 <div class="card">Zonas sin disponibilidad confirmada y con dudas<b><?= $detail['uncertain'] ?></b></div>
 <div class="card">Unidades sugeridas · P1 y P2<b><?= $detail['qty'] ?></b></div>
 </div>
@@ -30,8 +30,8 @@
 <tr><td><b>P<?= $row['rank'] ?></b></td><td><?= $h($row['zone']) ?></td><td><?= $h($row['type']) ?></td><td><?= $h($row['stratum']) ?></td><td><?= $h($row['price']) ?></td><td><?= $row['available'] ?></td><td><b><?= $row['qty'] ?></b></td><td><?= $row['check']??'Medir' ?></td><td><?= $h($row['reason']) ?></td></tr>
 <?php endforeach ?></tbody></table></div>
 <?php else:?><p>Sin segmentos suficientes para sugerir captaciones.</p><?php endif ?>
-<details><summary>Explorar las <?= count($detail['missing']) ?> zonas sin oferta · mismo período de 2025 y 2026</summary>
-<div class="scroll" style="max-height:315px"><table><tr><th>Barrio o zona</th><th>Consultas 2025</th><th>Consultas 2026</th><th>Acción</th></tr>
+<details><summary>Explorar las <?= count($detail['missing']) ?> zonas sin oferta · mismo período de <?= $insight['baseYear']-1 ?> y <?= $insight['baseYear'] ?></summary>
+<div class="scroll" style="max-height:315px"><table><tr><th>Barrio o zona</th><th>Consultas <?= $insight['baseYear']-1 ?></th><th>Consultas <?= $insight['baseYear'] ?></th><th>Acción</th></tr>
 <?php foreach($detail['missing'] as $z):?><tr><td><?= $h($z['zone']) ?></td><td><?= $z['prior']??'Pendiente' ?></td><td><?= $z['hits'] ?></td><td><?= $z['hits']?'Validar interés':($z['prior']?'Revisar interés anterior':'Probar formulario de búsqueda') ?></td></tr><?php endforeach ?>
 </table></div></details>
 </div>

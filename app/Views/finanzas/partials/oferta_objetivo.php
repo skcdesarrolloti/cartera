@@ -3,13 +3,55 @@ $targets=$insight['targets']??[];
 $reference=$insight['reference']??0;
 $cop=static fn($v)=>'$'.number_format($v,0,',','.');
 $bandLabel=static fn($a,$b)=>$a===null?'Pendiente':($b===null?'Desde '.$cop($a):($a?$cop($a).' a ':'').'menos de '.$cop($b));
+$forecastParams=$insight['options']??$projectionOptions??\App\Services\OfferProjection::options();
+$groups=[];
+foreach($targets as $row)$groups[$row['op']][\App\Services\DistrictCoverage::key($row['zone'])][]=$row;
 ?>
 <section id="objetivo-oferta">
-<h2>¿Cuántos inmuebles captar? · <?= $m?$h($months[$m]):'Mes típico' ?> de 2027</h2>
+<style>
+#objetivo-oferta .projection-fields{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin:14px 0}
+#objetivo-oferta .projection-fields label{display:grid;gap:5px;min-width:140px;flex:1}
+#objetivo-oferta input{border:1px solid #aec7db;padding:10px;border-radius:7px;min-width:0;width:100%}
+#objetivo-oferta .zone-summary{cursor:pointer;display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px;background:#edf5fa;border-radius:8px;margin:8px 0}
+#objetivo-oferta .zone-summary strong{margin-right:auto}
+#objetivo-oferta .zone-summary::-webkit-details-marker{display:none}
+#objetivo-oferta .zone-summary:before{content:'▸'}
+#objetivo-oferta details[open]>.zone-summary:before{content:'▾'}
+#objetivo-oferta [hidden]{display:none!important}
+#objetivo-oferta .projection-scroll{overflow:auto}
+#objetivo-oferta small{display:block;white-space:normal;min-width:155px}
+</style>
+<h2>¿Cuántos inmuebles captar?<?= isset($insight['forecastYear'])?' · '.($m?$h($months[$m]):'Mes típico').' de '.$insight['forecastYear']:'' ?></h2>
+<?php if($reference):?>
+<p>Consultas de <?= $m?$h($months[$m]):'enero a '.mb_strtolower($months[$reference]) ?> de <?= $insight['baseYear'] ?> · Oferta al <?= $h($insight['current']['date']??'corte pendiente') ?>. Proyección mensual para validar con Comercial.</p>
+<?php endif ?>
+<?php if(!empty($projectionWarning)):?><p class="warn"><?= $h($projectionWarning) ?></p><?php endif ?>
+<details <?= !empty($projectionWarning)?'open':'' ?>><summary>Parámetros de proyección<?= $forecastParams!==\App\Services\OfferProjection::options()?' · personalizados':'' ?></summary>
+<form method="get" action="#objetivo-oferta" id="forecast-settings">
+<?php foreach(['view'=>'markets','year'=>$year,'month'=>$m,'advisor'=>$selectedAdvisor,'line'=>$line] as $field=>$value):?>
+<input type="hidden" name="<?= $field ?>" value="<?= $h((string)$value) ?>"><?php endforeach ?>
+<div class="projection-fields">
+<?php foreach(\App\Services\OfferProjection::LIMITS as $field=>[$title,,$min,$max]):?>
+<label><?= $title ?><input type="number" required min="<?= $min ?>" max="<?= $max ?>" name="projection[<?= $field ?>]" value="<?= $forecastParams[$field] ?>"></label>
+<?php endforeach ?></div>
+<p>Límites de precio en millones de pesos. Separa los valores con punto y coma. Por ejemplo, 1,5 equivale a $1.500.000.</p>
+<div class="projection-fields">
+<?php foreach(['arriendo','venta'] as $op):?>
+<label><?= ucfirst($op) ?><input required maxlength="200" name="projection[<?= $op ?>]" value="<?= $h($forecastParams[$op]) ?>"></label>
+<?php endforeach ?>
+<button type="submit">Recalcular</button><button type="button" id="projection-reset">Restablecer</button></div>
+<p>La simulación se conserva en este enlace y se refleja en el PDF semanal. No altera presupuestos ni solicitudes registradas.</p>
+</form></details>
+<script>
+document.getElementById('projection-reset').onclick=()=>{
+ const form=document.getElementById('forecast-settings');
+ for(const input of form.querySelectorAll('.projection-fields input'))input.disabled=true;
+ form.requestSubmit();
+};
+</script>
 <?php if(!$targets):?>
-<p class="warn">Estimación pendiente. Se necesita inventario vigente y al menos tres consultas en el mismo segmento del período cerrado de 2026.</p>
+<p class="warn">Estimación pendiente. Revisa el inventario, el período cerrado y el mínimo de <?= $forecastParams['min'] ?> consultas por segmento.</p>
 <?php else:?>
-<p>Consultas de <?= $m?$h($months[$m]):'enero a '.mb_strtolower($months[$reference]) ?> de 2026 frente a la oferta del <?= $h($insight['current']['date']) ?>. Propuesta para validar con Comercial.</p>
 <div id="segment-filters" style="display:flex;flex-wrap:wrap;gap:12px;align-items:end">
 <label>Operación<select id="segment-op"><option value="arriendo">Arriendo</option><option value="venta">Venta</option></select></label>
 <?php foreach(['zone'=>'Barrio','type'=>'Tipo','stratum'=>'Estrato o uso','price'=>'Precio en COP'] as $field=>$title):?>
@@ -18,14 +60,17 @@ $bandLabel=static fn($a,$b)=>$a===null?'Pendiente':($b===null?'Desde '.$cop($a):
 <button id="segment-reset" type="button">Limpiar filtros</button>
 </div>
 <div class="cards" aria-live="polite" style="margin:16px 0">
-<?php foreach(['Objetivo de oferta','Cubiertos hoy','Por captar · estimación','Por validar'] as $i=>$title):?>
-<div class="card" <?= $i===2?'style="background:#d3f3e8"':'' ?>><?= $title ?><b data-result="<?= $i ?>">—</b></div>
+<?php foreach(['Disponibles en los segmentos','Objetivo mensual','Objetivo cubierto','Por captar','Por validar'] as $i=>$title):?>
+<div class="card" <?= $i===3?'style="background:#d3f3e8"':'' ?>><?= $title ?><b data-result="<?= $i ?>">—</b></div>
 <?php endforeach ?></div>
 <p id="segment-note"></p>
-<div class="scroll" style="max-height:420px"><table id="segment-table">
-<thead><tr><?php foreach(['Barrio','Tipo','Estrato o uso','Precio COP','Consultas','Anuncios','Objetivo','Disponibles','Por captar','Por validar','Siguiente paso'] as $title):?><th style="position:sticky;top:0;background:#edf5fb"><?= $title ?></th><?php endforeach ?></tr></thead>
+<?php foreach($groups as $operation=>$zones):foreach($zones as $zoneRows):?>
+<details class="zone-block" hidden>
+<summary class="zone-summary"><strong><?= $h($zoneRows[0]['zone']) ?></strong><span></span></summary>
+<div class="projection-scroll"><table>
+<thead><tr><?php foreach(['Tipo','Estrato o uso','Precio COP','Consultas','Anuncios','Conversión y días en oferta','Disponibles','Objetivo','Cubiertos','Por captar','Por validar','Siguiente paso'] as $title):?><th><?= $title ?></th><?php endforeach ?></tr></thead>
 <tbody>
-<?php foreach($targets as $r):
+<?php foreach($zoneRows as $r):
 $range=$bandLabel($r['low'],$r['high']);
 $action=match(true){
     $r['goal']===null=>'Completar ficha',
@@ -36,23 +81,34 @@ $action=match(true){
 };
 ?>
 <tr data-op="<?= $h($r['op']) ?>" data-zone="<?= $h($r['zone']) ?>" data-type="<?= $h($r['type']) ?>" data-stratum="<?= $h($r['stratum']??'Pendiente') ?>" data-price="<?= $h($range) ?>"
- data-goal="<?= $r['goal'] ?>" data-gap="<?= $r['gap'] ?>" data-verify="<?= $r['verify'] ?>">
-<td><?= $h($r['zone']) ?></td><td><?= $h($r['type']) ?></td><td><?= $h($r['stratum']??'—') ?></td><td><?= $h($range) ?></td>
-<td><?= $r['hits'] ?></td><td><?= $r['ads'] ?></td><td><?= $r['goal']??'—' ?></td><td><?= $r['available']??'—' ?></td>
+ data-available="<?= $r['available'] ?>" data-hits="<?= $r['hits'] ?>" data-goal="<?= $r['goal'] ?>" data-gap="<?= $r['gap'] ?>" data-verify="<?= $r['verify'] ?>">
+<td><?= $h($r['type']) ?></td><td><?= $h($r['stratum']??'—') ?></td><td><?= $h($range) ?></td>
+<td><?= $r['hits'] ?></td><td><?= $r['ads'] ?></td>
+<td><?php if($r['goal']!==null):?>
+<?= $r['baseClosed'] ?> / <?= $r['baseHits'] ?> · <?= number_format(100*$r['rate'],2,',','.') ?>
+<small><?= $r['median']===null?'Sin duración':$r['median'].' días' ?> · <?= $r['sampleSize'] ?> con fechas</small>
+<small><?= $h($r['source']) ?></small>
+<?php else:?>Sin base<?php endif ?></td>
+<td><?= $r['available']??'—' ?></td><td><?= $r['goal']??'—' ?><?= ($r['uncapped']??0)>$forecastParams['max']?'<small>Antes del límite · '.$r['uncapped'].'</small>':'' ?></td>
+<td><?= $r['goal']===null?'—':min($r['goal'],$r['available']) ?></td>
 <td style="color:#006759"><b><?= $r['gap']??'—' ?></b></td><td><?= $r['verify']??'—' ?></td><td><?= $action ?></td>
 </tr>
 <?php endforeach ?>
-</tbody></table></div>
+</tbody></table></div></details>
+<?php endforeach;endforeach ?>
 <details><summary>¿De dónde sale la estimación?</summary>
 <p>Reportes · Cobertura de oferta. Se agrupan consultas por operación, barrio, tipo, estrato y precio del anuncio. Un cliente puede consultar varios anuncios. Los pedidos explícitos se revisan en Solicitudes y cobertura y se mantienen separados.</p>
-<p>Regla piloto desde tres consultas por segmento. Una opción por cada cinco consultas mensuales, redondeando hacia arriba, con máximo tres. Todo el año usa el promedio de <?= $reference ?> meses cerrados. El objetivo es disponibilidad simultánea. Evita sumar los faltantes de distintos meses.</p>
+<p>Cada referencia cuenta una vez por operación. Se muestran los segmentos con al menos <?= $forecastParams['min'] ?> consultas. Disponibles incluye solo las fichas compatibles con esos segmentos. Cubiertos suma el menor entre objetivo y disponibles de cada segmento. Los excedentes de un rango no cubren otro.</p>
+<p>Conversión estimada = anuncios consultados con cierre «Arrendado» o «Vendido» en el período ÷ consultas de los anuncios. Es una aproximación por referencia, sin atribución al cliente. La rotación se mide con la mediana de días desde publicación hasta cierre, con un mínimo de un día. Solo cuenta el último cierre de cada referencia en el período.</p>
+<p>Objetivo = consultas mensuales × conversión estimada × días en oferta ÷ 30,44. Para todo el año usamos el promedio de <?= $reference ?> meses cerrados. Si hay menos de <?= $forecastParams['sample'] ?> cierres con fechas, usamos el mismo tipo y operación en todos los barrios. Si aún falta muestra, usamos una opción por cada <?= $forecastParams['fallback'] ?> consultas mensuales. Aplicamos el margen del <?= $forecastParams['reserve'] ?> %, redondeamos hacia arriba y limitamos a <?= $forecastParams['max'] ?> por segmento.</p>
 <p>Se descuentan las referencias compatibles hasta cubrir el objetivo. Si solo hubo un anuncio, se valida toda la brecha. Si faltan precios o estratos actuales, se reserva la parte que podrían cubrir. Los guiones indican datos insuficientes. Un barrio sin anuncios requiere investigación.</p>
 <p>Se excluyen las consultas de anuncios mixtos. La oferta mixta cuenta en cada operación habilitada. No sumes arriendo y venta. Los rangos usan el precio registrado en la ficha y excluyen el extremo superior.</p>
 </details>
 <script>
 (()=>{
  const box=document.getElementById('objetivo-oferta'),op=box.querySelector('#segment-op');
- const filters=[...box.querySelectorAll('[data-field]')],rows=[...box.querySelectorAll('#segment-table tbody tr')];
+ const filters=[...box.querySelectorAll('[data-field]')],rows=[...box.querySelectorAll('tbody tr')];
+ const blocks=[...box.querySelectorAll('.zone-block')];
  const render=(changed=-1)=>{
    let list=rows.filter(r=>r.dataset.op===op.value);
    filters.forEach((f,i)=>{
@@ -65,19 +121,50 @@ $action=match(true){
    });
    const visible=new Set(list);
    rows.forEach(r=>r.hidden=!visible.has(r));
-   const valid=list.filter(r=>r.dataset.goal);
-   const total=k=>valid.reduce((sum,r)=>sum+Number(r.dataset[k]),0);
-   const goal=total('goal'),gap=total('gap'),check=total('verify');
-   box.querySelectorAll('[data-result]').forEach((el,i)=>el.textContent=valid.length?[goal,goal-gap-check,gap,check][i]:'—');
+   const totals=items=>{
+     const valid=items.filter(r=>r.dataset.goal!=='');
+     const sum=k=>valid.reduce((n,r)=>n+Number(r.dataset[k]),0);
+     const goal=sum('goal'),gap=sum('gap'),check=sum('verify');
+     return valid.length?[sum('available'),goal,goal-gap-check,gap,check]:Array(5).fill('—');
+   };
+   const result=totals(list);
+   box.querySelectorAll('[data-result]').forEach((el,i)=>el.textContent=result[i]);
+   for(const block of blocks){
+     const items=[...block.querySelectorAll('tbody tr')].filter(r=>visible.has(r));
+     block.hidden=!items.length;
+     if(block.hidden)continue;
+     const [stock,goal,covered,gap,check]=totals(items);
+     const hits=items.reduce((n,r)=>n+Number(r.dataset.hits),0);
+     block.querySelector('summary span').textContent=hits+' consultas · Disponibles '+stock+' · Cubiertos '+covered+' de '+goal+' · Captar '+gap+' · Validar '+check+' · Ver detalle';
+   }
+   const pending=list.filter(r=>!r.dataset.goal).length;
    box.querySelector('#segment-note').textContent=list.length?
-     list.length+' segmentos · '+(list.length-valid.length)+' sin estimación. Confirma las preferencias antes de invertir en pauta.':
+     list.length+' segmentos · '+pending+' sin estimación. Abre un barrio para revisar los rangos y el cálculo.':
      'Sin segmentos con suficiente información. La demanda puede existir aunque falten anuncios.';
-   box.querySelector('.scroll').hidden=!list.length;
+   const url=new URL(location.href);
+   url.searchParams.set('operation',op.value);
+   for(const f of filters)f.value?url.searchParams.set(f.dataset.field,f.value):url.searchParams.delete(f.dataset.field);
+   history.replaceState(null,'',url);
  };
  op.onchange=()=>render();
  filters.forEach((f,i)=>f.onchange=()=>render(i));
  box.querySelector('#segment-reset').onclick=()=>render();
+ const saved=new URLSearchParams(location.search);
+ if(saved.get('operation')==='venta')op.value='venta';
  render();
+ filters.forEach((f,i)=>{
+   const value=saved.get(f.dataset.field);
+   if(value&&[...f.options].some(o=>o.value===value)){f.value=value;render(i)}
+ });
+ for(const form of [document.getElementById('forecast-settings'),document.getElementById('advisor-year')]){
+   form?.addEventListener('submit',()=>{
+     for(const f of [op,...filters]){
+       if(!f.value)continue;
+       const input=document.createElement('input');
+       input.type='hidden';input.name=f.dataset.field||'operation';input.value=f.value;form.append(input);
+     }
+   });
+ }
 })();
 </script>
 <?php endif ?>

@@ -24,11 +24,14 @@ foreach($modules as $key=>$label){
 <br><?php endif ?><small>Inteligencia inmobiliaria · <?= $workArea==='markets'?'Mercadeo':($sales?'Ventas':'Arriendos') ?></small>
 <h1><?= $workLabels[$workArea] ?></h1></div>
 <form method="get" id="advisor-year">
+<?php if($view==='markets')foreach($projectionOptions??[] as $key=>$value)if(is_scalar($value)):?>
+<input type="hidden" name="projection[<?= $h($key) ?>]" value="<?= $h((string)$value) ?>">
+<?php endif ?>
 <input type="hidden" name="view" value="<?= $supervision?'supervision':$view ?>">
 <?php if($workArea==='markets'||!empty($personalLine)):?><input type="hidden" name="line" value="<?= $line ?>">
 <?php else:?><label>Línea<select name="line"><option value="arriendo">Arriendos</option><option value="venta" <?= $sales?'selected':'' ?>>Ventas</option></select></label><?php endif ?>
 <label>Año<select id="report-year" name="year">
-<?php foreach([2026,2027] as $yr):?><option value="<?= $yr ?>" <?= $year===$yr?'selected':'' ?>><?= $yr ?></option><?php endforeach ?>
+<?php foreach(($view==='markets'?($marketYears??[2026,2027]):[2026,2027]) as $yr):?><option value="<?= $yr ?>" <?= $year===$yr?'selected':'' ?>><?= $yr ?></option><?php endforeach ?>
 </select></label>
 <label>Período<select name="periodo">
 <?php foreach([0=>'Todo el año']+$months as $num=>$monthName):?><option value="<?= $num ?>" <?= $num===$period?'selected':'' ?>><?= $monthName ?></option><?php endforeach ?></select></label>

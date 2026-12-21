@@ -134,7 +134,7 @@ final class MarketIntelligence
         return AdvisorMonthlyPdf::encode($pages);
     }
 
-    public static function load(int $year,int $month,int $cut,array $auth):array
+    public static function load(int $year,int $month,int $cut,array $auth,array $options=[]):array
     {
         $now=new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota'));
         $liveMonth=$month&&$year===(int)$now->format('Y')&&$month===(int)$now->format('n');
@@ -156,7 +156,7 @@ final class MarketIntelligence
             isset($tot['total_tickets'])?(int)$tot['total_tickets']:null,isset($tot['tickets_con_estudio'])?(int)$tot['tickets_con_estudio']:null);
         $supply=[];$profiles=null;
         if($closed){
-            try{$supply=DistrictCoverage::load($year,$month?:$cut,'',$month?:1,true,$through);}
+            try{$supply=DistrictCoverage::load($year,$month?:$cut,'',$month?:1,true,$through,$options);}
             catch(\Throwable){error_log('Inventario al corte pendiente');}
         }
         if($closed&&$tot){
@@ -167,7 +167,7 @@ final class MarketIntelligence
             }catch(\Throwable){error_log('Cobertura comercial pendiente');}
         }
         $offer=RentalOffer::load($year,$month,$cut,0,$profiles,$supply);
-        $market=MarketInventory::load($year,$month,$cut,$source['sales']??[],$profiles,$supply);
+        $market=MarketInventory::load($year,$month,$cut,$source['sales']??[],$profiles,$supply,$options);
         return compact('channels','offer','market','origins','through');
     }
 }
