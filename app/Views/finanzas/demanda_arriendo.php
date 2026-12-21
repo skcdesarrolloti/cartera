@@ -19,9 +19,7 @@ $bars=static function(array $values,int $base)use($h,$pct,$num){
 ?>
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= $title ?> · SKC</title>
-<style><?php require __DIR__.'/demanda.css'; ?></style></head><body><div class="shell"><aside><a class="sidebar-title" href="<?= $h($base) ?>/finanzas/dashboard">SKC · Gestión financiera</a>
-<?php require dirname(__DIR__).'/dashboard/partials/legacy_sidebar_menu.php'; ?></aside><main>
-<?php
+<style><?php require __DIR__.'/demanda.css'; ?></style></head><body><div class="shell"><?php
 $origin=$_GET['origin']??'month';
 if(!in_array($origin,['markets','supervision'],true)||($origin==='supervision'&&!$manager)||($origin==='markets'&&!\App\Services\SalesReview::marketing($_SESSION['cartera_auth']??[])))$origin='month';
 $backAdvisor=$origin==='markets'?max(0,(int)($_GET['backAdvisor']??0)):$id;
@@ -29,16 +27,11 @@ $backLine=$origin==='markets'?(($_GET['backLine']??'')==='venta'?'venta':'arrien
 $returnFilters=['origin'=>$origin,'backAdvisor'=>$backAdvisor,'backLine'=>$backLine];
 $viewUrl=static fn($view)=>$url.'?'.http_build_query(['view'=>$view,'year'=>$year,'month'=>$month,'advisor'=>$id]+$returnFilters);
 $backUrl=static fn($dest)=>$base.\App\Controllers\AdvisorReviewController::PATH.'?'.http_build_query(['view'=>$dest,'line'=>$backLine,'year'=>$year,'month'=>$month,'advisor'=>$backAdvisor]);
-?>
+$intelModule=$origin;
+$intelContext=['line'=>$backLine,'year'=>max(2026,min(2027,$year)),'month'=>$month,'advisor'=>$backAdvisor];
+require __DIR__.'/partials/intelligence_sidebar.php'; ?>
+<main>
 <header>
-<?php if($year>=2026):?>
-<nav class="groups" aria-label="Inteligencia inmobiliaria">
-<?php foreach(['month'=>'Consultores','markets'=>'Inteligencia de Mercados','supervision'=>'Supervisión'] as $dest=>$caption):
-if($dest==='markets'&&!\App\Services\SalesReview::marketing($_SESSION['cartera_auth']??[]))continue;
-if($dest==='supervision'&&!$manager)continue;?>
-<a href="<?= $h($backUrl($dest)) ?>" <?= $dest===$origin?'aria-current="true"':'' ?>><?= $caption ?></a>
-<?php endforeach ?></nav>
-<?php endif ?>
 <div class="head"><?php if($year>=2026):?><a class="switch-tool" href="<?= $h($backUrl($origin)) ?>">← Volver a <?= ['markets'=>'Inteligencia de Mercados','supervision'=>'Supervisión','month'=>'Consultores'][$origin] ?></a><?php else:?><div class="kicker">Inteligencia inmobiliaria / Mercadeo y demanda</div><?php endif ?>
 <small>Consulta del <?= $now->format('d/m/Y H:i') ?> · Bogotá</small></div>
 <div class="head"><h1><?= $title ?></h1>

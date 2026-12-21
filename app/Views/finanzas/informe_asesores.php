@@ -17,9 +17,6 @@ main>.advisor-menu{padding:14px 20px 0}
 #advisor-year{align-items:end}#advisor-year select{max-width:245px;padding:8px 10px}#advisor-year label{font-size:14px;color:#35536b}#report-year{display:block;min-width:92px;font-weight:600}
 #advisor-year button{padding:8px 14px}
 .advisor-menu nav{position:relative;flex-wrap:nowrap;white-space:nowrap;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#8aafc8 transparent;overscroll-behavior-x:contain}
-.module-row{background:#eef4f9;padding:5px;border-radius:10px;gap:5px}
-.module-row a{flex:1 0 auto;text-align:center;text-decoration:none;padding:10px 14px;font-weight:650;color:#244867;border-radius:7px}
-.module-row a:hover{background:#dce9f3}.module-row a[aria-current]{background:#175c93;color:#fff}
 .advisor-menu .report-nav{margin:5px 0 0;border:none;gap:2px 18px;flex-wrap:wrap}
 .advisor-menu .report-nav a{font-size:14px;padding:9px 2px}.advisor-menu .report-nav a[aria-current]{color:#006a64;background:#eef9f7;border-radius:6px 6px 0 0;padding-inline:8px}
 .report-download{display:flex;gap:8px;flex-wrap:wrap}
@@ -40,7 +37,7 @@ main [hidden]{display:none!important}
 .advisor-menu .report-nav a:hover{color:#00776d}
 .advisor-menu a:focus-visible{outline:2px solid #007c76;outline-offset:-2px}
 @media(min-width:900px) and (min-height:720px){main>.advisor-menu{position:sticky;top:0;z-index:5;box-shadow:0 4px 10px #15375409}main [id]{scroll-margin-top:var(--bar-height,230px)}}
-@media(max-width:850px){main>.advisor-menu{padding:12px 12px 0}.advisor-title h1{font-size:19px}.module-row a{padding:8px 10px}}
+@media(max-width:850px){main>.advisor-menu{padding:12px 12px 0}.advisor-title h1{font-size:19px}}
 @media screen{.switching [data-panel]:not(.current){display:none}}
 .report-nav{flex-wrap:wrap;gap:6px 16px;border-bottom:1px solid #d6e4ec;margin-bottom:16px}
 .report-nav a{padding:8px 3px;text-decoration:none;color:#496179;font-weight:600;border-bottom:3px solid transparent}
@@ -61,8 +58,11 @@ main [hidden]{display:none!important}
 #solicitudes input,#solicitudes textarea,#solicitudes select{width:100%;padding:9px;border:1px solid #aac2d5;border-radius:7px;font:inherit}
 #solicitudes textarea{min-height:74px}
 @media print{#solicitudes form,body.sales aside,body.sales header,body.sales button{display:none!important}body.sales .shell{display:block}body.sales .scroll{overflow:visible}body.sales article{break-inside:avoid}}
-</style></head><body class="<?= $view==='markets'?'market':(!empty($sales)?'sales':'') ?>"><div class="shell"><aside><b>SKC · Gestión financiera</b>
-<?php require dirname(__DIR__).'/dashboard/partials/legacy_sidebar_menu.php'; ?></aside><main>
+</style></head><body class="<?= $view==='markets'?'market':(!empty($sales)?'sales':'') ?>"><div class="shell"><?php
+$intelContext=['line'=>!empty($sales)?'venta':'arriendo','year'=>$year,'month'=>$m??0,'advisor'=>$selectedAdvisor??$id];
+$intelModule=!empty($supervision)?'supervision':$view;
+require __DIR__.'/partials/intelligence_sidebar.php'; ?>
+<main>
 <?php require __DIR__.'/partials/asesor_menu.php'; ?>
 <?php if($view==='markets'): require __DIR__.'/partials/mercados.php';
 elseif(!empty($sales)&&$view==='month'): require __DIR__.'/partials/asesor_ventas.php';

@@ -25,7 +25,7 @@ foreach([2026,2027] as $year){
             }
             if((!in_array($view,['markets','marketing'],true)&&!str_contains($html,'>Consolidado</option>'))||!str_contains($html,'>Todo el año</option>'))
                 throw new Exception('Falta el consolidado o el período anual');
-            if(substr_count($html,'aria-current="page"')!==1||!str_contains($html,'value="2837"'))throw new Exception('Selector');
+            if(str_contains($html,'class="module-row"')||str_contains($html,'aria-label="Informes comerciales"')||!str_contains($html,'value="2837"'))throw new Exception('Selector');
             if(in_array($view,['markets','marketing'],true)){
                 foreach(['Demanda y oferta','Gestión del inventario','Captación y propietarios','Mercado y publicidad','Plan y seguimiento'] as $title)
                     if(!str_contains($html,'>'.$title.'</a>'))throw new Exception('Mercados · '.$title);
@@ -48,5 +48,19 @@ foreach([2026,2027] as $year){
             }
         }
     }
+}
+
+$sidebarSections=(new \App\Navigation\DashboardSidebarMenuBuilder())->build(2026,11,1,0,'','informe_anio');
+$_SERVER['REQUEST_URI']='/public/finanzas/objetivos-estrategicos/demanda';
+$intelContext=['line'=>'arriendo','year'=>2026,'month'=>11,'advisor'=>2837];
+$base='';
+foreach([['Consultor de Arriendo','month','Consultores',1],['Mercadeo','markets','Inteligencia de Mercados',2],['Gerencia General','supervision','Supervisión',3]] as [$role,$intelModule,$title,$count]){
+    $_SESSION['cartera_auth']=['cargo'=>$role,'id_empleado'=>2837];
+    ob_start();
+    require __DIR__.'/../app/Views/finanzas/partials/intelligence_sidebar.php';
+    $html=ob_get_clean();
+    preg_match('~<details class="skc-tree".*?</details>~s',$html,$tree);
+    if(substr_count($tree[0],'<a ')!==$count||!str_contains($tree[0],'aria-current="page">'.$title.'</a>')||
+        substr_count($tree[0],'year=2026&amp;month=11&amp;advisor=2837')!==$count)throw new Exception("Menú incorrecto para $role");
 }
 echo "Navegación por espacios, dos años y períodos verificada\n";

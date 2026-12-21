@@ -39,7 +39,7 @@ $menuHref = static function (string $href) use ($basePath): string {
         <?php
         $intelPath=(string)parse_url($_SERVER['REQUEST_URI']??'',PHP_URL_PATH);
         $intelInside=str_ends_with($intelPath,'/objetivos-estrategicos/demanda')||str_ends_with($intelPath,'/objetivos-estrategicos/asesores');
-        $intelActive=match($_GET['view']??''){'marketing','markets'=>1,'weekly','supervision'=>2,default=>0};
+        $intelActive=match($intelModule??$_GET['view']??''){'marketing','markets'=>1,'weekly','supervision'=>2,default=>0};
         ?>
         <details class="skc-tree" <?= $intelInside?'open':'' ?>>
           <summary><?= htmlspecialchars($entry['label']) ?></summary>
@@ -47,7 +47,7 @@ $menuHref = static function (string $href) use ($basePath): string {
             if($groupIndex===1&&!\App\Services\SalesReview::marketing($_SESSION['cartera_auth']??[]))continue;
             if($groupIndex===2&&!\App\Services\DemandJourney::manager($_SESSION['cartera_auth']??[]))continue;
             $destination=$menuHref($leaf['href']);
-            if($intelInside)$destination.='&'.http_build_query(['line'=>($_GET['line']??'')==='venta'?'venta':'arriendo','advisor'=>(int)($_GET['advisor']??0),'year'=>max(2026,min(2027,(int)($year??2026))),'month'=>(int)($_GET['month']??$_GET['periodo']??0)]);
+            if($intelInside)$destination.='&'.http_build_query($intelContext??['line'=>($_GET['line']??'')==='venta'?'venta':'arriendo','advisor'=>(int)($_GET['advisor']??0),'year'=>max(2026,min(2027,(int)($year??2026))),'month'=>(int)($_GET['month']??$_GET['periodo']??0)]);
           ?>
           <a class="menu-link sub" href="<?= htmlspecialchars($destination) ?>" <?= $intelInside&&$groupIndex===$intelActive?'aria-current="page"':'' ?>><?= htmlspecialchars($leaf['label']) ?></a>
           <?php endforeach ?>

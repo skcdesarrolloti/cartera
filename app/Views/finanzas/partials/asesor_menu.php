@@ -17,10 +17,11 @@ foreach($modules as $key=>$label){
 <header class="advisor-menu">
 <div class="advisor-title">
 <div>
-<?php if(!empty($personalLine)&&$view==='month'):?>Mi informe<?php elseif($workArea!=='month'||$view!=='month'||$selectedAdvisor):?>
+<?php if($workArea==='month'):?>
+<?php if(!empty($personalLine)&&$view==='month'):?>Mi informe<?php elseif($view!=='month'||$selectedAdvisor):?>
 <a href="?<?= $h(http_build_query(['view'=>'month','line'=>$line,'year'=>$year,'month'=>$period,'advisor'=>$workArea==='month'&&$view==='month'?0:$selectedAdvisor])) ?>">← <?= $workArea==='month'&&$view==='month'?'Volver al equipo':'Volver a Consultores' ?></a>
 <?php else:?><a href="<?= $h($base.\App\Controllers\StrategicObjectivesController::PATH) ?>?presupuesto_anio=<?= $year ?>">← Objetivos estratégicos</a><?php endif ?>
-<br><small>Inteligencia inmobiliaria · <?= $workArea==='markets'?'Mercadeo':($sales?'Ventas':'Arriendos') ?></small>
+<br><?php endif ?><small>Inteligencia inmobiliaria · <?= $workArea==='markets'?'Mercadeo':($sales?'Ventas':'Arriendos') ?></small>
 <h1><?= $workLabels[$workArea] ?></h1></div>
 <form method="get" id="advisor-year">
 <input type="hidden" name="view" value="<?= $supervision?'supervision':$view ?>">
@@ -42,11 +43,7 @@ foreach($modules as $key=>$label){
 <?php elseif(!empty($weekKey)):?><input type="hidden" name="week" value="<?= $weekKey ?>"><?php endif ?>
 <button><?= $sales&&$workArea!=='markets'?'Consultar y actualizar':'Aplicar' ?></button>
 </form></div>
-<nav class="module-row" aria-label="Informes comerciales">
-<?php foreach($workLabels as $key=>$label):if($key==='markets'&&isset($mayUpdate)&&!$mayUpdate)continue;if($key==='supervision'&&isset($manager)&&!$manager)continue;?>
-<a href="?<?= $h(http_build_query(['view'=>$key,'line'=>$line,'advisor'=>$selectedAdvisor,'year'=>$year,'month'=>$period])) ?>" <?= $workArea===$key?'aria-current="page"':'' ?>><?= $label ?></a>
-<?php endforeach ?></nav>
-<nav class="report-nav" aria-label="Secciones de <?= $modules[$view] ?>">
+<nav class="report-nav" aria-label="Secciones de <?= $workLabels[$workArea] ?>">
 <?php
 $to=static fn($dest,$hash='')=>'?'.http_build_query(['view'=>$dest,'line'=>$line,'year'=>$year,'month'=>$period,'advisor'=>$selectedAdvisor]+(empty($weekKey)?[]:['week'=>$weekKey])).$hash;
 $demand=static fn($key)=>$base.\App\Controllers\RentalDemandController::PATH.'?'.http_build_query(['view'=>$key,'line'=>$line,'year'=>$year,'month'=>$period,'advisor'=>$selectedAdvisor,'origin'=>$workArea]);
@@ -72,11 +69,12 @@ if($workArea==='month'){
     $tabs['Plan y seguimiento']=$view==='marketing'&&$year===2027?'#plan':$markets.'#seguimiento';
 }else{
     $super=$view==='weekly'?$to('supervision'):'';
-    $tabs['Equipo']=$super.($sales?'#resumen':'#equipo');
-    $tabs['Alertas']=$demand('alertas');
+    $tabs['Equipo comercial']=$super.($sales?'#resumen':'#equipo');
+    $tabs['Alertas e intervención']=$demand('alertas');
     if(!$sales&&$id&&$period)$tabs['Evaluación individual']=$super.'#desarrollo';
     if(!$sales||!empty($showRequests))$tabs['Reuniones y compromisos']=$super.(!$sales&&!empty($canReview)&&isset($data['development']['questions'])?'#reunion':'#solicitudes');
     if(!$sales)$tabs['Seguimiento semanal']=$view==='weekly'?'#corte':$to('weekly');
+    if(!empty($mayUpdate))$tabs['Seguimiento a Mercadeo']=$to('markets','#necesidades');
     if(!empty($canDiagnose)&&!empty($mayUpdate))$tabs['Portales']=$to('markets','#portales');
 }
 foreach($tabs as $label=>$dest):?>
@@ -97,9 +95,8 @@ foreach($tabs as $label=>$dest):?>
 (()=>{
  const header=document.querySelector('.advisor-menu'),year=document.getElementById('report-year');
  new ResizeObserver(()=>header.parentElement.style.setProperty('--bar-height',(header.offsetHeight+10)+'px')).observe(header);
- const nav=header.querySelector('.module-row'),sub=header.querySelector('.report-nav');
+ const sub=header.querySelector('.report-nav');
  const reveal=(bar,item)=>{if(item)bar.scrollLeft=item.offsetLeft-(bar.clientWidth-item.offsetWidth)/2};
- reveal(nav,nav.querySelector('[aria-current]'));
  const mark=()=>{
    const key=location.hash.slice(1);
    const aliases={score:'kpi',actividad:'resumen','detalle-mes':'indicadores',documentos:'evaluacion',cupos:'portales',acuerdos:'solicitudes'};
@@ -197,7 +194,7 @@ foreach($tabs as $label=>$dest):?>
    const text=label.textContent;
    form.addEventListener('change',()=>{label.textContent=changed()?'Actualizar antes de descargar':text});
  });
- for(const a of [...nav.children,...sub.children])a.addEventListener('click',e=>{
+ for(const a of [...document.querySelectorAll('#intel-sidebar .skc-tree a'),...sub.children])a.addEventListener('click',e=>{
    if(!year.reportValidity()){e.preventDefault();return}
 
 
