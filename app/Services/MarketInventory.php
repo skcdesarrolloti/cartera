@@ -13,7 +13,7 @@ final class MarketInventory
 
     public static function inventory(array $source):array
     {
-        $segments=$units=$issues=$seen=$interest=[];
+        $routes=$unclear=$segments=$units=$issues=$seen=$interest=[];
         $modes=['arriendo'=>0,'mixta'=>0,'venta'=>0];
         $occupied=$duplicates=$uncertain=0;
         foreach($source['inmuebles']??[] as $r){
@@ -30,6 +30,10 @@ final class MarketInventory
                 continue;
             }
             $seen[$ref]=$signature;
+            $zoneKey=DistrictCoverage::key($r['clave_barrio']??$r['barrio']??'');
+            $route=trim((string)($r['ruta']??''));
+            $use=self::stratum($r['estrato']??null);
+            if($zoneKey&&$route&&$use)$routes[$zoneKey][$r['tipo']][$route.'|'.$use]=true;
             $hits=$r['consultas']['tareas']??null;
             if($hits>0&&$mode!=='mixta'&&!empty($r['barrio'])&&!empty($r['tipo'])){
                 $key=$mode.'|'.DistrictCoverage::key($r['barrio']).'|'.$r['tipo'];
@@ -44,16 +48,19 @@ final class MarketInventory
                     'stratum'=>$stratum,'low'=>$low,'high'=>$high,'hits'=>0,'ads'=>0];
                 $segments[$group]['hits']+=(int)$hits;
                 $segments[$group]['ads']++;
+                if($low!==null&&$route&&$stratum)$segments[$group]['prices'][$route][]=(int)$price;
             }
             if($status==='incierto'){
                 $uncertain++;
+                if(!$leased&&$mode!=='venta')$unclear['arriendo'][$zoneKey]=true;
+                if($mode!=='arriendo')$unclear['venta'][$zoneKey]=true;
                 if(DistrictCoverage::key($r['estado_actual']??'')==='publico')$issues[]=['Fecha incierta',$label,$ref];
             }
             if($status!=='disponible')continue;
             if($leased&&$mode==='arriendo'){$issues[]=['Verificar contrato vigente',$label,$ref];continue;}
             if($leased&&$mode==='mixta'){$occupied++;$issues[]=['Mixto ocupado · solo venta',$label,$ref];}
             $modes[$mode]++;
-            $units[]=['ref'=>$ref,'zone'=>$r['barrio']?:'Sin barrio','type'=>$r['tipo']?:'Sin tipo','mode'=>$mode,
+            $units[]=['ref'=>$ref,'zoneKey'=>$zoneKey,'zone'=>$r['barrio']?:'Sin barrio','type'=>$r['tipo']?:'Sin tipo','mode'=>$mode,
                 'rent'=>$mode!=='venta'&&!$leased,'sale'=>$mode!=='arriendo','canon'=>$r['canon']??null,
                 'price'=>$r['precio_venta']??null,'area'=>$r['area_m2']??null,'queries'=>$r['consultas']['tareas']??null,
                 'days'=>empty($r['dias_publicado']['incierto'])?($r['dias_publicado']['dias']??null):null,
@@ -61,7 +68,7 @@ final class MarketInventory
         }
         if(!$seen)return [];
         $date=substr($source['corte']['fecha']??'',0,10);
-        return compact('date','units','modes','occupied','duplicates','uncertain','issues','interest','segments');
+        return compact('date','units','modes','occupied','duplicates','uncertain','issues','interest','segments','routes','unclear');
     }
 
     public static function signals(array $stock,array $current):array
@@ -131,6 +138,7 @@ final class MarketInventory
                 $verify=$row['ads']===1?$gap:min($gap,$unknown);
                 $gap-=$verify;
             }
+            unset($row['prices']);
             $rows[]=$row+compact('available','unknown','goal','gap','verify');
         }
         usort($rows,static fn($a,$b)=>[$b['gap']??-1,$b['verify'],$b['hits']]<=>[$a['gap']??-1,$a['verify'],$a['hits']]);
@@ -144,11 +152,17 @@ final class MarketInventory
             'current'=>['route'=>'reportes/oferta/cobertura','desde'=>$now->format('Y-m-01'),'fecha_corte'=>$now->format('Y-m-d'),'incluir_inmuebles'=>1]];
         foreach(['arriendo'=>'Arriendo','mixta'=>'Arriendo/Venta','venta'=>'Venta'] as $k=>$category)
             $queries[$k]=['route'=>'reportes/oferta','year'=>(int)$now->format('Y'),'categoria'=>$category];
+        $queries['zones']=['route'=>'barrios/listar','detalle'=>1];
         $reference=StrategicObjectivesService::closedMonth(2026);
         if($year===2027&&$reference&&$month<=$reference){
             $end=(new \DateTimeImmutable(sprintf('2026-%02d-01',$month?:$reference)))->format('Y-m-t');
             $start=sprintf('2026-%02d-01',$month?:1);
             $queries['base']=['route'=>'reportes/oferta/cobertura','desde'=>$start,'fecha_corte'=>$end,'incluir_inmuebles'=>1];
+        }
+        if($reference&&$month<=$reference){
+            $priorEnd=(new \DateTimeImmutable(sprintf('2025-%02d-01',$month?:$reference)))->format('Y-m-t');
+            $priorStart=sprintf('2025-%02d-01',$month?:1);
+            $queries['prior']=['route'=>'reportes/oferta/cobertura','desde'=>$priorStart,'fecha_corte'=>$priorEnd,'incluir_inmuebles'=>1];
         }
         $data=AdvisorReview::readSeries($queries);
         $current=self::inventory($data['current']??[]);
@@ -209,6 +223,12 @@ final class MarketInventory
             $history=self::inventory($data['base']);
         }
         $targets=self::targets($history,$current,$month,$reference);
-        return compact('targets','reference','signals','current','stock','quotas','agents','counts','strata','byMonth','needs','media');
+        $prior=null;
+        if(isset($priorEnd)&&substr($data['prior']['corte']['fecha']??'',0,10)===$priorEnd
+            &&substr($data['prior']['corte']['ventana_desde']??'',0,10)===$priorStart)
+            $prior=self::inventory($data['prior'])?:null;
+        $pairs=$profiles===null?null:DistrictCoverage::cross($supply,$profiles,'');
+        $weekly=MarketWeekly::build($data['zones']['items']??[],$current,$history,$prior,$targets,$pairs,$month,$reference,$year);
+        return compact('weekly','targets','reference','signals','current','stock','quotas','agents','counts','strata','byMonth','needs','media');
     }
 }

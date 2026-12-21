@@ -8,6 +8,7 @@ if(!empty($marketData['through']))$periodLabel.=' · parcial al '.date('d/m/Y',s
 $demandUrl=static fn($key)=>$base.\App\Controllers\RentalDemandController::PATH.'?'.http_build_query(['view'=>$key,'year'=>$year,'month'=>$m,'advisor'=>0,'origin'=>'markets','backAdvisor'=>$selectedAdvisor,'backLine'=>$line]);
 $insight=$marketData['market']??[];
 require __DIR__.'/oferta_objetivo.php';
+require __DIR__.'/mercados_invisible.php';
 ?>
 <section id="estrategia">
 <h2>Solicitudes y cobertura · Arriendos · <?= $h($periodLabel) ?></h2>

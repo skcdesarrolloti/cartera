@@ -191,6 +191,12 @@ final class AdvisorReviewController
                 try{$marketData=\App\Services\MarketIntelligence::load($year,$m,$cut,$_SESSION['cartera_auth']);}
                 catch(\Throwable){$message='La consulta de Mercadeo está incompleta. Vuelve a actualizar.';}
             }
+            if($view==='markets'&&$r->query('weeklyPdf')==='1'){
+                $weekly=$marketData['market']['weekly']??[];
+                if(!$weekly){http_response_code(409);echo 'Falta cobertura para el informe semanal.';return;}
+                $this->pdf(\App\Services\MarketWeeklyPdf::render($weekly),'SKC-Mercadeo-'.str_replace('/','-',$weekly['date']).'-'.$year.'-'.$m);
+                return;
+            }
             if($view==='markets'&&$r->query('portalPdf')==='1'){
                 if(empty($marketData['channels'])&&empty($marketData['market'])){http_response_code(409);echo 'Sin datos conciliados para este corte.';return;}
                 $caption=$m?Review::MONTHS[$m].' '.$year:($cut?'Enero a '.mb_strtolower(Review::MONTHS[$cut]).' de '.$year:'Plan '.$year);
