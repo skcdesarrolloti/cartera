@@ -168,15 +168,10 @@ final class AdvisorReviewController
             catch(\Throwable){error_log('Objetivos de Mercadeo pendientes de conciliación');}
             $model=$actualChannels=$modelHistory=$channelAds=[];
             $owners=[];
-            $ownerActual=$weeklyNeeds=[];
+            $ownerActual=$promotionData=[];
             $marketToday=(new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota')))->format('Y-m-d');
-            try{
-                $week=\App\Services\MarketGrowth::weekFor($year,$m,$marketToday);
-                if($week>=\App\Services\PropertyNeeds::START&&$week<=$marketToday&&sprintf('%04d-%02d-01',$year,$m?:1)<=$marketToday){
-                    $log=new \App\Repositories\PropertyNeedsLog($db,$area);
-                    $weeklyNeeds=\App\Services\PropertyNeeds::report($log->rows(),$marketToday,$week);
-                }
-            }catch(\Throwable){error_log('Bitácora semanal de Mercadeo no disponible');}
+            try{$promotionData=\App\Services\PromotionScore::load($year,$m,$cut);}
+            catch(\Throwable){error_log('Indicadores de Promoción pendientes');}
             if($cut&&$m<=$cut){
                 if($year<2027){
                     try{

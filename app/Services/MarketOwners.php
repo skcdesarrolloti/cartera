@@ -42,8 +42,7 @@ final class MarketOwners
             'desde'=>$from,'hasta'=>$to,
             'incluir_resumen'=>1,'limite'=>1,'rol'=>'gerencia'
         ];
-        $reports=ReportesApi::many(['owners'=>$query,'all'=>['linea'=>'todas']+$query,
-            'pending'=>['linea'=>'todas','estado'=>'en_gestion,pausada,perdida,descartada','limite'=>500,'incluir_resumen'=>0]+$query]);
+        $reports=ReportesApi::many(['owners'=>$query]);
         [$raw,$status]=$reports['owners']??[false,0];
         $report=json_decode((string)$raw,true);
         if($status!==200||empty($report['success'])){
@@ -58,42 +57,8 @@ final class MarketOwners
         $range=$dates?min($dates).' a '.max($dates):'sin fechas';
         $notice="Control de la fuente · $range · ".count($rows)." filas · suma $sum · total informado $declared.";
         $result=self::build($report,$prior,$cut);
-        if($result){
-            $notice='';
-            [$allRaw,$allStatus]=$reports['all']??[false,0];
-            $all=json_decode((string)$allRaw,true);
-            if($allStatus===200&&!empty($all['success'])&&($all['filters']['linea']??'todas')==='todas'){
-                try{
-                    $control=self::build($all,$prior,$cut,'todas');
-                    if($control){
-                        $result['control']=$control['total'];
-                        [$body,$code]=$reports['pending']??[false,0];
-                        if($code===200)$result['review']=self::review(json_decode((string)$body,true)?:[],$from,$to,$control['total']);
-                    }
-                }catch(\Throwable){error_log('Control de oportunidades de todas las líneas no disponible');}
-            }
-        }
+        if($result)$notice='';
         return $result;
-    }
-
-    public static function review(array $payload,string $from,string $to,array $control):array
-    {
-        if(empty($payload['success'])||!empty($payload['siguiente_cursor']))return [];
-        $rows=[];$lost=0;
-        foreach($payload['oportunidades']??[] as $record){
-            $g=$record['gestion']??[];
-            $date=substr((string)($g['creada_en']??''),0,10);
-            if($date<$from||$date>$to)continue;
-            $id=(int)($record['id_ticket_captacion']??0);
-            if(!$id||isset($rows[$id])||!empty($record['resultado']['id_captacion']))return [];
-            $state=$g['estado']??'';
-            if($state==='perdida')$lost++;
-            $rows[$id]=[$date,$state,$g['estado_comercial']??'',$record['modalidad']??'',
-                $g['motivo_perdida']['categoria']??'',$g['motivo_perdida']['codigo']??''];
-        }
-        if(count($rows)!==$control['n']-$control['cap']||$lost!==$control['lost'])return [];
-        ksort($rows);
-        return $rows;
     }
 
     private static function number($v):int

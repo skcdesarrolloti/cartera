@@ -7,17 +7,6 @@ final class MarketGrowth
     private const METRICS=[3=>'Precaptaciones',5=>'Captaciones',14=>'Estudios',9=>'Negocios entregados',50=>'Desocupaciones máximas'];
     public const RENTAL_PLAN_2027=[604,107,573,270,270];
 
-    public static function weekFor(int $year,int $month,string $today):string
-    {
-        $first=sprintf('%04d-%02d-01',$year,$month?:1);
-        $last=$month?(new \DateTimeImmutable($first))->format('Y-m-t'):"$year-12-31";
-        $start=PropertyNeeds::week(max($first,min($today,$last)));
-        if($today<$first&&$start<$first)return date('Y-m-d',strtotime($start.' +7 days'));
-        if($today>$last&&date('Y-m-d',strtotime($start.' +6 days'))>$last)
-            return date('Y-m-d',strtotime($start.' -7 days'));
-        return $start;
-    }
-
     public static function dashboard(array $growth,array $owners,array $actual,array $model,array $traffic,int $month,int $cut):array
     {
         $list=[];

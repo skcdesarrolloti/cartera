@@ -1,0 +1,113 @@
+<?php
+declare(strict_types=1);
+namespace App\Services;
+
+/** Simulación de gestión. No guarda resultados ni modifica Compensación. */
+final class PromotionScore
+{
+    public static function load(int $year,int $month,int $cut):array
+    {
+        $end=$month?:$cut;
+        $queries=[
+            'profile'=>['route'=>'compensacion/variables','perfil'=>'promocion'],
+            'assigned'=>['route'=>'ejecucion/mensual','year'=>$year,'area'=>'Arrendamientos','categoria'=>'Arriendo','tipo'=>'Tareas Asignadas en Arriendo','tipo_valor'=>'cantidad'],
+            'value'=>['route'=>'ejecucion/mensual','year'=>$year,'area'=>'Arrendamientos','categoria'=>'Arriendo','tipo'=>'Numero de negocios','tipo_valor'=>'valor']
+        ];
+        if($end&&$end<=$cut){
+            $date=sprintf('%04d-%02d-01',$year,$end);
+            $queries['staff']=['route'=>'funcionarios/list'];
+            $queries['groups']=['route'=>'funcionarios/globales'];
+            foreach(['avisos','tickets'] as $type){
+                $queries[$type]=['route'=>'historial','tipo'=>$type,'fecha_inicio'=>$date,
+                    'fecha_fin'=>date('Y-m-t',strtotime($date)),'fecha_ref'=>date('Y-m-t',strtotime($date)),'fallback_forward'=>0];
+            }
+        }
+        return AdvisorReview::readSeries($queries);
+    }
+
+    private static function team(array $data):array
+    {
+        $members=[];
+        foreach($data['staff']['funcionarios']??[] as $employee){
+            $role=str_replace('ó','o',mb_strtolower(trim($employee['nombre_cargo']??'')));
+            if(($employee['activo']??'')==='Si'&&$role==='asistente de promocion y colocacion')
+                $members[]=(int)$employee['id_empleado'];
+        }
+        if(count($members)!==1)return [];
+        $teams=[];
+        foreach($data['groups']['groups']??[] as $group){
+            if(($group['activo']??'')==='Si'&&(int)$group['id_empleado_global']===$members[0])
+                $teams[]=array_unique(array_map('intval',$group['ids_funcionarios']));
+        }
+        return count($teams)===1?$teams[0]:[];
+    }
+
+    private static function photo(array $photo,array $ids,string $date,string $key):?array
+    {
+        if(!$ids||($photo['fecha_snapshot_ref']??null)!==$date)return null;
+        $seen=[];$ok=$total=0;
+        foreach($photo['data']??[] as $row){
+            $id=(int)$row['id_empleado'];
+            if(!in_array($id,$ids,true))continue;
+            if(isset($seen[$id])||($row['fecha_snapshot']??null)!==$date)return null;
+            $seen[$id]=true;
+            [$a,$b]=match($key){
+                'avisos_retoque'=>[$row['retoques']['ok']??null,$row['retoques']['total']??null],
+                'avisos'=>[$row['total_colocados']??null,$row['total_deseados']??null],
+                'tickets'=>[$row['cumple']??null,$row['total']??null],
+            };
+            if(!is_numeric($a)||!is_numeric($b)||$a<0||$a>$b)return null;
+            $ok+=(int)$a;$total+=(int)$b;
+        }
+        return count($seen)===count($ids)&&$total?[$ok,$total]:null;
+    }
+
+    public static function build(array $data,int $year,int $month,int $cut):array
+    {
+        $end=$month?:$cut;
+        $closed=$end>0&&$end<=$cut;
+        $date=$closed?date('Y-m-t',strtotime(sprintf('%04d-%02d-01',$year,$end))):'';
+        $ids=self::team($data);
+        $threshold=[];
+        foreach($data['profile']['variables']??[] as $var){
+            if(!empty($var['activa'])&&is_numeric($var['historialThreshold']??null))
+                $threshold[$var['historialTipo']??'']=(float)$var['historialThreshold'];
+        }
+        $rows=[];
+        $add=static function($name,$weight,$target,$actual,$unit,$pending='',$base='')use(&$rows,$closed){
+            if(!$closed)$actual=null;
+            $status=!$closed?'Por cerrar':($pending?:($target<=0?'Sin meta':($actual===null?'Sin base':'')));
+            $points=$status===''?min(1,$actual/$target)*$weight:null;
+            $rows[]=compact('name','weight','target','actual','unit','status','points','base');
+        };
+        foreach(['avisos_retoque'=>['Retoques al día',25],'avisos'=>['Avisos nuevos',10],'tickets'=>['Tickets al día',10]] as $key=>[$label,$weight]){
+            $pair=$closed?self::photo($data[$key==='tickets'?'tickets':'avisos']??[],$ids,$date,$key):null;
+            $add($label,$weight,$threshold[$key]??null,$pair?100*$pair[0]/$pair[1]:null,'%',
+                $key==='tickets'?'Por conciliar':'',$pair?implode(' de ',$pair):'');
+        }
+        $add('Propietarios calificados por Mercadeo',15,null,null,'','Falta atribución');
+        $add('Publicaciones originadas por Mercadeo',15,null,null,'','Falta atribución');
+        foreach(['assigned'=>['Tareas asignadas en arriendo',10,''],'value'=>['Valor de colocaciones · compartido',15,'$']] as $key=>[$name,$weight,$unit]){
+            $values=[];
+            foreach($data[$key]['items']??[] as $item){
+                $n=(int)$item['month'];
+                if(isset($values[$n])){$values=[];break;}
+                $values[$n]=$item;
+            }
+            $sum=static function(string $field)use($values,$end,$month,$closed){
+                $sum=0;
+                for($n=$month?:1;$n<=($closed?$end:($month?:12));$n++){
+                    if(!is_numeric($values[$n][$field]??null)||($field==='meta'&&$values[$n][$field]<=0))return null;
+                    $sum+=$values[$n][$field];
+                }
+                return $sum;
+            };
+            $add($name,$weight,$sum('meta'),$closed?$sum('ejecutado'):null,$unit);
+        }
+        $points=$covered=0;
+        foreach($rows as $row)if($row['points']!==null){
+            $points+=$row['points'];$covered+=$row['weight'];
+        }
+        return compact('rows','points','covered','date');
+    }
+}

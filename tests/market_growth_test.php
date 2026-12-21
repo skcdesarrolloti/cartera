@@ -24,7 +24,7 @@ foreach([[2027,1,0],[2027,0,2],[2026,1,2]] as [$year,$m,$cut]){
     ob_start();
     require __DIR__.'/../app/Views/finanzas/partials/mercados_objetivos.php';
     $html=ob_get_clean();
-    if(substr_count($html,'class="why"')!==($year===2027?6:0))throw new Exception('Ayudas');
+    if(!str_contains($html,'Retoques al día')||str_contains($html,'detalle mensual'))throw new Exception('Evaluación');
     if(str_contains($html,'973')||str_contains($html,'<progress')!==($cut>0))throw new Exception('Escenarios o progreso');
 }
 $ownerPlan=['plans'=>[1=>['web'=>array_fill(1,12,10)]]];
@@ -33,6 +33,5 @@ $dash=MarketGrowth::dashboard(['rows'=>$all],$ownerPlan,['n'=>15],['months'=>arr
 if($dash[0]['target']!==120||$dash[0]['plan']!==20||$dash[0]['gap']!==5||$dash[3]['gap']!==19||$dash[5]['gap']!==5)throw new Exception('Acumulado al corte');
 $dash=MarketGrowth::dashboard(['rows'=>$jan],$ownerPlan,[],[],[],1,0);
 if($dash[0]['target']!==10||array_filter(array_column($dash,'gap'),'is_numeric'))throw new Exception('Mes futuro');
-if(MarketGrowth::weekFor(2027,1,'2026-12-21')!=='2027-01-04'||MarketGrowth::weekFor(2026,11,'2026-12-21')!=='2026-11-23')throw new Exception('Semana');
-if(!str_contains($html,'<details id="growth-history">')||!str_contains($html,'Actividades semanales'))throw new Exception('Vista semanal');
+if(!str_contains($html,'<details id="growth-method">')||str_contains($html,'Actividades semanales'))throw new Exception('Método');
 echo "OK objetivos de mercadeo\n";
