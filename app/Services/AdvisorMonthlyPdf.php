@@ -30,13 +30,34 @@ final class AdvisorMonthlyPdf
         };
         $scorePage=function()use(&$page,&$pages,$data,$put){
             $s=$data['score'];
+            if(!empty($s['company'])){
+                $put(34,698,'Precaptaciones del equipo   /   enero a '.mb_strtolower(AdvisorReview::MONTHS[$s['end']]),14,true,'0 0.39 0.37');
+                $y=654;
+                $display=function($name,$values,$bold=false)use($put,&$y){
+                    foreach(array_merge([$name],$values) as $j=>$value)$put([34,193,270,334,410,491][$j],$y,(string)($value??'—'),9,$bold);
+                    $y-=23;
+                };
+                $display('Origen',['Registros','Tarea','Publicadas','A tarea','A publicación'],true);
+                foreach(array_merge($s['comparison'],[['Equipo',$s['totals']]]) as [$name,$counts]){
+                    $display(mb_strimwidth($name,0,31,'…'),[$counts['total'],$counts['convertidas'],$counts['publicadas'],...PrecaptureFlow::rates($counts)],$name==='Equipo');
+                }
+                $y-=12;
+                $display('Mes de registro',['Registros','Tarea','Publicadas','A tarea','A publicación'],true);
+                foreach($s['months'] as $n=>$counts)$display(AdvisorReview::MONTHS[$n],[$counts['total'],$counts['convertidas'],$counts['publicadas'],...PrecaptureFlow::rates($counts)],$n===$data['month']);
+                $put(34,$y,'A tarea = con tarea / registradas. A publicación = publicadas / con tarea. Sin base queda pendiente.',9);
+                $put(34,$y-16,'Se incluyen todas las modalidades por consultor de origen. Publicada indica un inmueble vinculado.',9);
+                $goal=$s['series'][$s['end']][1];
+                if($goal!==null)$put(34,$y-32,'Meta a tarea del equipo al corte · '.number_format($goal,2,',','.').' %',9,true);
+                $pages[]=$page;
+                return;
+            }
             $put(34,697,'Compensación   /   9 KPI del cargo',14,true,'0 0.39 0.37');
             $put(338,697,'La marca indica el 100 % de la meta.',9);
             $x=[35,174,232,321,411];
             foreach(['Indicador','Peso','Referencia','Resultado','Cumplimiento'] as $i=>$label)$put($x[$i],670,$label,9,true);
             foreach($s['rows'] as $i=>$row){
-                $top=644-23*$i;
-                if($i===9||$i%2===0)$page.=($i===9?'0.86 0.95 0.93':'0.94 0.97 0.99').' rg 32 '.($top-7)." 530 22 re f\n";
+                $top=644-21*$i;
+                if($i>=9||$i%2===0)$page.=($i>=9?'0.86 0.95 0.93':'0.94 0.97 0.99').' rg 32 '.($top-7)." 530 20 re f\n";
                 foreach($x as $j=>$left)$put($left,$top,$row[$j],9,$j===0||$j===4);
                 AdvisorVisual::bar($page,474,$top+1,77,$row[5],1.4,true);
             }
@@ -49,7 +70,16 @@ final class AdvisorMonthlyPdf
                 AdvisorVisual::bar($page,$left,351,104,$total&&isset($n)?$n/$total:null);
                 $left+=133;
             }
-            $put(34,330,'Publicadas / registradas por el consultor de origen en todas las modalidades. Sin peso en el pago.',9);
+            if(isset($s['months'])){
+                $put(34,335,'Con tarea / registradas y publicadas / con tarea. Todas las modalidades por origen. Sin peso en el pago.',9);
+                $line='Publicada indica vínculo con un inmueble. Solo la primera tasa tiene referencia presupuestal.';
+                if($data['month']){
+                    $counts=$s['months'][$data['month']];
+                    [$a,$b]=PrecaptureFlow::rates($counts);
+                    $line='Solo el mes · Con tarea '.($counts['convertidas']??'—').' de '.($counts['total']??'—').' ('.$a.') · Con inmueble '.($counts['publicadas']??'—').' de '.($counts['convertidas']??'—').' ('.$b.')';
+                }
+                $put(34,322,$line,9);
+            }else $put(34,330,'Versión histórica · Publicadas / registradas. El indicador 56 mide el paso a tarea.',9);
             $put(34,305,'Conciliación con Arriendos',12,true,'0 0.39 0.37');
             $top=286;
             foreach(array_merge($s['hints'],$s['breakdown']) as $note){

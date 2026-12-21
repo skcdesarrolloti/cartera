@@ -32,6 +32,7 @@ if($hasResults)foreach($salesReport['byCode'] as $code=>$row){
 <td class="<?= in_array($cell,['Pendiente','Sin asignar'],true)?'warn':'' ?>"><?= $h($cell) ?><?php if(!$j&&!$m&&isset($plan[$code])&&count($plan[$code])<12):?> · <?= count($plan[$code]) ?>/12 meses<?php endif ?></td>
 <?php endforeach ?></tr><?php endforeach ?></tbody></table></div>
 <?php endif ?>
+<?php $panel=$salesReport['flow'];require __DIR__.'/asesor_precaptacion.php'; ?>
 <?php if(isset($plan[57])):?><p>La efectividad mide el paso de precaptación a tarea. Se muestra el porcentaje del último mes del período.</p><?php endif ?>
 <?php if($hasResults):?><p class="muted">Las tareas son tickets de Venta. Solo se cuentan precaptaciones y captaciones clasificadas como Venta. Los resultados sin detalle verificable quedan pendientes.</p><?php endif ?>
 <?php if($salesReport['available']&&$salesReport['missing']):?><details><summary>Sin asignar en el período (<?= count($salesReport['missing']) ?>)</summary><p><?= $h(implode(' · ',$salesReport['missing'])) ?></p></details><?php endif ?>

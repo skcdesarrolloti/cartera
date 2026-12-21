@@ -51,6 +51,7 @@ final class SalesReview
         if($id)foreach(['sale'=>'Venta','mixed'=>'Arriendo/Venta'] as $key=>$category)
             $queries[$key]=['route'=>'reportes/oferta','year'=>$year,'id_empleado'=>$id,'categoria'=>$category];
         if($cut){
+            $queries+=PrecaptureFlow::queries($year);
             $queries['tickets']=['route'=>'reportes/tickets','year'=>$year,'tema'=>'Venta','month_from'=>1,'month_to'=>$cut];
             if($month<=$cut)foreach(self::METRICS as $code=>$label){
                 // Las consultas por funcionario pueden contener movimientos de otros asesores.
@@ -63,7 +64,7 @@ final class SalesReview
         $sources=[];
         foreach(ReportesApi::many($queries) as $key=>[$body,$http]){
             $response=json_decode((string)$body,true);
-            if($http===200&&ReportesApi::valid($response))$sources[$key]=$response;
+            if($http===200&&(ReportesApi::valid($response)||($key==='conversion'&&isset($response['filas_registro']))))$sources[$key]=$response;
         }
         return self::build($sources,$year,$month,$cut,$id);
     }
@@ -124,8 +125,15 @@ final class SalesReview
             $value=$p[$p['tipo_valor']==='valor'?'amount':'cantidad']??null;
             if(is_numeric($value))$monthly[$code][$n][$key]=(float)$value;
         }
+        $people=array_map(static fn($person)=>$person['name'],$team);
+        if($id)$people=array_intersect_key($people,[$id=>true]);
+        $references=[];
+        foreach($monthly[57]??[] as $n=>$amounts){
+            if(count(array_unique($amounts))===1)$references[$n]=reset($amounts);
+        }
+        $flow=PrecaptureFlow::build($sources,$year,$end,$cut,$people,$references)+['company'=>!$id];
         foreach(self::METRICS+self::EXTRA as $code=>$label){
-            $format=static fn($v)=>$v===null?'Pendiente':($code===26?'$ ':'').number_format($v,0,',','.').($code===57?' %':'');
+            $format=static fn($v)=>$v===null?'Pendiente':($code===26?'$ ':'').number_format($v,$code===57?2:0,',','.').($code===57?' %':'');
             $goals=[];
             foreach($monthly[$code]??[] as $n=>$amounts){
                 $goals[$n]=$code===57?(count(array_unique($amounts))===1?reset($amounts):null):array_sum($amounts);
@@ -135,7 +143,7 @@ final class SalesReview
             $goal=$code===57?($goals[$end]??null):($selected?array_sum($selected):null);
             if($selected)$assigned[$code]=$labels[$code];
             else $missing[$code]=$labels[$code];
-            $actual=self::result($sources,$code,$period,$cut,$id,$month,$scope);
+            $actual=$code===57?$flow['series'][$end][0]:self::result($sources,$code,$period,$cut,$id,$month,$scope);
             $rows[$code]=[$labels[$code],$selected?($code===57&&array_key_exists($end,$selected)&&$goal===null?'Ver por consultor':$format($goal)):($available?'Sin asignar':'Sin conexión'),
                 $format($actual),$goal&&$actual!==null?number_format(100*$actual/$goal,1,',','.').' %':'—',
                 $goal&&$actual!==null?$format(max(0,$goal-$actual)):'—'];
@@ -161,7 +169,7 @@ final class SalesReview
             }
         }
         $advisor=$id;
-        return compact('advisor','portfolio','team','rows','caption','available','assigned','missing','schedule','byCode','labels','end','cut');
+        return compact('flow','month','advisor','portfolio','team','rows','caption','available','assigned','missing','schedule','byCode','labels','end','cut');
     }
 
     public static function pdf(array $report,int $id,array $requests):string
@@ -203,6 +211,17 @@ final class SalesReview
         $text('La marca indica la meta. Las barras llegan hasta el 150 %. Repite lo que te ayudó a cerrar y elige una oportunidad pendiente para la próxima llamada.');
         if(!$report['assigned'])$text($report['available']?'Sin metas asignadas en este período.':'Presupuesto pendiente de consulta.');
         $text('Se evalúan meses cerrados. Los datos pendientes no se cuentan como cero.');
+        if(isset($report['flow'])){
+            $flow=$report['flow'];
+            $text('Precaptaciones por origen · todas las modalidades',true);
+            $sets=['Acumulado'=>$flow['totals']];
+            if($report['month'])$sets['Solo el mes']=$flow['months'][$report['month']];
+            foreach($sets as $label=>$counts){
+                [$a,$b]=PrecaptureFlow::rates($counts);
+                $text($label.' · Registradas '.($counts['total']??'—').' · Con tarea '.($counts['convertidas']??'—').' ('.$a.') · Publicadas '.($counts['publicadas']??'—').' ('.$b.')');
+            }
+            $text('Con tarea / registradas y publicadas / con tarea. Publicada indica vínculo con un inmueble. La meta de efectividad aplica solo al paso a tarea.');
+        }
         $text('Mi oferta actual',true);
         $p=$report['portfolio'];
         if(isset($p['sale'])){

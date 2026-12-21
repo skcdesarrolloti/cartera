@@ -16,10 +16,10 @@ final class AdvisorScore
         'tickets'=>['Cumplimiento de tickets',null],
     ];
 
-    public static function load(int $year,int $month,int $cut,int $id,array $budgets,array $results):array
+    public static function load(int $year,int $month,int $cut,int $id,array $budgets,array $results,array $team=[]):array
     {
         $queries=['rules'=>['route'=>'compensacion/variables','perfil'=>'consultor']];
-        if($cut&&$id<900000000){
+        if($cut&&$id&&$id<900000000){
             foreach(['valores'=>'Numero de negocios','captaciones'=>'Captaciones','precaptaciones'=>'Precaptaciones','estudios'=>'Estudios a la aseguradora'] as $key=>$label){
                 $queries[$key]=['route'=>'ejecucion/mensual','year'=>$year,'area'=>'Arrendamientos',
                     'tipo'=>$label,'tipo_valor'=>$key==='valores'?'valor':'cantidad','id_empleado'=>$id,'incluir_detalle'=>1];
@@ -27,6 +27,7 @@ final class AdvisorScore
             $queries['history']=['route'=>'compensacion/informe-anual','perfil'=>'consultor','year'=>$year];
             $queries['conversion']=['route'=>'reportes/precaptaciones/conversion'];
         }
+        if(!$id)$queries=$cut?PrecaptureFlow::queries($year):[];
         $api=[];
         try{
             foreach(ReportesApi::many($queries) as $key=>[$raw,$status]){
@@ -35,12 +36,13 @@ final class AdvisorScore
                 if(is_array($response)&&($response['success']??true)===true)$api[$key]=$response;
             }
         }catch(\Throwable){error_log('Consulta de indicadores de Arriendos incompleta');}
+        if(!$id)return PrecaptureFlow::team($api,$year,$month?:($cut?:12),$cut,$team,$budgets)+['company'=>true,'rows'=>[]];
         return self::build($year,$month,$cut,$id,$budgets,$results,$api);
     }
 
     public static function build(int $year,int $month,int $cut,int $id,array $budgets,array $results,array $api):array
     {
-        $plans=$history=$conversion=$rules=[];
+        $plans=$history=$rules=[];
         foreach($api['rules']['variables']??[] as $rule)$rules[$rule['id']]=$rule;
         foreach($budgets as $b){
             if((int)$b['year']!==$year||(int)$b['id_area']!==1||(int)$b['id_empleado']!==$id)continue;
@@ -57,10 +59,6 @@ final class AdvisorScore
             $n=(int)$row['mes_num'];
             if($row['perfil']!=='consultor'||(int)$row['year']!==$year||(int)$row['id_empleado']!==$id||$n<1||$n>$cut)continue;
             foreach($row['variables']??[] as $var)$history[$n][$var['id']][]=$var;
-        }
-        foreach($api['conversion']['filas_registro']??[] as $row){
-            $n=(int)$row['month'];
-            if((int)$row['year']===$year&&(int)$row['funcionario_id']===$id&&$n>0&&$n<=$cut)$conversion[$n][]=$row;
         }
         $end=$month?:($cut?:12);
         $selected=$month?[$month]:range(1,$end);
@@ -102,31 +100,16 @@ final class AdvisorScore
             }
             $rows[]=[$label,$weight===null?'—':$fmt($weight).' %',$fmt($target,$rate),$fmt($value,$rate),AdvisorReview::pct($score,1),$score];
         }
-        $totals=array_fill_keys(['total','contactadas','convertidas','publicadas'],0);
-        $valid=true;$series=[];$empty=[];
-        foreach($api['precaptaciones']['items']??[] as $item){
-            if(($item['detalle']??null)===[]&&is_numeric($item['ejecutado']??null)&&(float)$item['ejecutado']===0.0)
-                $empty[(int)$item['month']]=true;
-        }
+        $targets=$inactive=[];
         for($n=1;$n<=$end;$n++){
-            $list=$conversion[$n]??[];
-            $goal=$plan($n,56);
-            $inactive=$plan($n,3)===0.0&&$plan($n,5)===0.0;
-            if($inactive)$goal=null;
-            if($n>$cut||count($list)!==1){
-                if(count($list)>1||(!$inactive&&!isset($empty[$n])))$valid=false;
-            }else{
-                foreach($totals as $k=>$sum){
-                    if(!is_numeric($list[0][$k]??null)||$list[0][$k]<0||$list[0][$k]>$list[0]['total'])$valid=false;
-                    else $totals[$k]+=(int)$list[0][$k];
-                }
-            }
-            $pct=$valid&&$totals['total']&&$n<=$cut?100*$totals['publicadas']/$totals['total']:null;
-            $series[$n]=[$pct,$goal];
+            $inactive[$n][$id]=$plan($n,3)===0.0&&$plan($n,5)===0.0;
+            $targets[$n]=$inactive[$n][$id]?null:$plan($n,56);
         }
-        if(!$valid||$end>$cut)$totals=array_fill_keys(array_keys($totals),null);
-        [$actual,$goal]=$series[$end];
-        $rows[]=['Efectividad acumulada','Sin peso',$fmt($goal,true),$fmt($actual,true),AdvisorReview::pct($actual,$goal),$goal>0&&$actual!==null?$actual/$goal:null];
+        $flow=PrecaptureFlow::build($api,$year,$end,$cut,[$id=>''],$targets,$inactive);
+        $totals=$flow['totals'];
+        [$actual,$goal,$published]=$flow['series'][$end];
+        $rows[]=['Precaptación a tarea','Sin peso',$fmt($goal,true),$fmt($actual,true),AdvisorReview::pct($actual,$goal),$goal>0&&$actual!==null?$actual/$goal:null];
+        $rows[]=['Tarea a publicación','Sin peso','—',$fmt($published,true),'Sin meta',null];
         $breakdown=[];
         foreach(['valores','captaciones','precaptaciones','estudios'] as $key){
             if(!isset($volumes[$key]))continue;
@@ -175,7 +158,7 @@ final class AdvisorScore
             if($deltas)$breakdown[]='Captaciones · cierre menos detalle mensual · '.implode(', ',$deltas);
             $breakdown[]=self::ITEMS[$key][0].' · '.$detail.($gap?' · pendiente '.$fmt($gap):'');
         }
-        $scope=$month?($conversion[$month][0]['total']??null):$totals['total'];
+        $scope=$month?($flow['months'][$month]['total']??null):$totals['total'];
         if($scope!==null&&isset($volumes['precaptaciones'])&&$scope!=$volumes['precaptaciones'])
             $hints[]='Diferencia frente a las '.$fmt($scope).' precaptaciones por registro de origen · '.$fmt($volumes['precaptaciones']-$scope).'.';
         $notes=[
@@ -185,6 +168,6 @@ final class AdvisorScore
             'Arriendos usa canon sin administración y actividad propia. Verifica las diferencias antes de evaluar.'
         ];
         if($off)array_unshift($notes,'Mes sin actividad presupuestada. No se evalúa.');
-        return compact('rows','totals','series','hints','notes','end','off','breakdown');
+        return $flow+compact('rows','hints','notes','end','off','breakdown');
     }
 }
