@@ -59,7 +59,7 @@ final class MarketGrowth
         $reportsPlan=$reports['plan']['presupuestos'];
         unset($reports['plan']);
         return self::build(['goals'=>$goals,'growthSources'=>$reports],$reports[9]??[],$year,$month,$cut)
-            +['budgets'=>$reportsPlan,'trafficRows'=>$reports[9]['embudo_medio']??[]];
+            +['budgets'=>$reportsPlan,'trafficRows'=>$reports[9]['embudo_medio']??[],'monthlyGoals'=>$goals];
     }
 
     private static function scenarios(int $year):array

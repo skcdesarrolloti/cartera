@@ -14,6 +14,16 @@ $r=PromotionScore::build($data,2026,11,11);
 if($r['covered']!==60||array_sum(array_column($r['rows'],'weight'))!==100||round($r['points'],1)!==58.3)throw new Exception('Pesos o tope');
 if(PromotionScore::build($data,2026,11,10)['covered']!==0)throw new Exception('Período futuro');
 if(PromotionScore::build($data,2026,0,11)['covered']!==35)throw new Exception('Acumulado parcial');
+$data['tickets']=['fecha_snapshot_ref'=>'2026-11-30','data'=>[
+    ['id_empleado'=>1,'fecha_snapshot'=>'2026-11-30','cumple'=>50,'total'=>52],
+    ['id_empleado'=>2,'fecha_snapshot'=>'2026-11-30','cumple'=>38,'total'=>38]
+]];
+$score=PromotionScore::build($data,2026,11,11);
+if($score['covered']!==70||$score['rows'][2]['base']!=='88 de 90'||$score['rows'][2]['points']!=10)throw new Exception('Tickets');
+unset($data['tickets']['data'][1]);
+$pilot=PromotionScore::pilot([1=>[5=>60]],[['month'=>1,'ejecutado'=>37]],11,1,1);
+if($pilot['qualified']!==33||$pilot['published']!==23)throw new Exception('Piloto');
+if(PromotionScore::pilot([1=>[5=>60]],[],0,1,1))throw new Exception('Base incompleta');
 $data['avisos']['fecha_snapshot_ref']='2026-10-31';
 $data['assigned']['items'][0]['meta']=0;
 if(PromotionScore::build($data,2026,11,11)['covered']!==15)throw new Exception('Corte o presupuesto incorrecto');

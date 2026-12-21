@@ -17,6 +17,7 @@ final class ReportesApi
     public const DOCS=self::URL.'?route=api/docs';
     public const RUTAS=[
         'reportes/mercadeo/oportunidades'=>'GET',
+        'reportes/portales/cupos'=>'GET',
         'compensacion/informe-anual'=>'GET',
         'compensacion/variables'=>'GET',
         'reportes/precaptaciones/conversion'=>'GET',
@@ -51,6 +52,7 @@ final class ReportesApi
     /** Dónde usa cartera cada ruta (para la página de documentación). */
     public const USOS=[
         'reportes/mercadeo/oportunidades'=>'Objetivos de Mercadeo 1.1 · cohortes de propietarios y conversión por canal',
+        'reportes/portales/cupos'=>'Objetivos de Mercadeo 1.1 · capacidad vigente por producto',
         'compensacion/informe-anual'=>'Indicadores mensuales guardados de Arriendos',
         'compensacion/variables'=>'Referencias del cargo de consultor',
         'reportes/precaptaciones/conversion'=>'Conversión por consultor de origen',

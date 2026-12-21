@@ -5,14 +5,18 @@ namespace App\Services;
 /** Simulación de gestión. No guarda resultados ni modifica Compensación. */
 final class PromotionScore
 {
+    private const PILOT_RATE=70;
+
     public static function load(int $year,int $month,int $cut):array
     {
         $end=$month?:$cut;
         $queries=[
+            'slots'=>['route'=>'reportes/portales/cupos','rol'=>'gerencia'],
             'profile'=>['route'=>'compensacion/variables','perfil'=>'promocion'],
             'assigned'=>['route'=>'ejecucion/mensual','year'=>$year,'area'=>'Arrendamientos','categoria'=>'Arriendo','tipo'=>'Tareas Asignadas en Arriendo','tipo_valor'=>'cantidad'],
             'value'=>['route'=>'ejecucion/mensual','year'=>$year,'area'=>'Arrendamientos','categoria'=>'Arriendo','tipo'=>'Numero de negocios','tipo_valor'=>'valor']
         ];
+        if($year>=2027)$queries['priorCaptures']=['route'=>'ejecucion/mensual','year'=>$year-1,'area'=>'Arrendamientos','categoria'=>'Arriendo','tipo'=>'Captaciones','tipo_valor'=>'cantidad'];
         if($end&&$end<=$cut){
             $date=sprintf('%04d-%02d-01',$year,$end);
             $queries['staff']=['route'=>'funcionarios/list'];
@@ -21,6 +25,7 @@ final class PromotionScore
                 $queries[$type]=['route'=>'historial','tipo'=>$type,'fecha_inicio'=>$date,
                     'fecha_fin'=>date('Y-m-t',strtotime($date)),'fecha_ref'=>date('Y-m-t',strtotime($date)),'fallback_forward'=>0];
             }
+            $queries['tickets']['temas']='Arriendo,Venta';
         }
         return AdvisorReview::readSeries($queries);
     }
@@ -62,7 +67,36 @@ final class PromotionScore
         return count($seen)===count($ids)&&$total?[$ok,$total]:null;
     }
 
-    public static function build(array $data,int $year,int $month,int $cut):array
+    public static function pilot(array $goals,array $prior,int $lastClosed,int $month,int $end):array
+    {
+        $history=[];
+        foreach($prior as $item){
+            $n=(int)($item['month']??0);
+            if($n<1||$n>$lastClosed)continue;
+            if(isset($history[$n])||!is_numeric($item['ejecutado']??null)||$item['ejecutado']<0)return [];
+            $history[$n]=(int)$item['ejecutado'];
+        }
+        $qualified=$published=$budget=$reference=0;
+        $estimated=false;
+        for($n=$month?:1;$n<=($month?:$end);$n++){
+            $target=$goals[$n][5]??null;
+            if(!is_numeric($target)||$target<=0)return [];
+            $base=$history[$n]??null;
+            if($base===null){
+                if($n!==12||$lastClosed!==11||count($history)!==11)return [];
+                $base=(int)round(array_sum($history)/11);
+                $estimated=true;
+            }
+            $budget+=$target;
+            $reference+=$base;
+            $gap=max(0,$target-$base);
+            $published+=$gap;
+            $qualified+=(int)ceil(100*$gap/self::PILOT_RATE);
+        }
+        return compact('qualified','published','budget','reference','estimated')+['rate'=>self::PILOT_RATE];
+    }
+
+    public static function build(array $data,int $year,int $month,int $cut,array $goals=[]):array
     {
         $end=$month?:$cut;
         $closed=$end>0&&$end<=$cut;
@@ -83,10 +117,11 @@ final class PromotionScore
         foreach(['avisos_retoque'=>['Retoques al día',25],'avisos'=>['Avisos nuevos',10],'tickets'=>['Tickets al día',10]] as $key=>[$label,$weight]){
             $pair=$closed?self::photo($data[$key==='tickets'?'tickets':'avisos']??[],$ids,$date,$key):null;
             $add($label,$weight,$threshold[$key]??null,$pair?100*$pair[0]/$pair[1]:null,'%',
-                $key==='tickets'?'Por conciliar':'',$pair?implode(' de ',$pair):'');
+                '',$pair?implode(' de ',$pair):'');
         }
-        $add('Propietarios calificados por Mercadeo',15,null,null,'','Falta atribución');
-        $add('Publicaciones originadas por Mercadeo',15,null,null,'','Falta atribución');
+        $pilot=$year>=2027?self::pilot($goals,$data['priorCaptures']['items']??[],StrategicObjectivesService::closedMonth($year-1),$month,$cut?:12):[];
+        $add('Propietarios calificados por Mercadeo',15,$pilot['qualified']??null,null,'','Falta atribución');
+        $add('Publicaciones originadas por Mercadeo',15,$pilot['published']??null,null,'','Falta atribución');
         foreach(['assigned'=>['Tareas asignadas en arriendo',10,''],'value'=>['Valor de colocaciones · compartido',15,'$']] as $key=>[$name,$weight,$unit]){
             $values=[];
             foreach($data[$key]['items']??[] as $item){
@@ -108,6 +143,6 @@ final class PromotionScore
         foreach($rows as $row)if($row['points']!==null){
             $points+=$row['points'];$covered+=$row['weight'];
         }
-        return compact('rows','points','covered','date');
+        return compact('rows','points','covered','date','pilot');
     }
 }

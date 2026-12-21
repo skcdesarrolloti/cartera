@@ -25,7 +25,8 @@ $fmtGoal=static fn($n)=>$n===null?'—':number_format($n,0,',','.');
 $board=\App\Services\MarketGrowth::dashboard($growth,$owners??[],$ownerActual??[],$model??[],$actualChannels??[],$m,$cut);
 ?>
 <?php
-$promotion=\App\Services\PromotionScore::build($promotionData??[],$year,$m,$cut);
+$promotion=\App\Services\PromotionScore::build($promotionData??[],$year,$m,$cut,$growth['monthlyGoals']??[]);
+$pilot=$promotion['pilot'];
 $kpiNumber=static fn($v,$unit)=>$v===null?'—':match($unit){
     '%'=>number_format($v,1,',','.').' %',
     '$'=>'$ '.number_format($v,0,',','.'),
@@ -42,14 +43,15 @@ $future=$firstDay>($marketToday??date('Y-m-d'));
 <?php if($promotion['covered']):?>
 <b><?= number_format($promotion['points'],1,',','.') ?> puntos de <?= $promotion['covered'] ?> evaluables</b>
 <?php endif ?>
-<?php if($promotion['covered']<100):?> · <?= 100-$promotion['covered'] ?> puntos pendientes. Calificación final pendiente.<?php endif ?></p>
+<?php if($promotion['covered']<100):?> · <?= 100-$promotion['covered'] ?> de 100 aún sin evaluar. No se descuentan.<?php endif ?></p>
 <?php endif ?>
 <div class="scroll"><table class="growth-board"><thead><tr><th>Indicador</th><th>Peso propuesto</th><th>Meta<?= !$m&&$hasCut?' al corte':'' ?></th><th>Resultado</th><th>Faltante</th><th>Puntos</th></tr></thead>
 <tbody>
 <?php foreach($promotion['rows'] as $kpi):
 $gap=$kpi['status']===''?max(0,$kpi['target']-$kpi['actual']):null;
 ?>
-<tr><td><strong><?= $h($kpi['name']) ?></strong></td>
+<tr><td><strong><?= $h($kpi['name']) ?></strong>
+<?php if($pilot&&str_ends_with($kpi['name'],'por Mercadeo')):?><small>Meta piloto · <a href="#growth-method" onclick="document.getElementById('growth-method').open=true">Ver cálculo</a></small><?php endif ?></td>
 <td><?= $kpi['weight'] ?> %</td><td><?= $kpiNumber($kpi['target'],$kpi['unit']) ?></td>
 <td><?= $kpiNumber($kpi['actual'],$kpi['unit']) ?>
 <?php if($kpi['base']):?><small><?= $h($kpi['base']) ?></small><?php endif ?>
@@ -63,12 +65,41 @@ $gap=$kpi['status']===''?max(0,$kpi['target']-$kpi['actual']):null;
 <div class="growth-alerts"><h3>Qué revisar</h3><ul>
 <?php foreach($promotion['rows'] as $kpi):?>
 <?php if($kpi['status']===''&&$kpi['actual']<$kpi['target']):?>
-<li><?= $h($kpi['name']) ?> · <?= $kpi['unit']==='%'?'Priorizar los avisos fuera de plazo.':($kpi['unit']==='$'?'Revisar con Comercial las entregas y el canon.':'Revisar las tareas pendientes de asignar.') ?></li>
+<li><?= $h($kpi['name']) ?> · <?= $kpi['name']==='Tickets al día'?'Revisar tickets vencidos con el equipo.':($kpi['unit']==='%'?'Priorizar los avisos fuera de plazo.':($kpi['unit']==='$'?'Revisar con Comercial las entregas y el canon.':'Revisar las tareas pendientes de asignar.')) ?></li>
 <?php endif ?>
 <?php endforeach ?>
-<li>Confirmar el universo de tickets con Compensación y vincular cada propietario y publicación a su campaña antes de puntuar.</li>
+<li>Para evaluar los dos indicadores de 15 puntos, vincular la oportunidad y la primera publicación a la campaña o solicitud de Mercadeo.</li>
 </ul></div>
 <?php endif ?>
+<h3>Portales y canales digitales · <?= $h($goalPeriod) ?></h3>
+<small>Apoyo a Comercial · Sin puntos adicionales. Las tareas se agrupan por medio registrado. Un estudio o una entrega puede ocurrir después del mes de la tarea.</small>
+<?php
+$channelTotal=static function($series,$end)use($m){
+    if($m)return $series[$m-1]??null;
+    return $end&&count($series)>=$end?array_sum(array_slice($series,0,$end)):null;
+};
+?>
+<div class="scroll"><table class="growth-board"><thead><tr><th>Medio</th><th>Tareas previstas<?= !$m&&$hasCut?' al corte':'' ?></th><th>Tareas</th><th>Con estudio</th><th>Colocadas</th></tr></thead><tbody>
+<?php foreach(\App\Services\AdvisorReview::CHANNELS as $i=>$channel):?>
+<tr><td><?= $h($channel) ?><?= $i===4?'<small>Incluye Mercado Libre y redes</small>':'' ?></td>
+<td><?= $fmtGoal($channelTotal($model['plan'][$i]??[],$cut?:12)) ?></td>
+<?php foreach(['tasks','studies','wins'] as $metric):?>
+<td><?= $fmtGoal($hasCut?$channelTotal($actualChannels[$metric][$i]??[],$cut):null) ?></td>
+<?php endforeach ?></tr>
+<?php endforeach ?>
+</tbody></table></div>
+<p><b>Cupos de portales · último reporte disponible.</b> Meta propuesta de uso del 100 % de los cupos simultáneos contratados con inmuebles vigentes. La asignación interna requiere confirmación del portal.</p>
+<?php $slots=$promotionData['slots']??[]; if(!empty($slots['productos'])):?>
+<details><summary>Ver capacidad por portal y producto · <?= $h(substr((string)($slots['generado']??''),0,10)) ?></summary>
+<div class="scroll"><table><thead><tr><th>Portal</th><th>Producto</th><th>Unidad</th><th>Asignados internamente</th><th>Contratados</th><th>Consumidos</th></tr></thead><tbody>
+<?php foreach($slots['productos'] as $slot):?>
+<tr><td><?= $h($slot['portal']) ?></td><td><?= $h($slot['producto']) ?></td><td><?= $h(str_replace('_',' ',$slot['unidad'])) ?></td>
+<?php foreach(['asignados','contratados','consumidos'] as $field):?>
+<td><?= is_numeric($slot[$field]??null)?$fmtGoal($slot[$field]):'Pendiente' ?></td>
+<?php endforeach ?></tr>
+<?php endforeach ?></tbody></table></div>
+<small>El corte vigente es independiente del período seleccionado. Los ascensos se consumen por uso y se controlan aparte.</small></details>
+<?php else:?><small>Capacidad pendiente de reporte del proveedor.</small><?php endif ?>
 <h3>Resultados de empresa · <?= $h($goalPeriod) ?></h3>
 <p>Los resultados compartidos dan contexto a la gestión. Las proyecciones de canales no son cuotas individuales.</p>
 <?php if(empty($growth['rows'])):?><p class="warn">Presupuesto no disponible. Reintenta la consulta antes de fijar prioridades.</p><?php endif ?>
@@ -96,10 +127,16 @@ $state= !isset($item['target'])?'Sin meta':(!$hasCut?'Por cerrar':($gap===null?'
 <?php endif ?>
 <details id="growth-method"><summary>¿Cómo se calcula? · <?= $year ?></summary>
 <p><b>Valoración.</b> Puntos = peso × resultado ÷ meta, hasta el peso máximo. Sin meta positiva, atribución comprobada o cierre, el indicador queda pendiente. Los puntos pendientes no se reparten.</p>
-<p><b>Promoción.</b> Retoques al día ÷ retoques totales y avisos colocados ÷ deseados al último cierre. Se suman las cantidades del grupo vigente antes de dividir. Los umbrales provienen del perfil de Promoción. Tickets muestra al día ÷ total de la misma fecha, pendiente de conciliación.</p>
+<p><b>Promoción.</b> Retoques al día ÷ retoques totales, avisos colocados ÷ deseados y tickets al día ÷ tickets de Arriendo y Venta al último cierre. Se suman las cantidades del grupo vigente antes de dividir. Los umbrales provienen de Compensación → Promoción.</p>
 <p><b>Ejecución.</b> Tareas asignadas y valor de negocios provienen de la ejecución mensual de Arrendamientos. En todo el año se suman los meses cerrados. Un mes sin presupuesto válido impide calificar el acumulado.</p>
-<p><b>Publicaciones a cargo de Mercadeo.</b> Restar de las captaciones presupuestadas las publicaciones previstas de otros orígenes. Contar cada inmueble una sola vez por ciclo y verificar su primera publicación. El saldo no puede ser negativo.</p>
-<p><b>Propietarios calificados.</b> Restar las publicaciones de gestiones anteriores ya aseguradas por Mercadeo y dividir el faltante positivo por el rendimiento validado de oportunidades calificadas del período comparable. Redondear hacia arriba. Se requiere aceptación por Captación, inmueble identificado y origen verificable.</p>
+<?php if($pilot):?>
+<p><b>Publicaciones adicionales.</b> Presupuesto de captaciones de <?= $year ?> (<?= $pilot['budget'] ?>) frente a ejecución de <?= $year-1 ?> (<?= $pilot['reference'] ?>). Sumamos solo las diferencias mensuales positivas y proponemos <?= $pilot['published'] ?> primeras publicaciones adicionales. Suponemos que se mantiene el volumen histórico de todos los canales. Puede incluir aportes previos de Mercadeo. <?= $pilot['estimated']?'Diciembre se estima con el promedio de enero a noviembre.':'' ?></p>
+<p><b>Oportunidades calificadas.</b> Cada mes dividimos las publicaciones adicionales entre <?= $pilot['rate'] ?> % y redondeamos hacia arriba. Resultado del período · <?= $pilot['qualified'] ?>. Es una tasa piloto por validar con campañas reales. Requiere aceptación de Captación, inmueble identificado y origen comprobado.</p>
+<?php else:?><p>Las metas piloto necesitan presupuesto y ejecución comparable. Se aplican desde 2027 sin recalificar años anteriores.</p><?php endif ?>
+<p><b>Portales.</b> Repartimos las tareas previstas según el peso histórico de cada medio. Uso de cupos = publicaciones visibles y vigentes ÷ cupos simultáneos contratados. Sin confirmación externa queda pendiente. La meta del 100 % busca aprovechar toda la capacidad pagada.</p>
+<?php foreach($owners['reliable']??[] as $field=>$coverage):if(!in_array($field,['area_generadora','id_campana','id_solicitud_mercadeo'],true))continue;?>
+<p><?= ['area_generadora'=>'Área de origen','id_campana'=>'Campaña','id_solicitud_mercadeo'=>'Solicitud de Mercadeo'][$field] ?> · <?= $coverage[0] ?> de <?= $owners['total']['n'] ?> oportunidades con dato en el histórico de <?= $year-1 ?>.</p>
+<?php endforeach ?>
 <?php if(!empty($owners)):?>
 <p><b>Referencia empresarial de propietarios.</b> <?= $owners['total']['n'] ?> tareas de <?= $year-1 ?> × 12 ÷ <?= $owners['cut'] ?> meses = <?= $owners['levels'][1] ?> al redondear hacia arriba. Se reparte según el peso de cada canal y mes. Para diciembre sin cierre se usa el promedio mensual. Incluye recaptaciones. El resultado depende de la modalidad registrada.</p>
 <?php endif ?>
