@@ -188,6 +188,22 @@ final class AdvisorReviewController
             }catch(\InvalidArgumentException $e){$marketError=$e->getMessage();}
             catch(\Throwable){$marketError='No se pudo confirmar la versión de los acuerdos. Actualiza antes de continuar.';}
             if($view==='markets'){
+                $needsDay=(new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota')))->format('Y-m-d');
+                $needsReport=[];$needsError='';$needsSaved=(int)$r->query('needsSaved',0);
+                try{
+                    $needsLog=new \App\Repositories\PropertyNeedsLog($db,$area);
+                    $needsReport=\App\Services\PropertyNeeds::report($needsLog->rows(),$needsDay,(string)$r->query('needsWeek',''));
+                    if($r->method()==='POST'&&$r->post('need')!==null){
+                        if(!$mayUpdate||!hash_equals($boardCsrf,(string)$r->post('csrf',''))||
+                            $r->post('context')!=="$year-$m-$selectedAdvisor-$requested"||
+                            $needsReport['start']!==\App\Services\PropertyNeeds::week($needsDay)){http_response_code(403);return;}
+                        $change=\App\Services\PropertyNeeds::event((array)$r->post('need'),$needsReport,$needsDay);
+                        $needsLog->append($change,$actor);
+                        header('Location: '.$url.'?'.http_build_query(['view'=>'markets','line'=>$line,'year'=>$year,'month'=>$m,
+                            'advisor'=>$selectedAdvisor,'needsSaved'=>$change['id']]).'#necesidades',true,303);return;
+                    }
+                }catch(\InvalidArgumentException $e){$needsError=$e->getMessage();}
+                catch(\Throwable){$needsError='No se pudo confirmar el registro. Revisa el historial antes de reintentar.';}
                 try{$marketData=\App\Services\MarketIntelligence::load($year,$m,$cut,$_SESSION['cartera_auth']);}
                 catch(\Throwable){$message='La consulta de Mercadeo está incompleta. Vuelve a actualizar.';}
             }

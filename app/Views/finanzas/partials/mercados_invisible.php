@@ -11,6 +11,7 @@
 <button type="button" id="weekly-preview" aria-expanded="false" aria-controls="weekly-frame">Ver PDF</button>
 </div>
 <iframe hidden id="weekly-frame" title="Informe semanal de Mercadeo" style="width:100%;height:72vh;border:0;margin-top:12px"></iframe>
+<p><a href="#necesidades">Seguimiento de las 14 solicitudes iniciales →</a></p>
 <p>Revisa primero los barrios sin oferta (P1), luego los segmentos faltantes (P2). En P3 confirma el interés o el inventario antes de buscar propietarios. Las cantidades son faltantes al corte y pueden repetirse entre semanas.</p>
 <?php foreach($weekly['lines'] as $op=>$detail):?>
 <div data-weekly="<?= $op ?>" <?= $op==='venta'?'hidden':'' ?>>

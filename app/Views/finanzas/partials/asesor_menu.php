@@ -89,7 +89,7 @@ foreach($tabs as $label=>$dest):?>
 <span data-tab="inventario" hidden><a href="<?= $h($base.\App\Controllers\RentalDemandController::PATH.'?'.http_build_query(['view'=>'precios','year'=>$year,'month'=>$period,'advisor'=>0,'origin'=>'markets','backAdvisor'=>$selectedAdvisor,'backLine'=>$line])) ?>">Inteligencia de precios</a></span>
 <?php if(!empty($canDiagnose)):?><span data-tab="mercado-canales" hidden><a href="#portales">Diagnóstico de portales</a> · <a href="#cupos">Cupos</a></span><?php endif ?>
 <span data-tab="<?= $year===2027?'seguimiento':'mercado-canales' ?>" hidden><a href="<?= $h($to('marketing')) ?>"><?= $year===2027?'Plan de mercadeo y calendario':'Canales y publicidad' ?></a></span>
-<span data-tab="seguimiento" hidden><a href="#acuerdos">Compromisos</a><?php if(!empty($showRequests)):?> · <a href="#solicitudes">Solicitudes</a><?php endif ?></span>
+<span data-tab="seguimiento" hidden><a href="#necesidades">Gestión de necesidades inmobiliarias</a> · <a href="#acuerdos">Compromisos</a><?php if(!empty($showRequests)):?> · <a href="#solicitudes">Solicitudes</a><?php endif ?></span>
 </nav>
 <?php elseif($view==='marketing'):?><a href="<?= $h($to('markets',$year===2027?'#seguimiento':'#mercado-canales')) ?>">← Volver a Inteligencia de Mercados</a><?php endif ?>
 </header>
@@ -107,7 +107,7 @@ foreach($tabs as $label=>$dest):?>
    if(<?= json_encode($supervision) ?>)Object.assign(aliases,{solicitudes:'reunion',acuerdos:'reunion',reunion:'solicitudes'});
    if(<?= json_encode($view==='markets') ?>)Object.assign(aliases,{
      invisible:'objetivo-oferta',estrategia:'objetivo-oferta','historico-demanda':'objetivo-oferta',
-     portales:'mercado-canales',cupos:'mercado-canales',acuerdos:'seguimiento',solicitudes:'seguimiento'
+     portales:'mercado-canales',cupos:'mercado-canales',necesidades:'seguimiento',acuerdos:'seguimiento',solicitudes:'seguimiento'
    });
    const mapped=aliases[key]||key;
    const local=[...sub.querySelectorAll('a:not([data-route])')];

@@ -91,4 +91,4 @@ require __DIR__.'/mercados_invisible.php';
 <?php endif ?>
 <section id="seguimiento"><h2>Plan y seguimiento · <?= $h($periodLabel) ?></h2>
 <p>Revisa los compromisos vigentes antes de registrar una nueva solicitud.<?= $year===2026?' El plan de mercadeo se consulta en 2027.':'' ?></p></section>
-<?php require __DIR__.'/mercados_acuerdos.php'; ?>
+<?php require __DIR__.'/mercados_necesidades.php';require __DIR__.'/mercados_acuerdos.php'; ?>
