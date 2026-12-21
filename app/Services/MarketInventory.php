@@ -172,7 +172,6 @@ final class MarketInventory
         $options=$options?:OfferProjection::options();
         $closed=StrategicObjectivesService::closedMonth($year,$now);
         $baseYear=$closed&&$month<=$closed?$year:$year-1;
-        $forecastYear=$baseYear+1;
         $reference=StrategicObjectivesService::closedMonth($baseYear,$now);
         $priorYear=$baseYear-1;
         if($reference&&$month<=$reference){
@@ -273,6 +272,6 @@ final class MarketInventory
         $pairs=$profiles===null?null:DistrictCoverage::cross($supply,$profiles,'');
         $weekly=MarketWeekly::build($data['zones']['items']??[],$current,$history,$prior,$targets,$pairs,$month,$reference,$year);
         if($weekly){$weekly['baseYear']=$baseYear;$weekly['searchStats']=$searchStats;}
-        return compact('searchStats','options','baseYear','forecastYear','weekly','targets','reference','signals','current','stock','quotas','agents','counts','strata','byMonth','needs','media');
+        return compact('searchStats','options','baseYear','weekly','targets','reference','signals','current','stock','quotas','agents','counts','strata','byMonth','needs','media');
     }
 }

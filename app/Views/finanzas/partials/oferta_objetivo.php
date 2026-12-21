@@ -29,11 +29,12 @@ foreach($targets as $row)$groups[$row['op']][\App\Services\DistrictCoverage::key
 #objetivo-oferta .ref-list summary{color:#065878;cursor:pointer}
 #objetivo-oferta .metric-grid{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
 </style>
-<h2>¿Cuántos inmuebles captar? <span id="forecast-line"></span><?= isset($insight['forecastYear'])?' · '.($m?$h($months[$m]):'Proyección mensual').' de '.$insight['forecastYear']:'' ?></h2>
+<h2>¿Cuántos inmuebles captar? <span id="forecast-line"></span> · <?= $m?$h($months[$m]):'Todo el año' ?> <?= (int)$year ?></h2>
 <?php if($reference):?>
 <p>Histórico de <?= $m?$h($months[$m]):'enero a '.mb_strtolower($months[$reference]) ?> de <?= $insight['baseYear'] ?> · Oferta al <?= $h($insight['current']['date']??'corte pendiente') ?>.</p>
 <?php endif ?>
 <div data-source="arriendo">
+<p><a class="btn" href="<?= $h('?'.http_build_query(['view'=>'markets','year'=>$year,'month'=>$m,'advisor'=>$selectedAdvisor,'listingReview'=>1])) ?>">Inmuebles más consultados por barrio · <?= (int)$year ?></a></p>
 <p><strong>Fuente · Tickets de colocación de arriendo y cobertura de oferta</strong></p>
 <?php $stats=$insight['searchStats']??null;if($stats):?>
 <details><summary><?= $stats['unique'] ?> búsquedas únicas en la empresa · <?= $stats['linked'] ?> con anuncio identificado · <?= $stats['unlinked'] ?> sin asignar</summary>

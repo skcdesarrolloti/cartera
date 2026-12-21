@@ -122,6 +122,14 @@ final class AdvisorReviewController
         if(!$sales&&!isset($team[$id])&&$isMarket)$id=0;
         $marketYears=range(2026,max(2027,(int)(new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota')))->format('Y')+1));
         if((!$isMarket&&$id!==0&&!isset($team[$id]))||!in_array($year,$view==='markets'?$marketYears:[2026,2027],true)||($m!==0&&!isset(Review::MONTHS[$m]))||!in_array($view,['annual','month','marketing','weekly','markets'],true)){http_response_code(400);echo 'Filtro inválido.';return;}
+        if($view==='markets'&&$r->method()==='GET'&&$r->query('listingReview')==='1'){
+            if(session_status()===PHP_SESSION_ACTIVE)session_write_close();
+            header('Cache-Control: private, no-store');
+            try{$ranking=\App\Services\MarketListingReview::load($year,$m);}
+            catch(\Throwable){$ranking=null;}
+            require __DIR__.'/../Views/finanzas/partials/mercados_consultados.php';
+            return;
+        }
         if($personalLine)$team=[$id=>$team[$id]];
         $selectedAdvisor=$id;
         if(in_array($view,['markets','marketing'],true))$id=0;
