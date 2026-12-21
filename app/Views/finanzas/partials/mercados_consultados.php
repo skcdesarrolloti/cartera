@@ -16,6 +16,11 @@ select,button{background:white;color:inherit;font:inherit;padding:8px;border:1px
 </style></head><body><main><header>
 <a href="<?= $esc($back) ?>">← Demanda y oferta</a>
 <h1>Inmuebles más consultados por barrio · Arriendo · <?= $m?$esc(\App\Services\AdvisorReview::MONTHS[$m]).' ':'' ?><?= $year ?></h1>
+<form method="get" class="stats">
+<input type="hidden" name="view" value="markets"><input type="hidden" name="listingReview" value="1"><input type="hidden" name="advisor" value="<?= $id ?>">
+<label>Año <select name="year"><?php foreach($marketYears as $yr):?><option <?= $yr===$year?'selected':'' ?>><?= $yr ?></option><?php endforeach ?></select></label>
+<label>Período <select name="month"><?php foreach([0=>'Todo el año']+\App\Services\AdvisorReview::MONTHS as $num=>$title):?><option value="<?= $num ?>" <?= $num===$m?'selected':'' ?>><?= $esc($title) ?></option><?php endforeach ?></select></label>
+<button type="submit">Consultar</button></form>
 <?php if(!$ranking||isset($ranking['future'])):?>
 <p><?= $ranking?'El período seleccionado todavía no tiene resultados.':'No fue posible conciliar todas las páginas de Reportes. Actualiza para volver a consultar.' ?></p></header>
 <?php else:?>

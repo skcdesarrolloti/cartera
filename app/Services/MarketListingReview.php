@@ -14,10 +14,34 @@ final class MarketListingReview
         $stock=$data['stock']??[];
         if(substr($stock['corte']['fecha']??'',0,10)!==$to||substr($stock['corte']['ventana_desde']??'',0,10)!==$from)
             throw new \RuntimeException('Cobertura incompleta');
-        $tickets=MarketReconciliation::pages('reportes/tickets/conversion/detalle',[
-            'tema'=>'Arriendo','compradores'=>1,'rol'=>'gerencia','desde'=>$from,'hasta'=>$to
-        ],'filas','id');
-        return self::build($tickets,$stock['inmuebles'],$from,$to);
+        return self::build(self::readMonths($from,$to),$stock['inmuebles'],$from,$to);
+    }
+
+    private static function readMonths(string $from,string $to):\Generator
+    {
+        $queries=[];
+        foreach(range((int)substr($from,5,2),(int)substr($to,5,2)) as $m){
+            $start=sprintf('%s-%02d-01',substr($from,0,4),$m);
+            $queries[$m]=['route'=>'reportes/tickets/conversion/detalle','tema'=>'Arriendo','compradores'=>1,
+                'rol'=>'gerencia','desde'=>$start,'hasta'=>min($to,(new \DateTimeImmutable($start))->format('Y-m-t')),'limit'=>500];
+        }
+        foreach(array_chunk($queries,4,true) as $batch){
+            $responses=ReportesApi::many($batch,6,35);
+            foreach($batch as $m=>$q){
+                [$raw,$http]=$responses[$m]??[null,0];
+                $d=json_decode((string)$raw,true);
+                if($http!==200||!ReportesApi::valid($d)||!is_array($d['filas']??null)||count($d['filas'])!==(int)($d['paginacion']['total']??-1)){
+                    unset($q['route']);
+                    yield from MarketReconciliation::pages('reportes/tickets/conversion/detalle',$q,'filas','id');
+                    continue;
+                }
+                foreach($d['filas'] as $t){
+                    $date=substr($t['creada']??'',0,10);
+                    if($date<$q['desde']||$date>$q['hasta'])throw new \RuntimeException('Período incorrecto.');
+                    yield $t;
+                }
+            }
+        }
     }
 
     private static function outcome(array $unit,string $first,string $to):array
