@@ -166,7 +166,7 @@ final class AdvisorReviewController
                 $caption=$m?Review::MONTHS[$m].' '.$year:($cut?'Enero a '.mb_strtolower(Review::MONTHS[$cut]).' de '.$year:'Plan '.$year);
                 $bytes=\App\Services\MarketIntelligence::pdf($marketData['channels'],$caption,$marketData['market']??[]);
                 header('Content-Type: application/pdf');header('Content-Length: '.strlen($bytes));
-                header('Content-Disposition: inline; filename="Portales-'.$year.'-'.$m.'.pdf"');echo $bytes;return;
+                header('Content-Disposition: attachment; filename="Portales-'.$year.'-'.$m.'.pdf"');echo $bytes;return;
             }
             if($view==='markets'||!$id||!$m){
                 require dirname(__DIR__).'/Views/finanzas/informe_asesores.php';return;
@@ -239,8 +239,10 @@ final class AdvisorReviewController
             $reviewer=(int)($auth['id_empleado']??0);
             $guide=$r->query('guide')==='1';
             if($guide&&(!$id||!$m||!$reviewer||$reviewer===$id||!\App\Services\DemandJourney::manager($auth))){http_response_code(403);return;}
-            if($r->query('pdf')!==null){
-                foreach($versions as $v)if((int)$v['version']===(int)$r->query('pdf')){
+            $edition=(string)$r->query('edition','');
+            $pdfVersion=preg_match('/^v[0-9]+$/D',$edition)?substr($edition,1):$r->query('pdf');
+            if($pdfVersion!==null){
+                foreach($versions as $v)if((int)$v['version']===(int)$pdfVersion){
                     $savedReport=json_decode($v['contenido'],true);
                     if($guide&&!isset($savedReport['meeting'])){http_response_code(404);return;}
                     $this->pdf(AdvisorMonthlyPdf::render($savedReport,$guide),($guide?'Guia-':'')."SKC-$year-$m-$id-v".$v['version']);return;
@@ -375,6 +377,12 @@ final class AdvisorReviewController
                     foreach($latest['measured']??[] as $i=>$n)
                         if(isset($data['development']['carry'][$i])&&($latest['measuredFor'][$i]??null)===hash('sha256',json_encode($previous['goals'][$i])))
                             $data['development']['carry'][$i]['result']=$n;
+                }
+                if($id&&isset($requests)){
+                    foreach($requests as $req){
+                        if((int)$req['asesor']!==$id||$req['linea']!==$line)continue;
+                        $data['support'][]=array_intersect_key($req,array_flip(['id','solicitud','plazo','estado']));
+                    }
                 }
                 unset($sources);
                 $_SESSION['advisor_reviews'][$nonce]=['scope'=>$scope,'data'=>$data,'version'=>$version,'personal'=>$personalLine?$actor:0];

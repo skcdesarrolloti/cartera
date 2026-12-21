@@ -1,22 +1,12 @@
 <section data-panel="desarrollo" id="desarrollo">
 <h2>Desempeño y desarrollo comercial · <?= $h($data['name'].' · '.$data['period']) ?></h2>
 <?php if($error):?><p class="warn"><?= $h($error) ?></p><?php endif ?>
-<?php foreach($versions as $v):
-    $record=json_decode($v['contenido'],true);
-    if(!isset($record['reviewed']))continue; ?>
-<p><a class="report-link" href="?view=month&amp;advisor=<?= $id ?>&amp;year=<?= $year ?>&amp;month=<?= $m ?>&amp;pdf=<?= (int)$v['version'] ?>">Descargar PDF revisado · v<?= (int)$v['version'] ?></a> <?= $h($record['reviewed']) ?></p>
-<?php if($canReview&&isset($record['meeting'])):?><p><a href="?view=month&amp;advisor=<?= $id ?>&amp;year=<?= $year ?>&amp;month=<?= $m ?>&amp;pdf=<?= (int)$v['version'] ?>&amp;guide=1">Guía y acta privadas · v<?= (int)$v['version'] ?></a></p><?php endif ?>
-<?php endforeach ?>
 <?php if($id&&!$m&&!empty($data['actual'])):?>
-<p><a class="report-link" href="?view=month&amp;advisor=<?= $id ?>&amp;year=<?= $year ?>&amp;month=0&amp;preview=<?= $h($nonce) ?>">Descargar informe completo del año · PDF</a></p>
 <p>El informe cubre los meses cerrados. Incluye avance anual, resultados, demanda, atención y gráficas. Selecciona un mes para revisar los acuerdos de esa reunión.</p>
 <?php elseif(empty($data['development'])):?>
 <p>Selecciona un consultor y un mes cerrado con resultados para preparar el informe.</p>
 <?php else: $dev=$data['development']; ?>
-<p>Vista actual · <a href="?view=month&amp;advisor=<?= $id ?>&amp;year=<?= $year ?>&amp;month=<?= $m ?>&amp;development=1&amp;preview=<?= $h($nonce) ?>">Descargar informe completo · Borrador</a> · <?= $h($data['source'].' · '.$data['date']) ?></p>
-<?php if($canReview&&isset($dev['questions'])):?>
-<p><a class="report-link" href="?view=month&amp;advisor=<?= $id ?>&amp;year=<?= $year ?>&amp;month=<?= $m ?>&amp;guide=1&amp;preview=<?= $h($nonce) ?>">Guía del supervisor · PDF</a> <a href="#reunion" onclick="event.preventDefault();document.getElementById('reunion').scrollIntoView()">Preparar reunión</a></p>
-<?php endif ?>
+<?php if($canReview&&isset($dev['questions']))require __DIR__.'/asesor_descarga.php'; ?>
 <?php if(empty($supervision)):?><nav class="consultant-links" aria-label="Explorar el mes del consultor">
 <?php foreach(\App\Services\RentalDemand::GROUPS as $label=>$items):?>
 <details><summary><?= $h($label) ?></summary>

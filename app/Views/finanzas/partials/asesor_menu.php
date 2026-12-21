@@ -4,26 +4,13 @@ $selectedAdvisor=$selectedAdvisor??$id;
 $workArea=$supervision||$view==='weekly'?'supervision':(in_array($view,['marketing','markets'],true)?'markets':'month');
 $workLabels=['month'=>'Consultores','markets'=>'Inteligencia de Mercados','supervision'=>'Supervisión'];
 $modules=['annual'=>'Informe anual','month'=>'Desempeño comercial','weekly'=>'Seguimiento semanal','marketing'=>'Plan de mercadeo','markets'=>'Inteligencia de Mercados'];
-$submenus=[
-    'markets'=>['estrategia'=>'Demanda','inventario'=>'Oferta inmobiliaria',...($year===2027?['objetivo-oferta'=>'Oferta objetivo']:[]),'portales'=>'Portales','cupos'=>'Auditar cupos','acuerdos'=>'Acuerdos con Supervisión'],
-    'annual'=>$year===2026?['historico'=>'Resumen','conversiones'=>'Conversiones','fichas'=>'Fichas y PDF']:
-        ['acuerdo'=>'Resumen','conversiones'=>'Conversiones']+(!empty($m)?[]:['prevencion'=>'Rechazos y desistimientos'])+['fichas'=>'Fichas y PDF'],
-    'month'=>['resumen'=>'Resumen','actividad'=>'Evolución mensual','indicadores'=>'Indicadores','evaluacion'=>'Evaluación escrita','desarrollo'=>!empty($m)?'Informe mensual · PDF':'Informe anual · PDF'],
-    'weekly'=>['corte'=>'Resumen','semana'=>!empty($allWeeks)?'Período':'Semana','acumulado'=>'Acumulado','causas'=>'Causas','acciones'=>'Acciones correctivas'],
-    'marketing'=>$year===2026?['historico'=>'Resultados','canales'=>'Canales','publicidad'=>'Publicidad']:
-        ['plan'=>'Plan','canales'=>'Canales','calendario'=>'Calendario']
-];
-if($supervision)$submenus['month']=['equipo'=>'Equipo','acuerdos'=>'Acuerdos con Mercadeo']+($id&&$m?['desarrollo'=>'Informe individual']+(!empty($data['development'])&&!empty($canReview)?['reunion'=>'Reunión y compromisos']:[]):[]);
-if(empty($canDiagnose))unset($submenus['markets']['portales'],$submenus['markets']['cupos']);
 $sales=$sales??false;
 $line=$sales?'venta':'arriendo';
-if($sales&&$workArea!=='markets')$submenus['month']=['resumen'=>'Metas y resultados']+(!empty($salesReport['schedule'])?['presupuesto'=>'Mes a mes']:[]);
-if(!empty($showRequests))$submenus[$view]['solicitudes']=$workArea==='markets'?'Solicitudes del equipo':($supervision?'Seguimiento':'Solicitudes y compromisos');
 $period=$m??0;
 $common=$context??['year'=>$year,'advisor'=>$id,'periodo'=>$period];
 $navigation=[];
 foreach($modules as $key=>$label){
-    $navigation[$key]=['view'=>$key]+$common;
+    $navigation[$key]=['view'=>$key,'line'=>$line,'advisor'=>$selectedAdvisor]+$common;
     if($key==='month')$navigation[$key]['month']=$period;
 }
 ?>
@@ -60,18 +47,41 @@ foreach($modules as $key=>$label){
 <a href="?<?= $h(http_build_query(['view'=>$key,'line'=>$line,'advisor'=>$selectedAdvisor,'year'=>$year,'month'=>$period])) ?>" <?= $workArea===$key?'aria-current="page"':'' ?>><?= $label ?></a>
 <?php endforeach ?></nav>
 <nav class="report-nav" aria-label="Secciones de <?= $modules[$view] ?>">
-<?php foreach($submenus[$view] as $anchor=>$label):?><a href="#<?= $anchor ?>"><?= $label ?></a><?php endforeach ?>
-<?php if($workArea==='supervision'&&!empty($canDiagnose)):?><a data-route href="?view=markets&amp;line=<?= $line ?>&amp;year=<?= $year ?>&amp;advisor=<?= $selectedAdvisor ?>&amp;month=<?= $period ?>#portales">Diagnóstico de portales</a><?php endif ?>
-<?php if($sales&&$workArea!=='markets'):?>
-<a data-route href="<?= $h($base.\App\Controllers\RentalDemandController::PATH.'?'.http_build_query(['view'=>'alertas','line'=>'venta','advisor'=>$id,'year'=>$year,'month'=>$period])) ?>">Atención de ventas</a>
-<?php elseif($workArea==='month'):?>
-<a data-route href="<?= $h($base.\App\Controllers\RentalDemandController::PATH.'?'.http_build_query(['view'=>'evolucion','advisor'=>$id,'year'=>$year,'month'=>$period])) ?>">Demanda y atención</a>
-<a data-route href="?<?= $h(http_build_query($navigation[$view==='annual'?'month':'annual'])) ?>"><?= $view==='annual'?'Desempeño mensual':'Informe anual' ?></a>
-<?php elseif($workArea==='supervision'):?>
-<a data-route href="?<?= $h(http_build_query(['view'=>$view==='weekly'?'supervision':'weekly','advisor'=>$id,'year'=>$year,'month'=>$period])) ?>"><?= $view==='weekly'?'Reuniones':'Seguimiento semanal' ?></a>
-<?php elseif($view==='markets'):?>
-<a data-plan href="?view=marketing&amp;line=<?= $line ?>&amp;year=2027&amp;advisor=<?= $selectedAdvisor ?>&amp;month=<?= $period ?>">Plan 2027</a>
-<?php endif ?>
+<?php
+$to=static fn($dest,$hash='')=>'?'.http_build_query(['view'=>$dest,'line'=>$line,'year'=>$year,'month'=>$period,'advisor'=>$selectedAdvisor]+(empty($weekKey)?[]:['week'=>$weekKey])).$hash;
+$demand=static fn($key)=>$base.\App\Controllers\RentalDemandController::PATH.'?'.http_build_query(['view'=>$key,'line'=>$line,'year'=>$year,'month'=>$period,'advisor'=>$selectedAdvisor,'origin'=>$workArea]);
+$tabs=[];
+if($workArea==='month'){
+    $tabs['Resultados']=$view==='annual'?$to('month'):'#resumen';
+    $tabs['Demanda y atención']=$demand($sales?'alertas':'evolucion');
+    if(!$sales){
+        $tabs[$id?'Mi oferta':'Oferta del equipo']=$demand('oferta');
+        $tabs['Indicadores']=$view==='annual'?$to('month','#indicadores'):'#indicadores';
+        $tabs['Evaluación y compromisos']=$view==='annual'?$to('month','#evaluacion'):'#evaluacion';
+    }else{
+        if($id)$tabs['Mi oferta']='#oferta';
+        if(!empty($showRequests))$tabs['Evaluación y compromisos']='#solicitudes';
+    }
+}elseif($workArea==='markets'){
+    $markets=$view==='markets'?'':$to('markets');
+    $tabs['Diagnóstico']=$markets.'#estrategia';
+    $tabs['Demanda y oferta']=$markets.'#inventario';
+    $tabs['Precios']=$base.\App\Controllers\RentalDemandController::PATH.'?'.http_build_query(['view'=>'precios','year'=>$year,'month'=>$period,'advisor'=>0,'origin'=>'markets','backAdvisor'=>$selectedAdvisor,'backLine'=>$line]);
+    if(!empty($canDiagnose))$tabs['Portales y publicidad']=$markets.'#portales';
+    $tabs[$year===2027?'Plan de mercadeo':'Canales y publicidad']=$view==='marketing'?($year===2027?'#plan':'#historico'):$to('marketing');
+    $tabs['Solicitudes y compromisos']=$markets.'#solicitudes';
+}else{
+    $super=$view==='weekly'?$to('supervision'):'';
+    $tabs['Equipo']=$super.($sales?'#resumen':'#equipo');
+    $tabs['Alertas']=$demand('alertas');
+    if(!$sales&&$id&&$period)$tabs['Evaluación individual']=$super.'#desarrollo';
+    if(!$sales||!empty($showRequests))$tabs['Reuniones y compromisos']=$super.(!$sales&&!empty($canReview)&&isset($data['development']['questions'])?'#reunion':'#solicitudes');
+    if(!$sales)$tabs['Seguimiento semanal']=$view==='weekly'?'#corte':$to('weekly');
+    if(!empty($canDiagnose)&&!empty($mayUpdate))$tabs['Portales']=$to('markets','#portales');
+}
+foreach($tabs as $label=>$dest):?>
+<a <?= str_starts_with($dest,'#')?'':'data-route' ?> href="<?= $h($dest) ?>"><?= $h($label) ?></a>
+<?php endforeach ?>
 </nav>
 </header>
 <script>
@@ -83,15 +93,50 @@ foreach($modules as $key=>$label){
  reveal(nav,nav.querySelector('[aria-current]'));
  const mark=()=>{
    const key=location.hash.slice(1);
-   const mapped=key==='actividad'&&sub.querySelector('a[href="#calendario"]')?'calendario':key;
-   const matched=[...sub.children].find(a=>a.hash==='#'+mapped)||sub.firstElementChild;
+   const aliases={actividad:'resumen','detalle-mes':'indicadores',documentos:'evaluacion',cupos:'portales','objetivo-oferta':'inventario',acuerdos:'solicitudes'};
+   if(<?= json_encode($workArea==='month'&&!$sales) ?>)Object.assign(aliases,{solicitudes:'evaluacion',desarrollo:'evaluacion'});
+   if(<?= json_encode($supervision) ?>)Object.assign(aliases,{solicitudes:'reunion',acuerdos:'reunion',reunion:'solicitudes'});
+   const mapped=aliases[key]||key;
+   const local=[...sub.querySelectorAll('a:not([data-route])')];
+   const matched=local.find(a=>a.hash==='#'+mapped)||local.find(a=>a.hash==='#'+key)||(key==='acuerdos'&&local.find(a=>a.hash==='#solicitudes'))||local[0]||sub.firstElementChild;
    for(const a of sub.children) a===matched?a.setAttribute('aria-current','location'):a.removeAttribute('aria-current');
    reveal(sub,matched);
+   const panel=matched?.hash.slice(1);
+   if(<?= json_encode($view==='month'&&!$supervision&&!$sales&&empty($post)) ?>){
+     const groups={actividad:'resumen',solicitudes:'evaluacion',desarrollo:'evaluacion'};
+     document.querySelectorAll('[data-panel]').forEach(el=>{
+       const name=el.dataset.panel;
+       el.classList.toggle('current',(groups[name]||name)===panel);
+     });
+     document.body.classList.add('switching');
+   }
+   if(<?= json_encode($supervision&&!$sales) ?>){
+     const meeting=panel==='reunion'||panel==='solicitudes';
+     for(const section of document.querySelectorAll('main > section[id]')){
+       section.hidden=section.id==='equipo'?panel!=='equipo':section.id==='desarrollo'?panel!=='desarrollo'&&panel!=='reunion':!meeting;
+     }
+     const form=document.getElementById('reunion');
+     if(form)form.hidden=!meeting;
+
+   }
+   if(<?= json_encode($view==='markets') ?>){
+     const groups={cupos:'portales',acuerdos:'solicitudes','objetivo-oferta':'inventario'};
+     document.querySelectorAll('main > section[id]').forEach(el=>{
+       el.hidden=(groups[el.id]||el.id)!==panel;
+     });
+   }
  };
- mark();window.addEventListener('hashchange',mark);
+ document.addEventListener('DOMContentLoaded',mark);
+ window.addEventListener('hashchange',()=>{
+   mark();
+   const key=location.hash.slice(1);
+   const el=document.getElementById(key);
+   if(el)el.scrollIntoView();
+   else header.scrollIntoView();
+ });
 
  const form=year.form,fields=form.elements;
- form.addEventListener('submit',()=>{if(location.hash==='#desarrollo')form.action=location.pathname+'#desarrollo';});
+
  fields.line.addEventListener('change',()=>{
    const next=new URL(location.pathname,location.origin);
    let advisor=0;
@@ -118,23 +163,38 @@ foreach($modules as $key=>$label){
  fields.periodo.addEventListener('change',refreshWeeks);
  form.addEventListener('submit',()=>{
 
-   if(location.hash&&sub.querySelector('[aria-current]')?.hash===location.hash)form.action=location.hash;
+   const active=sub.querySelector('[aria-current]');
+   if(active&&!active.hasAttribute('data-route'))form.action=location.pathname+active.hash;
+ });
+ const changed=()=>year.value!=='<?= $year ?>'||fields.advisor.value!=='<?= $selectedAdvisor ?>'||fields.periodo.value!=='<?= $period ?>'||(fields.week?.value||'')!=='<?= $weekKey??'' ?>';
+ document.addEventListener('DOMContentLoaded',()=>{
+   const download=document.querySelector('.report-download,.sales-download,#portales a.btn.active');
+   if(!download)return;
+   download.addEventListener(download.tagName==='FORM'?'submit':'click',e=>{
+     if(!changed())return;
+     e.preventDefault();
+     form.requestSubmit();
+   });
+   const label=download.querySelector('button')||download;
+   const text=label.textContent;
+   form.addEventListener('change',()=>{label.textContent=changed()?'Actualizar antes de descargar':text});
  });
  for(const a of [...nav.children,...sub.children])a.addEventListener('click',e=>{
    if(!year.reportValidity()){e.preventDefault();return}
 
-   if(a.hasAttribute('data-plan')){const plan=new URL(a.href);plan.searchParams.set('month',fields.periodo.value);a.href=plan.href;return;}
+
    const same=a.parentNode===sub&&!a.hasAttribute('data-route');
    const target=new URL(same?location.href:a.href);
-   const changed=year.value!=='<?= $year ?>'||fields.advisor.value!=='<?= $selectedAdvisor ?>'||fields.periodo.value!=='<?= $period ?>'||(fields.week?.value||'')!=='<?= $weekKey??'' ?>';
-   if(same&&!changed)return;
+   if(same&&!changed())return;
    if(same){e.preventDefault();target.hash=a.hash;}
    for(const k of ['year','advisor','periodo'])target.searchParams.set(k,fields[k].value);
+   if(target.searchParams.get('view')==='precios'){target.searchParams.set('advisor','0');target.searchParams.set('backAdvisor',fields.advisor.value);}
    target.searchParams.set('month',fields.periodo.value);
    if(fields.week&&fields.week.value.startsWith(year.value+'-'))target.searchParams.set('week',fields.week.value);
    else target.searchParams.delete('week');
-   if(same){for(const k of ['person','stage','saved'])target.searchParams.delete(k);location.assign(target.href)}
-   else a.href=target.href;
+   if(same)for(const k of ['person','stage','saved'])target.searchParams.delete(k);
+   e.preventDefault();
+   location.assign(target.href);
  });
 })();
 </script>

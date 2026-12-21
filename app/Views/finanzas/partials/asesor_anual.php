@@ -32,22 +32,9 @@ $detail=static fn(int $month)=>'?'.http_build_query(['view'=>'month','advisor'=>
 </style>
 <section class="year-charts" id="comparativo">
 <div class="annual-head"><h2><?= $h($data['name']) ?> · <?= $h($data['period']) ?></h2>
-<a class="btn active screen-only" href="?view=month&amp;advisor=<?= $id ?>&amp;year=<?= $year ?>&amp;month=<?= $m ?>&amp;preview=<?= $h($nonce) ?>"><?= $id?'Descargar informe completo · PDF':'Descargar consolidado · PDF' ?></a></div>
+<?php require __DIR__.'/asesor_descarga.php'; ?></div>
 <p class="muted"><?= $h($data['source'].' · '.$data['date']) ?> · Bogotá. <?= $through?'Resultados hasta '.mb_strtolower($months[$through]).' en meses con datos.':'Año por iniciar. Se muestran las metas.' ?></p>
-<script>
-document.addEventListener('DOMContentLoaded',()=>{
- const links=document.querySelectorAll('.report-nav a');
- function choose(){
-   const key=location.hash.slice(1);
-   const target=({'detalle-mes':'evaluacion',documentos:'evaluacion'})[key]||(['actividad','indicadores','evaluacion','desarrollo','solicitudes'].includes(key)?key:'resumen');
-   document.querySelectorAll('[data-panel]').forEach(el=>el.classList.toggle('current',el.dataset.panel===target));
-   links.forEach(link=>link.hash==='#'+target?link.setAttribute('aria-current','page'):link.removeAttribute('aria-current'));
-   document.body.classList.add('switching');
-   if(key==='documentos')document.getElementById(key).scrollIntoView();
- }
- choose();window.addEventListener('hashchange',choose);
-});
-</script>
+<div data-panel="resumen"><a href="<?= $h($to('annual')) ?>"><?= $year===2027?'Acuerdo comercial y metas de conversión':'Histórico de resultados y conversiones' ?> →</a></div>
 <?php require __DIR__.'/asesor_valores.php'; ?>
 <div data-panel="actividad"><h2 class="activity-print">Actividad por mes · <?= $year ?></h2>
 <div class="series-key"><span><i class="real"></i>Resultado</span><span><i class="goal"></i>Meta mensual</span><span><i class="missing"></i>Sin resultado confirmado</span><span class="screen-only">Elige un mes para abrir su evaluación.</span></div>

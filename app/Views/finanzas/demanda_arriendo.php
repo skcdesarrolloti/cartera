@@ -22,8 +22,13 @@ $bars=static function(array $values,int $base)use($h,$pct,$num){
 <style><?php require __DIR__.'/demanda.css'; ?></style></head><body><div class="shell"><aside><a class="sidebar-title" href="<?= $h($base) ?>/finanzas/dashboard">SKC · Gestión financiera</a>
 <?php require dirname(__DIR__).'/dashboard/partials/legacy_sidebar_menu.php'; ?></aside><main>
 <?php
-$viewUrl=static fn($view)=>$url.'?'.http_build_query(['view'=>$view,'year'=>$year,'month'=>$month,'advisor'=>$id]);
-
+$origin=$_GET['origin']??'month';
+if(!in_array($origin,['markets','supervision'],true)||($origin==='supervision'&&!$manager)||($origin==='markets'&&!\App\Services\SalesReview::marketing($_SESSION['cartera_auth']??[])))$origin='month';
+$backAdvisor=$origin==='markets'?max(0,(int)($_GET['backAdvisor']??0)):$id;
+$backLine=$origin==='markets'?(($_GET['backLine']??'')==='venta'?'venta':'arriendo'):($sales?'venta':'arriendo');
+$returnFilters=['origin'=>$origin,'backAdvisor'=>$backAdvisor,'backLine'=>$backLine];
+$viewUrl=static fn($view)=>$url.'?'.http_build_query(['view'=>$view,'year'=>$year,'month'=>$month,'advisor'=>$id]+$returnFilters);
+$backUrl=static fn($dest)=>$base.\App\Controllers\AdvisorReviewController::PATH.'?'.http_build_query(['view'=>$dest,'line'=>$backLine,'year'=>$year,'month'=>$month,'advisor'=>$backAdvisor]);
 ?>
 <header>
 <?php if($year>=2026):?>
@@ -31,10 +36,10 @@ $viewUrl=static fn($view)=>$url.'?'.http_build_query(['view'=>$view,'year'=>$yea
 <?php foreach(['month'=>'Consultores','markets'=>'Inteligencia de Mercados','supervision'=>'Supervisión'] as $dest=>$caption):
 if($dest==='markets'&&!\App\Services\SalesReview::marketing($_SESSION['cartera_auth']??[]))continue;
 if($dest==='supervision'&&!$manager)continue;?>
-<a href="<?= $h($base.\App\Controllers\AdvisorReviewController::PATH.'?'.http_build_query(['view'=>$dest,'line'=>($sales?'venta':'arriendo'),'year'=>$year,'month'=>$month,'advisor'=>$id])) ?>" <?= $dest==='month'?'aria-current="true"':'' ?>><?= $caption ?></a>
+<a href="<?= $h($backUrl($dest)) ?>" <?= $dest===$origin?'aria-current="true"':'' ?>><?= $caption ?></a>
 <?php endforeach ?></nav>
 <?php endif ?>
-<div class="head"><?php if($year>=2026):?><a class="switch-tool" href="<?= $h($base.\App\Controllers\AdvisorReviewController::PATH.'?'.http_build_query(['view'=>'month','line'=>$sales?'venta':'arriendo','year'=>$year,'month'=>$month,'advisor'=>$id])) ?>">← Volver al informe de <?= $sales?'Ventas':'Arriendos' ?></a><?php else:?><div class="kicker">Inteligencia inmobiliaria / Mercadeo y demanda</div><?php endif ?>
+<div class="head"><?php if($year>=2026):?><a class="switch-tool" href="<?= $h($backUrl($origin)) ?>">← Volver a <?= ['markets'=>'Inteligencia de Mercados','supervision'=>'Supervisión','month'=>'Consultores'][$origin] ?></a><?php else:?><div class="kicker">Inteligencia inmobiliaria / Mercadeo y demanda</div><?php endif ?>
 <small>Consulta del <?= $now->format('d/m/Y H:i') ?> · Bogotá</small></div>
 <div class="head"><h1><?= $title ?></h1>
 <?php if(!$sales): ?><a class="switch-tool" href="<?= $h($viewUrl($pricing?'demanda':'precios')) ?>"><?= $pricing?'Inteligencia de demanda':'Inteligencia de precios' ?> →</a><?php endif ?></div>
@@ -42,7 +47,7 @@ if($dest==='supervision'&&!$manager)continue;?>
 <?php foreach(['arriendo'=>'Arriendos','venta'=>'Ventas'] as $code=>$text): ?>
 <a href="<?= $h($url.'?'.http_build_query(['view'=>$tab==='calidad'?'calidad':'alertas','line'=>$code,'year'=>$year,'month'=>$month,'advisor'=>($code===($sales?'venta':'arriendo')?$id:0)])) ?>" <?= ($code==='venta')===$sales?'aria-current="page"':'' ?>><?= $text ?></a>
 <?php endforeach ?></div><?php endif ?>
-<form method="get" action="<?= $h($url) ?>"><input type="hidden" name="view" value="<?= $tab ?>"><input type="hidden" name="line" value="<?= $sales?'venta':'arriendo' ?>">
+<form method="get" action="<?= $h($url) ?>"><?php foreach($returnFilters as $key=>$value):?><input type="hidden" name="<?= $key ?>" value="<?= $h($value) ?>"><?php endforeach ?><input type="hidden" name="view" value="<?= $tab ?>"><input type="hidden" name="line" value="<?= $sales?'venta':'arriendo' ?>">
 <?php foreach(['advisor'=>['Consultor/a',(!empty($personalLine)?[$id=>$who]:((($tab==='calidad'&&!$manager)?[]:[0=>'Empresa consolidada'])+$model['people'])),$id],'year'=>['Año',array_combine(range($current+1,2023),range($current+1,2023)),$year],'month'=>['Período',$months,$month]] as $key=>[$name,$choices,$active]): ?>
 <label><?= $name ?><select name="<?= $key ?>"><?php foreach($choices as $value=>$choice): ?><option value="<?= $h($value) ?>" <?= (int)$value===$active?'selected':'' ?>><?= $h($choice) ?></option><?php endforeach ?></select></label>
 <?php endforeach ?>
@@ -72,7 +77,7 @@ if($dest==='supervision'&&!$manager)continue;?>
 <?php endforeach ?></nav>
 <?php else: $tabs=RentalDemand::PRICES; endif ?>
 <nav class="topics" aria-label="Análisis del período"><?php foreach($tabs as $key=>$name): if($key==='cierres'&&!$manager&&$tab!=='cierres')continue; ?><a <?= $key===$tab?'aria-current="page"':'' ?> href="<?= $h($viewUrl($key)) ?>"><?= $name ?></a><?php endforeach ?>
-<?php if(!$pricing&&!$sales):?><a style="background:#ffeaac;color:#533600;border-radius:8px;padding:9px 14px" href="<?= $h($base.\App\Controllers\AdvisorReviewController::PATH.'?'.http_build_query(['view'=>'month','advisor'=>$id,'year'=>$year,'month'=>$month])) ?>#desarrollo"><?= $month?'Informe mensual · PDF':'Informe anual · PDF' ?></a><?php endif ?></nav>
+<?php if(!$pricing&&!$sales&&$origin==='month'&&$year>=2026):?><a href="<?= $h($backUrl('month')) ?>#evaluacion">Evaluación y compromisos</a><?php endif ?></nav>
 <?php if($tab==='oferta'): require __DIR__.'/demanda_oferta.php'; elseif($tab==='calidad'): require __DIR__.'/demanda_calidad.php'; else: ?>
 <section><h2><?= $h($who) ?> · <?= $h($label) ?></h2>
 <?php if($pending): ?><div class="note">Período sin cerrar. Se conserva pendiente y queda fuera del acumulado.</div>

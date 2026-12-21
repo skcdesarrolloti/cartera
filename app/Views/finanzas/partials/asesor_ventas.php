@@ -38,14 +38,14 @@ if($hasResults)foreach($salesReport['byCode'] as $code=>$row){
 <?php if(!$id):?><p>El consolidado incluye la ejecución de toda la línea, incluso de antiguos colaboradores. Las metas corresponden a las asignaciones publicadas. Selecciona un consultor para revisar su gestión.</p><?php endif ?>
 <?php if($supervision):?><p>Revisa las brechas de captación y cierre. Acuerda con el consultor una acción medible, fecha y evidencia de cumplimiento.</p><?php endif ?>
 <?php if($id):$own=$salesReport['portfolio']; ?>
-<h3>Mi oferta actual y acciones de mejora</h3>
+<h3 id="oferta">Mi oferta actual y acciones de mejora</h3>
 <?php if(isset($own['sale'])):?><p>Solo venta · <?= $own['sale'] ?> anuncios a tu cargo. Sin precio · <?= $own['missing'] ?>. <?= $own['missing']?'Completa los precios antes de enviar propuestas.':'Verifica disponibilidad antes de agendar visitas.' ?></p><?php else:?><p>Sin inventario propio conciliado.</p><?php endif ?>
 <?php foreach(['saleZones'=>'Venta','mixedZones'=>'Mixtos'] as $key=>$label):if(empty($own[$key]))continue;?>
 <p><?= $label ?> · Principales barrios · <?= $h(implode(', ',array_map(static fn($r)=>$r['categoria'].' ('.$r['total'].')',$own[$key]))) ?></p>
 <?php endforeach ?>
 <?php if($hasResults):?><p>Revisa las tareas abiertas, confirma presupuesto y forma de pago, registra la última oferta y acuerda la fecha del siguiente contacto.</p><?php endif ?>
 <?php endif ?>
-<?php if($id&&!$supervision):?><a class="btn active" href="<?= $h($reportUrl($id,$m).'&salesPdf=1') ?>">Descargar mi informe de ventas · PDF</a>
+<?php if($id&&!$supervision):?><a class="btn active sales-download" href="<?= $h($reportUrl($id,$m).'&salesPdf=1') ?>">Descargar informe <?= $m?'mensual':'anual' ?> · PDF</a>
 <?php else:?><button type="button" onclick="window.print()">Imprimir informe / Guardar PDF</button><?php endif ?>
 </section>
 <?php if($plan):?>

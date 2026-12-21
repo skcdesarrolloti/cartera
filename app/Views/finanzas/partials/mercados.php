@@ -4,7 +4,7 @@ $portfolio=$marketData['offer']['portfolio']??null;
 $coverage=$marketData['offer']['coverage']??null;
 $portals=$marketData['channels']??[];
 $periodLabel=$m?$months[$m].' '.$year:($cut?'Enero a '.mb_strtolower($months[$cut]).' de '.$year:'Año '.$year);
-$demandUrl=static fn($key)=>$base.\App\Controllers\RentalDemandController::PATH.'?'.http_build_query(['view'=>$key,'year'=>$year,'month'=>$m,'advisor'=>0]);
+$demandUrl=static fn($key)=>$base.\App\Controllers\RentalDemandController::PATH.'?'.http_build_query(['view'=>$key,'year'=>$year,'month'=>$m,'advisor'=>0,'origin'=>'markets','backAdvisor'=>$selectedAdvisor,'backLine'=>$line]);
 ?>
 <section id="estrategia">
 <h2>Demanda y oferta de Arriendos · <?= $h($periodLabel) ?></h2>
@@ -24,14 +24,16 @@ $demandUrl=static fn($key)=>$base.\App\Controllers\RentalDemandController::PATH.
 <p>Por completar · <?= $coverage['unknown']['Barrio pedido']??0 ?> sin barrio, <?= $coverage['unknown']['Tipo solicitado']??0 ?> sin tipo y <?= $coverage['unknown']['Presupuesto']??0 ?> sin presupuesto. Una búsqueda puede tener varios faltantes.</p>
 <?php endif ?>
 <?php if(!empty($portfolio['mix']['barrio'])):?><p><b>Mayor oferta actual</b> · <?php foreach(array_slice($portfolio['mix']['barrio'],0,4,true) as $zone=>$n):?><?= $h($zone) ?> (<?= $n ?>)  <?php endforeach ?></p><?php endif ?>
-<nav><a class="btn" href="<?= $h($demandUrl('oferta')) ?>">Oferta consolidada y PDF</a><a class="btn" href="<?= $h($demandUrl('barrios')) ?>">Cobertura por barrio</a><a class="btn" href="<?= $h($demandUrl('precios')) ?>">Precios</a></nav>
+<nav><a class="btn" href="<?= $h($demandUrl('oferta')) ?>">Oferta consolidada</a><a class="btn" href="<?= $h($demandUrl('barrios')) ?>">Cobertura por barrio</a><a class="btn" href="<?= $h($demandUrl('precios')) ?>">Precios</a></nav>
 </section>
-<?php $insight=$marketData['market']??[]; if($insight)require __DIR__.'/mercados_inventario.php'; ?>
+<?php $insight=$marketData['market']??[]; if($insight):require __DIR__.'/mercados_inventario.php'; else: ?>
+<section id="inventario"><p class="warn">Inventario pendiente para este período.</p></section>
+<?php endif ?>
 <?php if(!empty($canDiagnose)):?>
 <section id="portales">
 <h2>Diagnóstico y acciones · <?= $h($periodLabel) ?></h2>
 <?php if($portals||$insight):?>
-<a class="btn active" href="?view=markets&amp;year=<?= $year ?>&amp;month=<?= $m ?>&amp;advisor=<?= $selectedAdvisor ?>&amp;portalPdf=1">Informe de portales y acciones · PDF</a>
+<a class="btn active" href="?view=markets&amp;line=<?= $line ?>&amp;year=<?= $year ?>&amp;month=<?= $m ?>&amp;advisor=<?= $selectedAdvisor ?>&amp;portalPdf=1">Informe de portales y acciones · PDF</a>
 <p class="muted">El diagnóstico orienta la revisión. Las diferencias entre etapas no prueban una pérdida ni una falla del consultor. Los umbrales son referencias de gestión.</p>
 <?php foreach(\App\Services\MarketIntelligence::diagnosis($portals,$insight) as $topic=>$diagnostic):?>
 <p><b><?= $h($topic) ?></b> · <?= $h($diagnostic) ?></p>

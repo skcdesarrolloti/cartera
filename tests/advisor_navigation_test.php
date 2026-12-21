@@ -26,6 +26,17 @@ foreach([2026,2027] as $year){
             if((!in_array($view,['markets','marketing'],true)&&!str_contains($html,'>Consolidado</option>'))||!str_contains($html,'>Todo el año</option>'))
                 throw new Exception('Falta el consolidado o el período anual');
             if(substr_count($html,'aria-current="page"')!==1||!str_contains($html,'value="2837"'))throw new Exception('Selector');
+            if($view==='month'){
+                foreach(['Resultados','Demanda y atención','Mi oferta','Indicadores','Evaluación y compromisos'] as $title)
+                    if(!str_contains($html,'>'.$title.'</a>'))throw new Exception($title);
+                if(str_contains($html,'>Informe anual</a>'))throw new Exception('Acceso anual duplicado');
+                $nonce='sample';$versions=[['version'=>1,'contenido'=>'{"reviewed":"OK"}']];
+                ob_start();require __DIR__.'/../app/Views/finanzas/partials/asesor_descarga.php';$pdf=ob_get_clean();
+                if(substr_count($pdf,'<button')!==1||!str_contains($pdf,'name="month" value="'.$m.'"')||
+                   !str_contains($pdf,$m?'mensual':'anual'))throw new Exception('PDF del período');
+            }
+            if($view==='markets'&&!str_contains($html,'view=marketing&amp;line=arriendo&amp;year='.$year.'&amp;month='.$m.'&amp;advisor='.$id))
+                throw new Exception('Filtros del plan');
             foreach($navigation as $module=>$params){
                 if(array_diff_assoc($context,$params)||$module!==$params['view']||
                     ($module==='month'&&$params['month']!==$m))throw new Exception('Contexto perdido');

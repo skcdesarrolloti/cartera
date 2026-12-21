@@ -189,6 +189,12 @@ final class AdvisorMonthlyPdf
                     $paragraph($body);
                     $y-=6;
                 }
+                if(!empty($data['support'])){
+                    $paragraph('Tus solicitudes de apoyo',11,true);
+                    foreach($data['support'] as $request){
+                        $paragraph('#'.$request['id'].' · '.$request['estado'].' · '.$request['plazo'].' · '.$request['solicitud']);
+                    }
+                }
                 foreach($data['agreed']??[] as $month=>$goals){
                     if(!$goals)continue;
                     $paragraph('Revisión de '.AdvisorReview::MONTHS[$month],11,true);

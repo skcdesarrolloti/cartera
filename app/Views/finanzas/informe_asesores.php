@@ -22,8 +22,11 @@ main>.advisor-menu{padding:14px 20px 0}
 .module-row a:hover{background:#dce9f3}.module-row a[aria-current]{background:#175c93;color:#fff}
 .advisor-menu .report-nav{margin:5px 0 0;border:none;gap:22px}
 .advisor-menu .report-nav a{font-size:14px;padding:9px 2px}
-.advisor-menu .report-nav a[href="#desarrollo"],.report-link{background:#ffeaac;color:#533600;border-radius:8px;padding:9px 14px;font-weight:bold}
-.advisor-menu .report-nav a[href="#desarrollo"][aria-current]{background:#00675e;color:white}
+.report-download{display:flex;gap:8px;flex-wrap:wrap}
+.report-download button{border-color:#ffda78;background:#ffeaac;color:#533600;font-weight:700}
+.report-download button:hover{background:#ffda78}
+main [hidden]{display:none!important}
+@media(max-width:650px){#advisor-year label{min-width:0}#advisor-year select{width:100%;max-width:100%}}
 #desarrollo .director-letter{padding:12px 20px;background:#eef8f6;border-left:4px solid #00675e;border-radius:8px;margin:18px 0 26px}#desarrollo .director-letter p{max-width:90ch;line-height:1.55}
 #desarrollo .consultant-links,#desarrollo .agreement{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:14px;margin:24px 0;padding:16px;background:#eef5fa;border:1px solid #d2e3ed;border-radius:12px}
 #desarrollo .consultant-links a{display:block;padding:7px}
@@ -62,7 +65,7 @@ main>.advisor-menu{padding:14px 20px 0}
 <?php require dirname(__DIR__).'/dashboard/partials/legacy_sidebar_menu.php'; ?></aside><main>
 <?php require __DIR__.'/partials/asesor_menu.php'; ?>
 <?php if($view==='markets'): require __DIR__.'/partials/mercados.php';
-elseif(!empty($sales)): require __DIR__.'/partials/asesor_ventas.php';
+elseif(!empty($sales)&&$view==='month'): require __DIR__.'/partials/asesor_ventas.php';
 elseif($supervision): require __DIR__.'/partials/supervision.php';
 elseif($year===2026&&in_array($view,['annual','marketing'],true)):require __DIR__.'/partials/asesor_historico.php'; ?>
 <?php elseif($view==='weekly'):require __DIR__.'/partials/asesor_semanal.php'; ?>
@@ -70,7 +73,7 @@ elseif($year===2026&&in_array($view,['annual','marketing'],true)):require __DIR_
 <?php require __DIR__.'/partials/asesor_acuerdo.php'; ?>
 <?php elseif($view==='month'):?>
 <?php if(!$post)require __DIR__.'/partials/asesor_anual.php'; ?>
-<section data-panel="evaluacion" id="detalle-mes"><h2><?= $h($data['name'].' · '.$data['period']) ?></h2><p class="muted"><?= $h($data['source'].' · '.$data['date']) ?> · Bogotá</p>
+<section data-panel="indicadores" id="detalle-mes"><h2><?= $h($data['name'].' · '.$data['period']) ?></h2><p class="muted"><?= $h($data['source'].' · '.$data['date']) ?> · Bogotá</p>
 <?php if(!$m):?><p>Las metas del cuadro inferior corresponden a los meses con resultado disponible por actividad. Si el año no ha comenzado se presenta el plan anual.</p><?php endif ?>
 <?php if($company):?><p>Consolidado de todos los registros del área, incluidos asesores anteriores. Base de productividad · <?= $data['staff']??'pendiente' ?> cupos de asesor con meta <?= $m?'en el mes':'sumados por mes' ?>.</p><?php endif ?>
 <?php if(!$closed||!$data['actual']):?><p class="warn"><?= !$closed?'Mes abierto o futuro. Se muestran metas, sin calificar resultados.':'Sin resultados confirmados para esta asesora. Verifica el identificador y la carga del mes.' ?></p><?php endif ?>
@@ -83,15 +86,16 @@ elseif($year===2026&&in_array($view,['annual','marketing'],true)):require __DIR_
 <details open><summary>Estudios y causas de seguimiento</summary><p>
 <?php foreach(['aprobados'=>'Aprobados','entregados'=>'Entregados','aprobados_caidos'=>'Desistidos tras aprobación','rechazados'=>'Rechazados','aplazados'=>'Aplazados','desistidos'=>'Desistidos iniciales','esperando'=>'Esperando','tasks'=>'Tareas','linked'=>'Tareas con estudio'] as $k=>$l):?><?= $l ?> <b><?= $data['actual'][$k]??'Pendiente' ?></b> · <?php endforeach ?></p></details>
 <details><summary>Academia · ¿Por qué las cifras pueden diferir?</summary><p>Los estudios se agrupan por fecha de solicitud. Los negocios se cuentan en Ocupaciones según la entrega. Un trámite puede cerrarse en otro mes. Captaciones ÷ precaptaciones es una relación de volúmenes del período, no el seguimiento de los mismos inmuebles. La eficiencia mide el avance de tareas a estudio. La productividad es negocios por asesor con meta, por mes. En empresa se divide el total de entregas del área por el número de personas con meta de negocios positiva, incluso si no cerraron. El acumulado usa la suma de esos cupos mensuales.</p><p>Una base sin registros o un denominador cero queda pendiente. Un registro de cero confirmado dentro de una serie con datos sí puede ser resultado. Las fuentes se actualizan al consultar. Las evaluaciones guardadas mantienen su versión.</p></details></section>
-<section data-panel="evaluacion" id="documentos"><h2>Evaluación escrita y versiones</h2>
+<section data-panel="evaluacion" id="documentos"><h2>Evaluación y compromisos</h2>
 <?php if($error):?><p class="warn"><?= $h($error) ?></p><?php endif ?>
-<?php foreach($versions as $v):?><p><a href="?view=month&amp;advisor=<?= $id ?>&amp;year=<?= $year ?>&amp;month=<?= $m ?>&amp;pdf=<?= (int)$v['version'] ?>">Descargar evaluación PDF · Versión <?= (int)$v['version'] ?></a></p><?php endforeach ?>
 <?php if($closed&&$data['actual']):?>
 <p>Revisa las sugerencias antes de guardar. Si ya hay versiones, se muestran las notas de la última evaluación.</p><form method="post" id="review"><input type="hidden" name="csrf" value="<?= $csrf ?>"><input type="hidden" name="nonce" value="<?= $h($nonce) ?>">
 <?php foreach($fields as $j=>$label):?><label><?= $label ?><textarea maxlength="1200" name="note<?= $j ?>" <?= $j<2?'required':'' ?>><?= $h($notes[$label]) ?></textarea></label><?php endforeach ?>
-<p>Se conserva la información de esta consulta, incluidos los campos pendientes. No cambia la compensación ni envía mensajes.</p><button>Guardar evaluación y habilitar PDF</button></form>
+<p>Se conserva la información de esta consulta, incluidos los campos pendientes. No cambia la compensación ni envía mensajes.</p><button>Guardar evaluación</button></form>
 <script>const form=document.querySelector('#review');let dirty=false;form.oninput=()=>dirty=true;form.onsubmit=()=>dirty=false;window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=''}};</script>
 <?php else:?><p>La evaluación escrita se habilita con resultados de un mes cerrado.</p><?php endif ?></section>
-<?php require __DIR__.'/partials/asesor_desarrollo.php'; else:require __DIR__.'/partials/plan_mercadeo.php';endif ?>
 <?php if(!empty($showRequests))require __DIR__.'/partials/solicitudes_comerciales.php'; ?>
+<?php if($id){require __DIR__.'/partials/asesor_desarrollo.php';} ?>
+<?php else:require __DIR__.'/partials/plan_mercadeo.php';endif ?>
+<?php if(!empty($showRequests)&&($sales||$supervision||$view==='markets'))require __DIR__.'/partials/solicitudes_comerciales.php'; ?>
 </main></div></body></html>

@@ -96,7 +96,7 @@ render();
 <?php if(!$insight['byMonth']):?><p class="warn">Sin meses cerrados conciliados para este filtro.</p><?php else:?>
 <div class="scroll"><table><tr><th>Mes</th><th>Búsquedas de arriendo</th><th>Con zona y tipo medibles</th><th>Sin publicación</th><th>Tickets de venta</th></tr>
 <?php foreach($insight['byMonth'] as $n=>$row):$measured=($row['listed']??0)+($row['gap']??0);?>
-<tr><td><a href="?view=markets&amp;year=<?= $year ?>&amp;month=<?= (int)$n ?>#inventario"><?= $h($months[$n]) ?></a></td><td><?= $row['rent']??'—' ?></td><td><?= isset($row['rent'])?$measured:'—' ?></td><td><?= $measured?($row['gap']??0):'—' ?></td><td><?= $row['sales']??'—' ?></td></tr><?php endforeach ?></table></div>
+<tr><td><a href="?view=markets&amp;line=<?= $sales?'venta':'arriendo' ?>&amp;advisor=<?= $selectedAdvisor ?>&amp;year=<?= $year ?>&amp;month=<?= (int)$n ?>#inventario"><?= $h($months[$n]) ?></a></td><td><?= $row['rent']??'—' ?></td><td><?= isset($row['rent'])?$measured:'—' ?></td><td><?= $measured?($row['gap']??0):'—' ?></td><td><?= $row['sales']??'—' ?></td></tr><?php endforeach ?></table></div>
 <p>En arriendo cada búsqueda cuenta una vez. Si pidió varios barrios, basta una publicación del tipo solicitado en uno de ellos el día del pedido. El precio se contrasta por separado. Ventas muestra tickets, sin afirmar preferencias de compra.</p>
 <?php if(!$insight['needs']):?><p class="warn">Sin barrio y tipo explícitos suficientes para orientar captación. Registrar preferencias y presupuesto antes de decidir.</p>
 <?php else:?><div class="scroll" style="max-height:340px"><table><tr><th>Barrios pedidos</th><th>Tipo</th><th>Tope COP</th><th>Pedidos</th><th>Publicación ese día</th><th>Hoy dentro del tope</th><th>Acción</th></tr>
