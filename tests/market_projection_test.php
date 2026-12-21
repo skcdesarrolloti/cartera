@@ -18,6 +18,7 @@ $live=I::inventory(['inmuebles'=>[$active,$active,['ref'=>'mix','modalidad'=>'mi
 $run=static fn($o)=>I::targets($history,$live,11,11,$o);
 $rows=array_column($run($options),null,'low');
 $high=$rows[3000000];
+if(count($high['listings'])!==3||array_sum(array_column($high['listings'],'assigned'))!==$high['hits'])throw new Exception('Frecuencia por referencia');
 if(count($rows)!==2||$high['ads']!==3||$high['hits']!==15||$high['closed']!==2||$high['median']!=46||
     $high['goal']!==4||$high['gap']!==2||array_sum(array_column($rows,'available'))!==2)throw new Exception('Rotación, rangos o duplicados');
 if($rows[2000000]['baseHits']!==20||$rows[2000000]['closed']!==0||!$rows[2000000]['verify'])throw new Exception('Muestra comparable');

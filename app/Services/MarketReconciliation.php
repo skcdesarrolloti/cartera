@@ -35,7 +35,7 @@ final class MarketReconciliation
 
     public static function demand(iterable $rows,array $refs):array
     {
-        $searches=$hits=[];
+        $searches=$hits=$mentions=[];
         $tasks=$unknown=$multiple=0;
         foreach($rows as $r){
             if(($r['estado']['grupo']??'')==='excluida')continue;
@@ -57,13 +57,14 @@ final class MarketReconciliation
         foreach($searches as $search){
             if(count($search['zones'])>1)$multiZone++;
             $ads=$search['refs'];
+            foreach($ads as $ref=>$_)if(isset($refs[$ref]))$mentions[$ref]=($mentions[$ref]??0)+1;
             if(count($ads)>1)$multiple++;
             asort($ads);
             $first=array_key_first($ads);
             if(!$first||!isset($refs[$first])||count(array_keys($ads,$ads[$first],true))>1){$unlinked++;continue;}
             $hits[$first]=($hits[$first]??0)+1;
         }
-        return compact('hits','tasks','unknown','multiple','multiZone','unlinked')+['unique'=>count($searches),'linked'=>array_sum($hits)];
+        return compact('hits','mentions','tasks','unknown','multiple','multiZone','unlinked')+['unique'=>count($searches),'linked'=>array_sum($hits)];
     }
 
     public static function compare(array $plan,array $suggestions):array

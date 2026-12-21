@@ -20,15 +20,27 @@ foreach($targets as $row)$groups[$row['op']][\App\Services\DistrictCoverage::key
 #objetivo-oferta [hidden]{display:none!important}
 #objetivo-oferta .projection-scroll{overflow:auto}
 #objetivo-oferta small{display:block;white-space:normal;min-width:155px}
+#objetivo-oferta .metric-help{border:1px solid #588193;background:white;color:#125575;padding:0;border-radius:50%;width:22px;height:22px;min-height:0;line-height:20px;margin-left:5px;cursor:pointer}
+#objetivo-oferta .metric-help[aria-expanded=true]{background:#145781;color:white}
+#objetivo-oferta .explanation{border-left:3px solid #008578;background:#f1f8f7;padding:12px}
+#objetivo-oferta .zone-summary .types{flex-basis:100%;font-weight:400;color:#275471}
+#objetivo-oferta .ref-list{margin:10px 0}
+#objetivo-oferta .ref-list td{text-align:left;white-space:nowrap}
+#objetivo-oferta .ref-list summary{color:#065878;cursor:pointer}
+#objetivo-oferta .metric-grid{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
 </style>
-<h2>¿Cuántos inmuebles captar?<?= isset($insight['forecastYear'])?' · '.($m?$h($months[$m]):'Mes típico').' de '.$insight['forecastYear']:'' ?></h2>
+<h2>¿Cuántos inmuebles captar? <span id="forecast-line"></span><?= isset($insight['forecastYear'])?' · '.($m?$h($months[$m]):'Proyección mensual').' de '.$insight['forecastYear']:'' ?></h2>
 <?php if($reference):?>
-<p>Consultas de <?= $m?$h($months[$m]):'enero a '.mb_strtolower($months[$reference]) ?> de <?= $insight['baseYear'] ?> · Oferta al <?= $h($insight['current']['date']??'corte pendiente') ?>.</p>
+<p>Histórico de <?= $m?$h($months[$m]):'enero a '.mb_strtolower($months[$reference]) ?> de <?= $insight['baseYear'] ?> · Oferta al <?= $h($insight['current']['date']??'corte pendiente') ?>.</p>
 <?php endif ?>
-<p><strong>Fuente de demanda · Reportes Gerenciales SKC → Tickets de colocación y Cobertura de oferta.</strong></p>
+<div data-source="arriendo">
+<p><strong>Fuente · Tickets de colocación de arriendo y cobertura de oferta</strong></p>
 <?php $stats=$insight['searchStats']??null;if($stats):?>
-<p>Arriendo · <?= $stats['tasks'] ?> tareas · <?= $stats['unique'] ?> búsquedas únicas · <?= $stats['linked'] ?> con anuncio identificable · <?= $stats['unlinked'] ?> sin asignar. <?= $stats['unknown'] ?> tareas sin identificador.</p>
+<details><summary><?= $stats['unique'] ?> búsquedas únicas en la empresa · <?= $stats['linked'] ?> con anuncio identificado · <?= $stats['unlinked'] ?> sin asignar</summary>
+<p>El período incluye <?= $stats['tasks'] ?> tareas y <?= $stats['unknown'] ?> sin identificador de búsqueda. Cada búsqueda se asigna una sola vez al primer anuncio consultado. Si hay empate o falta referencia, queda sin asignar. Estos totales corresponden a toda la empresa antes de aplicar los filtros.</p></details>
 <?php else:?><p class="warn">Cruce de búsquedas pendiente. Proyección de arriendos pendiente para evitar duplicar solicitudes.</p><?php endif ?>
+</div>
+<p data-source="venta" hidden><strong>Fuente · Cobertura de oferta de venta.</strong> Las consultas son tareas del anuncio. Un cliente puede generar varias.</p>
 <?php if(!empty($projectionWarning)):?><p class="warn"><?= $h($projectionWarning) ?></p><?php endif ?>
 <details <?= !empty($projectionWarning)?'open':'' ?>><summary>Parámetros de proyección<?= $forecastParams!==\App\Services\OfferProjection::options()?' · personalizados':'' ?></summary>
 <form method="get" action="#objetivo-oferta" id="forecast-settings">
@@ -63,14 +75,38 @@ document.getElementById('projection-reset').onclick=()=>{
 <?php endforeach ?>
 <button id="segment-reset" type="button">Limpiar filtros</button>
 </div>
-<div class="cards" aria-live="polite" style="margin:16px 0">
-<?php foreach(['Disponibles en los segmentos','Objetivo mensual','Objetivo cubierto','Por captar','Por validar'] as $i=>$title):?>
-<div class="card" <?= $i===3?'style="background:#d3f3e8"':'' ?>><?= $title ?><b data-result="<?= $i ?>">—</b></div>
+<?php $metrics=[
+ ['Disponibles al corte','Referencias distintas disponibles al corte que coinciden con el barrio, tipo, estrato y precio de los segmentos evaluados. Fuente · Cobertura de oferta. Puede haber otras propiedades fuera de estos filtros.'],
+ ['Objetivo de oferta','Inmuebles que conviene tener disponibles al mismo tiempo. Para cada segmento se multiplican las consultas mensuales por la conversión estimada y por los días típicos en oferta, divididos entre 30,44. Se aplican los parámetros de proyección. Es una estimación de inventario, no una cuota de nuevas captaciones.'],
+ ['Objetivo cubierto','En cada segmento se toma el menor entre disponibles y objetivo. El excedente de un rango de precio no cubre el faltante de otro.'],
+ ['Por captar · preliminar','Faltante preliminar después de descontar lo cubierto y lo pendiente de validar. El informe semanal revisa además las dudas de disponibilidad del barrio antes de recomendar una captación.'],
+ ['Por validar','Parte del faltante que requiere confirmar interés por tratarse de un solo anuncio o verificar fichas con precio o estrato incompletos. No se suma a las órdenes de captación.']
+];?>
+<div class="cards metric-grid" aria-live="polite" style="margin:16px 0">
+<?php foreach($metrics as $i=>[$title,$explanation]):?>
+<div class="card" <?= $i===3?'style="background:#d3f3e8"':'' ?>><?= $title ?><button type="button" class="metric-help" aria-label="Explicar <?= $title ?>" aria-expanded="false" aria-controls="metric-explanation" data-explain="<?= $h($explanation) ?>">?</button><b data-result="<?= $i ?>">—</b></div>
 <?php endforeach ?></div>
+<p id="metric-explanation" class="explanation" hidden aria-live="polite"></p>
+<p id="metric-balance"></p>
+<?php if(isset($insight['weekly']['lines']['arriendo'],$stats)):?>
+<p data-source="arriendo"><a href="#invisible">Prioridad semanal de la empresa · <?= $insight['weekly']['lines']['arriendo']['qty'] ?> unidades de arriendo</a> tras revisar disponibilidad incierta y cobertura del mapa. Incluye todos los barrios.</p>
+<?php endif ?>
 <p id="segment-note"></p>
 <?php foreach($groups as $operation=>$zones):foreach($zones as $zoneRows):?>
 <details class="zone-block" hidden>
-<summary class="zone-summary"><strong><?= $h($zoneRows[0]['zone']) ?></strong><span></span></summary>
+<summary class="zone-summary"><strong><?= $h($zoneRows[0]['zone']) ?></strong><span></span><span class="types"></span></summary>
+<details class="ref-list"><summary>Consultas por inmueble</summary>
+<p><?= $operation==='arriendo'?'Búsquedas distintas que consultaron cada referencia, incluso como alternativa. Solo la columna «Asignadas» alimenta la proyección. Una búsqueda puede consultar varios inmuebles.':'Las tareas de venta indican frecuencia de consulta, sin identificar clientes únicos.' ?></p>
+<div class="projection-scroll"><table><thead><tr><th>Referencia del anuncio</th><th>Tipo</th><th>Estrato o uso</th><th><?= $operation==='arriendo'?'Canon':'Precio' ?></th>
+<?php if($operation==='arriendo'):?><th>Búsquedas distintas</th><th>Asignadas</th><?php else:?><th>Tareas</th><?php endif ?></tr></thead>
+<tbody>
+<?php $listings=[];
+foreach($zoneRows as $position=>$segment)foreach($segment['listings'] as $ref=>$listing)$listings[]=$listing+compact('position','ref');
+usort($listings,static fn($a,$b)=>$b['mentions']<=>$a['mentions']);
+foreach($listings as $listing):$segment=$zoneRows[$listing['position']];?>
+<tr data-position="<?= $listing['position'] ?>" data-frequency="<?= $listing['mentions'] ?>"><td><?= $h((string)$listing['ref']) ?></td><td><?= $h($segment['type']) ?></td><td><?= $h($segment['stratum']??'—') ?></td><td><?= $listing['price']?$cop($listing['price']):'—' ?></td>
+<?php if($operation==='arriendo'):?><td><strong><?= $listing['mentions'] ?></strong></td><?php endif ?><td><?= $listing['assigned'] ?></td></tr>
+<?php endforeach ?></tbody></table></div></details>
 <div class="projection-scroll"><table>
 <thead><tr><?php foreach(['Tipo','Estrato o uso','Precio COP','Consultas','Anuncios','Conversión y días en oferta','Disponibles','Objetivo','Cubiertos','Por captar','Por validar','Siguiente paso'] as $title):?><th><?= $title ?></th><?php endforeach ?></tr></thead>
 <tbody>
@@ -117,9 +153,18 @@ $action=match(true){
 <script>
 (()=>{
  const box=document.getElementById('objetivo-oferta'),op=box.querySelector('#segment-op');
- const filters=[...box.querySelectorAll('[data-field]')],rows=[...box.querySelectorAll('tbody tr')];
+ const filters=[...box.querySelectorAll('[data-field]')],rows=[...box.querySelectorAll('tr[data-op]')];
  const blocks=[...box.querySelectorAll('.zone-block')];
+ const help=box.querySelector('#metric-explanation'),buttons=box.querySelectorAll('.metric-help');
+ buttons.forEach(button=>button.onclick=()=>{
+   const show=button.getAttribute('aria-expanded')!=='true';
+   buttons.forEach(b=>b.setAttribute('aria-expanded',String(show&&b===button)));
+   help.hidden=!show;
+   help.textContent=button.dataset.explain;
+ });
  const render=(changed=-1)=>{
+   box.querySelector('#forecast-line').textContent='· '+op.selectedOptions[0].text;
+   box.querySelectorAll('[data-source]').forEach(el=>el.hidden=el.dataset.source!==op.value);
    let list=rows.filter(r=>r.dataset.op===op.value);
    filters.forEach((f,i)=>{
      const key=f.dataset.field;
@@ -139,17 +184,29 @@ $action=match(true){
    };
    const result=totals(list);
    box.querySelectorAll('[data-result]').forEach((el,i)=>el.textContent=result[i]);
+   box.querySelector('#metric-balance').textContent=result[1]==='—'?'':'Objetivo '+result[1]+' = '+result[2]+' cubiertos + '+result[3]+' por captar + '+result[4]+' por validar. De los '+result[0]+' disponibles, '+(result[0]-result[2])+' exceden el objetivo de su segmento.';
    for(const block of blocks){
-     const items=[...block.querySelectorAll('tbody tr')].filter(r=>visible.has(r));
+     const segments=[...block.querySelectorAll('tr[data-op]')];
+     const items=segments.filter(r=>visible.has(r));
      block.hidden=!items.length;
      if(block.hidden)continue;
      const [stock,goal,covered,gap,check]=totals(items);
      const hits=items.reduce((n,r)=>n+Number(r.dataset.hits),0);
+     const types=new Map();
+     for(const item of items)types.set(item.dataset.type,(types.get(item.dataset.type)||0)+Number(item.dataset.hits));
+     const refs=[...block.querySelectorAll('[data-position]')].filter(el=>{
+       el.hidden=!visible.has(segments[el.dataset.position]);
+       return !el.hidden;
+     });
+     const repeat=refs.filter(el=>Number(el.dataset.frequency)>1).length;
+     const unit=op.value==='arriendo'?'búsquedas':'tareas';
+     block.querySelector('.types').textContent=[...types].sort((a,b)=>b[1]-a[1]).map(([type,n])=>type+' ('+n+')').join(' · ')+'  |  '+repeat+' de '+refs.length+' inmuebles con varias '+unit;
+     block.querySelector('.ref-list summary').textContent='Ver '+refs.length+' referencias · '+(refs[0]?.dataset.frequency||0)+' '+unit+' en el anuncio más consultado';
      block.querySelector('summary span').textContent=hits+' consultas · Disponibles '+stock+' · Cubiertos '+covered+' de '+goal+' · Captar '+gap+' · Validar '+check+' · Ver detalle';
    }
    const pending=list.filter(r=>!r.dataset.goal).length;
    box.querySelector('#segment-note').textContent=list.length?
-     list.length+' segmentos · '+pending+' sin estimación. Abre un barrio para revisar los rangos y el cálculo.':
+     list.length+' segmentos · '+pending+' sin estimación. Cada segmento combina barrio, tipo, estrato o uso y precio. Abre el barrio para ver las referencias.':
      'Sin segmentos con suficiente información. La demanda puede existir aunque falten anuncios.';
    const url=new URL(location.href);
    url.searchParams.set('operation',op.value);

@@ -54,6 +54,7 @@ final class MarketInventory
                     'stratum'=>$stratum,'low'=>$low,'high'=>$high,'hits'=>0,'ads'=>0,'closed'=>0,'durations'=>[]];
                 $segments[$group]['hits']+=(int)$hits;
                 $segments[$group]['ads']++;
+                $segments[$group]['listings'][$ref]=['assigned'=>(int)$hits,'mentions'=>(int)($r['searchMentions']??$hits),'price'=>$price];
                 [$closed,$duration]=OfferProjection::outcome($r,$from,$date);
                 if($closed)$segments[$group]['closed']++;
                 if($duration!==null)$segments[$group]['durations'][]=$duration;
@@ -250,9 +251,9 @@ final class MarketInventory
                 $searchStats=MarketReconciliation::demand($tickets,$history['rentRefs']);
                 $matched=[];
                 foreach($searchStats['hits'] as $ref=>$hits){
-                    $matched[]=['modalidad'=>'arriendo','consultas'=>['tareas'=>$hits]]+$history['rentRefs'][$ref];
+                    $matched[]=['modalidad'=>'arriendo','consultas'=>['tareas'=>$hits],'searchMentions'=>$searchStats['mentions'][$ref]]+$history['rentRefs'][$ref];
                 }
-                unset($searchStats['hits']);
+                unset($searchStats['hits'],$searchStats['mentions']);
                 $clean=self::inventory(['corte'=>['fecha'=>$end,'ventana_desde'=>$start],'inmuebles'=>$matched],$options);
                 foreach(['segments','interest'] as $set){
                     $history[$set]=array_filter($history[$set],static fn($r)=>($r['op']??$r[0])==='venta')+($clean[$set]??[]);
