@@ -16,45 +16,96 @@ $fmtGoal=static fn($n)=>$n===null?'—':number_format($n,0,',','.');
 #objetivos-mercadeo .why{display:inline-grid;place-items:center;width:26px;height:26px;padding:0;margin-left:5px;border:1px solid #57839e;background:white;color:#104f77;border-radius:50%;font-weight:bold;cursor:pointer}
 #objetivos-mercadeo .why[aria-expanded=true]{background:#104f77;color:white}
 #objetivos-mercadeo .explanation{background:#e8f6f3;padding:14px;line-height:1.55;border-radius:8px;margin:10px 0;max-width:85ch}
+#objetivos-mercadeo .growth-board small,#objetivos-mercadeo article small{display:block;color:#45657c;font-size:.85em;margin:3px 0}
+#objetivos-mercadeo .growth-state{display:inline-block;border-radius:12px;background:#edf3f8;color:#35526c;font-size:.9em;padding:3px 10px}
+#objetivos-mercadeo .growth-state.attention{background:#fff0d6;color:#894600}
+#objetivos-mercadeo .growth-state.ok{background:#dcf6ee;color:#075c50}
+#objetivos-mercadeo .growth-alerts{padding:14px 18px;background:#fff8e9;color:#69450a;margin:18px 0;border-left:4px solid #dfa326;border-radius:8px}
+#objetivos-mercadeo .growth-alerts h3{margin:0;color:inherit}
+#objetivos-mercadeo ul{line-height:1.55;padding-left:20px;margin:8px 0 0}
+#objetivos-mercadeo article{display:flex;flex-direction:column}
+#objetivos-mercadeo article a{margin-top:auto}
+#objetivos-mercadeo .growth-board td{vertical-align:middle}
 </style>
 <small>ARRENDAMIENTOS · <?= $h($goalPeriod) ?></small>
 <h2>1.1 Crecimiento y fortalecimiento comercial</h2>
-<p>Mercadeo ayuda a conseguir los inmuebles que buscan los clientes y a llevar interesados a los consultores. El resultado compartido se mide en contratos entregados y en cuántos permanecen en la empresa.</p>
-<?php if(empty($growth['rows'])):?>
-<p class="warn">No se pudo consultar el presupuesto. Vuelve a intentar antes de fijar prioridades.</p>
-<?php else:?>
-<h3>¿Dónde queremos llegar?</h3>
-<?php if($hasCut):?>
-<p><?= $h($periodLabel) ?> · Comparamos solo meses cerrados. Un saldo positivo es favorable, también cuando las salidas quedan por debajo del máximo.</p>
-<?php else:?><p>Estamos en planeación. La comparación aparecerá al cerrar el período.</p><?php endif ?>
-<div class="scroll"><table>
-<thead><tr><th>Indicador de empresa</th><th><?= $m?'Meta del mes':'Meta anual' ?></th>
-<?php if($hasCut):?><?php if(!$m):?><th>Meta al corte</th><?php endif ?><th>Resultado</th><th>Saldo frente al plan</th><?php endif ?></tr></thead>
+<?php
+$board=\App\Services\MarketGrowth::dashboard($growth,$owners??[],$ownerActual??[],$model??[],$actualChannels??[],$m,$cut);
+$todayGrowth=$marketToday??date('Y-m-d');
+$weekStart=\App\Services\MarketGrowth::weekFor($year,$m,$todayGrowth);
+$firstDay=sprintf('%04d-%02d-01',$year,$m?:1);
+$lastDay=$m?date('Y-m-t',strtotime($firstDay)):"$year-12-31";
+$weekEnd=date('Y-m-d',strtotime($weekStart.' +6 days'));
+$future=$firstDay>$todayGrowth;
+$weekLog=(!$future&&($weeklyNeeds['start']??null)===$weekStart)?$weeklyNeeds:[];
+$weekLink=($markets??'').($weekLog?'&needsWeek='.$weekStart:'').'#necesidades';
+$weekDate=static fn($v)=>date('d/m/Y',strtotime($v));
+$pendingGrowth=$lateGrowth=$missingGrowth=[];
+foreach($weekLog['rows']??[] as $task){
+    if($task['publish'])continue;
+    $pendingGrowth[]=$task;
+    if(!$task['due'])$missingGrowth[]=$task;
+    elseif($task['due']<$weekLog['end'])$lateGrowth[]=$task;
+}
+usort($pendingGrowth,static fn($a,$b)=>[$a['due']?:'9999',$a['rank'],$a['id']]<=>[$b['due']?:'9999',$b['rank'],$b['id']]);
+$shortGrowth=array_filter($board,static fn($r)=>$r['gap']>0);
+$hasDataIssue=!empty($ownerActual['n'])&&$ownerActual['n']===$ownerActual['cap'];
+?>
+<p class="growth-note"><?= $hasCut?'Resultados de '.$h($periodLabel).'. Los faltantes se calculan contra la meta al corte.':($future?'Planeación · los resultados y faltantes se habilitan al cierre.':'Período sin cierre · los resultados todavía están pendientes.') ?></p>
+<?php if(empty($growth['rows'])):?><p class="warn">Presupuesto no disponible. Reintenta la consulta antes de fijar prioridades.</p><?php endif ?>
+<div class="scroll"><table class="growth-board">
+<thead><tr><th>Indicador</th><th><?= $m?'Meta mensual':'Meta anual' ?></th>
+<?php if(!$m&&$hasCut):?><th>Meta al corte</th><?php endif ?>
+<th>Resultado</th><th>Faltan / exceso</th><th>Estado</th></tr></thead>
 <tbody>
-<?php foreach($growth['rows'] as $code=>$metric):?>
-<tr><td><?= $h($metric['label']) ?></td><td><strong><?= $fmtGoal($metric['target']) ?></strong></td>
-<?php if($hasCut):?>
-<?php if(!$m):?><td><?= $fmtGoal($metric['plan']) ?></td><?php endif ?>
-<td><?= $fmtGoal($metric['actual']) ?>
-<?php if($code!==50&&$metric['plan']>0&&$metric['actual']!==null):?>
-<progress aria-label="<?= $h($metric['label']) ?> frente al plan" value="<?= min($metric['actual'],$metric['plan']) ?>" max="<?= $metric['plan'] ?>"></progress>
-<?php endif ?></td>
-<td><?= $metric['gap']>0?'+':'' ?><?= $fmtGoal($metric['gap']) ?></td>
-<?php endif ?></tr>
+<?php foreach($board as $item):
+$gap=$item['gap'];$actualValue=$item['result'];
+$state= !isset($item['target'])?'Sin meta':(!$hasCut?'Por cerrar':($gap===null?'Sin datos':($gap?($item['limit']?'Exceso':'Por completar'):($item['limit']?'Dentro del límite':'Cumplida'))));
+?>
+<tr><td><strong><?= $h($item['label']) ?></strong><small><?= $h($item['source']) ?></small></td>
+<td><?= $fmtGoal($item['target']) ?></td>
+<?php if(!$m&&$hasCut):?><td><?= $fmtGoal($item['plan']) ?></td><?php endif ?>
+<td><strong><?= $fmtGoal($actualValue) ?></strong>
+<?php if(!$item['limit']&&$item['plan']>0&&$actualValue!==null):?>
+<progress aria-label="<?= $h($item['label']) ?> frente al plan" value="<?= min($actualValue,$item['plan']) ?>" max="<?= $item['plan'] ?>"></progress>
+<?php endif ?></td><td><?= $fmtGoal($gap) ?></td>
+<td><span class="growth-state <?= $gap===null?'':($gap?'attention':'ok') ?>"><?= $state ?></span></td></tr>
 <?php endforeach ?>
 </tbody></table></div>
-<?php $entries=$growth['rows'][9]['target'];$exits=$growth['rows'][50]['target'];
-if(isset($entries,$exits)):?>
-<p><strong>Crecimiento neto previsto de la cartera · <?= $fmtGoal($entries-$exits) ?> contratos</strong> si se cumplen las entregas y se alcanza el máximo de salidas.</p>
+<?php if(isset($growth['rows'][9]['target'],$growth['rows'][50]['target'])):?>
+<p>Si se cumple el plan de entregas y se alcanza el máximo de salidas, la cartera crecería en <b><?= $fmtGoal($growth['rows'][9]['target']-$growth['rows'][50]['target']) ?> contratos</b>.</p>
 <?php endif ?>
-<small>Fuente · Reportes Gerenciales, presupuesto de Arrendamientos por funcionario, ejecución mensual, estudios, colocaciones y desocupaciones. El guion indica que falta información para el período completo.</small>
-<?php endif ?>
-<h3>¿Qué le corresponde a Mercadeo?</h3>
+<div class="growth-alerts"><h3>Alertas para Mercadeo</h3>
+<ul>
+<?php if($lateGrowth):?><li><b><?= count($lateGrowth) ?> solicitudes vencidas.</b> Revisar con cada responsable antes de abrir otra solicitud.</li><?php endif ?>
+<?php if($missingGrowth):?><li><?= count($missingGrowth) ?> solicitudes sin fecha de revisión. Asignar un plazo en Plan y seguimiento.</li><?php endif ?>
+<?php if($shortGrowth):?><li><?= $h(implode(' · ',array_map(static fn($r)=>$r['label'].' · '.$r['gap'].($r['limit']?' sobre el máximo':' pendientes'),$shortGrowth))) ?>.</li><?php endif ?>
+<?php if($hasDataIssue):?><li>El filtro de arriendo solo devolvió tareas captadas. Confirmar la modalidad de las demás antes de evaluar la conversión.</li><?php endif ?>
+<?php if($hasCut&&empty($ownerActual)):?><li>Falta verificar la serie de propietarios. El guion indica un dato pendiente.</li><?php endif ?>
+<li>Falta aprobar las metas de calificación y publicación. Validar campaña y área de origen antes de atribuir resultados a Mercadeo.</li>
+</ul></div>
+<h3>Actividades semanales de Mercadeo</h3>
+<p><?= $future?'Semana de inicio propuesta':($weekEnd<$todayGrowth?'Última semana del período':'Semana en curso') ?> · <?= $weekDate($weekStart) ?> al <?= $weekDate($weekEnd) ?></p>
+<?php if($weekLog):?>
+<p>Bitácora al <?= $weekDate($weekLog['end']) ?> · <b><?= $weekLog['managed'] ?></b> solicitudes gestionadas esta semana · <b><?= $weekLog['captured'] ?></b> captaciones esta semana · <b><?= $weekLog['pending'] ?></b> pendientes de captar al corte.</p>
+<?php elseif(!$future):?><p>Sin bitácora semanal disponible para este corte.</p><?php endif ?>
 <div class="actions">
-<article><strong>1 · Identificar qué falta</strong><p>Compara las solicitudes con los inmuebles disponibles por barrio, tipo y precio. Confirma los casos inciertos antes de pautar.</p><a href="<?= $h($markets??'') ?>#objetivo-oferta">Revisar demanda y oferta →</a></article>
-<article><strong>2 · Conseguir propietarios</strong><p>Elige un canal para cada faltante. Registra la procedencia y confirma con Captación qué unidades llegaron a publicarse.</p><a href="<?= $h($markets??'') ?>#origenes">Ver origen de captaciones →</a></article>
-<article><strong>3 · Atraer arrendatarios</strong><p>Promueve la oferta disponible. Revisa con los consultores qué consultas pasaron a estudio y llegaron a entrega.</p><a href="<?= $h($markets??'') ?>#mercado-canales">Comparar canales →</a></article>
+<article><small>Inicio de semana · Mercadeo</small><strong>Confirmar qué falta</strong><p>Contrastar búsquedas con disponibilidad por barrio, tipo y precio. Entregar a Captación una lista sin duplicados.</p><a href="<?= $h($markets??'') ?>#objetivo-oferta">Comparar demanda y oferta →</a></article>
+<article><small>Mitad de semana · Mercadeo y Captación</small><strong>Contactar propietarios</strong><p>Registrar canal, campaña y próximo contacto. Confirmar con Captación qué inmuebles ya se pueden publicar.</p><a href="<?= $h($markets??'') ?>#origenes">Revisar captaciones →</a></article>
+<article><small>Cierre semanal · Mercadeo y Comercial</small><strong>Revisar la pauta</strong><p>Comparar tareas y estudios por canal. Acordar qué anuncios ajustar y registrar quién revisará el resultado.</p><a href="<?= $h($markets??'') ?>#mercado-canales">Comparar canales →</a></article>
 </div>
+<?php if($pendingGrowth):?>
+<h4>Próximas acciones · <?= min(3,count($pendingGrowth)) ?> de <?= count($pendingGrowth) ?></h4>
+<div class="scroll"><table><thead><tr><th>Solicitud</th><th>Responsable</th><th>Revisión</th><th>Acción</th></tr></thead><tbody>
+<?php foreach(array_slice($pendingGrowth,0,3) as $task):?>
+<tr><td>#<?= (int)$task['id'] ?> · <?= $h($task['type'].' en '.$task['zone']) ?></td><td><?= $h($task['owner']) ?></td><td><?= $task['due']?$weekDate($task['due']):'Por definir' ?></td><td><?= $task['capture']?'Confirmar publicación':($task['due']?'Verificar contacto':'Acordar fecha') ?></td></tr>
+<?php endforeach ?>
+</tbody></table></div>
+<?php endif ?>
+<a class="btn active" href="<?= $h($weekLink) ?>"><?= $future?'Consultar bitácora vigente':'Ver solicitudes y seguimiento' ?> →</a>
+<details id="growth-history"><summary>Histórico y metodología</summary>
+<p>Fuente · Reportes Gerenciales. Presupuesto por funcionario y ejecución de Arrendamientos. Para todo el año, la meta anual incluye doce meses y el resultado acumula meses cerrados. Faltan las unidades necesarias para llegar a la meta al corte. En desocupaciones solo aparece el exceso sobre el máximo.</p>
+<p>Las tareas de propietarios se agrupan por creación e incluyen recaptaciones y mixtas. Se cuentan tareas con publicación, no inmuebles únicos. Las captaciones presupuestadas se miden por ejecución. Los tres escenarios son referencias para planear. El detalle semanal corresponde a la bitácora de solicitudes de la semana completa y se lleva por separado.</p>
 <?php if($year>=2027){
     require __DIR__.'/mercados_propietarios.php';
     require __DIR__.'/mercados_canales_plan.php';
@@ -96,7 +147,5 @@ foreach($growth['scenarios'] as $segment=>$scenario):?>
 </script>
 <p>Propietarios · una oportunidad por tarea de captación o recaptación. Arrendatarios · una búsqueda puede abarcar varios barrios.</p>
 <?php endif ?>
-<p><strong>Aporte atribuible a Mercadeo · por confirmar.</strong> El canal de la tarea por sí solo no acredita la campaña ni el área que generó el contacto.</p>
-<p><strong>Cierre semanal</strong> · Revisa los pendientes antes de abrir otra solicitud. Acuerda con el consultor una acción, un responsable y una fecha de revisión.</p>
-<a class="btn active" href="<?= $h($markets??'') ?>#necesidades">Revisar solicitudes y pendientes →</a>
+</details>
 </section>

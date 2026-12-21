@@ -168,6 +168,25 @@ final class AdvisorReviewController
             catch(\Throwable){error_log('Objetivos de Mercadeo pendientes de conciliación');}
             $model=$actualChannels=$modelHistory=$channelAds=[];
             $owners=[];
+            $ownerActual=$weeklyNeeds=[];
+            $marketToday=(new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota')))->format('Y-m-d');
+            try{
+                $week=\App\Services\MarketGrowth::weekFor($year,$m,$marketToday);
+                if($week>=\App\Services\PropertyNeeds::START&&$week<=$marketToday&&sprintf('%04d-%02d-01',$year,$m?:1)<=$marketToday){
+                    $log=new \App\Repositories\PropertyNeedsLog($db,$area);
+                    $weeklyNeeds=\App\Services\PropertyNeeds::report($log->rows(),$marketToday,$week);
+                }
+            }catch(\Throwable){error_log('Bitácora semanal de Mercadeo no disponible');}
+            if($cut&&$m<=$cut){
+                if($year<2027){
+                    try{
+                        $source=Review::readSeries([9=>['route'=>'reportes/colocaciones/indicadores','year'=>$year]]);
+                        $actualChannels=\App\Services\MarketChannelPlan::traffic($source[9]['embudo_medio']??[],$year,$cut);
+                    }catch(\Throwable){error_log('Resultados de canales no disponibles');}
+                }
+                try{$ownerActual=\App\Services\MarketOwners::actual($year,$m,$cut);}
+                catch(\Throwable){error_log('Resultados de propietarios no disponibles');}
+            }
             if($year>=2027){
                 try{
                     $owners=\App\Services\MarketOwners::load($year,$ownerNotice);

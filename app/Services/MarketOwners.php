@@ -6,6 +6,30 @@ final class MarketOwners
 {
     public const LABELS=['Mínimo','Objetivo','Superior'];
 
+    public static function actual(int $year,int $month,int $cut):array
+    {
+        $start=sprintf('%04d-%02d-01',$year,$month?:1);
+        $end=(new \DateTimeImmutable(sprintf('%04d-%02d-01',$year,$month?:$cut)))->format('Y-m-t');
+        $report=AdvisorReview::readSeries(['current'=>[
+            'route'=>'reportes/mercadeo/oportunidades','linea'=>'arriendo','fecha_base'=>'creada_en',
+            'desde'=>$start,'hasta'=>$end,'limite'=>1,'rol'=>'gerencia','incluir_resumen'=>1
+        ]])['current']??[];
+        $summary=$report['resumen']??[];
+        if(($report['filters']['linea']??'arriendo')!=='arriendo'||empty($summary['cohorte']))return [];
+        $totals=[];$all=0;
+        foreach($summary['cohorte'] as $row){
+            $all+=self::number($row['oportunidades']);
+            $date=substr($row['mes'],0,7).'-01';
+            if($date<$start||$date>$end)continue;
+            foreach(['n'=>'oportunidades','q'=>'calificadas','cap'=>'captadas','pub'=>'publicadas'] as $key=>$field){
+                $value=self::number($row[$field]);
+                if($value>$row['oportunidades'])return [];
+                $totals[$key]=($totals[$key]??0)+$value;
+            }
+        }
+        return $all===self::number($summary['total']['oportunidades']??null)?$totals:[];
+    }
+
     public static function load(int $year,?string &$notice=null):array
     {
         $prior=$year-1;
