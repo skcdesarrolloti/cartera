@@ -15,12 +15,13 @@ final class MarketOwners
         $to=sprintf('%d-%02d-%02d',$prior,$cut,$cut===11?30:31);
         [$raw,$status]=ReportesApi::many(['owners'=>[
             'route'=>'reportes/mercadeo/oportunidades','linea'=>'arriendo','fecha_base'=>'creada_en',
-            'desde'=>$from,'hasta'=>$to,'year'=>$prior,'month_from'=>1,'month_to'=>$cut,
-            'incluir_resumen'=>1,'limite'=>1,'rol'=>'equipo'
+            'desde'=>$from,'hasta'=>$to,
+            'incluir_resumen'=>1,'limite'=>10,'rol'=>'equipo'
         ]])['owners']??[false,0];
         $report=json_decode((string)$raw,true);
         if($status!==200||empty($report['success'])){
             $notice="La consulta de oportunidades no devolvió datos válidos (HTTP $status).";
+            if($status===400&&is_string($report['message']??null)&&preg_match('/^[\pL\d ,.:_()\/-]{1,180}$/uD',$report['message']))$notice.=' '.$report['message'];
             return [];
         }
         $rows=$report['resumen']['cohorte']??[];
