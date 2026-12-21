@@ -89,7 +89,7 @@ document.getElementById('projection-reset').onclick=()=>{
 <p id="metric-explanation" class="explanation" hidden aria-live="polite"></p>
 <p id="metric-balance"></p>
 <?php if(isset($insight['weekly']['lines']['arriendo'],$stats)):?>
-<p data-source="arriendo"><a href="#invisible">Prioridad semanal de la empresa · <?= $insight['weekly']['lines']['arriendo']['qty'] ?> unidades de arriendo</a> tras revisar disponibilidad incierta y cobertura del mapa. Incluye todos los barrios.</p>
+<p data-source="arriendo"><a href="#invisible">Prioridad semanal de la empresa · <?= $insight['weekly']['lines']['arriendo']['qty'] ?> <?= $insight['weekly']['lines']['arriendo']['qty']===1?'unidad':'unidades' ?> de arriendo</a> tras revisar disponibilidad incierta y cobertura del mapa. Incluye todos los barrios.</p>
 <?php endif ?>
 <p id="segment-note"></p>
 <?php foreach($groups as $operation=>$zones):foreach($zones as $zoneRows):?>
@@ -201,12 +201,12 @@ $action=match(true){
      const repeat=refs.filter(el=>Number(el.dataset.frequency)>1).length;
      const unit=op.value==='arriendo'?'búsquedas':'tareas';
      block.querySelector('.types').textContent=[...types].sort((a,b)=>b[1]-a[1]).map(([type,n])=>type+' ('+n+')').join(' · ')+'  |  '+repeat+' de '+refs.length+' inmuebles con varias '+unit;
-     block.querySelector('.ref-list summary').textContent='Ver '+refs.length+' referencias · '+(refs[0]?.dataset.frequency||0)+' '+unit+' en el anuncio más consultado';
-     block.querySelector('summary span').textContent=hits+' consultas · Disponibles '+stock+' · Cubiertos '+covered+' de '+goal+' · Captar '+gap+' · Validar '+check+' · Ver detalle';
+     block.querySelector('.ref-list summary').textContent='Ver referencias ('+refs.length+') · Máximo de '+unit+' por anuncio · '+(refs[0]?.dataset.frequency||0);
+     block.querySelector('summary span').textContent=hits+(hits===1?' consulta · Disponibles ':' consultas · Disponibles ')+stock+' · Cubiertos '+covered+' de '+goal+' · Captar '+gap+' · Validar '+check+' · Ver detalle';
    }
    const pending=list.filter(r=>!r.dataset.goal).length;
    box.querySelector('#segment-note').textContent=list.length?
-     list.length+' segmentos · '+pending+' sin estimación. Cada segmento combina barrio, tipo, estrato o uso y precio. Abre el barrio para ver las referencias.':
+     list.length+(list.length===1?' segmento · ':' segmentos · ')+pending+' sin estimación. Cada segmento combina barrio, tipo, estrato o uso y precio. Abre el barrio para ver las referencias.':
      'Sin segmentos con suficiente información. La demanda puede existir aunque falten anuncios.';
    const url=new URL(location.href);
    url.searchParams.set('operation',op.value);
