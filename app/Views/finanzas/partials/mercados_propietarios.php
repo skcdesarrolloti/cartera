@@ -5,6 +5,7 @@ $growth['scenarios']['Propietarios']=['levels'=>$ownerLevels,'help'=>'Proyecció
 ?>
 <details id="plan-propietarios"><summary>Propietarios · histórico, conversión y tres niveles por canal y mes</summary>
 <?php if(empty($owners)):?>
+<?php if(!empty($ownerNotice)):?><p><?=$h($ownerNotice)?></p><?php endif;?>
 <p class="warn">Pendiente de conciliación de la API. Se requieren al menos once meses cerrados y un total verificable. No se aplica la estimación anterior.</p>
 <?php else:
 $priorOwners=$owners['prior'];$ownerCut=$owners['cut'];$allOwners=$owners['total'];

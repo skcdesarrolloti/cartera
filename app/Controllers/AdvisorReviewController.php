@@ -170,7 +170,7 @@ final class AdvisorReviewController
             $owners=[];
             if($year>=2027){
                 try{
-                    $owners=\App\Services\MarketOwners::load($year);
+                    $owners=\App\Services\MarketOwners::load($year,$ownerNotice);
                 }catch(\Throwable){error_log('Oportunidades de propietarios pendientes de conciliación');}
                 try{
                     $record=(new BudgetAccountAnalysisRepository($db))->latestByYear($area,$year)['51951505']??[];

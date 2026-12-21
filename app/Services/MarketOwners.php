@@ -6,19 +6,32 @@ final class MarketOwners
 {
     public const LABELS=['Mínimo','Objetivo','Superior'];
 
-    public static function load(int $year):array
+    public static function load(int $year,?string &$notice=null):array
     {
         $prior=$year-1;
         $cut=StrategicObjectivesService::closedMonth($prior);
         if($cut<11)return [];
         $from="$prior-01-01";
         $to=sprintf('%d-%02d-%02d',$prior,$cut,$cut===11?30:31);
-        $report=AdvisorReview::readSeries(['owners'=>[
+        [$raw,$status]=ReportesApi::many(['owners'=>[
             'route'=>'reportes/mercadeo/oportunidades','linea'=>'arriendo','fecha_base'=>'creada_en',
             'desde'=>$from,'hasta'=>$to,'year'=>$prior,'month_from'=>1,'month_to'=>$cut,
             'incluir_resumen'=>1,'limite'=>1,'rol'=>'equipo'
-        ]])['owners']??[];
-        return self::build($report,$prior,$cut);
+        ]])['owners']??[false,0];
+        $report=json_decode((string)$raw,true);
+        if($status!==200||empty($report['success'])){
+            $notice="La consulta de oportunidades no devolvió datos válidos (HTTP $status).";
+            return [];
+        }
+        $rows=$report['resumen']['cohorte']??[];
+        $sum=array_sum(array_column($rows,'oportunidades'));
+        $declared=(int)($report['resumen']['total']['oportunidades']??-1);
+        $dates=array_column($rows,'mes');
+        $range=$dates?min($dates).' a '.max($dates):'sin fechas';
+        $notice="Control de la fuente · $range · ".count($rows)." filas · suma $sum · total informado $declared.";
+        $result=self::build($report,$prior,$cut);
+        if($result)$notice='';
+        return $result;
     }
 
     private static function number($v):int
@@ -32,11 +45,13 @@ final class MarketOwners
         $summary=$response['resumen']??[];
         if(!in_array($cut,[11,12],true)||empty($summary['cohorte'])||
             ($summary['fecha_base']??'creada_en')!=='creada_en'||($response['filters']['linea']??'arriendo')!=='arriendo')return [];
-        $channels=[];
+        $channels=[];$reported=0;
         foreach($summary['cohorte'] as $r){
             $date=(string)$r['mes'];
             if(!preg_match('/^(\d{4})-(\d{1,2})(?:-01)?$/D',$date,$parts))return [];
             $m=(int)$parts[2];
+            if($m<1||$m>12)return [];
+            $reported+=self::number($r['oportunidades']);
             if((int)$parts[1]!==$prior||$m<1||$m>$cut)continue;
             $name=trim((string)($r['canal']??''))?:'Sin canal';
             $n=self::number($r['oportunidades']);
@@ -62,7 +77,7 @@ final class MarketOwners
             $months[$m][$k]=($months[$m][$k]??0)+$val;
             $total[$k]=($total[$k]??0)+$val;
         }
-        if($total['n']!==self::number($summary['total']['oportunidades']??null))return [];
+        if($reported!==self::number($summary['total']['oportunidades']??null))return [];
         uasort($totals,static fn($a,$b)=>$b['n']<=>$a['n']);
         $target=(int)ceil($total['n']*12/$cut);
         $levels=[(int)ceil($target*0.9),$target,intdiv($target*110+99,100)];
