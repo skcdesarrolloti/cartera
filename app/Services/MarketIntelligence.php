@@ -168,6 +168,8 @@ final class MarketIntelligence
         }
         $offer=RentalOffer::load($year,$month,$cut,0,$profiles,$supply,true);
         $market=MarketInventory::load($year,$month,$cut,$source['sales']??[],$profiles,$supply,$options,$offer['goals'][$month][5]??null);
-        return compact('channels','offer','market','origins','through');
+        $growth=MarketGrowth::build($offer,$source['times']??[],$year,$month,$closedCut);
+        unset($offer['growthSources']);
+        return compact('channels','offer','market','origins','through','growth');
     }
 }

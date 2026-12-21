@@ -4,7 +4,7 @@ $sum=static fn($rows)=>array_map('array_sum',array_map(null,...array_values($row
 $annual=array_values($team);
 foreach([3,5,9,14] as $k)$goals[$k]=$sum(array_map(static fn($p)=>$p['targets'][$k],$annual));
 foreach($annual as $j=>$p){
-    $allocation[$j]=R::spread([604,107,573,270,270][$j],$p['targets'][14]);
+    $allocation[$j]=R::spread(\App\Services\MarketGrowth::RENTAL_PLAN_2027[$j],$p['targets'][14]);
     $activity[$j]=R::spread(\App\Services\AdvisorGrowth::TASKS[array_keys($team)[$j]]??0,$p['targets'][14]);
 }
 $mk=$sum($allocation);$all=$sum($activity);$channel=R::channels($mk);$volume=$sum($channel);

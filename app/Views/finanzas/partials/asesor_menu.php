@@ -65,6 +65,7 @@ if($workArea==='month'){
     }
 }elseif($workArea==='markets'){
     $markets=$view==='markets'?'':$to('markets');
+    $tabs['Objetivos de Mercadeo']=$markets.'#objetivos-mercadeo';
     $tabs['Demanda y oferta']=$markets.'#objetivo-oferta';
     $tabs['Gestión del inventario']=$markets.'#inventario';
     $tabs['Captación y propietarios']=$markets.'#origenes';
@@ -86,7 +87,7 @@ foreach($tabs as $label=>$dest):?>
 </nav>
 <?php if($view==='markets'):?>
 <nav id="market-links" style="display:flex;flex-wrap:wrap;gap:6px 18px;padding:10px 4px;font-size:.9rem">
-<span data-tab="objetivo-oferta"><a href="#objetivo-oferta">Necesidades futuras</a> · <a href="#invisible">Demanda invisible</a> · <a href="#estrategia">Solicitudes y cobertura</a> · <a href="#historico-demanda">Demanda histórica</a></span>
+<span data-tab="objetivo-oferta" hidden><a href="#objetivo-oferta">Necesidades futuras</a> · <a href="#invisible">Demanda invisible</a> · <a href="#estrategia">Solicitudes y cobertura</a> · <a href="#historico-demanda">Demanda histórica</a></span>
 <span data-tab="inventario" hidden><a href="<?= $h($base.\App\Controllers\RentalDemandController::PATH.'?'.http_build_query(['view'=>'precios','year'=>$year,'month'=>$period,'advisor'=>0,'origin'=>'markets','backAdvisor'=>$selectedAdvisor,'backLine'=>$line])) ?>">Inteligencia de precios</a></span>
 <?php if(!empty($canDiagnose)):?><span data-tab="mercado-canales" hidden><a href="#portales">Diagnóstico de portales</a> · <a href="#cupos">Cupos</a></span><?php endif ?>
 <span data-tab="<?= $year===2027?'seguimiento':'mercado-canales' ?>" hidden><a href="<?= $h($to('marketing')) ?>"><?= $year===2027?'Plan de mercadeo y calendario':'Canales y publicidad' ?></a></span>
