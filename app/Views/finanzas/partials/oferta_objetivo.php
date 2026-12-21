@@ -85,9 +85,13 @@ $action=match(true){
 <td><?= $h($r['type']) ?></td><td><?= $h($r['stratum']??'—') ?></td><td><?= $h($range) ?></td>
 <td><?= $r['hits'] ?></td><td><?= $r['ads'] ?></td>
 <td><?php if($r['goal']!==null):?>
-<?= $r['baseClosed'] ?> / <?= $r['baseHits'] ?> · <?= number_format(100*$r['rate'],2,',','.') ?>
-<small><?= $r['median']===null?'Sin duración':$r['median'].' días' ?> · <?= $r['sampleSize'] ?> con fechas</small>
+<b><?= number_format(100*$r['rate'],2,',','.') ?> %</b> · <?= $r['median']===null?'Sin duración':str_replace('.',',',(string)$r['median']).' días' ?>
 <small><?= $h($r['source']) ?></small>
+<details><summary>Ver base del cálculo</summary>
+<small><?= $r['baseClosed'] ?> cierres / <?= $r['baseHits'] ?> consultas · <?= $r['sampleSize'] ?> cierres con fechas.</small>
+<?php if($r['sampleSize']<$forecastParams['sample']):?><small>Muestra insuficiente. El objetivo usa la regla provisional.</small>
+<?php elseif($r['source']!=='Segmento'):?><small>Referencia compartida entre segmentos. No sumes estas cifras.</small><?php endif ?>
+</details>
 <?php else:?>Sin base<?php endif ?></td>
 <td><?= $r['available']??'—' ?></td><td><?= $r['goal']??'—' ?><?= ($r['uncapped']??0)>$forecastParams['max']?'<small>Antes del límite · '.$r['uncapped'].'</small>':'' ?></td>
 <td><?= $r['goal']===null?'—':min($r['goal'],$r['available']) ?></td>
