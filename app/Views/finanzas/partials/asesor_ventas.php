@@ -46,7 +46,7 @@ if($hasResults)foreach($salesReport['byCode'] as $code=>$row){
 <?php endforeach ?>
 <?php if($hasResults):?><p>Revisa las tareas abiertas, confirma presupuesto y forma de pago, registra la última oferta y acuerda la fecha del siguiente contacto.</p><?php endif ?>
 <?php endif ?>
-<?php if($id&&!$supervision):?><a class="btn active sales-download" href="<?= $h($reportUrl($id,$m).'&salesPdf=1') ?>">Descargar informe <?= $m?'mensual':'anual' ?> · PDF</a>
+<?php if($id&&!$supervision):$originCompany=false;$originMonth=$m;require __DIR__.'/captaciones_panel.php';?><a class="btn active sales-download" href="<?= $h($reportUrl($id,$m).'&salesPdf=1') ?>">Descargar informe <?= $m?'mensual':'anual' ?> · PDF</a>
 <?php else:?><button type="button" onclick="window.print()">Imprimir informe / Guardar PDF</button><?php endif ?>
 </section>
 <?php if($plan):?>

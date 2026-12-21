@@ -22,11 +22,41 @@ final class AdvisorReviewController
         header('Content-Disposition: attachment; filename="'.$file.'.pdf"');
         header('Content-Length: '.strlen($bytes));echo $bytes;
     }
+    private function origins():void
+    {
+        $r=$this->request;
+        $auth=$_SESSION['cartera_auth'];
+        $person=\App\Services\MarketOrigins::scope($auth,(int)$r->query('advisor',0));
+        if($person===null||$r->method()!=='GET'){http_response_code(403);return;}
+        $yr=(int)$r->query('year');
+        $period=(int)$r->query('month',0);
+        $today=new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota'));
+        if($yr<2023||$yr>(int)$today->format('Y')+1||$period<0||$period>12){http_response_code(400);return;}
+        $last=StrategicObjectivesService::closedMonth($yr,$today);
+        $partial=$period&&$today->format('Y-n')==="$yr-$period";
+        if($partial)$last=$period;
+        if(session_status()===PHP_SESSION_ACTIVE)session_write_close();
+        $queries=\App\Services\MarketOrigins::queries($yr,$period,$last,$person);
+        if($partial)foreach($queries as $k=>$q){
+            $queries[$k]['day_to']=min((int)$today->format('j'),(int)(new \DateTimeImmutable($q['year']."-$period-01"))->format('t'));
+        }
+        try{
+            $raw=$queries?\App\Services\RentalDemand::read($queries):[];
+            $groups=\App\Services\MarketOrigins::build($raw,$period,$last,$person);
+        }catch(\Throwable){$groups=[];}
+        header('Content-Type: text/html; charset=utf-8');
+        require dirname(__DIR__).'/Views/finanzas/partials/captaciones_tabla.php';
+    }
+
     public function handle():void
     {
         header('Cache-Control: private, no-store');
         $db=Database::connection();
         if(empty($_SESSION['cartera_auth']['ok'])){http_response_code(403);echo 'Inicia sesión en Gestión Financiera para consultar las evaluaciones.';return;}
+        if($this->request->query('view')==='origins'){
+            $this->origins();
+            return;
+        }
         $area=FinancialAreaScopeService::forcedAreaId((new AreaRepository($db))->allReadOnly());
         $get=function(string $key)use($db,$area){
             $s=$db->prepare('SELECT archivo FROM finanzas_informe_asesor_archivos WHERE area_id=? AND anio=2027 AND clave=?');

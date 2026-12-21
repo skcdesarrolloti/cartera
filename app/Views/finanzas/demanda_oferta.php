@@ -21,6 +21,7 @@ $diff=isset($p,$target)&&$currentEnd&&$target>0?$target-$p['count']:null;
 <section>
 <div class="offer-head"><h2><?= $id?'Oferta del consultor':'Oferta de la empresa · Supervisión y Mercadeo' ?></h2><?php if($p):?><a class="offer-download" href="<?= $h($viewUrl('oferta').'&pdf=1') ?>">Abrir <?= $id?'informe individual':'informe consolidado' ?> · PDF</a><?php endif ?></div>
 <p><b><?= $h($who) ?></b> · <?= $h($label) ?></p>
+<?php if($id){$originCompany=false;$originMonth=$month;require __DIR__.'/partials/captaciones_panel.php';} ?>
 <h3>Inventario publicado hoy · <?= $now->format('d/m/Y') ?></h3>
 <?php if(!$p):?><p class="note">Pendiente de conciliar la oferta de arriendos de este filtro.</p>
 <?php else:?>

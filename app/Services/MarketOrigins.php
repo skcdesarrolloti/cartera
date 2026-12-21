@@ -7,17 +7,19 @@ final class MarketOrigins
 {
     private const MODES=['rent'=>'Arriendo','mixed'=>'Arriendo/Venta','sale'=>'Venta'];
 
-    public static function queries(int $year,int $month,int $cut):array
+    public static function queries(int $year,int $month,int $cut,int $advisor=0):array
     {
         if(!$cut||$month>$cut)return [];
         $queries=[];
         foreach(self::MODES as $mode=>$label){
             $base=['route'=>'reportes/captaciones','categoria'=>$label,'tipo_captacion'=>'Nueva',
                 'month_from'=>$month?:1,'month_to'=>$month?:$cut];
+            if($advisor)$base['id_empleado']=$advisor;
             $queries["new_$mode"]=$base+['year'=>$year];
             $queries["prior_$mode"]=$base+['year'=>$year-1];
             $queries["state_$mode"]=$base+['year'=>$year,'estado'=>$mode==='sale'?'Vendido':'Arrendado'];
         }
+        $queries['sold_mixed']=['estado'=>'Vendido']+$queries['new_mixed'];
         return $queries;
     }
 
@@ -27,7 +29,7 @@ final class MarketOrigins
         foreach($modes as $mode){
             $r=$source[$prefix.'_'.$mode]??[];
             $total=$r['total_year']??null;
-            if(!is_numeric($total)||$total<0)return null;
+            if(!is_numeric($total)||$total<0||($total>0&&empty($r['por_categoria'])))return null;
             $months=$origins=[];
             foreach($r['por_categoria']??[] as $category)
                 if($category['categoria']!==self::MODES[$mode])return null;
@@ -47,26 +49,70 @@ final class MarketOrigins
         return $rows;
     }
 
-    public static function build(array $source,int $month,int $cut):array
+    // En el informe individual se exige el mismo ID en la sesión y la consulta.
+    public static function scope(array $auth,int $advisor):?int
+    {
+        $actor=(int)($auth['id_empleado']??0);
+        if(empty($auth['ok'])||$actor<1||$advisor<0)return null;
+        if(SalesReview::marketing($auth))return $advisor;
+        return $advisor===$actor?$actor:null;
+    }
+
+    private static function series(array $source,string $mode,string $key,int $month,int $cut,int $id):?array
+    {
+        $channels=self::extract($source,[$mode],$key,$month,$cut);
+        if($channels===null)return null;
+        $people=$names=[];
+        foreach($source[$key.'_'.$mode]['por_funcionario']??[] as $person){
+            $employee=(int)($person['func_id']??0);
+            if($id&&(string)($person['func_id']??'')!==(string)$id)return null;
+            if(!is_numeric($person['total']??null)||$person['total']<0)return null;
+            if($employee&&isset($people[$employee]))return null;
+            $people[$employee]=($people[$employee]??0)+(int)$person['total'];
+            $names[$employee]=$employee?trim($person['funcionario']??''):'Sin asignar';
+        }
+        if(array_sum($people)!==array_sum($channels)){
+            if($id)return null;
+            $people=null;
+        }
+        return compact('channels','people','names');
+    }
+
+    private static function rows(array $new,?array $prior,?array $rent,?array $sale):array
+    {
+        arsort($new);
+        $items=[];
+        foreach($new+($prior??[]) as $key=>$_){
+            $items[$key]=[$new[$key]??0,$prior===null?null:($prior[$key]??0),
+                $rent===null?null:($rent[$key]??0),$sale===null?null:($sale[$key]??0)];
+        }
+        return $items;
+    }
+
+    public static function build(array $source,int $month,int $cut,int $id=0):array
     {
         $groups=[];
-        foreach(['Arriendo y mixtos'=>['rent','mixed'],'Solo venta'=>['sale']] as $name=>$modes){
-            $new=self::extract($source,$modes,'new',$month,$cut);
-            if($new===null)continue;
-            $prior=self::extract($source,$modes,'prior',$month,$cut);
-            $state=self::extract($source,$modes,'state',$month,$cut);
-            foreach($state??[] as $key=>$n)if($n>($new[$key]??0)){$state=null;break;}
-            $total=array_sum($new);
-            $previous=$prior===null?null:array_sum($prior);
-            $linked=$state===null?null:array_sum($state);
-            $referrals=$new['Referido']??0;
-            $referrals+=($new['Referido propietario']??0)+($new['Referido inquilino']??0);
-            $items=[];
-            arsort($new);
-            foreach($new+($prior??[]) as $key=>$_){
-                $items[]=[$key,$new[$key]??0,$prior===null?null:($prior[$key]??0),$state===null?null:($state[$key]??0)];
+        foreach(self::MODES as $mode=>$name){
+            $read=static fn($key)=>self::series($source,$mode,$key,$month,$cut,$id);
+            $new=$read('new');
+            if(!$new)continue;
+            $prior=$read('prior');
+            $rent=$mode==='sale'?null:$read('state');
+            $sale=$mode==='rent'?null:$read($mode==='mixed'?'sold':'state');
+            foreach(['channels','people'] as $field){
+                if($new[$field]===null)continue;
+                foreach(($rent[$field]??[])+($sale[$field]??[]) as $key=>$_){
+                    if(($rent[$field][$key]??0)+($sale[$field][$key]??0)>($new[$field][$key]??0)){
+                        $rent=$sale=null;
+                        break 2;
+                    }
+                }
             }
-            $groups[$name]=compact('total','previous','linked','referrals','items');
+            $rows=static fn($field)=>self::rows($new[$field],$prior[$field]??null,$rent[$field]??null,$sale[$field]??null);
+            $sum=static fn($s)=>$s===null?null:array_sum($s['channels']);
+            $groups[$mode]=['label'=>$name,'totals'=>[$sum($new),$sum($prior),$sum($rent),$sum($sale)],
+                'items'=>$rows('channels'),'staff'=>!$id&&$new['people']!==null?$rows('people'):null,
+                'names'=>$new['names']+($prior['names']??[])];
         }
         return $groups;
     }

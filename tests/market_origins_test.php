@@ -7,20 +7,35 @@ function checkOrigins(bool $condition):void {
     if(!$condition)throw new RuntimeException('Falló la conciliación de procedencias');
 }
 $q=MarketOrigins::queries(2026,11,11);
-checkOrigins(count($q)===9 && $q['prior_rent']['year']===2025 && $q['new_rent']['month_from']===11);
+checkOrigins(count($q)===10 && $q['prior_rent']['year']===2025 && $q['new_rent']['month_from']===11);
 checkOrigins(MarketOrigins::queries(2026,12,11)===[]);
 checkOrigins(MarketOrigins::queries(2026,0,11)['new_sale']['month_to']===11);
 $source=[];
 foreach($q as $key=>$query){
     $origin=['categoria'=>'Referido','total'=>isset($query['estado'])?1:2];
-    $source[$key]=['total_year'=>$origin['total'],'por_categoria'=>[['categoria'=>$query['categoria']]],
+    $source[$key]=['por_funcionario'=>[['func_id'=>5,'funcionario'=>'Persona propia','total'=>$origin['total']]],'total_year'=>$origin['total'],'por_categoria'=>[['categoria'=>$query['categoria']]],
         'por_procedencia'=>[$origin],'por_procedencia_por_mes'=>[$origin+['month'=>11]]];
 }
 $groups=MarketOrigins::build($source,11,11);
-checkOrigins(array_column($groups,'total')===[4,2]&&array_column($groups,'linked')===[2,1]);
-checkOrigins($groups['Arriendo y mixtos']['referrals']===4);
+checkOrigins($groups['rent']['totals']===[2,2,1,null]&&$groups['sale']['totals']===[2,2,null,1]);
+checkOrigins($groups['mixed']['totals']===[2,2,1,1]);
+checkOrigins($groups['mixed']['staff'][5]===[2,2,1,1]);
+$auth=['ok'=>true,'id_empleado'=>5,'cargo'=>'Consultor de Arriendo'];
+checkOrigins(MarketOrigins::scope($auth,0)===null&&MarketOrigins::scope($auth,5)===5);
+checkOrigins(MarketOrigins::scope($auth,1508)===null&&MarketOrigins::scope([],0)===null);
+checkOrigins(MarketOrigins::scope(['ok'=>true,'id_empleado'=>2997,'cargo'=>'Consultor de Venta'],5)===null);
+checkOrigins(MarketOrigins::scope(['ok'=>true,'id_empleado'=>20,'cargo'=>'Mercadeo'],0)===0);
+checkOrigins(count(array_filter(MarketOrigins::queries(2026,11,11,5),fn($r)=>$r['id_empleado']===5))===10);
+$source['new_sale']['por_funcionario'][0]=['func_id'=>2997,'funcionario'=>'Persona ajena','total'=>2];
+$person=5;$yr=2026;$period=11;$last=11;$partial=false;
+$groups=MarketOrigins::build($source,11,11,5);
+checkOrigins(!isset($groups['sale'])&&$groups['rent']['staff']===null);
+ob_start();require __DIR__.'/../app/Views/finanzas/partials/captaciones_tabla.php';$html=ob_get_clean();
+checkOrigins(str_contains($html,'Persona propia')&&!str_contains($html,'Persona ajena')&&!str_contains($html,'data-person'));
 $source['new_mixed']['por_procedencia_por_mes'][0]['month']=10;
 unset($source['prior_sale']);
 $filtered=MarketOrigins::build($source,11,11);
-checkOrigins(array_keys($filtered)===['Solo venta']&&$filtered['Solo venta']['previous']===null);
-echo "Procedencias OK\n";
+checkOrigins(!isset($filtered['mixed'])&&$filtered['sale']['totals'][1]===null);
+$source['state_rent']['por_funcionario'][0]['func_id']=1508;
+checkOrigins(MarketOrigins::build($source,11,11,5)['rent']['totals'][2]===null);
+echo "Procedencias y alcance individual OK\n";
