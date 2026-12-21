@@ -7,8 +7,10 @@
 <p><b>Semana del <?= $h($weekly['week']) ?></b> · Oferta al <?= $weekly['date'] ?> · Consultas de <?= $h($weekly['base']) ?> de 2026</p>
 <div style="display:flex;align-items:center;gap:15px;flex-wrap:wrap">
 <label>Informe por operación <select id="weekly-mode"><option value="arriendo">Arriendo</option><option value="venta">Venta</option></select></label>
-<a class="btn active" href="<?= $h($to('markets').'&weeklyPdf=1') ?>">Descargar informe semanal · PDF de ambas líneas</a>
+<a class="btn active" id="weekly-file" download="SKC-Mercadeo-<?= str_replace('/','-',$weekly['date']) ?>-<?= $year ?>-<?= $m ?>.pdf" href="data:application/pdf;base64,<?= base64_encode(\App\Services\MarketWeeklyPdf::render($weekly)) ?>">Descargar informe semanal · PDF de ambas líneas</a>
+<button type="button" id="weekly-preview" aria-expanded="false" aria-controls="weekly-frame">Ver PDF</button>
 </div>
+<iframe hidden id="weekly-frame" title="Informe semanal de Mercadeo" style="width:100%;height:72vh;border:0;margin-top:12px"></iframe>
 <p>Revisa primero los barrios sin oferta (P1), luego los segmentos faltantes (P2). En P3 confirma el interés o el inventario antes de buscar propietarios. Las cantidades son faltantes al corte y pueden repetirse entre semanas.</p>
 <?php foreach($weekly['lines'] as $op=>$detail):?>
 <div data-weekly="<?= $op ?>" <?= $op==='venta'?'hidden':'' ?>>
@@ -39,6 +41,17 @@
 <p>En arriendo también se revisan búsquedas sin negocio y sin publicación compatible ese día del período seleccionado. Desde tres casos, si falta ese tipo hoy, se muestran pedidos y notas sin sumarlos a las consultas. Las notas requieren confirmación. Cuando existe una única combinación de ruta y estrato en las fichas del barrio y tipo, se usa el 50 % central de al menos cinco anuncios consultados de otros barrios de esa ruta, tipo y estrato, excluyendo Turbaco. El precio de ficha es orientativo.</p>
 </details>
 <script>
+(()=>{
+ const link=document.getElementById('weekly-file'),preview=document.getElementById('weekly-preview'),frame=document.getElementById('weekly-frame');
+ const bytes=Uint8Array.from(atob(link.href.split(',')[1]),c=>c.charCodeAt(0));
+ link.href=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
+ preview.onclick=()=>{
+   if(!frame.src)frame.src=link.href;
+   frame.hidden=!frame.hidden;
+   preview.setAttribute('aria-expanded',String(!frame.hidden));
+   preview.textContent=frame.hidden?'Ver PDF':'Ocultar PDF';
+ };
+})();
 document.getElementById('weekly-mode').addEventListener('change',function(){
   for(const box of document.querySelectorAll('[data-weekly]'))box.hidden=box.dataset.weekly!==this.value;
 });
