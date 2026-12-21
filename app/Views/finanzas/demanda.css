@@ -97,3 +97,7 @@ button.explain:hover,button.explain:focus{background:var(--blue);color:white}
 #explanation::backdrop{background:#0d284a66}
 #zoneTable td:first-child{position:sticky;left:0;background:white}
 @media(min-width:1050px){header form:has([name=kind]){grid-template-columns:2fr .8fr 1.1fr 1.2fr auto}}
+
+.demand-picker{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0;font-weight:600}
+.demand-picker select{width:auto;max-width:100%;min-height:42px}
+header .topics{margin:12px 0 0}

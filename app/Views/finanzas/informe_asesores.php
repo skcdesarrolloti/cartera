@@ -20,8 +20,8 @@ main>.advisor-menu{padding:14px 20px 0}
 .module-row{background:#eef4f9;padding:5px;border-radius:10px;gap:5px}
 .module-row a{flex:1 0 auto;text-align:center;text-decoration:none;padding:10px 14px;font-weight:650;color:#244867;border-radius:7px}
 .module-row a:hover{background:#dce9f3}.module-row a[aria-current]{background:#175c93;color:#fff}
-.advisor-menu .report-nav{margin:5px 0 0;border:none;gap:22px}
-.advisor-menu .report-nav a{font-size:14px;padding:9px 2px}
+.advisor-menu .report-nav{margin:5px 0 0;border:none;gap:2px 18px;flex-wrap:wrap}
+.advisor-menu .report-nav a{font-size:14px;padding:9px 2px}.advisor-menu .report-nav a[aria-current]{color:#006a64;background:#eef9f7;border-radius:6px 6px 0 0;padding-inline:8px}
 .report-download{display:flex;gap:8px;flex-wrap:wrap}
 .report-download .btn{border-color:#ffda78;background:#ffeaac;color:#533600;font-weight:700}
 .report-download .btn:hover{background:#ffda78}
@@ -42,7 +42,7 @@ main [hidden]{display:none!important}
 @media(min-width:900px) and (min-height:720px){main>.advisor-menu{position:sticky;top:0;z-index:5;box-shadow:0 4px 10px #15375409}main [id]{scroll-margin-top:var(--bar-height,230px)}}
 @media(max-width:850px){main>.advisor-menu{padding:12px 12px 0}.advisor-title h1{font-size:19px}.module-row a{padding:8px 10px}}
 @media screen{.switching [data-panel]:not(.current){display:none}}
-.report-nav{gap:16px;border-bottom:1px solid #d6e4ec;margin-bottom:16px}
+.report-nav{flex-wrap:wrap;gap:6px 16px;border-bottom:1px solid #d6e4ec;margin-bottom:16px}
 .report-nav a{padding:8px 3px;text-decoration:none;color:#496179;font-weight:600;border-bottom:3px solid transparent}
 .report-nav a[aria-current]{color:#005da0;border-color:#007c76}
 .team-bars td{vertical-align:top}.team-bars td:first-child,.team-bars th:first-child{position:sticky;left:0;background:#f3f8fb;white-space:normal;min-width:125px}
@@ -86,8 +86,8 @@ elseif($year===2026&&in_array($view,['annual','marketing'],true)):require __DIR_
 <details open><summary>Estudios y causas de seguimiento</summary><p>
 <?php foreach(['aprobados'=>'Aprobados','entregados'=>'Entregados','aprobados_caidos'=>'Desistidos tras aprobación','rechazados'=>'Rechazados','aplazados'=>'Aplazados','desistidos'=>'Desistidos iniciales','esperando'=>'Esperando','tasks'=>'Tareas','linked'=>'Tareas con estudio'] as $k=>$l):?><?= $l ?> <b><?= $data['actual'][$k]??'Pendiente' ?></b> · <?php endforeach ?></p></details>
 <details><summary>Academia · ¿Por qué las cifras pueden diferir?</summary><p>Los estudios se agrupan por fecha de solicitud. Los negocios se cuentan en Ocupaciones según la entrega. Un trámite puede cerrarse en otro mes. Captaciones ÷ precaptaciones es una relación de volúmenes del período, no el seguimiento de los mismos inmuebles. La eficiencia mide el avance de tareas a estudio. La productividad es negocios por asesor con meta, por mes. En empresa se divide el total de entregas del área por el número de personas con meta de negocios positiva, incluso si no cerraron. El acumulado usa la suma de esos cupos mensuales.</p><p>Una base sin registros o un denominador cero queda pendiente. Un registro de cero confirmado dentro de una serie con datos sí puede ser resultado. Las fuentes se actualizan al consultar. Las evaluaciones guardadas mantienen su versión.</p></details></section>
-<?php if(isset($data['score'])): ?><section data-panel="score"><?php require __DIR__.'/partials/asesor_kpi.php'; ?></section><?php endif ?>
-<section data-panel="evaluacion" id="documentos"><h2>Evaluación y compromisos</h2>
+<?php if(isset($data['score'])): ?><section data-panel="kpi" id="kpi"><?php require __DIR__.'/partials/asesor_kpi.php'; ?></section><?php endif ?>
+<section data-panel="evaluacion" id="evaluacion"><h2>Evaluación y compromisos</h2>
 <?php if($error):?><p class="warn"><?= $h($error) ?></p><?php endif ?>
 <?php if($closed&&$data['actual']):?>
 <p>Revisa las sugerencias antes de guardar. Si ya hay versiones, se muestran las notas de la última evaluación.</p><form method="post" id="review"><input type="hidden" name="csrf" value="<?= $csrf ?>"><input type="hidden" name="nonce" value="<?= $h($nonce) ?>">

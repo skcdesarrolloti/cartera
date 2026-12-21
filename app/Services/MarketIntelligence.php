@@ -136,17 +136,27 @@ final class MarketIntelligence
 
     public static function load(int $year,int $month,int $cut,array $auth):array
     {
+        $now=new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota'));
+        $liveMonth=$month&&$year===(int)$now->format('Y')&&$month===(int)$now->format('n');
+        $through=$liveMonth?$now->format('Y-m-d'):null;
+        $closedCut=$cut;
+        if($liveMonth)$cut=$month;
         $queries=RentalDemand::queries($year,$month,0,$cut,'oferta');
         $queries['times']=['route'=>'reportes/colocaciones/indicadores'];
         $closed=$cut&&$month<=$cut;
         if($closed)$queries['sales']=['route'=>'reportes/tickets','tema'=>'Venta','year'=>$year]+($month?['month'=>$month]:['month_from'=>1,'month_to'=>$cut]);
+        foreach(MarketOrigins::queries($year,$month,$cut) as $key=>$query){
+            if($liveMonth)$query['day_to']=min((int)$now->format('j'),(int)(new \DateTimeImmutable(sprintf('%d-%02d-01',$query['year'],$month)))->format('t'));
+            $queries[$key]=$query;
+        }
         $source=$closed?RentalDemand::read($queries):[];
+        $origins=MarketOrigins::build($source,$month,$cut);
         $tot=$source['company']['totales']??[];
-        $channels=self::channels($source['times']['embudo_medio']??[],$year,$month,$cut,
+        $channels=self::channels($source['times']['embudo_medio']??[],$year,$month,$closedCut,
             isset($tot['total_tickets'])?(int)$tot['total_tickets']:null,isset($tot['tickets_con_estudio'])?(int)$tot['tickets_con_estudio']:null);
         $supply=[];$profiles=null;
         if($closed){
-            try{$supply=DistrictCoverage::load($year,$month?:$cut,'',$month?:1,true);}
+            try{$supply=DistrictCoverage::load($year,$month?:$cut,'',$month?:1,true,$through);}
             catch(\Throwable){error_log('Inventario al corte pendiente');}
         }
         if($closed&&$tot){
@@ -158,6 +168,6 @@ final class MarketIntelligence
         }
         $offer=RentalOffer::load($year,$month,$cut,0,$profiles,$supply);
         $market=MarketInventory::load($year,$month,$cut,$source['sales']??[],$profiles,$supply);
-        return compact('channels','offer','market');
+        return compact('channels','offer','market','origins','through');
     }
 }

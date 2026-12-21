@@ -4,10 +4,11 @@ $portfolio=$marketData['offer']['portfolio']??null;
 $coverage=$marketData['offer']['coverage']??null;
 $portals=$marketData['channels']??[];
 $periodLabel=$m?$months[$m].' '.$year:($cut?'Enero a '.mb_strtolower($months[$cut]).' de '.$year:'Año '.$year);
+if(!empty($marketData['through']))$periodLabel.=' · parcial al '.date('d/m/Y',strtotime($marketData['through']));
 $demandUrl=static fn($key)=>$base.\App\Controllers\RentalDemandController::PATH.'?'.http_build_query(['view'=>$key,'year'=>$year,'month'=>$m,'advisor'=>0,'origin'=>'markets','backAdvisor'=>$selectedAdvisor,'backLine'=>$line]);
 ?>
 <section id="estrategia">
-<h2>Demanda y oferta de Arriendos · <?= $h($periodLabel) ?></h2>
+<h2>Oferta vs. demanda · Arriendos · <?= $h($periodLabel) ?></h2>
 <?php if($message):?><p class="warn"><?= $h($message) ?></p><?php endif ?>
 <div class="cards">
 <div class="card">Búsquedas únicas<b><?= $coverage['n']??'Pendiente' ?></b></div>
@@ -17,16 +18,13 @@ $demandUrl=static fn($key)=>$base.\App\Controllers\RentalDemandController::PATH.
 </div>
 <?php if(!$coverage||!$coverage['n']):?><p class="warn">Sin demanda conciliada para este corte. La oferta publicada hoy se consulta por separado.</p>
 <?php else:?>
-<?php if($coverage['priority']):?><h3>Dirigir captación a estas búsquedas sin publicación</h3>
-<?php foreach(array_slice($coverage['priority'],0,6,true) as $group=>$n):?><p><b><?= $h($group) ?></b> · <?= $n ?> búsquedas. Confirmar tope, área y fecha de mudanza antes de contactar propietarios.</p><?php endforeach ?>
-<?php elseif(!$coverage['measured']):?><p class="warn">No hay base para priorizar barrios. Antes de pautar, confirmar zona, tipo y presupuesto. Las menciones de anuncios no acreditan preferencias.</p>
-<?php else:?><p>Sin brechas de barrio y tipo en las búsquedas medibles. Verificar precio y características.</p><?php endif ?>
 <p>Por completar · <?= $coverage['unknown']['Barrio pedido']??0 ?> sin barrio, <?= $coverage['unknown']['Tipo solicitado']??0 ?> sin tipo y <?= $coverage['unknown']['Presupuesto']??0 ?> sin presupuesto. Una búsqueda puede tener varios faltantes.</p>
 <?php endif ?>
+<?php $insight=$marketData['market']??[];require __DIR__.'/mercados_prioridades.php'; ?>
 <?php if(!empty($portfolio['mix']['barrio'])):?><p><b>Mayor oferta actual</b> · <?php foreach(array_slice($portfolio['mix']['barrio'],0,4,true) as $zone=>$n):?><?= $h($zone) ?> (<?= $n ?>)  <?php endforeach ?></p><?php endif ?>
-<nav><a class="btn" href="<?= $h($demandUrl('oferta')) ?>">Oferta consolidada</a><a class="btn" href="<?= $h($demandUrl('barrios')) ?>">Cobertura por barrio</a><a class="btn" href="<?= $h($demandUrl('precios')) ?>">Precios</a></nav>
+<nav><a href="#inventario">Ver inventario</a><?php if(empty($marketData['through'])):?><a href="<?= $h($demandUrl('barrios')) ?>">Cobertura por barrio</a><?php endif ?></nav>
 </section>
-<?php $insight=$marketData['market']??[]; if($insight):require __DIR__.'/mercados_inventario.php'; else: ?>
+<?php require __DIR__.'/mercados_origenes.php'; if($insight):require __DIR__.'/mercados_inventario.php'; else: ?>
 <section id="inventario"><p class="warn">Inventario pendiente para este período.</p></section>
 <?php endif ?>
 <?php if(!empty($canDiagnose)):?>

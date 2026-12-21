@@ -24,14 +24,16 @@
     const dest = new URL(url, location.href);
     const values = new FormData(form);
     const sameLine = (dest.searchParams.get('line') || 'arriendo') === values.get('line');
-    for (const name of (sameLine ? ['year','advisor','month'] : ['year','month'])) dest.searchParams.set(name,values.get(name));
+    const backToMarkets = dest.pathname !== location.pathname && values.get('origin') === 'markets';
+    for (const name of (sameLine && !backToMarkets ? ['year','advisor','month'] : ['year','month'])) dest.searchParams.set(name,values.get(name));
     if (dest.search !== location.search) loading();
     if (dest.href === location.href) reveal();
     else location.assign(dest.href);
   }
+  document.querySelector('.demand-picker select')?.addEventListener('change',e=>navigate(e.target.value));
   document.querySelector('main').addEventListener('click', e => {
     const link = e.target.closest('nav a, .switch-tool, .lines a');
-    if (!link || link.hash || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    if (!link || (link.hash && link.pathname===location.pathname) || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     navigate(link.href);
   });

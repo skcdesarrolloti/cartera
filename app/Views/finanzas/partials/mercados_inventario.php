@@ -98,9 +98,6 @@ render();
 <?php foreach($insight['byMonth'] as $n=>$row):$measured=($row['listed']??0)+($row['gap']??0);?>
 <tr><td><a href="?view=markets&amp;line=<?= $sales?'venta':'arriendo' ?>&amp;advisor=<?= $selectedAdvisor ?>&amp;year=<?= $year ?>&amp;month=<?= (int)$n ?>#inventario"><?= $h($months[$n]) ?></a></td><td><?= $row['rent']??'—' ?></td><td><?= isset($row['rent'])?$measured:'—' ?></td><td><?= $measured?($row['gap']??0):'—' ?></td><td><?= $row['sales']??'—' ?></td></tr><?php endforeach ?></table></div>
 <p>En arriendo cada búsqueda cuenta una vez. Si pidió varios barrios, basta una publicación del tipo solicitado en uno de ellos el día del pedido. El precio se contrasta por separado. Ventas muestra tickets, sin afirmar preferencias de compra.</p>
-<?php if(!$insight['needs']):?><p class="warn">Sin barrio y tipo explícitos suficientes para orientar captación. Registrar preferencias y presupuesto antes de decidir.</p>
-<?php else:?><div class="scroll" style="max-height:340px"><table><tr><th>Barrios pedidos</th><th>Tipo</th><th>Tope COP</th><th>Pedidos</th><th>Publicación ese día</th><th>Hoy dentro del tope</th><th>Acción</th></tr>
-<?php foreach($insight['needs'] as [$zone,$kind,$limit,$status,$qty,$matches,$missing]):?>
-<tr><td><?= $h($zone) ?></td><td><?= $h($kind) ?></td><td><?= $money($limit) ?></td><td><?= $qty ?></td><td><?= ['gap'=>'Sin oferta','listed'=>'Sí','unknown'=>'Sin base'][$status] ?></td><td><?= $matches??'—' ?></td><td><?= !$limit?'Confirmar presupuesto':($matches?'Validar y cotizar':($missing||$matches===null?'Revisar fichas':'Validar captación')) ?></td></tr>
-<?php endforeach ?></table></div><?php endif;endif ?>
+<a class="btn" href="#estrategia">Ver qué solicitudes podemos atender hoy</a>
+<?php endif ?>
 </section>

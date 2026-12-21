@@ -34,8 +34,7 @@ $detail=static fn(int $month)=>'?'.http_build_query(['view'=>'month','advisor'=>
 <div class="annual-head"><h2><?= $h($data['name']) ?> · <?= $h($data['period']) ?></h2>
 <?php require __DIR__.'/asesor_descarga.php'; ?></div>
 <p class="muted"><?= $h($data['source'].' · '.$data['date']) ?> · Bogotá. <?= $through?'Resultados hasta '.mb_strtolower($months[$through]).' en meses con datos.':'Año por iniciar. Se muestran las metas.' ?></p>
-<?php if(isset($data['score'])):?><div data-panel="resumen"><a class="btn" href="#evaluacion"><?= $company?'Ver conversiones del equipo':'Ver 9 KPI y conversiones' ?> →</a></div><?php endif ?>
-<div data-panel="resumen"><a href="<?= $h($to('annual')) ?>"><?= $year===2027?'Acuerdo comercial y metas de conversión':'Histórico de resultados y conversiones' ?> →</a></div>
+<div data-panel="indicadores"><a href="<?= $h($to('annual')) ?>"><?= $year===2027?'Acuerdo comercial y metas de conversión':'Histórico de resultados y conversiones' ?> →</a></div>
 <?php require __DIR__.'/asesor_valores.php'; ?>
 <div data-panel="actividad"><h2 class="activity-print">Actividad por mes · <?= $year ?></h2>
 <div class="series-key"><span><i class="real"></i>Resultado</span><span><i class="goal"></i>Meta mensual</span><span><i class="missing"></i>Sin resultado confirmado</span><span class="screen-only">Elige un mes para abrir su evaluación.</span></div>

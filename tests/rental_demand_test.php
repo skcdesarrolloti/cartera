@@ -59,8 +59,12 @@ $journey=$sample+['evidence'=>App\Services\DemandEvidence::summarize([3=>['id'=>
 foreach([0,5] as $id){
     foreach(R::PROFILE as $tab=>$caption){
         ob_start();require dirname(__DIR__).'/app/Views/finanzas/demanda_arriendo.php';$html=ob_get_clean();
-        checkDemand(!str_contains($html,'Ir a una pregunta')&&str_contains($html,'view=barrios&amp;year=2026&amp;month=0&amp;advisor='.$id));
-        checkDemand(substr_count($html,'aria-current="page" href="/demanda?view='.$tab)===1);
+        checkDemand(!str_contains($html,'Ir a una pregunta')&&str_contains($html,'advisor='.$id.'#kpi'));
+        if($tab==='oferta')checkDemand(str_contains($html,'aria-current="page">Mi oferta')||str_contains($html,'aria-current="page">Oferta del equipo'));
+        else{
+            checkDemand(str_contains($html,'view=barrios&amp;year=2026&amp;month=0&amp;advisor='.$id));
+            checkDemand(substr_count($html,' selected>'.R::PROFILE[$tab].'</option>')===1);
+        }
         checkDemand(str_contains($html,'id="q4"')===($tab==='barrios'));
     }
 }

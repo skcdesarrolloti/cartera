@@ -53,7 +53,8 @@ $demand=static fn($key)=>$base.\App\Controllers\RentalDemandController::PATH.'?'
 $tabs=[];
 if($workArea==='month'){
     $tabs['Resultados']=$view==='annual'?$to('month'):'#resumen';
-    $tabs['Demanda y atención']=$demand($sales?'alertas':'evolucion');
+    if(!$sales)$tabs[$id?'9 KPI y conversiones':'Conversiones del equipo']=$view==='annual'?$to('month','#kpi'):'#kpi';
+    $tabs['Demanda y atención']=$demand($sales?'alertas':'inmuebles');
     if(!$sales){
         $tabs[$id?'Mi oferta':'Oferta del equipo']=$demand('oferta');
         $tabs['Indicadores']=$view==='annual'?$to('month','#indicadores'):'#indicadores';
@@ -64,8 +65,9 @@ if($workArea==='month'){
     }
 }elseif($workArea==='markets'){
     $markets=$view==='markets'?'':$to('markets');
-    $tabs['Diagnóstico']=$markets.'#estrategia';
-    $tabs['Demanda y oferta']=$markets.'#inventario';
+    $tabs['Oferta vs. demanda']=$markets.'#estrategia';
+    $tabs['Origen de captaciones']=$markets.'#origenes';
+    $tabs['Inventario']=$markets.'#inventario';
     $tabs['Precios']=$base.\App\Controllers\RentalDemandController::PATH.'?'.http_build_query(['view'=>'precios','year'=>$year,'month'=>$period,'advisor'=>0,'origin'=>'markets','backAdvisor'=>$selectedAdvisor,'backLine'=>$line]);
     if(!empty($canDiagnose))$tabs['Portales y publicidad']=$markets.'#portales';
     $tabs[$year===2027?'Plan de mercadeo':'Canales y publicidad']=$view==='marketing'?($year===2027?'#plan':'#historico'):$to('marketing');
@@ -93,7 +95,7 @@ foreach($tabs as $label=>$dest):?>
  reveal(nav,nav.querySelector('[aria-current]'));
  const mark=()=>{
    const key=location.hash.slice(1);
-   const aliases={actividad:'resumen','detalle-mes':'indicadores',documentos:'evaluacion',cupos:'portales','objetivo-oferta':'inventario',acuerdos:'solicitudes'};
+   const aliases={score:'kpi',actividad:'resumen','detalle-mes':'indicadores',documentos:'evaluacion',cupos:'portales','objetivo-oferta':'inventario',acuerdos:'solicitudes'};
    if(<?= json_encode($workArea==='month'&&!$sales) ?>)Object.assign(aliases,{solicitudes:'evaluacion',desarrollo:'evaluacion'});
    if(<?= json_encode($supervision) ?>)Object.assign(aliases,{solicitudes:'reunion',acuerdos:'reunion',reunion:'solicitudes'});
    const mapped=aliases[key]||key;
@@ -106,7 +108,7 @@ foreach($tabs as $label=>$dest):?>
      const groups={actividad:'resumen',solicitudes:'evaluacion',desarrollo:'evaluacion'};
      document.querySelectorAll('[data-panel]').forEach(el=>{
        const name=el.dataset.panel;
-       el.classList.toggle('current',name==='score'?['evaluacion','indicadores'].includes(panel):(groups[name]||name)===panel);
+       el.classList.toggle('current',(groups[name]||name)===panel);
      });
      document.body.classList.add('switching');
    }
@@ -131,8 +133,8 @@ foreach($tabs as $label=>$dest):?>
    mark();
    const key=location.hash.slice(1);
    const el=document.getElementById(key);
-   if(el)el.scrollIntoView();
-   else header.scrollIntoView();
+   if(el&&!el.hidden&&el.getClientRects().length)el.scrollIntoView();
+   else document.querySelector('main > section:not([hidden])')?.scrollIntoView();
  });
 
  const form=year.form,fields=form.elements;
@@ -145,6 +147,7 @@ foreach($tabs as $label=>$dest):?>
      advisor=sessionStorage.getItem('skc.consultor.'+fields.line.value)||0;
    }catch{}
    next.search=new URLSearchParams({view:'<?= $workArea ?>',line:fields.line.value,year:year.value,month:fields.periodo.value,advisor});
+   if(['#resumen','#solicitudes'].includes(location.hash))next.hash=location.hash;
    location.assign(next);
  });
  const refreshWeeks=()=>{
@@ -183,6 +186,7 @@ foreach($tabs as $label=>$dest):?>
    if(!year.reportValidity()){e.preventDefault();return}
 
 
+   if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
    const same=a.parentNode===sub&&!a.hasAttribute('data-route');
    const target=new URL(same?location.href:a.href);
    if(same&&!changed())return;

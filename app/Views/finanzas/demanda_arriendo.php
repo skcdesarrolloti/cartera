@@ -42,10 +42,10 @@ if($dest==='supervision'&&!$manager)continue;?>
 <div class="head"><?php if($year>=2026):?><a class="switch-tool" href="<?= $h($backUrl($origin)) ?>">← Volver a <?= ['markets'=>'Inteligencia de Mercados','supervision'=>'Supervisión','month'=>'Consultores'][$origin] ?></a><?php else:?><div class="kicker">Inteligencia inmobiliaria / Mercadeo y demanda</div><?php endif ?>
 <small>Consulta del <?= $now->format('d/m/Y H:i') ?> · Bogotá</small></div>
 <div class="head"><h1><?= $title ?></h1>
-<?php if(!$sales): ?><a class="switch-tool" href="<?= $h($viewUrl($pricing?'demanda':'precios')) ?>"><?= $pricing?'Inteligencia de demanda':'Inteligencia de precios' ?> →</a><?php endif ?></div>
+<?php if(!$sales&&($origin!=='month'||$year<2026||$pricing)): ?><a class="switch-tool"  href="<?= $h($viewUrl($pricing?'demanda':'precios')) ?>"><?= $pricing?'Inteligencia de demanda':'Inteligencia de precios' ?> →</a><?php endif ?></div>
 <?php if(!$pricing&&empty($personalLine)): ?><div class="lines">
 <?php foreach(['arriendo'=>'Arriendos','venta'=>'Ventas'] as $code=>$text): ?>
-<a href="<?= $h($url.'?'.http_build_query(['view'=>$tab==='calidad'?'calidad':'alertas','line'=>$code,'year'=>$year,'month'=>$month,'advisor'=>($code===($sales?'venta':'arriendo')?$id:0)])) ?>" <?= ($code==='venta')===$sales?'aria-current="page"':'' ?>><?= $text ?></a>
+<a href="<?= $h($url.'?'.http_build_query(['view'=>$tab==='calidad'?'calidad':'alertas','line'=>$code,'year'=>$year,'month'=>$month,'advisor'=>($code===($sales?'venta':'arriendo')?$id:0)]+$returnFilters)) ?>" <?= ($code==='venta')===$sales?'aria-current="page"':'' ?>><?= $text ?></a>
 <?php endforeach ?></div><?php endif ?>
 <form method="get" action="<?= $h($url) ?>"><?php foreach($returnFilters as $key=>$value):?><input type="hidden" name="<?= $key ?>" value="<?= $h($value) ?>"><?php endforeach ?><input type="hidden" name="view" value="<?= $tab ?>"><input type="hidden" name="line" value="<?= $sales?'venta':'arriendo' ?>">
 <?php foreach(['advisor'=>['Consultor/a',(!empty($personalLine)?[$id=>$who]:((($tab==='calidad'&&!$manager)?[]:[0=>'Empresa consolidada'])+$model['people'])),$id],'year'=>['Año',array_combine(range($current+1,2023),range($current+1,2023)),$year],'month'=>['Período',$months,$month]] as $key=>[$name,$choices,$active]): ?>
@@ -54,6 +54,17 @@ if($dest==='supervision'&&!$manager)continue;?>
 <?php if($tab==='barrios'&&!$sales): ?><label>Tipo solicitado<select name="kind"><option value="">Todos los tipos</option>
 <?php foreach(\App\Services\DistrictCoverage::TYPES as $property): ?><option <?= ($kind??'')===$property?'selected':'' ?>><?= $property ?></option><?php endforeach ?></select></label><?php endif ?>
 <button type="submit">Consultar</button></form>
+<?php $consultorNav=$origin==='month'&&$year>=2026&&!$sales&&!$pricing; if($consultorNav):
+$reviewUrl=$backUrl('month'); ?>
+<nav class="topics" aria-label="Secciones de Consultores">
+<a href="<?= $h($reviewUrl) ?>#resumen">Resultados</a>
+<a href="<?= $h($reviewUrl) ?>#kpi"><?= $id?'9 KPI y conversiones':'Conversiones del equipo' ?></a>
+<a href="<?= $h($viewUrl('inmuebles')) ?>" <?= $tab!=='oferta'?'aria-current="page"':'' ?>>Demanda y atención</a>
+<a href="<?= $h($viewUrl('oferta')) ?>" <?= $tab==='oferta'?'aria-current="page"':'' ?>><?= $id?'Mi oferta':'Oferta del equipo' ?></a>
+<a href="<?= $h($reviewUrl) ?>#indicadores">Indicadores</a>
+<a href="<?= $h($reviewUrl) ?>#evaluacion">Evaluación y compromisos</a>
+</nav>
+<?php endif ?>
 </header>
 <div role="status" id="progress" hidden>Consultando Reportes… El año completo puede tardar unos segundos.</div>
 <?php if($sales): ?>
@@ -68,6 +79,18 @@ if($dest==='supervision'&&!$manager)continue;?>
 <div><?php foreach($model['series'] as $m=>$n): ?><p><?= $months[$m] ?> · <b><?= $num($n) ?></b></p><?php endforeach ?></div></div>
 <?php endif ?></section>
 <?php require __DIR__.'/demanda_meta.php'; endif; else: ?>
+<?php if($consultorNav): ?>
+<?php if($tab!=='oferta'): ?>
+<label class="demand-picker">Detalle de demanda y atención
+<select>
+<?php foreach(['Necesidades'=>RentalDemand::PROFILE,'Embudo de colocación'=>RentalDemand::PERFORMANCE,'Atención'=>RentalDemand::CARE] as $group=>$items): ?>
+<optgroup label="<?= $group ?>"><?php foreach($items as $key=>$name):
+if($key==='oferta'||($key==='cierres'&&!$manager&&$tab!=='cierres'))continue;?>
+<option value="<?= $h($viewUrl($key)) ?>" <?= $key===$tab?'selected':'' ?>><?= $name ?></option>
+<?php endforeach ?></optgroup><?php endforeach ?>
+</select></label>
+<?php else:?><h2>Oferta inmobiliaria</h2><?php endif ?>
+<?php else: ?>
 <?php if(!$pricing): ?>
 <nav class="groups" aria-label="Secciones de arriendos">
 <?php foreach(RentalDemand::GROUPS as $group=>$items):
@@ -77,7 +100,8 @@ if($dest==='supervision'&&!$manager)continue;?>
 <?php endforeach ?></nav>
 <?php else: $tabs=RentalDemand::PRICES; endif ?>
 <nav class="topics" aria-label="Análisis del período"><?php foreach($tabs as $key=>$name): if($key==='cierres'&&!$manager&&$tab!=='cierres')continue; ?><a <?= $key===$tab?'aria-current="page"':'' ?> href="<?= $h($viewUrl($key)) ?>"><?= $name ?></a><?php endforeach ?>
-<?php if(!$pricing&&!$sales&&$origin==='month'&&$year>=2026):?><a href="<?= $h($backUrl('month')) ?>#evaluacion">Evaluación y compromisos</a><?php endif ?></nav>
+</nav>
+<?php endif ?>
 <?php if($tab==='oferta'): require __DIR__.'/demanda_oferta.php'; elseif($tab==='calidad'): require __DIR__.'/demanda_calidad.php'; else: ?>
 <section><h2><?= $h($who) ?> · <?= $h($label) ?></h2>
 <?php if($pending): ?><div class="note">Período sin cerrar. Se conserva pendiente y queda fuera del acumulado.</div>

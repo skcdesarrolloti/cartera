@@ -13,11 +13,12 @@ final class DistrictCoverage
         return $s==='castillo grande'?'castillogrande':$s;
     }
 
-    public static function load(int $year,int $end,string $type,int $start=1,bool $inventory=false):array
+    public static function load(int $year,int $end,string $type,int $start=1,bool $inventory=false,?string $through=null):array
     {
         $from=sprintf('%04d-%02d-01',$year,$start);
         $date=sprintf('%04d-%02d-01',$year,$end);
         $to=(new \DateTimeImmutable($date))->format('Y-m-t');
+        if($through!==null&&$through>=$date&&$through<=$to)$to=$through;
         $q=['directory'=>['route'=>'barrios/listar','detalle'=>1],
             'coverage'=>['route'=>'reportes/oferta/cobertura','desde'=>$from,'fecha_corte'=>$to,'incluir_inmuebles'=>1]
             +($type!==''?['tipo_inmueble'=>$type]:[])];

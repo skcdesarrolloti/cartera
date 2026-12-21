@@ -27,8 +27,9 @@ foreach([2026,2027] as $year){
                 throw new Exception('Falta el consolidado o el período anual');
             if(substr_count($html,'aria-current="page"')!==1||!str_contains($html,'value="2837"'))throw new Exception('Selector');
             if($view==='month'){
-                foreach(['Resultados','Demanda y atención','Mi oferta','Indicadores','Evaluación y compromisos'] as $title)
+                foreach(['Resultados','9 KPI y conversiones','Demanda y atención','Mi oferta','Indicadores','Evaluación y compromisos'] as $title)
                     if(!str_contains($html,'>'.$title.'</a>'))throw new Exception($title);
+                if(!str_contains($html,'href="#kpi">9 KPI y conversiones</a>'))throw new Exception('Destino KPI');
                 if(str_contains($html,'>Informe anual</a>'))throw new Exception('Acceso anual duplicado');
                 $nonce='sample';$versions=[['version'=>1,'contenido'=>'{"reviewed":"OK"}']];
                 ob_start();require __DIR__.'/../app/Views/finanzas/partials/asesor_descarga.php';$pdf=ob_get_clean();
