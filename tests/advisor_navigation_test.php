@@ -32,7 +32,7 @@ foreach([2026,2027] as $year){
                 if(str_contains($html,'>Informe anual</a>'))throw new Exception('Acceso anual duplicado');
                 $nonce='sample';$versions=[['version'=>1,'contenido'=>'{"reviewed":"OK"}']];
                 ob_start();require __DIR__.'/../app/Views/finanzas/partials/asesor_descarga.php';$pdf=ob_get_clean();
-                if(substr_count($pdf,'<button')!==1||!str_contains($pdf,'name="month" value="'.$m.'"')||
+                if(substr_count($pdf,'download href=')!==1||!str_contains($pdf,'month='.$m.'&amp;')||
                    !str_contains($pdf,$m?'mensual':'anual'))throw new Exception('PDF del período');
             }
             if($view==='markets'&&!str_contains($html,'view=marketing&amp;line=arriendo&amp;year='.$year.'&amp;month='.$m.'&amp;advisor='.$id))

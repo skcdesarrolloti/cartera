@@ -23,8 +23,8 @@ main>.advisor-menu{padding:14px 20px 0}
 .advisor-menu .report-nav{margin:5px 0 0;border:none;gap:22px}
 .advisor-menu .report-nav a{font-size:14px;padding:9px 2px}
 .report-download{display:flex;gap:8px;flex-wrap:wrap}
-.report-download button{border-color:#ffda78;background:#ffeaac;color:#533600;font-weight:700}
-.report-download button:hover{background:#ffda78}
+.report-download .btn{border-color:#ffda78;background:#ffeaac;color:#533600;font-weight:700}
+.report-download .btn:hover{background:#ffda78}
 main [hidden]{display:none!important}
 @media(max-width:650px){#advisor-year label{min-width:0}#advisor-year select{width:100%;max-width:100%}}
 #desarrollo .director-letter{padding:12px 20px;background:#eef8f6;border-left:4px solid #00675e;border-radius:8px;margin:18px 0 26px}#desarrollo .director-letter p{max-width:90ch;line-height:1.55}

@@ -168,14 +168,14 @@ foreach($tabs as $label=>$dest):?>
  });
  const changed=()=>year.value!=='<?= $year ?>'||fields.advisor.value!=='<?= $selectedAdvisor ?>'||fields.periodo.value!=='<?= $period ?>'||(fields.week?.value||'')!=='<?= $weekKey??'' ?>';
  document.addEventListener('DOMContentLoaded',()=>{
-   const download=document.querySelector('.report-download,.sales-download,#portales a.btn.active');
+   const download=document.querySelector('.report-download a,.sales-download,#portales a.btn.active');
    if(!download)return;
-   download.addEventListener(download.tagName==='FORM'?'submit':'click',e=>{
+   download.addEventListener('click',e=>{
      if(!changed())return;
      e.preventDefault();
      form.requestSubmit();
    });
-   const label=download.querySelector('button')||download;
+   const label=download;
    const text=label.textContent;
    form.addEventListener('change',()=>{label.textContent=changed()?'Actualizar antes de descargar':text});
  });

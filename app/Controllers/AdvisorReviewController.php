@@ -239,10 +239,8 @@ final class AdvisorReviewController
             $reviewer=(int)($auth['id_empleado']??0);
             $guide=$r->query('guide')==='1';
             if($guide&&(!$id||!$m||!$reviewer||$reviewer===$id||!\App\Services\DemandJourney::manager($auth))){http_response_code(403);return;}
-            $edition=(string)$r->query('edition','');
-            $pdfVersion=preg_match('/^v[0-9]+$/D',$edition)?substr($edition,1):$r->query('pdf');
-            if($pdfVersion!==null){
-                foreach($versions as $v)if((int)$v['version']===(int)$pdfVersion){
+            if($r->query('pdf')!==null){
+                foreach($versions as $v)if((int)$v['version']===(int)$r->query('pdf')){
                     $savedReport=json_decode($v['contenido'],true);
                     if($guide&&!isset($savedReport['meeting'])){http_response_code(404);return;}
                     $this->pdf(AdvisorMonthlyPdf::render($savedReport,$guide),($guide?'Guia-':'')."SKC-$year-$m-$id-v".$v['version']);return;
