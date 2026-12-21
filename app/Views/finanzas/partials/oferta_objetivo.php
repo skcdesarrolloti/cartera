@@ -72,7 +72,7 @@ usort($profiles,static fn($a,$b)=>$b['first']<=>$a['first']?:$b['qty']<=>$a['qty
 <?php endforeach ?></tbody></table></details></td>
 <td class="priority-count"><?= $qty ?></td><td><?= number_format(100*$qty/$planQty,1,',','.') ?> %</td><td><?= $first ?></td></tr>
 <?php endforeach ?></tbody><tfoot><tr><td>Total del mes</td><td><?= $planQty ?></td><td>100 %</td><td><?= $firstTotal ?></td></tr></tfoot></table></div>
-<p>Se reservan <?= $firstTotal ?> por prioridad de demanda. Las otras <?= $planQty-$firstTotal ?> son propuestas de reposición para validar con Comercial antes de contactar propietarios.</p>
+<p>Prioridad inmediata · <?= $firstTotal ?> de <?= $planQty ?>. Propuestas de reposición · <?= $planQty-$firstTotal ?>. Valida estas últimas con Comercial antes de contactar propietarios.</p>
 <details><summary>¿Cómo se distribuyó la meta?</summary>
 <p>Usamos <?= $insight['mix']['total'] ?> referencias distintas arrendadas con perfil completo entre enero y <?= $h($months[$reference]) ?> de <?= $historyYear ?>. Cada perfil pesa según sus arriendos divididos entre uno más sus disponibles y sus prioridades ya asignadas. Repartimos por tipo y después por perfil, redondeando los mayores residuos. Los empates exactos se ordenan por nombre. Los precios corresponden a las fichas.</p>
 <p>Es una propuesta para distribuir el presupuesto completo. Los filtros inferiores solo afectan el diagnóstico de demanda del período comparable. Confirma los perfiles con pocas observaciones y revisa las solicitudes abiertas antes de actuar.</p></details></div>
