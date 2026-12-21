@@ -16,7 +16,7 @@ final class MarketInventory
         $options=$options?:OfferProjection::options();
         $from=substr($source['corte']['ventana_desde']??'',0,10);
         $date=substr($source['corte']['fecha']??'',0,10);
-        $routes=$unclear=$segments=$units=$issues=$seen=$interest=[];
+        $rentRefs=$routes=$unclear=$segments=$units=$issues=$seen=$interest=[];
         $modes=['arriendo'=>0,'mixta'=>0,'venta'=>0];
         $occupied=$duplicates=$uncertain=0;
         foreach($source['inmuebles']??[] as $r){
@@ -37,6 +37,9 @@ final class MarketInventory
             $route=trim((string)($r['ruta']??''));
             $use=self::stratum($r['estrato']??null);
             if($zoneKey&&$route&&$use)$routes[$zoneKey][$r['tipo']][$route.'|'.$use]=true;
+            if($mode!=='venta'&&!empty($r['barrio'])&&!empty($r['tipo'])){
+                $rentRefs[$ref]=array_intersect_key($r,array_flip(['ref','modalidad','barrio','tipo','ruta','estrato','canon','intervalos','situacion_al_corte']));
+            }
             $hits=$r['consultas']['tareas']??null;
             if($hits>0&&$mode!=='mixta'&&!empty($r['barrio'])&&!empty($r['tipo'])){
                 $key=$mode.'|'.DistrictCoverage::key($r['barrio']).'|'.$r['tipo'];
@@ -73,7 +76,7 @@ final class MarketInventory
                 'route'=>$r['ruta']??null,'stratum'=>$r['estrato']??null];
         }
         if(!$seen)return [];
-        return compact('date','units','modes','occupied','duplicates','uncertain','issues','interest','segments','routes','unclear');
+        return compact('rentRefs','date','units','modes','occupied','duplicates','uncertain','issues','interest','segments','routes','unclear');
     }
 
     public static function signals(array $stock,array $current):array
@@ -238,6 +241,26 @@ final class MarketInventory
         if(isset($start)&&substr($data['base']['corte']['fecha']??'',0,10)===$end&&substr($data['base']['corte']['ventana_desde']??'',0,10)===$start){
             $history=self::inventory($data['base'],$options);
         }
+        $searchStats=null;
+        if($history){
+            try{
+                $tickets=MarketReconciliation::pages('reportes/tickets/conversion/detalle',[
+                    'rol'=>'gerencia','tema'=>'Arriendo','compradores'=>1,'desde'=>$start,'hasta'=>$end
+                ],'filas','id');
+                $searchStats=MarketReconciliation::demand($tickets,$history['rentRefs']);
+                $matched=[];
+                foreach($searchStats['hits'] as $ref=>$hits){
+                    $matched[]=['modalidad'=>'arriendo','consultas'=>['tareas'=>$hits]]+$history['rentRefs'][$ref];
+                }
+                unset($searchStats['hits']);
+                $clean=self::inventory(['corte'=>['fecha'=>$end,'ventana_desde'=>$start],'inmuebles'=>$matched],$options);
+                foreach(['segments','interest'] as $set){
+                    $history[$set]=array_filter($history[$set],static fn($r)=>($r['op']??$r[0])==='venta')+($clean[$set]??[]);
+                }
+            }catch(\Throwable){
+                $searchStats=null;
+            }
+        }
         $targets=self::targets($history,$current,$month,$reference,$options);
         $prior=null;
         if(isset($priorEnd)&&substr($data['prior']['corte']['fecha']??'',0,10)===$priorEnd
@@ -245,7 +268,7 @@ final class MarketInventory
             $prior=self::inventory($data['prior'])?:null;
         $pairs=$profiles===null?null:DistrictCoverage::cross($supply,$profiles,'');
         $weekly=MarketWeekly::build($data['zones']['items']??[],$current,$history,$prior,$targets,$pairs,$month,$reference,$year);
-        if($weekly)$weekly['baseYear']=$baseYear;
-        return compact('options','baseYear','forecastYear','weekly','targets','reference','signals','current','stock','quotas','agents','counts','strata','byMonth','needs','media');
+        if($weekly){$weekly['baseYear']=$baseYear;$weekly['searchStats']=$searchStats;}
+        return compact('searchStats','options','baseYear','forecastYear','weekly','targets','reference','signals','current','stock','quotas','agents','counts','strata','byMonth','needs','media');
     }
 }

@@ -33,6 +33,39 @@ final class MarketReconciliation
         if(count($seen)!==$total)throw new \RuntimeException('Consulta incompleta. No se suman páginas parciales.');
     }
 
+    public static function demand(iterable $rows,array $refs):array
+    {
+        $searches=$hits=[];
+        $tasks=$unknown=$multiple=0;
+        foreach($rows as $r){
+            if(($r['estado']['grupo']??'')==='excluida')continue;
+            $tasks++;
+            $id=$r['id_busqueda']??null;
+            if(!$id){$unknown++;continue;}
+            $searches[$id]??=['refs'=>[],'zones'=>[]];
+            foreach($r['demanda']['barrios_aceptados']??[] as $zone){
+                if(!empty($zone['clave']))$searches[$id]['zones'][$zone['clave']]=true;
+            }
+            foreach($r['demanda']['anuncios_relacionados']??[] as $ad){
+                if(($ad['relacion']??'')!=='consultado'||empty($ad['ref']))continue;
+                $ref=$ad['ref'];
+                $date=[$r['creada']??'',(int)$r['id']];
+                $searches[$id]['refs'][$ref]=min($date,$searches[$id]['refs'][$ref]??$date);
+            }
+        }
+        $multiZone=$unlinked=0;
+        foreach($searches as $search){
+            if(count($search['zones'])>1)$multiZone++;
+            $ads=$search['refs'];
+            if(count($ads)>1)$multiple++;
+            asort($ads);
+            $first=array_key_first($ads);
+            if(!$first||!isset($refs[$first])||count(array_keys($ads,$ads[$first],true))>1){$unlinked++;continue;}
+            $hits[$first]=($hits[$first]??0)+1;
+        }
+        return compact('hits','tasks','unknown','multiple','multiZone','unlinked')+['unique'=>count($searches),'linked'=>array_sum($hits)];
+    }
+
     public static function load(array $plan):array
     {
         $end=$plan['end'];
@@ -56,7 +89,7 @@ final class MarketReconciliation
 
     public static function match(array $plan,iterable $events):array
     {
-        $cycles=$refs=$results=$used=$byRef=[];
+        $cycles=$refs=$results=$used=$byRef=$types=[];
         $read=$inPeriod=$missing=0;
         foreach($events as $e){
             $read++;
@@ -64,6 +97,7 @@ final class MarketReconciliation
             if(!$day){$missing++;continue;}
             if($day<PropertyNeeds::START||$day>$plan['end'])continue;
             $inPeriod++;
+            $types[$e['tipo']]=($types[$e['tipo']]??0)+1;
             $ref=$e['ref']??'';
             $cycle=$e['id_ciclo']??$e['id_captacion']??'';
             if(!$ref||!$cycle){$missing++;continue;}
@@ -78,6 +112,7 @@ final class MarketReconciliation
                 $day=substr($e['fecha'],0,10);
                 if($kind==='anulada')continue 2;
                 if($kind==='captada'){
+                    if(DistrictCoverage::key($e['operacion']??'')==='venta')continue;
                     $u=$e['actual']??[];
                     if(!in_array(DistrictCoverage::key($u['modalidad']??''),['arriendo','mixta','arriendo/venta'],true))continue;
                     $capture=$day;
@@ -97,6 +132,7 @@ final class MarketReconciliation
                     ||DistrictCoverage::key($slot['type'])!==DistrictCoverage::key($u['tipo']??'')
                     ||(string)$slot['stratum']!==(string)($u['estrato']??'')||!is_numeric($price)||$price<=0
                     ||$price<$slot['low']||$price>=$slot['high'])continue;
+                if(isset($byRef[$ref][$id])&&$byRef[$ref][$id]['capture']>$capture)continue;
                 $byRef[$ref][$id]=compact('ref','capture','publish','close','withdraw','approx','price');
             }
         }
@@ -116,6 +152,6 @@ final class MarketReconciliation
             $results[$id]=$best+['alternatives'=>count($matches)-1];
             foreach($totals as $k=>$_)if($best[$k]&&($k!=='withdraw'||!$best['close']))$totals[$k]++;
         }
-        return compact('results','totals','read','inPeriod','missing')+['references'=>count($refs)];
+        return compact('types','results','totals','read','inPeriod','missing')+['references'=>count($refs)];
     }
 }

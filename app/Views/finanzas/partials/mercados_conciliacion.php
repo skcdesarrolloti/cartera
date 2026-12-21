@@ -5,6 +5,7 @@ $when=static fn($v)=>$v?date('d/m/Y',strtotime($v)):'—';
 <article>
 <h3>Conciliación automática · Oferta compatible al <?= $when($needsReport['end']) ?></h3>
 <p>Desde el <?= $when(\App\Services\PropertyNeeds::START) ?> · <?= $check['inPeriod'] ?> eventos del período · <?= $check['references'] ?> inmuebles distintos.</p>
+<p><?php foreach($check['types'] as $kind=>$n):?><?= $esc(ucfirst($kind)) ?> · <?= $n ?> &nbsp; <?php endforeach ?></p>
 <div class="cards">
 <?php foreach(['capture'=>'Captadas compatibles','publish'=>'Con publicación','close'=>'Arrendadas','withdraw'=>'Retiradas sin arriendo'] as $key=>$label):?>
 <div class="card"><?= $label ?><b><?= $check['totals'][$key] ?></b></div>

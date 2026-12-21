@@ -40,10 +40,10 @@ final class MarketWeeklyPdf
                 $put(28,143,'Revisión del viernes',12,true,$green);
                 $put(28,125,'Mercadeo identifica propietarios. Captación confirma vigencia y precio. Revisen publicaciones y visitas.',10);
                 $put(28,109,'Prueba de 14 días sin anuncios ficticios. Con tres clientes distintos sin alternativa, validar una unidad.',10);
-                $put(28,88,'Desde tres consultas por segmento, una opción por cada cinco consultas mensuales, máximo tres.',9);
+                $put(28,88,'Proyección por conversión, días en oferta y parámetros del informe. Validar cuando falte muestra.',9);
                 $put(28,74,'Se descuenta oferta compatible. Un anuncio o datos inciertos requieren revisión. No sumar semanas.',9);
-                $put(28,60,$op==='arriendo'&&$report['evidence']?'Pedidos y notas · '.$report['base'].' de '.$report['year'].'. Los precios por ruta son estimaciones para confirmar.':
-                    'Solo señales de anuncios. Las consultas pueden repetirse. Pedidos y notas pendientes para esta línea.',9);
+                $put(28,60,$op==='arriendo'&&isset($report['searchStats'])?'Búsquedas únicas por primer anuncio consultado. Una búsqueda con varias zonas cuenta una vez.':($op==='arriendo'&&$report['evidence']?'Pedidos y notas · '.$report['base'].' de '.$report['year'].'. Los precios por ruta son estimaciones para confirmar.':
+                    'Solo señales de anuncios. Las consultas pueden repetirse. Pedidos y notas pendientes para esta línea.'),9);
                 $put(28,28,'SKC    /    USO INTERNO      ·      Propuesta operativa sin cambio de presupuesto',9,true,$green);
                 $put(515,28,'Pág. '.(count($pages)+1),9,true);
                 $pages[]=$page;
