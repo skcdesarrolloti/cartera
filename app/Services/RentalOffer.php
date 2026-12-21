@@ -4,7 +4,7 @@ namespace App\Services;
 
 final class RentalOffer
 {
-    public static function load(int $year,int $month,int $cut,int $id,?array $profiles,array $supply):array
+    public static function load(int $year,int $month,int $cut,int $id,?array $profiles,array $supply,bool $planning=false):array
     {
         $queries=[];
         foreach(['rent'=>'Arriendo','mixed'=>'Arriendo/Venta'] as $key=>$category){
@@ -15,7 +15,7 @@ final class RentalOffer
         $queries['targets']=['route'=>'presupuestos/list','year'=>$year,'sin_cache'=>1];
         $data=AdvisorReview::readSeries($queries);
         $portfolio=self::portfolio($data,$id);
-        $goals=self::targets($data['targets']['presupuestos']??[],$id,$year);
+        $goals=self::targets($data['targets']['presupuestos']??[],$id,$year,$planning?[3,5,13,9]:[3,5,13]);
         $coverage=self::coverage($profiles,$supply);
         $results=[];
         foreach([3,5] as $k)foreach($data[$k]['items']??[] as $item){
@@ -26,13 +26,13 @@ final class RentalOffer
         return compact('portfolio','goals','coverage','results');
     }
 
-    public static function targets(array $rows,int $id,int $year):array
+    public static function targets(array $rows,int $id,int $year,array $types=[3,5,13]):array
     {
         $goals=$seen=[];
         foreach($rows as $r){
             $m=(int)$r['month'];$k=(int)$r['id_tipo'];$person=(int)$r['id_empleado'];
             if((int)$r['year']!==$year||(int)$r['id_area']!==1||!$person||($id&&$person!==$id)
-                ||$m<1||$m>12||!in_array($k,[3,5,13],true)||$r['tipo_valor']!=='cantidad'||!is_numeric($r['cantidad']))continue;
+                ||$m<1||$m>12||!in_array($k,$types,true)||$r['tipo_valor']!=='cantidad'||!is_numeric($r['cantidad']))continue;
             if(isset($seen[$m][$k][$person]))throw new \RuntimeException('Meta repetida');
             $seen[$m][$k][$person]=true;
             $goals[$m][$k]=($goals[$m][$k]??0)+(int)$r['cantidad'];

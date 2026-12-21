@@ -166,7 +166,7 @@ final class MarketIntelligence
                 if(isset($details['valid'])&&$details['valid']===($scope['total']['tasks']??null))$profiles=$details['evidence']['profiles']??null;
             }catch(\Throwable){error_log('Cobertura comercial pendiente');}
         }
-        $offer=RentalOffer::load($year,$month,$cut,0,$profiles,$supply);
+        $offer=RentalOffer::load($year,$month,$cut,0,$profiles,$supply,true);
         $market=MarketInventory::load($year,$month,$cut,$source['sales']??[],$profiles,$supply,$options);
         return compact('channels','offer','market','origins','through');
     }

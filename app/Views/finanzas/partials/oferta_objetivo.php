@@ -4,6 +4,19 @@ $reference=$insight['reference']??0;
 $cop=static fn($v)=>'$'.number_format($v,0,',','.');
 $bandLabel=static fn($a,$b)=>$a===null?'Pendiente':($b===null?'Desde '.$cop($a):($a?$cop($a).' a ':'').'menos de '.$cop($b));
 $forecastParams=$insight['options']??$projectionOptions??\App\Services\OfferProjection::options();
+$budget=$marketData['offer']['goals']??[];
+$planFor=static function(int $k)use($budget,$m){
+    if($m)return $budget[$m][$k]??null;
+    $values=array_column($budget,$k);
+    return count($values)===12?array_sum($values):null;
+};
+$planQty=$planFor(5);
+$historyYear=$insight['baseYear']??$year;
+$priorities=[];
+$keyFor=static fn($r)=>implode('|',[\App\Services\DistrictCoverage::key($r['zone']),$r['type'],$r['stratum'],$r['low']]);
+foreach($insight['weekly']['lines']??[] as $mode=>$summary){
+    foreach($summary['rows'] as $item)if($item['qty']>0)$priorities[$mode][$keyFor($item)]=$item['rank'];
+}
 $groups=[];
 foreach($targets as $row)$groups[$row['op']][\App\Services\DistrictCoverage::key($row['zone'])][]=$row;
 ?>
@@ -28,13 +41,22 @@ foreach($targets as $row)$groups[$row['op']][\App\Services\DistrictCoverage::key
 #objetivo-oferta .ref-list td{text-align:left;white-space:nowrap}
 #objetivo-oferta .ref-list summary{color:#065878;cursor:pointer}
 #objetivo-oferta .metric-grid{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+#objetivo-oferta .plan-table{width:100%;margin:8px 0 14px}
+#objetivo-oferta .plan-table td,#objetivo-oferta .plan-table th{text-align:left;padding:10px 14px}
+#objetivo-oferta .plan-table tfoot,#objetivo-oferta .priority-count{background:#ddf5ed;color:#07594f;font-weight:700}
+#objetivo-oferta .plan-table summary,#objetivo-oferta summary{cursor:pointer}
+#objetivo-oferta .plan-table button{padding:4px 8px;min-height:30px;background:#edf5fa;color:#155882;border:1px solid #bad3e2}
+#objetivo-oferta h3{margin:18px 0 8px}
+#objetivo-oferta .projection-scroll{max-width:100%}
 </style>
 <h2>¿Cuántos inmuebles captar? <span id="forecast-line"></span> · <?= $m?$h($months[$m]):'Todo el año' ?> <?= (int)$year ?></h2>
 <?php if($reference):?>
 <p>Histórico de <?= $m?$h($months[$m]):'enero a '.mb_strtolower($months[$reference]) ?> de <?= $insight['baseYear'] ?> · Oferta al <?= $h($insight['current']['date']??'corte pendiente') ?>.</p>
 <?php endif ?>
+<p data-source="arriendo"><strong>Presupuesto de Arrendamientos · <?= $m?$h($months[$m]):'Año' ?> <?= (int)$year ?></strong> &nbsp; <?= $planFor(9)??'Pendiente' ?> negocios · <?= $planQty??'Pendiente' ?> captaciones · <?= $planFor(3)??'Pendiente' ?> precaptaciones</p>
+<details <?= !empty($projectionWarning)?'open':'' ?>><summary>Fuentes, búsquedas y parámetros de proyección</summary>
 <div data-source="arriendo">
-<p><a class="btn" href="<?= $h('?'.http_build_query(['view'=>'markets','year'=>$year,'month'=>$m,'advisor'=>$selectedAdvisor,'listingReview'=>1])) ?>">Inmuebles más consultados por barrio · <?= (int)$year ?></a></p>
+<p><a class="btn" href="<?= $h('?'.http_build_query(['view'=>'markets','year'=>$historyYear,'month'=>$m,'advisor'=>$selectedAdvisor,'listingReview'=>1])) ?>">Inmuebles más consultados por barrio · <?= (int)$historyYear ?></a></p>
 <p><strong>Fuente · Tickets de colocación de arriendo y cobertura de oferta</strong></p>
 <?php $stats=$insight['searchStats']??null;if($stats):?>
 <details><summary><?= $stats['unique'] ?> búsquedas únicas en la empresa · <?= $stats['linked'] ?> con anuncio identificado · <?= $stats['unlinked'] ?> sin asignar</summary>
@@ -66,6 +88,8 @@ document.getElementById('projection-reset').onclick=()=>{
  form.requestSubmit();
 };
 </script>
+<p>Presupuesto consolidado de Reportes Gerenciales por funcionario. La oferta se estima con el histórico del período comparable y la disponibilidad al corte. Los filtros de inmuebles no modifican el presupuesto de la empresa.</p>
+</details>
 <?php if(!$targets):?>
 <p class="warn">Estimación pendiente. Revisa el inventario, el período cerrado y el mínimo de <?= $forecastParams['min'] ?> consultas por segmento.</p>
 <?php else:?>
@@ -76,6 +100,19 @@ document.getElementById('projection-reset').onclick=()=>{
 <?php endforeach ?>
 <button id="segment-reset" type="button">Limpiar filtros</button>
 </div>
+<h3>1. ¿Qué debemos captar por tipo de inmueble?</h3>
+<div class="projection-scroll"><table class="plan-table" id="type-plan">
+<thead><tr><th>Tipo de inmueble</th><th>Oferta objetivo</th><th>Cubiertos</th><th>Captar primero</th><th>Por validar</th><th>Detalle</th></tr></thead>
+<tbody></tbody><tfoot></tfoot></table></div>
+<p class="explanation" id="plan-message" aria-live="polite"></p>
+<h3>2. ¿En qué barrios buscar propietarios?</h3>
+<p>Primero los barrios sin oferta, luego los que necesitan otro perfil. Los valores en pesos excluyen el límite superior.</p>
+<div class="projection-scroll"><table class="plan-table" id="capture-list">
+<thead><tr><th>Prioridad</th><th>Tipo</th><th>Barrio</th><th>Estrato o uso</th><th>Precio COP</th><th>Consultas</th><th>Captar</th></tr></thead><tbody></tbody></table></div>
+<details><summary id="validate-label">Validaciones pendientes</summary>
+<div class="projection-scroll"><table class="plan-table" id="validate-list"><thead><tr><th>Tipo</th><th>Barrio</th><th>Estrato o uso</th><th>Precio COP</th><th>Revisar</th><th>Motivo</th></tr></thead><tbody></tbody></table></div></details>
+<h3>3. Inventario y cálculo por barrio</h3>
+<details><summary>Ver el cálculo preliminar antes de comprobar el mapa y la disponibilidad</summary>
 <?php $metrics=[
  ['Disponibles al corte','Referencias distintas disponibles al corte que coinciden con el barrio, tipo, estrato y precio de los segmentos evaluados. Fuente · Cobertura de oferta. Puede haber otras propiedades fuera de estos filtros.'],
  ['Objetivo de oferta','Inmuebles que conviene tener disponibles al mismo tiempo. Para cada segmento se multiplican las consultas mensuales por la conversión estimada y por los días típicos en oferta, divididos entre 30,44. Se aplican los parámetros de proyección. Es una estimación de inventario, no una cuota de nuevas captaciones.'],
@@ -92,6 +129,7 @@ document.getElementById('projection-reset').onclick=()=>{
 <?php if(isset($insight['weekly']['lines']['arriendo'],$stats)):?>
 <p data-source="arriendo"><a href="#invisible">Prioridad semanal de la empresa · <?= $insight['weekly']['lines']['arriendo']['qty'] ?> <?= $insight['weekly']['lines']['arriendo']['qty']===1?'unidad':'unidades' ?> de arriendo</a> tras revisar disponibilidad incierta y cobertura del mapa. Incluye todos los barrios.</p>
 <?php endif ?>
+</details>
 <p id="segment-note"></p>
 <?php foreach($groups as $operation=>$zones):foreach($zones as $zoneRows):?>
 <details class="zone-block" hidden>
@@ -122,7 +160,7 @@ $action=match(true){
 };
 ?>
 <tr data-op="<?= $h($r['op']) ?>" data-zone="<?= $h($r['zone']) ?>" data-type="<?= $h($r['type']) ?>" data-stratum="<?= $h($r['stratum']??'Pendiente') ?>" data-price="<?= $h($range) ?>"
- data-available="<?= $r['available'] ?>" data-hits="<?= $r['hits'] ?>" data-goal="<?= $r['goal'] ?>" data-gap="<?= $r['gap'] ?>" data-verify="<?= $r['verify'] ?>">
+ data-rank="<?= $priorities[$operation][$keyFor($r)]??0 ?>" data-reason="<?= $h($r['verify']?$action:'Revisar mapa y disponibilidad') ?>" data-available="<?= $r['available'] ?>" data-hits="<?= $r['hits'] ?>" data-goal="<?= $r['goal'] ?>" data-gap="<?= $r['gap'] ?>" data-verify="<?= $r['verify'] ?>">
 <td><?= $h($r['type']) ?></td><td><?= $h($r['stratum']??'—') ?></td><td><?= $h($range) ?></td>
 <td><?= $r['hits'] ?></td><td><?= $r['ads'] ?></td>
 <td><?php if($r['goal']!==null):?>
@@ -163,6 +201,55 @@ $action=match(true){
    help.hidden=!show;
    help.textContent=button.dataset.explain;
  });
+ const planQty=<?= json_encode($planQty) ?>;
+ const renderPlan=(list,totals)=>{
+   const body=id=>{const el=box.querySelector(id);el.replaceChildren();return el};
+   const summary=body('#type-plan tbody'),foot=body('#type-plan tfoot'),actions=body('#capture-list tbody'),checks=body('#validate-list tbody');
+   const row=(parent,values)=>{
+     const tr=parent.insertRow();
+     for(const value of values)tr.insertCell().textContent=value;
+     return tr;
+   };
+   const valid=list.filter(r=>r.dataset.goal!=='');
+   const ready=r=>Number(r.dataset.rank)?Number(r.dataset.gap):0;
+   const count=items=>items.reduce((n,r)=>n+ready(r),0);
+   const group=(parent,type,items)=>{
+     const [,goal,covered,gap,verify]=totals(items),qty=count(items);
+     const tr=row(parent,[type,goal,covered,qty,gap+verify-qty]);
+     tr.cells[3].className='priority-count';
+     return tr.insertCell();
+   };
+   const byType=new Map();
+   for(const r of valid){
+     if(!byType.has(r.dataset.type))byType.set(r.dataset.type,[]);
+     byType.get(r.dataset.type).push(r);
+   }
+   for(const [type,items] of [...byType].sort((a,b)=>count(b[1])-count(a[1]))){
+     const cell=group(summary,type,items),button=document.createElement('button');
+     button.type='button';
+     const filter=box.querySelector('[data-field="type"]');
+     button.textContent=filter.value?'Ver todos':'Ver barrios';
+     button.onclick=()=>{filter.value=filter.value?'':type;render(filters.indexOf(filter))};
+     cell.append(button);
+   }
+   if(valid.length)group(foot,'Total',valid);
+   const needed=count(valid),msg=box.querySelector('#plan-message');
+   const all=op.value==='arriendo'&&filters.every(f=>!f.value);
+   msg.textContent=valid.length?'Priorizar '+needed+' inmuebles al corte. ':'Sin base suficiente para recomendar captaciones.';
+   if(valid.length && all && planQty!==null){
+     msg.textContent+=needed<=planQty?'De la meta de '+planQty+' captaciones, quedan '+(planQty-needed)+' sin perfil prioritario asignado por este cálculo.':'La necesidad supera la meta en '+(needed-planQty)+' unidades. Revisar con Comercial.';
+   }
+   if(valid.length)msg.textContent+=' Antes de solicitar, confirma disponibilidad y revisa las solicitudes abiertas. Las prioridades se actualizan y pueden repetirse entre semanas.';
+   let pending=0;
+   for(const r of valid.sort((a,b)=>a.dataset.rank-b.dataset.rank||b.dataset.hits-a.dataset.hits)){
+     const d=r.dataset,profile=[d.type,d.zone,d.stratum,d.price];
+     if(ready(r))row(actions,[d.rank==='1'?'1 · Sin oferta':'2 · Falta perfil',...profile,d.hits,ready(r)]).cells[6].className='priority-count';
+     const check=Number(d.gap)+Number(d.verify)-ready(r);
+     if(check){row(checks,[...profile,check,d.reason]);pending+=check}
+   }
+   if(!needed)row(actions,[valid.length?'Sin captaciones prioritarias para este filtro.':'Pendiente de datos.']).cells[0].colSpan=7;
+   box.querySelector('#validate-label').textContent='Por validar · '+(valid.length?pending:'Pendiente')+' · Confirmar antes de captar';
+ };
  const render=(changed=-1)=>{
    box.querySelector('#forecast-line').textContent='· '+op.selectedOptions[0].text;
    box.querySelectorAll('[data-source]').forEach(el=>el.hidden=el.dataset.source!==op.value);
@@ -184,6 +271,7 @@ $action=match(true){
      return valid.length?[sum('available'),goal,goal-gap-check,gap,check]:Array(5).fill('—');
    };
    const result=totals(list);
+   renderPlan(list,totals);
    box.querySelectorAll('[data-result]').forEach((el,i)=>el.textContent=result[i]);
    box.querySelector('#metric-balance').textContent=result[1]==='—'?'':'Objetivo '+result[1]+' = '+result[2]+' cubiertos + '+result[3]+' por captar + '+result[4]+' por validar. De los '+result[0]+' disponibles, '+(result[0]-result[2])+' exceden el objetivo de su segmento.';
    for(const block of blocks){
