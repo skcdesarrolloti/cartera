@@ -41,7 +41,27 @@ $saveId=$needsSaved??0;
 </div>
 <p><b>Avance acumulado · <?= $nr['total'] ?> de <?= count($nr['rows']) ?></b> <progress max="<?= count($nr['rows']) ?>" value="<?= $nr['total'] ?>"></progress>
  · <?= $nr['published'] ?> publicadas · <?= $nr['placed'] ?> colocadas · <?= $nr['searches'] ?> búsquedas vinculadas</p>
-<p class="muted">Resultados registrados en este tablero. Cero indica que aún no hay evidencia guardada aquí. El cruce automático con las captaciones del dashboard está pendiente.</p>
+<p class="muted">Gestión acreditada en las fichas. Las coincidencias de inventario se revisan aparte y no se suman a estos resultados.</p>
+<div id="market-reconciliation" aria-live="polite">Consultando captaciones, publicaciones y arriendos…</div>
+<script>
+(()=>{
+ const box=document.getElementById('market-reconciliation');
+ const observer=new IntersectionObserver(entries=>{
+   if(!entries.some(entry=>entry.isIntersecting))return;
+   observer.disconnect();
+   const url=new URL(location.href);
+   url.searchParams.set('needsCheck','1');
+   url.searchParams.set('needsWeek','<?= $nr['start'] ?>');
+   fetch(url,{cache:'no-store'}).then(async r=>{
+     if(!r.ok||r.redirected)throw Error();
+     const html=await r.text();
+     if(!html.trim().startsWith('<article')&&!html.startsWith('Conciliación pendiente'))throw Error();
+     box.innerHTML=html;
+   }).catch(()=>box.textContent='Consulta pendiente. Actualiza para intentar de nuevo.');
+ },{rootMargin:'500px'});
+ observer.observe(box);
+})();
+</script>
 <details><summary>Indicadores de Mercadeo · semana y acumulado</summary>
 <div class="scroll"><table><tr><th>Indicador</th><th>Base de cálculo</th><th>Resultado</th></tr>
 <tr><td>Eficacia semanal</td><td>Captadas ÷ pendientes iniciales</td><td><?= $ratio($nr['captured'],$nr['initial']) ?></td></tr>

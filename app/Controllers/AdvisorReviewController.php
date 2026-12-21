@@ -209,6 +209,19 @@ final class AdvisorReviewController
                     }
                 }catch(\InvalidArgumentException $e){$needsError=$e->getMessage();}
                 catch(\Throwable){$needsError='No se pudo confirmar el registro. Revisa el historial antes de reintentar.';}
+                if($r->method()==='GET'&&$r->query('needsCheck')==='1'){
+                    header('Content-Type: text/html; charset=UTF-8');
+                    header('Cache-Control: private, no-store');
+                    session_write_close();
+                    if(!$needsReport){echo 'No se pudo consultar el plan.';return;}
+                    try{
+                        $check=\App\Services\MarketReconciliation::load($needsReport);
+                        require __DIR__.'/../Views/finanzas/partials/mercados_conciliacion.php';
+                    }catch(\Throwable $e){
+                        echo 'Conciliación pendiente. '.($e instanceof \RuntimeException?htmlspecialchars($e->getMessage(),ENT_QUOTES,'UTF-8'):'Revisa la respuesta de Reportes.');
+                    }
+                    return;
+                }
                 $projectionWarning='';
                 try{$projectionOptions=\App\Services\OfferProjection::options((array)$r->query('projection',[]));}
                 catch(\InvalidArgumentException $e){
