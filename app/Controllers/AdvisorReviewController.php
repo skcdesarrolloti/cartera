@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 namespace App\Controllers;
+use App\Services\ReportReadSteps;
 use App\Http\Request;
 use App\Services\AdvisorWeekly;
 use App\Services\SalesReview;
@@ -123,10 +124,11 @@ final class AdvisorReviewController
         $marketYears=range(2026,max(2027,(int)(new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota')))->format('Y')+1));
         if((!$isMarket&&$id!==0&&!isset($team[$id]))||!in_array($year,$view==='markets'?$marketYears:[2026,2027],true)||($m!==0&&!isset(Review::MONTHS[$m]))||!in_array($view,['annual','month','marketing','weekly','markets'],true)){http_response_code(400);echo 'Filtro inválido.';return;}
         if($view==='markets'&&$r->method()==='GET'&&$r->query('listingReview')==='1'){
-            if(session_status()===PHP_SESSION_ACTIVE)session_write_close();
+            ReportReadSteps::begin($area);
             header('Cache-Control: private, no-store');
             try{$ranking=\App\Services\MarketListingReview::load($year,$m);}
             catch(\Throwable){$ranking=null;}
+            ReportReadSteps::finish();
             require __DIR__.'/../Views/finanzas/partials/mercados_consultados.php';
             return;
         }
@@ -236,8 +238,10 @@ final class AdvisorReviewController
                     $projectionWarning=$e->getMessage().' Se muestran los parámetros iniciales.';
                     $projectionOptions=\App\Services\OfferProjection::options();
                 }
+                if($r->query('portalPdf')===null)ReportReadSteps::begin($area);
                 try{$marketData=\App\Services\MarketIntelligence::load($year,$m,$cut,$_SESSION['cartera_auth'],$projectionOptions);}
                 catch(\Throwable){$message='La consulta de Mercadeo está incompleta. Vuelve a actualizar.';}
+                ReportReadSteps::finish();
             }
             if($view==='markets'&&$r->query('portalPdf')==='1'){
                 if(empty($marketData['channels'])&&empty($marketData['market'])){http_response_code(409);echo 'Sin datos conciliados para este corte.';return;}
@@ -373,6 +377,7 @@ final class AdvisorReviewController
                 http_response_code(409);echo 'La sesión venció. Vuelve atrás y conserva tus observaciones antes de actualizar.';return;
             }
             if(!$post){
+                ReportReadSteps::begin($area);
                 $goals=$results=array_fill(1,12,[]);
                 $budgets=[];$sources=[];
                 $source='Sin historial para esta asesora';
@@ -464,6 +469,7 @@ final class AdvisorReviewController
                     }
                 }
                 unset($sources);
+                ReportReadSteps::finish();
                 $_SESSION['advisor_reviews'][$nonce]=['scope'=>$scope,'data'=>$data,'version'=>$version,'personal'=>$personalLine?$actor:0];
                 $_SESSION['advisor_reviews']=array_slice($_SESSION['advisor_reviews'],-24,null,true);
             }else{

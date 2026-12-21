@@ -147,6 +147,9 @@ final class ReportesApi
     /** Una consulta. Devuelve [cuerpo|false, código HTTP]; quien llama valida y decide el mensaje. */
     public static function send(string $route,array $data=[],bool $write=false,int $connect=6,int $timeout=18):array
     {
+        if(!$write && ReportReadSteps::active()){
+            return self::many([['route'=>$route]+$data],$connect,$timeout)[0]??[false,0];
+        }
         $ch=self::handle(self::url($route,$data,$write),self::headers(),$connect,$timeout);
         if($write)curl_setopt_array($ch,[CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>http_build_query($data)]);
         $raw=curl_exec($ch);$status=(int)curl_getinfo($ch,CURLINFO_HTTP_CODE);curl_close($ch);
@@ -158,6 +161,14 @@ final class ReportesApi
      * Devuelve [clave=>[cuerpo|null, código HTTP]] para las que respondieron sin error de red.
      */
     public static function many(array $queries,int $connect=4,int $timeout=20):array
+    {
+        if(ReportReadSteps::active()){
+            return ReportReadSteps::batch($queries,static fn()=>self::parallel($queries,$connect,min(30,$timeout)));
+        }
+        return self::parallel($queries,$connect,$timeout);
+    }
+
+    private static function parallel(array $queries,int $connect,int $timeout):array
     {
         $multi=curl_multi_init();$handles=[];$out=[];
         try{
