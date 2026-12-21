@@ -42,6 +42,17 @@ $saveId=$needsSaved??0;
 <p><b>Avance acumulado · <?= $nr['total'] ?> de <?= count($nr['rows']) ?></b> <progress max="<?= count($nr['rows']) ?>" value="<?= $nr['total'] ?>"></progress>
  · <?= $nr['published'] ?> publicadas · <?= $nr['placed'] ?> colocadas · <?= $nr['searches'] ?> búsquedas vinculadas</p>
 <p class="muted">Gestión acreditada en las fichas. Las coincidencias de inventario se revisan aparte y no se suman a estos resultados.</p>
+<?php $comparison=null;
+if(isset($insight['searchStats'],$insight['weekly']['lines']['arriendo'])&&$insight['searchStats']['linked']):
+$comparison=\App\Services\MarketReconciliation::compare($nr['rows'],$insight['weekly']['lines']['arriendo']['rows']);?>
+<details><summary>Proyección de arriendo · <?= $comparison['keep'] ?> se mantienen · <?= $comparison['review'] ?> para validar · <?= $comparison['new'] ?> adicionales</summary>
+<p><?= $h($insight['weekly']['base']) ?> de <?= $insight['baseYear'] ?> · Oferta al <?= $insight['weekly']['date'] ?>. Comparación por barrio, tipo, estrato y rango exacto. Las propuestas no generan fichas ni cambian los compromisos.</p>
+<?php if($comparison['extra']):?>
+<div class="scroll"><table><tr><th>Prioridad</th><th>Barrio</th><th>Tipo</th><th>Estrato</th><th>Canon COP</th><th>Adicionales</th></tr>
+<?php foreach($comparison['extra'] as $newUnit):?>
+<tr><td>P<?= $newUnit['rank'] ?></td><td><?= $h($newUnit['zone']) ?></td><td><?= $h($newUnit['type']) ?></td><td><?= $h($newUnit['stratum']) ?></td><td><?= $h($newUnit['price']) ?></td><td><?= $newUnit['qty'] ?></td></tr>
+<?php endforeach ?></table></div><?php endif ?></details>
+<?php endif ?>
 <div id="market-reconciliation" aria-live="polite">Consultando captaciones, publicaciones y arriendos…</div>
 <script>
 (()=>{
@@ -85,7 +96,7 @@ $saveId=$needsSaved??0;
 <tbody>
 <?php foreach($nr['rows'] as $slot=>$item):$busy=isset($nr['worked'][$slot]);?>
 <tr data-show="<?= $item['capture']?'done':($busy?'open':'open idle') ?>">
-<td><?= sprintf('%03d',$slot) ?><small>P<?= $item['rank'] ?></small></td>
+<td><?= sprintf('%03d',$slot) ?><small><?= $h($comparison['status'][$slot]??('P'.$item['rank'])) ?></small></td>
 <td><b><?= $h($item['zone']) ?></b><small><?= $item['type'] ?> · Estrato <?= $item['stratum'] ?></small></td>
 <td><?= $item['low']?$money($item['low']).' a ':'' ?>&lt; <?= $money($item['high']) ?></td>
 <td><?= $h($item['owner']) ?><small><?= $item['due']?$nd($item['due']):'Plazo por acordar' ?><?= !$item['capture']&&$item['due']&&$item['due']<$nr['end']?' · Vencido':'' ?></small></td>

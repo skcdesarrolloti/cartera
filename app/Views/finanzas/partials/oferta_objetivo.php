@@ -28,7 +28,7 @@ foreach($targets as $row)$groups[$row['op']][\App\Services\DistrictCoverage::key
 <p><strong>Fuente de demanda · Reportes Gerenciales SKC → Tickets de colocación y Cobertura de oferta.</strong></p>
 <?php $stats=$insight['searchStats']??null;if($stats):?>
 <p>Arriendo · <?= $stats['tasks'] ?> tareas · <?= $stats['unique'] ?> búsquedas únicas · <?= $stats['linked'] ?> con anuncio identificable · <?= $stats['unlinked'] ?> sin asignar. <?= $stats['unknown'] ?> tareas sin identificador.</p>
-<?php else:?><p class="warn">Cruce de búsquedas pendiente. La referencia por anuncios puede incluir varias consultas del mismo cliente. No emitir nuevas solicitudes con esta estimación.</p><?php endif ?>
+<?php else:?><p class="warn">Cruce de búsquedas pendiente. Proyección de arriendos pendiente para evitar duplicar solicitudes.</p><?php endif ?>
 <?php if(!empty($projectionWarning)):?><p class="warn"><?= $h($projectionWarning) ?></p><?php endif ?>
 <details <?= !empty($projectionWarning)?'open':'' ?>><summary>Parámetros de proyección<?= $forecastParams!==\App\Services\OfferProjection::options()?' · personalizados':'' ?></summary>
 <form method="get" action="#objetivo-oferta" id="forecast-settings">
@@ -105,7 +105,7 @@ $action=match(true){
 </tbody></table></div></details>
 <?php endforeach;endforeach ?>
 <details><summary>¿De dónde sale la estimación?</summary>
-<p>En arriendo usamos <code>reportes/tickets/conversion/detalle</code> con compradores y arrendatarios. Cada id_busqueda cuenta una vez aunque acepte varios barrios. Tomamos el primer anuncio consultado en el período, sin incluir los que solo se cotizaron. Si no se identifica un único primer anuncio compatible, queda sin asignar. En ventas y cuando falta el cruce de arriendo se mantienen las consultas agregadas.</p>
+<p>En arriendo usamos <code>reportes/tickets/conversion/detalle</code> con compradores y arrendatarios. Cada id_busqueda cuenta una vez aunque acepte varios barrios. Tomamos el primer anuncio consultado en el período, sin incluir los que solo se cotizaron. Si no se identifica un único primer anuncio compatible, queda sin asignar. En ventas se mantienen las consultas agregadas.</p>
 <p>La API <code>reportes/oferta/cobertura</code> entrega el número de tareas por referencia en <code>inmuebles[].consultas.tareas</code>. El barrio, tipo, estrato y precio corresponden al anuncio. El cliente pudo haber solicitado otros barrios o presupuestos. Revisa esas preferencias en <a href="#estrategia">Solicitudes y cobertura</a>.</p>
 <p>Los cierres proceden de los intervalos de publicación y su motivo de finalización. Un inmueble sin consultas registradas puede tener demanda que este cálculo no detecta.</p>
 <p>Cada referencia cuenta una vez por operación. Se muestran los segmentos con al menos <?= $forecastParams['min'] ?> consultas. Disponibles incluye solo las fichas compatibles con esos segmentos. Cubiertos suma el menor entre objetivo y disponibles de cada segmento. Los excedentes de un rango no cubren otro.</p>

@@ -70,7 +70,7 @@ final class MarketWeekly
                 $rank=$qty?(isset($missing[$k])?1:2):3;
                 $price=($t['low']?self::price($t['low']):'').($t['high']?($t['low']?' a < ':'< ').self::price($t['high']):' o más');
                 $reason=$t['hits'].' consultas · '.$t['ads'].' anuncio(s)'.(!$safe?' · disponibilidad incierta':'');
-                $rows[]=['zone'=>$zones[$k],'type'=>$t['type'],'stratum'=>$t['stratum'],'hits'=>$t['hits'],
+                $rows[]=['low'=>$t['low'],'high'=>$t['high'],'zone'=>$zones[$k],'type'=>$t['type'],'stratum'=>$t['stratum'],'hits'=>$t['hits'],
                     'available'=>$t['available'],'check'=>$t['verify']+($safe?0:$t['gap'])]+compact('rank','price','qty','reason');
             }
             if($op==='arriendo')foreach($evidence??[] as $entry)foreach($entry['pairs'] as $pair){

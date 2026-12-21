@@ -258,6 +258,9 @@ final class MarketInventory
                     $history[$set]=array_filter($history[$set],static fn($r)=>($r['op']??$r[0])==='venta')+($clean[$set]??[]);
                 }
             }catch(\Throwable){
+                foreach(['segments','interest'] as $set){
+                    $history[$set]=array_filter($history[$set],static fn($r)=>($r['op']??$r[0])==='venta');
+                }
                 $searchStats=null;
             }
         }

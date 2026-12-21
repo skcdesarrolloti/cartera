@@ -11,18 +11,19 @@
 <button type="button" id="weekly-preview" aria-expanded="false" aria-controls="weekly-frame">Ver PDF</button>
 </div>
 <iframe hidden id="weekly-frame" title="Informe semanal de Mercadeo" style="width:100%;height:72vh;border:0;margin-top:12px"></iframe>
-<p><strong>Fuente · Reportes Gerenciales SKC.</strong> P1 y P2 cruzan las tareas de los anuncios con el inventario disponible y el mapa de barrios. P3 reúne casos para validar, incluidos pedidos y notas cuando están disponibles.</p>
+<p><strong>Fuente · Reportes Gerenciales SKC.</strong> P1 y P2 cruzan la demanda de anuncios con el inventario disponible y el mapa de barrios. P3 reúne casos para validar, incluidos pedidos y notas cuando están disponibles.</p>
 <p><a href="#necesidades">Seguimiento de las 14 solicitudes iniciales →</a></p>
 <p>Revisa primero los barrios sin oferta (P1), luego los segmentos faltantes (P2). En P3 confirma el interés o el inventario antes de buscar propietarios. Las cantidades son faltantes al corte y pueden repetirse entre semanas.</p>
 <?php foreach($weekly['lines'] as $op=>$detail):?>
 <div data-weekly="<?= $op ?>" <?= $op==='venta'?'hidden':'' ?>>
+<?php if($op==='arriendo'&&!isset($insight['searchStats'])):?><p class="warn">Pendiente el cruce de búsquedas. No se calcularon nuevas captaciones de arriendo.</p></div><?php continue;endif ?>
 <div class="cards">
 <div class="card">Zonas sin oferta<b><?= count($detail['missing']) ?> de <?= $weekly['catalog'] ?></b></div>
 <div class="card">De ellas, sin consultas en <?= $insight['baseYear'] ?> para el período<b><?= $detail['silent'] ?></b></div>
 <div class="card">Zonas sin disponibilidad confirmada y con dudas<b><?= $detail['uncertain'] ?></b></div>
 <div class="card">Unidades sugeridas · P1 y P2<b><?= $detail['qty'] ?></b></div>
 </div>
-<?php if($op==='arriendo'&&!$weekly['evidence']):?><p class="warn">Pedidos y notas del período pendientes. Se muestran señales de anuncios.</p><?php endif ?>
+<?php if($op==='arriendo'&&!$weekly['evidence']):?><p class="warn">Los pedidos y las notas sin anuncio se revisan por separado. Una búsqueda de arriendo solo se asigna a un anuncio.</p><?php endif ?>
 <?php if($detail['rows']):?>
 <div class="scroll" style="max-height:425px"><table><thead><tr>
 <?php foreach(['Prioridad','Barrio','Tipo','Estrato o uso','Rango COP','Disponibles','Captar','Validar','Evidencia'] as $title):?><th style="position:sticky;top:0;background:#edf5fb"><?= $title ?></th><?php endforeach ?>

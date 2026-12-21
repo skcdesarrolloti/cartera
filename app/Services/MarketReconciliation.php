@@ -66,6 +66,29 @@ final class MarketReconciliation
         return compact('hits','tasks','unknown','multiple','multiZone','unlinked')+['unique'=>count($searches),'linked'=>array_sum($hits)];
     }
 
+    public static function compare(array $plan,array $suggestions):array
+    {
+        $key=static fn($r)=>implode('|',[DistrictCoverage::key($r['zone']),DistrictCoverage::key($r['type']),$r['stratum'],$r['low'],$r['high']]);
+        $original=$status=$extra=[];
+        foreach($plan as $slot=>$r){
+            $original[$key($r)]=$slot;
+            $status[$slot]='Sin prioridad en el filtro';
+        }
+        $keep=$review=0;
+        foreach($suggestions as $r){
+            if(!isset($r['low']))continue;
+            $id=$original[$key($r)]??null;
+            $units=$r['qty'];
+            if($id!==null){
+                $status[$id]=$units?'P'.$r['rank'].' · Mantener':'P3 · Validar';
+                if($units){$keep++;$units--;}else $review++;
+                unset($original[$key($r)]);
+            }
+            if($units)$extra[]=['qty'=>$units]+$r;
+        }
+        return compact('status','extra','keep','review')+['new'=>array_sum(array_column($extra,'qty'))];
+    }
+
     public static function load(array $plan):array
     {
         $end=$plan['end'];
@@ -111,13 +134,14 @@ final class MarketReconciliation
                 $kind=$e['tipo'];
                 $day=substr($e['fecha'],0,10);
                 if($kind==='anulada')continue 2;
+                if(DistrictCoverage::key($e['operacion']??'')==='venta')continue;
                 if($kind==='captada'){
-                    if(DistrictCoverage::key($e['operacion']??'')==='venta')continue;
                     $u=$e['actual']??[];
                     if(!in_array(DistrictCoverage::key($u['modalidad']??''),['arriendo','mixta','arriendo/venta'],true))continue;
                     $capture=$day;
                     $candidate=$e;
-                }elseif($kind==='publicada'||$kind==='reactivada'){
+                }elseif(!$candidate)continue;
+                elseif($kind==='publicada'||$kind==='reactivada'){
                     $publish??=$day;
                     $withdraw=null;
                 }elseif($kind==='retirada')$withdraw=$day;
