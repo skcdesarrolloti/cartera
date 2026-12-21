@@ -1,6 +1,7 @@
 <?php
 use App\Services\MarketOwners;
 $ownerLevels=$owners['levels']??[null,null,null];
+$channelName=static fn($key)=>ucfirst(str_replace('_',' ',(string)$key));
 $growth['scenarios']['Propietarios']=['levels'=>$ownerLevels,'help'=>'Proyección anual de la empresa. Se anualizan las tareas de captación y recaptación del año anterior a partir de meses cerrados. Se conserva la mezcla por canal. El margen de ±10 % es una propuesta. Falta atribuir cada campaña a Mercadeo.'];
 ?>
 <details id="plan-propietarios"><summary>Propietarios · histórico, conversión y tres niveles por canal y mes</summary>
@@ -27,17 +28,23 @@ $ownerHead='<th>Tareas</th><th>Calificadas</th><th>Captadas</th><th>Publicadas</
 ?>
 <p><b>Empresa · arriendos y mixtos</b> · Enero a <?= $h(mb_strtolower($months[$ownerCut])) ?> de <?= $priorOwners ?>. Se cuenta una oportunidad por tarea de captación o recaptación creada, incluso si se perdió. Un propietario puede tener varias tareas.</p>
 <p><strong><?= $fmtGoal($allOwners['n']) ?> tareas en <?= $ownerCut ?> meses</strong> · <?= $fmtGoal($allOwners['cap']) ?> con captación y <?= $fmtGoal($allOwners['pub']) ?> con publicación. Las columnas de resultado corresponden a esas mismas tareas. No se suman entre sí.</p>
+<?php if($allOwners['cap']===$allOwners['n']):?>
+<p class="warn">Todas las tareas de esta selección figuran captadas. Verifica cómo se asigna la línea a las tareas sin inmueble antes de evaluar la conversión o fijar cuotas.</p>
+<?php endif ?>
+<?php if(isset($owners['control'])): $check=$owners['control'];?>
+<p>Control de todas las líneas en el mismo período · <?= $fmtGoal($check['n']) ?> tareas, <?= $fmtGoal($check['cap']) ?> captadas y <?= $fmtGoal($check['lost']) ?> perdidas. Incluye arriendo. No sumar ambos cuadros.</p>
+<?php endif ?>
 <?php if($year===2027):?>
-<p class="warn">Las 973 anteriores eran una hipótesis para Mercadeo. Exigen 81,1 oportunidades al mes frente a <?= number_format($allOwners['n']/$ownerCut,1,',','.') ?> del equipo. La API no permite asignar todo ese volumen a Mercadeo. La meta de captaciones de empresa se controla por separado.</p>
+<p><strong>Referencia anterior de 973</strong> · Requiere 81,1 al mes frente a <?= number_format($allOwners['n']/$ownerCut,1,',','.') ?> del equipo y un máximo mensual observado de <?= max(array_column($owners['months'],'n')) ?>. La diferencia frente al objetivo anual de referencia es de <?= abs(973-$ownerLevels[1]) ?> tareas. Estos escenarios describen el ritmo registrado de la empresa. El aporte de Mercadeo sigue por confirmar.</p>
 <?php endif ?>
 <h3><?= $h($m?$months[$m]:'Todo el año') ?> · resultados de <?= $priorOwners ?> y escenarios de <?= $year ?></h3>
 <p>Las conversiones muestran captaciones dentro del plazo sobre tareas que ya pudieron cumplirlo. El guion indica ausencia de base. Abre cada canal para revisar su distribución.</p>
 <div class="scroll"><table><thead><tr><th>Canal de la tarea</th><?= $ownerHead ?></tr></thead><tbody>
 <?php foreach($owners['totals'] as $origin=>$stats):?>
-<tr><td><?= $h($origin) ?></td><?php $ownerTable($origin,$ownerRange) ?></tr>
+<tr><td><?= $h($channelName($origin)) ?></td><?php $ownerTable($origin,$ownerRange) ?></tr>
 <?php endforeach ?></tbody><tfoot><tr><td>Empresa</td><?php $ownerTable(null,$ownerRange) ?></tr></tfoot></table></div>
 <?php foreach([null,...array_keys($owners['totals'])] as $origin):?>
-<details><summary><?= $h($origin??'Empresa') ?> · detalle mensual</summary>
+<details><summary><?= $h($channelName($origin??'Empresa')) ?> · detalle mensual</summary>
 <div class="scroll"><table><thead><tr><th>Mes</th><?= $ownerHead ?></tr></thead><tbody>
 <?php foreach($ownerRange as $n):?><tr><td><?= $h($months[$n]) ?></td><?php $ownerTable($origin,[$n]); ?></tr><?php endforeach ?>
 </tbody></table></div></details>

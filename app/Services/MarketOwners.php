@@ -13,11 +13,13 @@ final class MarketOwners
         if($cut<11)return [];
         $from="$prior-01-01";
         $to=sprintf('%d-%02d-%02d',$prior,$cut,$cut===11?30:31);
-        [$raw,$status]=ReportesApi::many(['owners'=>[
+        $query=[
             'route'=>'reportes/mercadeo/oportunidades','linea'=>'arriendo','fecha_base'=>'creada_en',
             'desde'=>$from,'hasta'=>$to,
             'incluir_resumen'=>1,'limite'=>1,'rol'=>'gerencia'
-        ]])['owners']??[false,0];
+        ];
+        $reports=ReportesApi::many(['owners'=>$query,'all'=>['linea'=>'todas']+$query]);
+        [$raw,$status]=$reports['owners']??[false,0];
         $report=json_decode((string)$raw,true);
         if($status!==200||empty($report['success'])){
             $notice="La consulta de oportunidades no devolvió datos válidos (HTTP $status).";
@@ -31,7 +33,17 @@ final class MarketOwners
         $range=$dates?min($dates).' a '.max($dates):'sin fechas';
         $notice="Control de la fuente · $range · ".count($rows)." filas · suma $sum · total informado $declared.";
         $result=self::build($report,$prior,$cut);
-        if($result)$notice='';
+        if($result){
+            $notice='';
+            [$allRaw,$allStatus]=$reports['all']??[false,0];
+            $all=json_decode((string)$allRaw,true);
+            if($allStatus===200&&!empty($all['success'])&&($all['filters']['linea']??'todas')==='todas'){
+                try{
+                    $control=self::build($all,$prior,$cut,'todas');
+                    if($control)$result['control']=$control['total'];
+                }catch(\Throwable){error_log('Control de oportunidades de todas las líneas no disponible');}
+            }
+        }
         return $result;
     }
 
@@ -41,11 +53,11 @@ final class MarketOwners
         return (int)$v;
     }
 
-    public static function build(array $response,int $prior,int $cut):array
+    public static function build(array $response,int $prior,int $cut,string $line='arriendo'):array
     {
         $summary=$response['resumen']??[];
         if(!in_array($cut,[11,12],true)||empty($summary['cohorte'])||
-            ($summary['fecha_base']??'creada_en')!=='creada_en'||($response['filters']['linea']??'arriendo')!=='arriendo')return [];
+            ($summary['fecha_base']??'creada_en')!=='creada_en'||($response['filters']['linea']??$line)!==$line)return [];
         $channels=[];$reported=0;
         foreach($summary['cohorte'] as $r){
             $date=(string)$r['mes'];

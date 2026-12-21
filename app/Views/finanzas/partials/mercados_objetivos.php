@@ -60,7 +60,7 @@ if(isset($entries,$exits)):?>
     require __DIR__.'/mercados_canales_plan.php';
 } ?>
 <?php if(!empty($growth['scenarios'])):?>
-<h3>Oportunidades de Mercadeo · escenarios anuales <?= $year ?></h3>
+<h3>Oportunidades · escenarios anuales <?= $year ?></h3>
 <p>Propuesta pendiente de validación para todo el año. Pulsa cada <strong>?</strong> para ver su cálculo. El mínimo y el superior usan un margen propuesto del 10 %.</p>
 <div class="scroll"><table><thead><tr><th>Oportunidades</th><th>Mínimo</th><th>Objetivo</th><th>Superior</th></tr></thead><tbody>
 <?php $explanations=[];
