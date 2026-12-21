@@ -17,6 +17,7 @@ final class PromotionScore
             'value'=>['route'=>'ejecucion/mensual','year'=>$year,'area'=>'Arrendamientos','categoria'=>'Arriendo','tipo'=>'Numero de negocios','tipo_valor'=>'valor']
         ];
         if($year>=2027)$queries['priorCaptures']=['route'=>'ejecucion/mensual','year'=>$year-1,'area'=>'Arrendamientos','categoria'=>'Arriendo','tipo'=>'Captaciones','tipo_valor'=>'cantidad'];
+        if($year>=2027)$queries['priorAssigned']=['year'=>$year-1]+$queries['assigned'];
         if($end&&$end<=$cut){
             $date=sprintf('%04d-%02d-01',$year,$end);
             $queries['staff']=['route'=>'funcionarios/list'];
@@ -108,11 +109,11 @@ final class PromotionScore
                 $threshold[$var['historialTipo']??'']=(float)$var['historialThreshold'];
         }
         $rows=[];
-        $add=static function($name,$weight,$target,$actual,$unit,$pending='',$base='')use(&$rows,$closed){
+        $add=static function($name,$weight,$target,$actual,$unit,$pending='',$base='',$provisional=false)use(&$rows,$closed){
             if(!$closed)$actual=null;
             $status=!$closed?'Por cerrar':($pending?:($target<=0?'Sin meta':($actual===null?'Sin base':'')));
             $points=$status===''?min(1,$actual/$target)*$weight:null;
-            $rows[]=compact('name','weight','target','actual','unit','status','points','base');
+            $rows[]=compact('name','weight','target','actual','unit','status','points','base','provisional');
         };
         foreach(['avisos_retoque'=>['Retoques al día',25],'avisos'=>['Avisos nuevos',10],'tickets'=>['Tickets al día',10]] as $key=>[$label,$weight]){
             $pair=$closed?self::photo($data[$key==='tickets'?'tickets':'avisos']??[],$ids,$date,$key):null;
@@ -120,8 +121,8 @@ final class PromotionScore
                 '',$pair?implode(' de ',$pair):'');
         }
         $pilot=$year>=2027?self::pilot($goals,$data['priorCaptures']['items']??[],StrategicObjectivesService::closedMonth($year-1),$month,$cut?:12):[];
-        $add('Propietarios calificados por Mercadeo',15,$pilot['qualified']??null,null,'','Falta atribución');
-        $add('Publicaciones originadas por Mercadeo',15,$pilot['published']??null,null,'','Falta atribución');
+        $add('Propietarios calificados por Mercadeo',15,$pilot['qualified']??null,null,'','Falta atribución','',(bool)$pilot);
+        $add('Publicaciones originadas por Mercadeo',15,$pilot['published']??null,null,'','Falta atribución','',(bool)$pilot);
         foreach(['assigned'=>['Tareas asignadas en arriendo',10,''],'value'=>['Valor de colocaciones · compartido',15,'$']] as $key=>[$name,$weight,$unit]){
             $values=[];
             foreach($data[$key]['items']??[] as $item){
@@ -137,7 +138,25 @@ final class PromotionScore
                 }
                 return $sum;
             };
-            $add($name,$weight,$sum('meta'),$closed?$sum('ejecutado'):null,$unit);
+            $target=$sum('meta');
+            $provisional=false;
+            if($key==='assigned'&&$year>=2027&&$target===null){
+                $previous=[];
+                foreach($data['priorAssigned']['items']??[] as $item){
+                    $n=(int)$item['month'];
+                    if(isset($previous[$n])){$previous=[];break;}
+                    if($n<=StrategicObjectivesService::closedMonth($year-1)&&is_numeric($item['ejecutado']??null)&&$item['ejecutado']>=0)
+                        $previous[$n]=(int)$item['ejecutado'];
+                }
+                if(count($previous)===11&&!isset($previous[12]))$previous[12]=(int)round(array_sum($previous)/11);
+                $floor=0;
+                for($n=$month?:1;$n<=($month?:($cut?:12));$n++){
+                    if(!isset($previous[$n])){$floor=0;break;}
+                    $floor+=$previous[$n];
+                }
+                if($floor>0){$target=$floor;$provisional=true;}
+            }
+            $add($name,$weight,$target,$closed?$sum('ejecutado'):null,$unit,$provisional?'Por aprobar':'','',$provisional);
         }
         $points=$covered=0;
         foreach($rows as $row)if($row['points']!==null){

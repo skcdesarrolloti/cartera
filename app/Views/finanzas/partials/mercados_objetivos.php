@@ -51,7 +51,7 @@ $future=$firstDay>($marketToday??date('Y-m-d'));
 $gap=$kpi['status']===''?max(0,$kpi['target']-$kpi['actual']):null;
 ?>
 <tr><td><strong><?= $h($kpi['name']) ?></strong>
-<?php if($pilot&&str_ends_with($kpi['name'],'por Mercadeo')):?><small>Meta piloto · <a href="#growth-method" onclick="document.getElementById('growth-method').open=true">Ver cálculo</a></small><?php endif ?></td>
+<?php if($kpi['provisional']):?><small>Meta piloto · <a href="#growth-method" onclick="document.getElementById('growth-method').open=true">Ver cálculo</a></small><?php endif ?></td>
 <td><?= $kpi['weight'] ?> %</td><td><?= $kpiNumber($kpi['target'],$kpi['unit']) ?></td>
 <td><?= $kpiNumber($kpi['actual'],$kpi['unit']) ?>
 <?php if($kpi['base']):?><small><?= $h($kpi['base']) ?></small><?php endif ?>
@@ -110,7 +110,7 @@ $channelTotal=static function($series,$end)use($m){
 <tbody>
 <?php foreach($board as $item):
 $gap=$item['gap'];$actualValue=$item['result'];
-$state= !isset($item['target'])?'Sin meta':(!$hasCut?'Por cerrar':($gap===null?'Sin datos':($gap?($item['limit']?'Exceso':'Por completar'):($item['limit']?'Dentro del límite':'Cumplida'))));
+$state= !isset($item['target'])?(in_array($item['label'],['Oportunidades calificadas','Tareas con publicación'],true)?'Solo seguimiento':'Sin meta'):(!$hasCut?'Por cerrar':($gap===null?'Sin datos':($gap?($item['limit']?'Exceso':'Por completar'):($item['limit']?'Dentro del límite':'Cumplida'))));
 ?>
 <tr><td><strong><?= $h($item['label']) ?></strong><small><?= $h($item['source']) ?></small></td>
 <td><?= $fmtGoal($item['target']) ?></td>
@@ -129,6 +129,7 @@ $state= !isset($item['target'])?'Sin meta':(!$hasCut?'Por cerrar':($gap===null?'
 <p><b>Valoración.</b> Puntos = peso × resultado ÷ meta, hasta el peso máximo. Sin meta positiva, atribución comprobada o cierre, el indicador queda pendiente. Los puntos pendientes no se reparten.</p>
 <p><b>Promoción.</b> Retoques al día ÷ retoques totales, avisos colocados ÷ deseados y tickets al día ÷ tickets de Arriendo y Venta al último cierre. Se suman las cantidades del grupo vigente antes de dividir. Los umbrales provienen de Compensación → Promoción.</p>
 <p><b>Ejecución.</b> Tareas asignadas y valor de negocios provienen de la ejecución mensual de Arrendamientos. En todo el año se suman los meses cerrados. Un mes sin presupuesto válido impide calificar el acumulado.</p>
+<?php if($year>=2027):?><p><b>Tareas asignadas.</b> Si falta presupuesto se propone mantener el volumen ejecutado en el mismo período del año anterior por todos los medios. Si solo falta cerrar diciembre, se estima con el promedio de los once meses. Esta referencia no puntúa. Las tareas digitales pueden estar incluidas y no se suman aparte.</p><?php endif ?>
 <?php if($pilot):?>
 <p><b>Publicaciones adicionales.</b> Presupuesto de captaciones de <?= $year ?> (<?= $pilot['budget'] ?>) frente a ejecución de <?= $year-1 ?> (<?= $pilot['reference'] ?>). Sumamos solo las diferencias mensuales positivas y proponemos <?= $pilot['published'] ?> primeras publicaciones adicionales. Suponemos que se mantiene el volumen histórico de todos los canales. Puede incluir aportes previos de Mercadeo. <?= $pilot['estimated']?'Diciembre se estima con el promedio de enero a noviembre.':'' ?></p>
 <p><b>Oportunidades calificadas.</b> Cada mes dividimos las publicaciones adicionales entre <?= $pilot['rate'] ?> % y redondeamos hacia arriba. Resultado del período · <?= $pilot['qualified'] ?>. Es una tasa piloto por validar con campañas reales. Requiere aceptación de Captación, inmueble identificado y origen comprobado.</p>
