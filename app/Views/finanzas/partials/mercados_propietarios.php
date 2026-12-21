@@ -33,6 +33,23 @@ $ownerHead='<th>Tareas</th><th>Calificadas</th><th>Captadas</th><th>Publicadas</
 <?php endif ?>
 <?php if(isset($owners['control'])): $check=$owners['control'];?>
 <p>Control de todas las líneas en el mismo período · <?= $fmtGoal($check['n']) ?> tareas, <?= $fmtGoal($check['cap']) ?> captadas y <?= $fmtGoal($check['lost']) ?> perdidas. Incluye arriendo. No sumar ambos cuadros.</p>
+<?php if(!empty($manager)&&$check['n']>$check['cap']):?>
+<details><summary>Sin captación · todas las líneas · <?= $check['n']-$check['cap'] ?> en el histórico</summary>
+<?php if(empty($owners['review'])):?>
+<p>El detalle de estados está pendiente de conciliación con el total.</p>
+<?php else:?>
+<p>La modalidad corresponde al registro de origen. Revisa la solicitud inicial si falta el dato. Una tarea pendiente no equivale a una pérdida.</p>
+<?php foreach(array_count_values(array_column($owners['review'],1)) as $status=>$qty):?>
+<strong><?= $h($channelName($status)) ?> · <?= $qty ?></strong> &nbsp;
+<?php endforeach ?>
+<div class="scroll" style="max-height:24rem"><table><thead><tr><th>Tarea</th><th>Creación</th><th>Estado</th><th>Estado comercial</th><th>Modalidad</th><th>Categoría</th><th>Motivo</th></tr></thead><tbody>
+<?php foreach($owners['review'] as $ticket=>$fields):?>
+<tr><td><?= (int)$ticket ?></td><?php foreach($fields as $field):?><td><?= $h($field!==''?$channelName($field):'—') ?></td><?php endforeach ?></tr>
+<?php endforeach ?>
+</tbody></table></div>
+<?php endif ?>
+</details>
+<?php endif ?>
 <?php endif ?>
 <?php if($year===2027):?>
 <p><strong>Referencia anterior de 973</strong> · Requiere 81,1 al mes frente a <?= number_format($allOwners['n']/$ownerCut,1,',','.') ?> del equipo y un máximo mensual observado de <?= max(array_column($owners['months'],'n')) ?>. La diferencia frente al objetivo anual de referencia es de <?= abs(973-$ownerLevels[1]) ?> tareas. Estos escenarios describen el ritmo registrado de la empresa. El aporte de Mercadeo sigue por confirmar.</p>
