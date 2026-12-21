@@ -17,6 +17,7 @@ Steps::begin(1);
 if(session_status()===PHP_SESSION_ACTIVE||Steps::batch($queries,fn()=>[])!==[])throw new Exception('Filtro o bloqueo');
 Steps::finish();
 $_GET['month']=0;
+$_SESSION['cartera_auth']['last_seen']=time();
 Steps::begin(1);
 if(Steps::batch($queries,fn()=>throw new Exception('Consulta repetida'))!==$expected)throw new Exception('Datos');
 Steps::finish();

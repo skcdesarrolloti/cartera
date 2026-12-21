@@ -13,10 +13,17 @@ final class ReportReadSteps
 
     public static function active():bool {return self::$key!=='';}
 
+    private static function identity():string
+    {
+        $auth=$_SESSION['cartera_auth']??[];
+        unset($auth['last_seen']);
+        return hash('sha256',serialize($auth));
+    }
+
     public static function begin(int $area):void
     {
         if(session_status()!==PHP_SESSION_ACTIVE||($_SERVER['REQUEST_METHOD']??'')!=='GET')return;
-        self::$identity=hash('sha256',serialize($_SESSION['cartera_auth']));
+        self::$identity=self::identity();
         self::$key=hash('sha256',serialize([$area,self::$identity,$_GET]));
         $jobs=array_filter($_SESSION['report_steps']??[],static fn($job)=>$job['until']>time());
         $job=$jobs[self::$key]??[];
@@ -54,7 +61,7 @@ final class ReportReadSteps
 
     private static function resume():void
     {
-        if(!session_start()||self::$identity!==hash('sha256',serialize($_SESSION['cartera_auth']??null))){
+        if(!session_start()||self::$identity!==self::identity()){
             http_response_code(403);
             exit('La sesión cambió. Vuelve a iniciar la consulta.');
         }
