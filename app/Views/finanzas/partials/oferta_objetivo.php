@@ -23,8 +23,9 @@ foreach($targets as $row)$groups[$row['op']][\App\Services\DistrictCoverage::key
 </style>
 <h2>¿Cuántos inmuebles captar?<?= isset($insight['forecastYear'])?' · '.($m?$h($months[$m]):'Mes típico').' de '.$insight['forecastYear']:'' ?></h2>
 <?php if($reference):?>
-<p>Consultas de <?= $m?$h($months[$m]):'enero a '.mb_strtolower($months[$reference]) ?> de <?= $insight['baseYear'] ?> · Oferta al <?= $h($insight['current']['date']??'corte pendiente') ?>. Proyección mensual para validar con Comercial.</p>
+<p>Consultas de <?= $m?$h($months[$m]):'enero a '.mb_strtolower($months[$reference]) ?> de <?= $insight['baseYear'] ?> · Oferta al <?= $h($insight['current']['date']??'corte pendiente') ?>.</p>
 <?php endif ?>
+<p><strong>Fuente de demanda · Reportes Gerenciales SKC → Cobertura de oferta.</strong> Se cuentan tareas asociadas a anuncios. Un cliente puede consultar varios inmuebles.</p>
 <?php if(!empty($projectionWarning)):?><p class="warn"><?= $h($projectionWarning) ?></p><?php endif ?>
 <details <?= !empty($projectionWarning)?'open':'' ?>><summary>Parámetros de proyección<?= $forecastParams!==\App\Services\OfferProjection::options()?' · personalizados':'' ?></summary>
 <form method="get" action="#objetivo-oferta" id="forecast-settings">
@@ -101,7 +102,8 @@ $action=match(true){
 </tbody></table></div></details>
 <?php endforeach;endforeach ?>
 <details><summary>¿De dónde sale la estimación?</summary>
-<p>Reportes · Cobertura de oferta. Se agrupan consultas por operación, barrio, tipo, estrato y precio del anuncio. Un cliente puede consultar varios anuncios. Los pedidos explícitos se revisan en Solicitudes y cobertura y se mantienen separados.</p>
+<p>La API <code>reportes/oferta/cobertura</code> entrega el número de tareas por referencia en <code>inmuebles[].consultas.tareas</code>. El barrio, tipo, estrato y precio corresponden al anuncio. El cliente pudo haber solicitado otros barrios o presupuestos. Revisa esas preferencias en <a href="#estrategia">Solicitudes y cobertura</a>.</p>
+<p>Los cierres proceden de los intervalos de publicación y su motivo de finalización. Un inmueble sin consultas registradas puede tener demanda que este cálculo no detecta.</p>
 <p>Cada referencia cuenta una vez por operación. Se muestran los segmentos con al menos <?= $forecastParams['min'] ?> consultas. Disponibles incluye solo las fichas compatibles con esos segmentos. Cubiertos suma el menor entre objetivo y disponibles de cada segmento. Los excedentes de un rango no cubren otro.</p>
 <p>Conversión estimada = anuncios consultados con cierre «Arrendado» o «Vendido» en el período ÷ consultas de los anuncios. Es una aproximación por referencia, sin atribución al cliente. La rotación se mide con la mediana de días desde publicación hasta cierre, con un mínimo de un día. Solo cuenta el último cierre de cada referencia en el período.</p>
 <p>Objetivo = consultas mensuales × conversión estimada × días en oferta ÷ 30,44. Para todo el año usamos el promedio de <?= $reference ?> meses cerrados. Si hay menos de <?= $forecastParams['sample'] ?> cierres con fechas, usamos el mismo tipo y operación en todos los barrios. Si aún falta muestra, usamos una opción por cada <?= $forecastParams['fallback'] ?> consultas mensuales. Aplicamos el margen del <?= $forecastParams['reserve'] ?> %, redondeamos hacia arriba y limitamos a <?= $forecastParams['max'] ?> por segmento.</p>
