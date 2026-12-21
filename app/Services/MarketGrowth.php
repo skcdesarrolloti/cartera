@@ -20,8 +20,9 @@ final class MarketGrowth
         $reports=AdvisorReview::readSeries($queries);
         $goals=RentalOffer::targets($reports['plan']['presupuestos']??[],0,$year,array_keys(self::METRICS));
         if(!$goals)throw new \RuntimeException('Presupuesto pendiente');
+        $reportsPlan=$reports['plan']['presupuestos'];
         unset($reports['plan']);
-        return self::build(['goals'=>$goals,'growthSources'=>$reports],$reports[9]??[],$year,$month,$cut);
+        return self::build(['goals'=>$goals,'growthSources'=>$reports],$reports[9]??[],$year,$month,$cut)+['budgets'=>$reportsPlan];
     }
 
     private static function scenarios(int $year,array $goals):array
@@ -34,7 +35,7 @@ final class MarketGrowth
         $renters=array_sum(self::RENTAL_PLAN_2027);
         $levels=static fn(?int $n)=>$n===null?[null,null,null]:[intdiv($n*90+99,100),$n,intdiv($n*110+99,100)];
         $ownerHelp=$annual===null?'Falta el presupuesto de captaciones de los doce meses.':
-            "El presupuesto anual es de $annual captaciones. Si se repite la proporción de enero a noviembre de 2026 (351 de 800 presupuestadas), estimamos $base captaciones de base. Quedarían $gap por cubrir. En la muestra de tres consultores, 15 de 26 tareas de captación tuvieron vínculo registrado (57,69 %). Usamos esa proporción como supuesto. $gap × 26 ÷ 15, redondeado hacia arriba, da $owners oportunidades. La muestra es pequeña y puede incluir gestiones de Mercadeo. Falta verificar el aporte adicional real.";
+            "Simulación histórica sin validar. El cálculo original usó 351 de 800 captaciones. Esa base no se pudo reproducir. Aplicada a $annual daría $base y quedarían $gap. Se usaron 15 publicaciones vinculadas a 26 tareas. $gap × 26 ÷ 15, redondeado hacia arriba, da $owners. Esta muestra no mide la conversión desde el primer contacto. No usar como cuota.";
         $parts=implode(' + ',self::RENTAL_PLAN_2027);
         return [
             'Propietarios'=>['levels'=>$levels($owners),'help'=>$ownerHelp],

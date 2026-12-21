@@ -166,6 +166,19 @@ final class AdvisorReviewController
             ReportReadSteps::begin($area);
             try{$marketData['growth']=\App\Services\MarketGrowth::load($year,$m,$cut);}
             catch(\Throwable){error_log('Objetivos de Mercadeo pendientes de conciliación');}
+            $model=$actualChannels=$modelHistory=$channelAds=[];
+            if($year>=2027){
+                try{
+                    $record=(new BudgetAccountAnalysisRepository($db))->latestByYear($area,$year)['51951505']??[];
+                    $channelAds=Review::ads($record);
+                }catch(\Throwable){error_log('Presupuesto de publicidad pendiente');}
+                try{
+                    [$model,$actualChannels]=\App\Services\MarketChannelPlan::load($year,$cut,$marketData['growth']['budgets']??[],$channelAds);
+                }catch(\Throwable){error_log('Canales pendientes de conciliación');}
+                try{
+                    $modelHistory=\App\Repositories\MarketPlanHistory::read($db,$area,$year,$model);
+                }catch(\Throwable){$historyFailed=true;}
+            }
             ReportReadSteps::finish();
             require dirname(__DIR__).'/Views/finanzas/informe_asesores.php';
             return;

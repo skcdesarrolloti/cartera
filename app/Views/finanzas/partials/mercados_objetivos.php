@@ -55,6 +55,7 @@ if(isset($entries,$exits)):?>
 <article><strong>2 · Conseguir propietarios</strong><p>Elige un canal para cada faltante. Registra la procedencia y confirma con Captación qué unidades llegaron a publicarse.</p><a href="<?= $h($markets??'') ?>#origenes">Ver origen de captaciones →</a></article>
 <article><strong>3 · Atraer arrendatarios</strong><p>Promueve la oferta disponible. Revisa con los consultores qué consultas pasaron a estudio y llegaron a entrega.</p><a href="<?= $h($markets??'') ?>#mercado-canales">Comparar canales →</a></article>
 </div>
+<?php if($year>=2027)require __DIR__.'/mercados_canales_plan.php'; ?>
 <?php if(!empty($growth['scenarios'])):?>
 <h3>Oportunidades de Mercadeo · escenarios anuales <?= $year ?></h3>
 <p>Propuesta pendiente de validación para todo el año. Pulsa cada <strong>?</strong> para ver su cálculo. El mínimo y el superior usan un margen propuesto del 10 %.</p>

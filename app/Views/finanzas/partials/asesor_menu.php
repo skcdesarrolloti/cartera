@@ -66,7 +66,7 @@ if($workArea==='month'){
     }
 }elseif($workArea==='markets'){
     $markets=$view==='markets'&&empty($growthOnly)?'':$to('markets');
-    $tabs['Objetivos de Mercadeo']=($view==='markets'?'':$to('markets').'&focus=growth').'#objetivos-mercadeo';
+    $tabs['Objetivos de Mercadeo']=(!empty($growthOnly)?'':$to('markets').'&focus=growth').'#objetivos-mercadeo';
     $tabs['Demanda y oferta']=$markets.'#objetivo-oferta';
     $tabs['Gestión del inventario']=$markets.'#inventario';
     $tabs['Captación y propietarios']=$markets.'#origenes';

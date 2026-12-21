@@ -13,13 +13,9 @@ final class RentalOffer
         foreach([3=>'Precaptaciones',5=>'Captaciones'] as $k=>$label)
             $queries[$k]=['route'=>'ejecucion/mensual','year'=>$year,'area'=>'Arrendamientos','categoria'=>'Arriendo','tipo'=>$label,'tipo_valor'=>'cantidad','incluir_detalle'=>1];
         $queries['targets']=['route'=>'presupuestos/list','year'=>$year,'sin_cache'=>1];
-        if($planning&&$cut&&$month<=$cut){
-            $queries[14]=['route'=>'reportes/estudios-aseguradoras','year'=>$year];
-            $queries['exits']=['route'=>'reportes/contratos/desocupaciones','year'=>$year];
-        }
         $data=AdvisorReview::readSeries($queries);
         $portfolio=self::portfolio($data,$id);
-        $goals=self::targets($data['targets']['presupuestos']??[],$id,$year,$planning?[3,5,13,9,14,50]:[3,5,13]);
+        $goals=self::targets($data['targets']['presupuestos']??[],$id,$year,$planning?[3,5,13,9]:[3,5,13]);
         $coverage=self::coverage($profiles,$supply);
         $results=[];
         foreach([3,5] as $k)foreach($data[$k]['items']??[] as $item){
@@ -27,9 +23,7 @@ final class RentalOffer
             if($item['month']<=($month?:$cut)&&$item['month']<=$cut&&is_numeric($count)&&($id||$count>0))
                 $results[(int)$item['month']][$k]=(int)$count;
         }
-        $offer=compact('portfolio','goals','coverage','results');
-        if($planning)$offer['growthSources']=array_intersect_key($data,[14=>true,'exits'=>true]);
-        return $offer;
+        return compact('portfolio','goals','coverage','results');
     }
 
     public static function targets(array $rows,int $id,int $year,array $types=[3,5,13]):array
