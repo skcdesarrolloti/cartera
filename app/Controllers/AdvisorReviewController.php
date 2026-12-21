@@ -180,8 +180,7 @@ final class AdvisorReviewController
             if($cut&&$m<=$cut){
                 if($year<2027){
                     try{
-                        $source=Review::readSeries([9=>['route'=>'reportes/colocaciones/indicadores','year'=>$year]]);
-                        $actualChannels=\App\Services\MarketChannelPlan::traffic($source[9]['embudo_medio']??[],$year,$cut);
+                        $actualChannels=\App\Services\MarketChannelPlan::traffic($marketData['growth']['trafficRows']??[],$year,$cut);
                     }catch(\Throwable){error_log('Resultados de canales no disponibles');}
                 }
                 try{$ownerActual=\App\Services\MarketOwners::actual($year,$m,$cut);}

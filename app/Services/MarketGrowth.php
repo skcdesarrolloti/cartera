@@ -11,7 +11,11 @@ final class MarketGrowth
     {
         $first=sprintf('%04d-%02d-01',$year,$month?:1);
         $last=$month?(new \DateTimeImmutable($first))->format('Y-m-t'):"$year-12-31";
-        return PropertyNeeds::week(max($first,min($today,$last)));
+        $start=PropertyNeeds::week(max($first,min($today,$last)));
+        if($today<$first&&$start<$first)return date('Y-m-d',strtotime($start.' +7 days'));
+        if($today>$last&&date('Y-m-d',strtotime($start.' +6 days'))>$last)
+            return date('Y-m-d',strtotime($start.' -7 days'));
+        return $start;
     }
 
     public static function dashboard(array $growth,array $owners,array $actual,array $model,array $traffic,int $month,int $cut):array
@@ -65,7 +69,8 @@ final class MarketGrowth
         if(!$goals)throw new \RuntimeException('Presupuesto pendiente');
         $reportsPlan=$reports['plan']['presupuestos'];
         unset($reports['plan']);
-        return self::build(['goals'=>$goals,'growthSources'=>$reports],$reports[9]??[],$year,$month,$cut)+['budgets'=>$reportsPlan];
+        return self::build(['goals'=>$goals,'growthSources'=>$reports],$reports[9]??[],$year,$month,$cut)
+            +['budgets'=>$reportsPlan,'trafficRows'=>$reports[9]['embudo_medio']??[]];
     }
 
     private static function scenarios(int $year):array

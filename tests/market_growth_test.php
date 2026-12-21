@@ -33,6 +33,6 @@ $dash=MarketGrowth::dashboard(['rows'=>$all],$ownerPlan,['n'=>15],['months'=>arr
 if($dash[0]['target']!==120||$dash[0]['plan']!==20||$dash[0]['gap']!==5||$dash[3]['gap']!==19||$dash[5]['gap']!==5)throw new Exception('Acumulado al corte');
 $dash=MarketGrowth::dashboard(['rows'=>$jan],$ownerPlan,[],[],[],1,0);
 if($dash[0]['target']!==10||array_filter(array_column($dash,'gap'),'is_numeric'))throw new Exception('Mes futuro');
-if(MarketGrowth::weekFor(2027,1,'2026-12-21')!=='2026-12-28'||MarketGrowth::weekFor(2026,11,'2026-12-21')!=='2026-11-30')throw new Exception('Semana');
+if(MarketGrowth::weekFor(2027,1,'2026-12-21')!=='2027-01-04'||MarketGrowth::weekFor(2026,11,'2026-12-21')!=='2026-11-23')throw new Exception('Semana');
 if(!str_contains($html,'<details id="growth-history">')||!str_contains($html,'Actividades semanales'))throw new Exception('Vista semanal');
 echo "OK objetivos de mercadeo\n";

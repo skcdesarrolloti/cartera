@@ -34,7 +34,6 @@ $board=\App\Services\MarketGrowth::dashboard($growth,$owners??[],$ownerActual??[
 $todayGrowth=$marketToday??date('Y-m-d');
 $weekStart=\App\Services\MarketGrowth::weekFor($year,$m,$todayGrowth);
 $firstDay=sprintf('%04d-%02d-01',$year,$m?:1);
-$lastDay=$m?date('Y-m-t',strtotime($firstDay)):"$year-12-31";
 $weekEnd=date('Y-m-d',strtotime($weekStart.' +6 days'));
 $future=$firstDay>$todayGrowth;
 $weekLog=(!$future&&($weeklyNeeds['start']??null)===$weekStart)?$weeklyNeeds:[];
@@ -85,7 +84,7 @@ $state= !isset($item['target'])?'Sin meta':(!$hasCut?'Por cerrar':($gap===null?'
 <li>Falta aprobar las metas de calificación y publicación. Validar campaña y área de origen antes de atribuir resultados a Mercadeo.</li>
 </ul></div>
 <h3>Actividades semanales de Mercadeo</h3>
-<p><?= $future?'Semana de inicio propuesta':($weekEnd<$todayGrowth?'Última semana del período':'Semana en curso') ?> · <?= $weekDate($weekStart) ?> al <?= $weekDate($weekEnd) ?></p>
+<p><?= $future?'Primera semana completa · propuesta':($weekEnd<$todayGrowth?'Última semana completa del período':'Semana en curso') ?> · <?= $weekDate($weekStart) ?> al <?= $weekDate($weekEnd) ?></p>
 <?php if($weekLog):?>
 <p>Bitácora al <?= $weekDate($weekLog['end']) ?> · <b><?= $weekLog['managed'] ?></b> solicitudes gestionadas esta semana · <b><?= $weekLog['captured'] ?></b> captaciones esta semana · <b><?= $weekLog['pending'] ?></b> pendientes de captar al corte.</p>
 <?php elseif(!$future):?><p>Sin bitácora semanal disponible para este corte.</p><?php endif ?>
