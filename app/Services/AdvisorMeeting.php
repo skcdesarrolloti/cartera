@@ -61,6 +61,9 @@ final class AdvisorMeeting
         $questions['Sin respuesta y recuperación']='Revisar intentos con hora real, citas y alertas vencidas. ¿A qué clientes vale la pena volver a contactar?';
         $questions['Calidad del servicio']='Contrastar la encuesta con lo registrado. Si falta respuesta, dejar pendiente.';
         $questions['Apoyo de Mercadeo y Captación']='Confirmar barrios, m², disponibilidad y canon. Acordar responsable, fecha y evidencia.';
+        foreach($data['score']['rows']??[] as [$label,,$target,$result,$rate]){
+            $questions['KPI · '.$label]="Resultado $result · referencia $target · cumplimiento $rate. ¿Qué evidencia y acción corresponden?";
+        }
         $carry=[];
         foreach($previous['goals']??[] as $g){
             $g['result']=$values[$g['key']]??null;

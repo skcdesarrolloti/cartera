@@ -28,6 +28,36 @@ final class AdvisorMonthlyPdf
                 $previous=$value;
             }
         };
+        $scorePage=function()use(&$page,&$pages,$data,$put){
+            $s=$data['score'];
+            $put(34,697,'Compensación   /   9 KPI del cargo',14,true,'0 0.39 0.37');
+            $put(338,697,'La marca indica el 100 % de la meta.',9);
+            $x=[35,174,232,321,411];
+            foreach(['Indicador','Peso','Referencia','Resultado','Cumplimiento'] as $i=>$label)$put($x[$i],670,$label,9,true);
+            foreach($s['rows'] as $i=>$row){
+                $top=644-23*$i;
+                if($i===9||$i%2===0)$page.=($i===9?'0.86 0.95 0.93':'0.94 0.97 0.99').' rg 32 '.($top-7)." 530 22 re f\n";
+                foreach($x as $j=>$left)$put($left,$top,$row[$j],9,$j===0||$j===4);
+                AdvisorVisual::bar($page,474,$top+1,77,$row[5],1.4,true);
+            }
+            $put(34,406,'Precaptación acumulada   /   enero a '.mb_strtolower(AdvisorReview::MONTHS[$s['end']]),12,true,'0 0.39 0.37');
+            $total=$s['totals']['total'];$left=34;
+            foreach(['total'=>'Registradas','contactadas'=>'Contactadas','convertidas'=>'Con tarea','publicadas'=>'Publicadas'] as $key=>$label){
+                $n=$s['totals'][$key];
+                $put($left,384,$label,9);
+                $put($left,365,(string)($n??'—'),13,true);
+                AdvisorVisual::bar($page,$left,351,104,$total&&isset($n)?$n/$total:null);
+                $left+=133;
+            }
+            $put(34,330,'Publicadas / registradas por el consultor de origen en todas las modalidades. Sin peso en el pago.',9);
+            $put(34,305,'Conciliación con Arriendos',12,true,'0 0.39 0.37');
+            $top=286;
+            foreach(array_merge($s['hints'],$s['breakdown']) as $note){
+                $put(34,$top,$note,9);$top-=14;
+            }
+            foreach($s['notes'] as $note){$top-=14;$put(34,$top,$note,9,false,'0.23 0.34 0.43');}
+            $pages[]=$page;
+        };
         if(isset($data['development'])){
             $report=$data['development'];
             $stamp=$data['reviewed']??'BORRADOR   /   Pendiente de revisión del supervisor';
@@ -86,6 +116,10 @@ final class AdvisorMonthlyPdf
                 foreach($meeting['goals']??[] as $g)$paragraph(AdvisorMeeting::describe($g));
                 if(!$meeting)for($i=0;$i<3;$i++){$paragraph('Compromiso '.($i+1),10,true);$paragraph(str_repeat('_',85));$paragraph(str_repeat('_',85));}
                 $pages[]=$page;
+                if(isset($data['score'])){
+                    $header(count($pages)+1,'Evaluación integral');
+                    $scorePage();
+                }
                 foreach($pages as &$content)$content=str_replace(' / 2) Tj',' / '.count($pages).') Tj',$content);
                 unset($content);
                 return $pages;
@@ -133,6 +167,10 @@ final class AdvisorMonthlyPdf
             $put(35,119,'Lunes a viernes de 8 a 12 y 14 a 18, sábados de 8 a 12. Se excluyen domingos y festivos de Colombia.',9);
             $put(35,91,'Las metas piloto orientan la próxima revisión. No modifican la compensación ni el presupuesto.',10,true);
             $pages[]=$page;
+            if(isset($data['score'])){
+                $header(count($pages)+1,'Evaluación integral');
+                $scorePage();
+            }
             if(!empty($report['review'])){
                 $header(count($pages)+1,'Resultados, demanda y atención');
                 $y=698;
@@ -270,6 +308,11 @@ final class AdvisorMonthlyPdf
             $put(35,35,'Gestión Financiera   |   '.$data['date'].'   |   Uso interno   |   Página '.($offset+count($pages)+1),9);
             $y=733;
         };
+        if(!$offset&&isset($data['score'])){
+            $start();
+            $scorePage();
+            $page='';
+        }
         if(!$offset)$start();
         $line=function(string $s,bool $b=false)use(&$y,$put,$start){
             if($y<56)$start();

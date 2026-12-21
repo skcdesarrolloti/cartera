@@ -34,6 +34,7 @@ $detail=static fn(int $month)=>'?'.http_build_query(['view'=>'month','advisor'=>
 <div class="annual-head"><h2><?= $h($data['name']) ?> · <?= $h($data['period']) ?></h2>
 <?php require __DIR__.'/asesor_descarga.php'; ?></div>
 <p class="muted"><?= $h($data['source'].' · '.$data['date']) ?> · Bogotá. <?= $through?'Resultados hasta '.mb_strtolower($months[$through]).' en meses con datos.':'Año por iniciar. Se muestran las metas.' ?></p>
+<?php if(isset($data['score'])):?><div data-panel="resumen"><a class="btn" href="#evaluacion">Ver 9 KPI y efectividad de precaptación →</a></div><?php endif ?>
 <div data-panel="resumen"><a href="<?= $h($to('annual')) ?>"><?= $year===2027?'Acuerdo comercial y metas de conversión':'Histórico de resultados y conversiones' ?> →</a></div>
 <?php require __DIR__.'/asesor_valores.php'; ?>
 <div data-panel="actividad"><h2 class="activity-print">Actividad por mes · <?= $year ?></h2>
@@ -79,6 +80,7 @@ $desc=$label.' · '.$activity.' · Meta '.($goal??'pendiente').' · Resultado '.
 <?php require __DIR__."/asesor_canon.php"; ?></div>
 <p class="muted">Sobre la barra se muestra el resultado. Si falta, el número sobre la línea azul indica la meta. El acumulado compara solo meses con resultado y meta disponibles.</p>
 </div><div data-panel="indicadores">
+
 <?php require __DIR__.'/asesor_indicadores.php'; ?>
 <div class="year-table"><h2><?= $h($data['name']) ?> · Cuadro mensual <?= $year ?></h2>
 <p>En cada actividad se lee <strong>resultado / meta</strong>. El azul identifica el mes seleccionado. Un guion sin meta indica que no hay asignación activa.</p>

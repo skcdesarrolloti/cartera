@@ -1,5 +1,6 @@
 <section data-panel="desarrollo" id="desarrollo">
 <h2>Desempeño y desarrollo comercial · <?= $h($data['name'].' · '.$data['period']) ?></h2>
+<?php if($supervision&&isset($data['score']))require __DIR__.'/asesor_kpi.php'; ?>
 <?php if($error):?><p class="warn"><?= $h($error) ?></p><?php endif ?>
 <?php if($id&&!$m&&!empty($data['actual'])):?>
 <p>El informe cubre los meses cerrados. Incluye avance anual, resultados, demanda, atención y gráficas. Selecciona un mes para revisar los acuerdos de esa reunión.</p>

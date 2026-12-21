@@ -16,6 +16,9 @@ final class ReportesApi
     public const URL='https://sucasainmobiliaria.com.co/reportesgerenciales/index.php';
     public const DOCS=self::URL.'?route=api/docs';
     public const RUTAS=[
+        'compensacion/informe-anual'=>'GET',
+        'compensacion/variables'=>'GET',
+        'reportes/precaptaciones/conversion'=>'GET',
         'presupuestos/list'=>'GET',
         'presupuestos/create'=>'POST',
         'areas/list'=>'GET',
@@ -43,6 +46,9 @@ final class ReportesApi
 
     /** Dónde usa cartera cada ruta (para la página de documentación). */
     public const USOS=[
+        'compensacion/informe-anual'=>'Indicadores mensuales guardados de Arriendos',
+        'compensacion/variables'=>'Referencias del cargo de consultor',
+        'reportes/precaptaciones/conversion'=>'Conversión por consultor de origen',
         'presupuestos/list'=>'Informe de asesores (metas), vista semanal (conciliación) y Actualizar dashboards',
         'presupuestos/create'=>'Actualizar dashboards: publica las metas aprobadas de 2027',
         'areas/list'=>'Actualizar dashboards: vincular áreas',

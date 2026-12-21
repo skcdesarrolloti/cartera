@@ -333,7 +333,10 @@ final class AdvisorReviewController
                 }
                 $date=(new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota')))->format('d/m/Y H:i');
                 $data=['name'=>$personName,'period'=>$period,'month'=>$m,'series'=>$series,'results'=>$results,'goals'=>$goals,'aggregate'=>Review::values($accActual,$accTargets),'staff'=>$t['staff']??null,'annualGoals'=>$annualGoals,'cut'=>$cut,'date'=>$date,'metrics'=>$metrics,'kpi'=>Review::indicators($a,$t),'targetRate'=>Review::pct($t[9]??null,$t[14]??null),'actual'=>$a,'source'=>$source];
-                if($id)$data['verifiedAdvisor']=$id;
+                if($id){
+                    $data['verifiedAdvisor']=$id;
+                    $data['score']=\App\Services\AdvisorScore::load($year,$m,$cut,$id,$budgets,$results);
+                }
                 $data['amounts']=\App\Services\AdvisorAmounts::build($results,$goals,$cut,$company);
                 if($company)$data['comparison']=\App\Services\AdvisorComparison::build($sources,$results,$budgets,$team,$year,$m,$cut);
                 if($company)$data['movement']=\App\Services\AdvisorGrowth::movements($sources,$results,$team,$year,$cut);

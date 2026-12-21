@@ -106,7 +106,7 @@ foreach($tabs as $label=>$dest):?>
      const groups={actividad:'resumen',solicitudes:'evaluacion',desarrollo:'evaluacion'};
      document.querySelectorAll('[data-panel]').forEach(el=>{
        const name=el.dataset.panel;
-       el.classList.toggle('current',(groups[name]||name)===panel);
+       el.classList.toggle('current',name==='score'?['evaluacion','indicadores'].includes(panel):(groups[name]||name)===panel);
      });
      document.body.classList.add('switching');
    }
