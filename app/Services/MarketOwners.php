@@ -16,7 +16,7 @@ final class MarketOwners
         [$raw,$status]=ReportesApi::many(['owners'=>[
             'route'=>'reportes/mercadeo/oportunidades','linea'=>'arriendo','fecha_base'=>'creada_en',
             'desde'=>$from,'hasta'=>$to,
-            'incluir_resumen'=>1,'limite'=>10,'rol'=>'equipo'
+            'incluir_resumen'=>1,'limite'=>1,'rol'=>'gerencia'
         ]])['owners']??[false,0];
         $report=json_decode((string)$raw,true);
         if($status!==200||empty($report['success'])){
