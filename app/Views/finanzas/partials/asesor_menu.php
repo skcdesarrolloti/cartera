@@ -68,7 +68,7 @@ if($workArea==='month'){
     $tabs['Demanda y oferta']=$markets.'#objetivo-oferta';
     $tabs['Gestión del inventario']=$markets.'#inventario';
     $tabs['Captación y propietarios']=$markets.'#origenes';
-    $tabs['Mercado y publicidad']=$view==='marketing'&&$year!==2027?'#historico':$markets.'#publicidad';
+    $tabs['Mercado y publicidad']=$view==='marketing'&&$year!==2027?'#historico':$markets.'#mercado-canales';
     $tabs['Plan y seguimiento']=$view==='marketing'&&$year===2027?'#plan':$markets.'#seguimiento';
 }else{
     $super=$view==='weekly'?$to('supervision'):'';
@@ -87,11 +87,11 @@ foreach($tabs as $label=>$dest):?>
 <nav id="market-links" style="display:flex;flex-wrap:wrap;gap:6px 18px;padding:10px 4px;font-size:.9rem">
 <span data-tab="objetivo-oferta"><a href="#objetivo-oferta">Necesidades futuras</a> · <a href="#estrategia">Solicitudes y cobertura</a> · <a href="#historico-demanda">Demanda histórica</a></span>
 <span data-tab="inventario" hidden><a href="<?= $h($base.\App\Controllers\RentalDemandController::PATH.'?'.http_build_query(['view'=>'precios','year'=>$year,'month'=>$period,'advisor'=>0,'origin'=>'markets','backAdvisor'=>$selectedAdvisor,'backLine'=>$line])) ?>">Inteligencia de precios</a></span>
-<?php if(!empty($canDiagnose)):?><span data-tab="publicidad" hidden><a href="#portales">Diagnóstico de portales</a> · <a href="#cupos">Cupos</a></span><?php endif ?>
-<span data-tab="<?= $year===2027?'seguimiento':'publicidad' ?>" hidden><a href="<?= $h($to('marketing')) ?>"><?= $year===2027?'Plan de mercadeo y calendario':'Canales y publicidad' ?></a></span>
+<?php if(!empty($canDiagnose)):?><span data-tab="mercado-canales" hidden><a href="#portales">Diagnóstico de portales</a> · <a href="#cupos">Cupos</a></span><?php endif ?>
+<span data-tab="<?= $year===2027?'seguimiento':'mercado-canales' ?>" hidden><a href="<?= $h($to('marketing')) ?>"><?= $year===2027?'Plan de mercadeo y calendario':'Canales y publicidad' ?></a></span>
 <span data-tab="seguimiento" hidden><a href="#acuerdos">Compromisos</a><?php if(!empty($showRequests)):?> · <a href="#solicitudes">Solicitudes</a><?php endif ?></span>
 </nav>
-<?php elseif($view==='marketing'):?><a href="<?= $h($to('markets',$year===2027?'#seguimiento':'#publicidad')) ?>">← Volver a Inteligencia de Mercados</a><?php endif ?>
+<?php elseif($view==='marketing'):?><a href="<?= $h($to('markets',$year===2027?'#seguimiento':'#mercado-canales')) ?>">← Volver a Inteligencia de Mercados</a><?php endif ?>
 </header>
 <script>
 (()=>{
@@ -107,7 +107,7 @@ foreach($tabs as $label=>$dest):?>
    if(<?= json_encode($supervision) ?>)Object.assign(aliases,{solicitudes:'reunion',acuerdos:'reunion',reunion:'solicitudes'});
    if(<?= json_encode($view==='markets') ?>)Object.assign(aliases,{
      estrategia:'objetivo-oferta','historico-demanda':'objetivo-oferta',
-     portales:'publicidad',cupos:'publicidad',acuerdos:'seguimiento',solicitudes:'seguimiento'
+     portales:'mercado-canales',cupos:'mercado-canales',acuerdos:'seguimiento',solicitudes:'seguimiento'
    });
    const mapped=aliases[key]||key;
    const local=[...sub.querySelectorAll('a:not([data-route])')];

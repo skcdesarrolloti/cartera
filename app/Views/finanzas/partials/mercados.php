@@ -51,7 +51,7 @@ require __DIR__.'/oferta_objetivo.php';
 <?php endif ?>
 </section>
 <?php else:?><section id="historico-demanda">Demanda histórica pendiente.</section><?php endif ?>
-<section id="publicidad"><h2>Mercado y publicidad · <?= $h($periodLabel) ?></h2>
+<section id="mercado-canales"><h2>Mercado y publicidad · <?= $h($periodLabel) ?></h2>
 <p><?= !empty($canDiagnose)?'Revisa las conversiones y los cupos antes de aumentar la pauta.':'El diagnóstico de portales requiere permisos de Mercadeo o Supervisión.' ?></p>
 <?php if($year===2027):?><a class="btn" href="<?= $h($to('marketing')) ?>">Ver publicidad presupuestada</a><?php endif ?></section>
 <?php if(!empty($canDiagnose)):?>
