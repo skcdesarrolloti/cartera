@@ -1,0 +1,85 @@
+<?php
+declare(strict_types=1);
+namespace App\Services;
+
+final class MarketOwners
+{
+    public const LABELS=['Mínimo','Objetivo','Superior'];
+
+    public static function load(int $year):array
+    {
+        $prior=$year-1;
+        $cut=StrategicObjectivesService::closedMonth($prior);
+        if($cut<11)return [];
+        $from="$prior-01-01";
+        $to=sprintf('%d-%02d-%02d',$prior,$cut,$cut===11?30:31);
+        $report=AdvisorReview::readSeries(['owners'=>[
+            'route'=>'reportes/mercadeo/oportunidades','linea'=>'arriendo','fecha_base'=>'creada_en',
+            'desde'=>$from,'hasta'=>$to,'year'=>$prior,'month_from'=>1,'month_to'=>$cut,
+            'incluir_resumen'=>1,'limite'=>1,'rol'=>'equipo'
+        ]])['owners']??[];
+        return self::build($report,$prior,$cut);
+    }
+
+    private static function number($v):int
+    {
+        if(!is_numeric($v)||$v<0||(int)$v!=$v)throw new \UnexpectedValueException('Conteo inválido');
+        return (int)$v;
+    }
+
+    public static function build(array $response,int $prior,int $cut):array
+    {
+        $summary=$response['resumen']??[];
+        if(!in_array($cut,[11,12],true)||empty($summary['cohorte'])||
+            ($summary['fecha_base']??'creada_en')!=='creada_en'||($response['filters']['linea']??'arriendo')!=='arriendo')return [];
+        $channels=[];
+        foreach($summary['cohorte'] as $r){
+            $date=(string)$r['mes'];
+            if(!preg_match('/^(\d{4})-(\d{1,2})(?:-01)?$/D',$date,$parts))return [];
+            $m=(int)$parts[2];
+            if((int)$parts[1]!==$prior||$m<1||$m>$cut)continue;
+            $name=trim((string)($r['canal']??''))?:'Sin canal';
+            $n=self::number($r['oportunidades']);
+            if(!$n)continue;
+            $data=['n'=>$n,'q'=>self::number($r['calificadas']),'cap'=>self::number($r['captadas']),
+                'pub'=>self::number($r['publicadas']),'lost'=>self::number($r['perdidas'])];
+            foreach([30,60] as $days){
+                $stats=$r['conversion_'.$days];
+                $data['w'.$days]=self::number($stats['captadas']);
+                $data['n'.$days]=self::number($stats['observables']);
+                if($data['w'.$days]>$data['n'.$days]||$data['n'.$days]>$n)return [];
+            }
+            foreach($data as $key=>$value){
+                if($value>$n)return [];
+                $channels[$name][$m][$key]=($channels[$name][$m][$key]??0)+$value;
+            }
+        }
+        if(!$channels)return [];
+        ksort($channels);
+        $totals=$months=$total=[];
+        foreach($channels as $name=>$series)foreach($series as $m=>$row)foreach($row as $k=>$val){
+            $totals[$name][$k]=($totals[$name][$k]??0)+$val;
+            $months[$m][$k]=($months[$m][$k]??0)+$val;
+            $total[$k]=($total[$k]??0)+$val;
+        }
+        if($total['n']!==self::number($summary['total']['oportunidades']??null))return [];
+        uasort($totals,static fn($a,$b)=>$b['n']<=>$a['n']);
+        $target=(int)ceil($total['n']*12/$cut);
+        $levels=[(int)ceil($target*0.9),$target,intdiv($target*110+99,100)];
+        $plans=[];
+        foreach($levels as $i=>$amount){
+            $byChannel=AdvisorReview::spread($amount,array_map(static fn($r)=>$r['n'],$totals));
+            foreach($byChannel as $name=>$qty){
+                $weights=[];
+                for($m=1;$m<=12;$m++)$weights[$m]=$m>$cut?$totals[$name]['n']:($channels[$name][$m]['n']??0)*$cut;
+                $plans[$i][$name]=AdvisorReview::spread($qty,$weights);
+            }
+        }
+        $reliable=[];
+        foreach($response['cobertura']??[] as $field=>$row){
+            if(is_array($row)&&is_string($field)&&preg_match('/campana|generadora|solicitud_mercadeo|canal_origen/',$field))
+                $reliable[$field]=[self::number($row['con_dato']??0),$row['fiable_desde']??null];
+        }
+        return compact('prior','cut','channels','totals','months','total','levels','plans','reliable');
+    }
+}

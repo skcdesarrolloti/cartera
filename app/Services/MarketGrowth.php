@@ -25,20 +25,13 @@ final class MarketGrowth
         return self::build(['goals'=>$goals,'growthSources'=>$reports],$reports[9]??[],$year,$month,$cut)+['budgets'=>$reportsPlan];
     }
 
-    private static function scenarios(int $year,array $goals):array
+    private static function scenarios(int $year):array
     {
         if($year!==2027)return [];
-        $annual=self::sum($goals,5,1,12);
-        $base=$annual===null?null:(int)round($annual*351/800);
-        $gap=$annual===null?null:$annual-$base;
-        $owners=$gap===null?null:(int)ceil($gap*26/15);
         $renters=array_sum(self::RENTAL_PLAN_2027);
         $levels=static fn(?int $n)=>$n===null?[null,null,null]:[intdiv($n*90+99,100),$n,intdiv($n*110+99,100)];
-        $ownerHelp=$annual===null?'Falta el presupuesto de captaciones de los doce meses.':
-            "Simulación histórica sin validar. El cálculo original usó 351 de 800 captaciones. Esa base no se pudo reproducir. Aplicada a $annual daría $base y quedarían $gap. Se usaron 15 publicaciones vinculadas a 26 tareas. $gap × 26 ÷ 15, redondeado hacia arriba, da $owners. Esta muestra no mide la conversión desde el primer contacto. No usar como cuota.";
         $parts=implode(' + ',self::RENTAL_PLAN_2027);
         return [
-            'Propietarios'=>['levels'=>$levels($owners),'help'=>$ownerHelp],
             'Arrendatarios'=>['levels'=>$levels($renters),'help'=>"El plan de Mercadeo de 2027 asigna cinco cupos de consultor. Sus tareas previstas suman $parts = $renters. Son tareas de arriendo previstas para Mercadeo dentro del plan comercial. Falta conciliar las búsquedas únicas y el origen real con la API."]
         ];
     }
@@ -75,6 +68,6 @@ final class MarketGrowth
             $gap=$actual===null||$plan===null?null:($key===50?$plan-$actual:$actual-$plan);
             $rows[$key]=compact('label','target','plan','actual','gap');
         }
-        return ['rows'=>$rows,'scenarios'=>self::scenarios($year,$goals)];
+        return ['rows'=>$rows,'scenarios'=>self::scenarios($year)];
     }
 }

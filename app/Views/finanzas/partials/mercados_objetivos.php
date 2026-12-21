@@ -55,7 +55,10 @@ if(isset($entries,$exits)):?>
 <article><strong>2 · Conseguir propietarios</strong><p>Elige un canal para cada faltante. Registra la procedencia y confirma con Captación qué unidades llegaron a publicarse.</p><a href="<?= $h($markets??'') ?>#origenes">Ver origen de captaciones →</a></article>
 <article><strong>3 · Atraer arrendatarios</strong><p>Promueve la oferta disponible. Revisa con los consultores qué consultas pasaron a estudio y llegaron a entrega.</p><a href="<?= $h($markets??'') ?>#mercado-canales">Comparar canales →</a></article>
 </div>
-<?php if($year>=2027)require __DIR__.'/mercados_canales_plan.php'; ?>
+<?php if($year>=2027){
+    require __DIR__.'/mercados_propietarios.php';
+    require __DIR__.'/mercados_canales_plan.php';
+} ?>
 <?php if(!empty($growth['scenarios'])):?>
 <h3>Oportunidades de Mercadeo · escenarios anuales <?= $year ?></h3>
 <p>Propuesta pendiente de validación para todo el año. Pulsa cada <strong>?</strong> para ver su cálculo. El mínimo y el superior usan un margen propuesto del 10 %.</p>
@@ -91,9 +94,9 @@ foreach($growth['scenarios'] as $segment=>$scenario):?>
  });
 }
 </script>
-<p>Un propietario con tres inmuebles confirmados puede generar tres oportunidades. Un arrendatario que acepta tres barrios representa una búsqueda.</p>
+<p>Propietarios · una oportunidad por tarea de captación o recaptación. Arrendatarios · una búsqueda puede abarcar varios barrios.</p>
 <?php endif ?>
-<p><strong>Aporte atribuible a Mercadeo · pendiente de integración.</strong> La API debe vincular cada oportunidad con su origen y resultado, incluso cuando se pierde.</p>
+<p><strong>Aporte atribuible a Mercadeo · por confirmar.</strong> El canal de la tarea por sí solo no acredita la campaña ni el área que generó el contacto.</p>
 <p><strong>Cierre semanal</strong> · Revisa los pendientes antes de abrir otra solicitud. Acuerda con el consultor una acción, un responsable y una fecha de revisión.</p>
 <a class="btn active" href="<?= $h($markets??'') ?>#necesidades">Revisar solicitudes y pendientes →</a>
 </section>

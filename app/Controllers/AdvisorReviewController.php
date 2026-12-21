@@ -167,7 +167,11 @@ final class AdvisorReviewController
             try{$marketData['growth']=\App\Services\MarketGrowth::load($year,$m,$cut);}
             catch(\Throwable){error_log('Objetivos de Mercadeo pendientes de conciliación');}
             $model=$actualChannels=$modelHistory=$channelAds=[];
+            $owners=[];
             if($year>=2027){
+                try{
+                    $owners=\App\Services\MarketOwners::load($year);
+                }catch(\Throwable){error_log('Oportunidades de propietarios pendientes de conciliación');}
                 try{
                     $record=(new BudgetAccountAnalysisRepository($db))->latestByYear($area,$year)['51951505']??[];
                     $channelAds=Review::ads($record);
