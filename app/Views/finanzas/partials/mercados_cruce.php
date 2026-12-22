@@ -1,9 +1,9 @@
 <?php $esc=static fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'); ?>
 <!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>1.1 · Conciliación de publicaciones</title>
+<title>Conciliación de publicaciones</title>
 <style>body{font:16px/1.5 system-ui;color:#143956;background:#edf5fa;margin:3%}main{padding:2%;background:white;border-radius:14px}table{border-collapse:collapse;width:100%;white-space:nowrap}div{overflow:auto}th,td{text-align:right;padding:8px;border-bottom:1px solid #dce6ef}th{background:#edf5fa}td:first-child,th:first-child{text-align:left}summary,a,b{color:#006c61;cursor:pointer}details{margin-top:20px}</style>
-<main><a href="?view=markets&amp;focus=growth&amp;year=<?= $year ?>&amp;periodo=<?= $m ?>">← Volver a Objetivos de Mercadeo</a>
-<h1>1.1 · Tareas de captación y publicaciones</h1>
+<main><a href="?view=markets&amp;year=<?= $year ?>&amp;periodo=<?= $m ?>#origenes">← Volver a Captación y propietarios</a>
+<h1>Tareas de captación y publicaciones</h1>
 <?php if(isset($auditError)):?><p><?= $esc($auditError) ?></p>
 <?php else:
 $modes=[];

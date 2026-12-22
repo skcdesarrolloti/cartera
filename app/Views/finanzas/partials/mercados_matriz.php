@@ -14,39 +14,61 @@ $digital=$m?($digital[$m-1]??null):(count($digital)===12?array_sum($digital):nul
 $goalText=static fn($v,$tag='Presupuesto',$cop=false)=>$v===null?'Pendiente':($cop?'$ ':'').$fmtGoal($v).'<small>'.$tag.'</small>';
 $budgetOrPilot=static fn($key,$estimate)=>isset($totals[$key])?$goalText($totals[$key]):$goalText($totals[$estimate],'Estimación');
 $pending='<span class="growth-state attention">Por definir</span>';
+$scope=$budgetScope??'total';
+$sumGoal=static fn($a,$b,$label)=>$a===null||$b===null?'Pendiente':$goalText($a+$b,$label);
 $matrix=[
-    ['Precaptaciones',$goalText($rentPlan[3]['target']??null),$goalText($totals['pre'])],
-    ['Captaciones',$goalText($rentPlan[5]['target']??null),$budgetOrPilot('captureGoal','captures')],
-    ['Oportunidades de propietarios de Mercadeo',$goalText($proposal['qualified']??null,'Propuesta · calificadas'),$pending],
-    ['Captaciones originadas por Mercadeo',$goalText($proposal['captures']??null,'Propuesta · incluidas en el total'),$pending],
-    ['Oportunidades digitales de clientes',$goalText($digital,'Proyección · arrendatarios'),$goalText($totals['marketing'],'Estimación · compradores')],
-    ['Estudios',$goalText($rentPlan[14]['target']??null),'No aplica'],
-    ['Ofertas de compra','No aplica',$pending],
-    ['Negocios concretados',$goalText($rentPlan[9]['target']??null),$budgetOrPilot('closeGoal','sales')],
-    ['Valor de negocios',$goalText($rentAmount,'Cánones presupuestados',true),$goalText($totals['budget'],'Ventas presupuestadas',true)],
-    ['Inventario necesario',$pending,$pending],
-    ['Participación en portales',$pending,$pending],
-    ['Inversión publicitaria por línea',$pending,$pending],
+    ['Precaptaciones',$goalText($rentPlan[3]['target']??null),$goalText($totals['pre']),$sumGoal($rentPlan[3]['target']??null,$totals['pre'],'Presupuesto')],
+    ['Captaciones',$goalText($rentPlan[5]['target']??null),$budgetOrPilot('captureGoal','captures'),$sumGoal($rentPlan[5]['target']??null,$totals['captureGoal']??$totals['captures'],isset($totals['captureGoal'])?'Presupuesto':'Incluye estimación')],
+    ['Oportunidades de propietarios de Mercadeo',$goalText($proposal['qualified']??null,'Propuesta · calificadas'),$pending,$pending],
+    ['Captaciones originadas por Mercadeo',$goalText($proposal['captures']??null,'Propuesta · incluidas en el total'),$pending,$pending],
+    ['Oportunidades digitales de clientes',$goalText($digital,'Proyección · arrendatarios'),$goalText($totals['marketing'],'Estimación · compradores'),$sumGoal($digital,$totals['marketing'],'Proyección')],
+    ['Estudios',$goalText($rentPlan[14]['target']??null),'No aplica',$goalText($rentPlan[14]['target']??null,'Solo arriendos')],
+    ['Ofertas de compra','No aplica',$pending,$pending],
+    ['Negocios concretados',$goalText($rentPlan[9]['target']??null),$budgetOrPilot('closeGoal','sales'),$sumGoal($rentPlan[9]['target']??null,$totals['closeGoal']??$totals['sales'],isset($totals['closeGoal'])?'Presupuesto':'Incluye estimación')],
+    ['Valor de negocios',$goalText($rentAmount,'Cánones presupuestados',true),$goalText($totals['budget'],'Ventas presupuestadas',true),'Ver por línea'],
+    ['Inventario necesario',$pending,$pending,$pending],
+    ['Participación en portales',$pending,$pending,$pending],
+    ['Inversión publicitaria por línea',$pending,$pending,$pending],
 ];
 ?>
 <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
 <h2 style="margin:0">1.1 Crecimiento y fortalecimiento comercial · <?= $h($goalPeriod) ?></h2>
 <button form="advisor-year" type="submit" style="background:#006d65;color:white;padding:12px 18px;border:0;border-radius:8px;font-weight:700;cursor:pointer">↻ Actualizar metas</button>
 </div>
-<p>Vuelve a consultar los presupuestos de ambas líneas. Las alianzas se incorporan cuando tienen presupuesto de ventas en pesos.</p>
+<nav aria-label="Presupuesto por línea" style="display:flex;gap:8px;flex-wrap:wrap;margin:16px 0">
+<?php foreach(['total'=>'Consolidado','arriendo'=>'Arrendamientos','venta'=>'Ventas'] as $key=>$name):
+$query=['view'=>'markets','focus'=>'growth','scope'=>$key,'line'=>$key==='venta'?'venta':'arriendo','year'=>$year,'periodo'=>$m];
+if(!empty($salesScenario))$query['scenario']=$salesScenario;
+?>
+<a class="btn <?= $scope===$key?'active':'' ?>" <?= $scope===$key?'aria-current="page" style="background:#006d65;color:white"':'' ?> href="?<?= $h(http_build_query($query)) ?>#objetivos-mercadeo"><?= $name ?></a>
+<?php endforeach ?>
+</nav>
+<?php if($scope==='total'):?>
+<p>Se suman metas por línea. Un inmueble mixto puede atender ambas, por lo que la suma de captaciones no representa inmuebles únicos. Los cánones mensuales y los precios de venta se muestran por separado.</p>
+<?php endif ?>
+<?php if($scope!=='arriendo'):?>
 <?php if(!isset($salesTargets)):?><p class="warn">No se pudo verificar el presupuesto de Ventas. Vuelve a actualizar.</p>
 <?php else:?>
 <p><b>Ventas · <?= $year ?></b> · <?= $h(implode(' · ',array_column($salesTargets,'name'))?:'Sin asignación') ?>
 <?php foreach(array_diff_key(SalesReview::EXTERNAL,$salesTargets) as $allyName):?> · <?= $h($allyName) ?> (sin presupuesto en pesos)<?php endforeach ?></p>
 <?php endif ?>
-<div class="scroll"><table class="growth-board" aria-label="Metas de Arriendos y Ventas">
-<thead><tr><th>Indicador</th><th>Arriendos</th><th>Ventas</th></tr></thead>
-<tbody><?php foreach($matrix as [$indicator,$rentalCell,$saleCell]):?>
-<tr><td><?= $h($indicator) ?></td><td><?= $rentalCell ?></td><td><?= $saleCell ?></td></tr>
+<?php endif ?>
+<div class="scroll"><table class="growth-board" aria-label="Presupuesto comercial">
+<thead><tr><th>Indicador</th>
+<?php if($scope!=='venta'):?><th>Arriendos</th><?php endif ?>
+<?php if($scope!=='arriendo'):?><th>Ventas</th><?php endif ?>
+<?php if($scope==='total'):?><th>Consolidado</th><?php endif ?></tr></thead>
+<tbody><?php foreach($matrix as [$indicator,$rentalCell,$saleCell,$totalCell]):
+if(($scope==='venta'&&$saleCell==='No aplica')||($scope==='arriendo'&&$rentalCell==='No aplica'))continue;?>
+<tr><td><?= $h($indicator) ?></td>
+<?php if($scope!=='venta'):?><td><?= $rentalCell ?></td><?php endif ?>
+<?php if($scope!=='arriendo'):?><td><?= $saleCell ?></td><?php endif ?>
+<?php if($scope==='total'):?><td style="background:#e9f6f3;font-weight:600"><?= $totalCell ?></td><?php endif ?></tr>
 <?php endforeach ?></tbody></table></div>
 <details><summary>¿De dónde salen las metas y qué falta definir?</summary>
 <p>Reportes Gerenciales aporta los presupuestos del período. Las proyecciones y propuestas son referencias de trabajo. El aporte de Mercadeo forma parte del total de la empresa.</p>
-<?php if($proposal):?><p>Arriendos · Propuesta anual de <?= $year ?>. Obtener <?= $proposal['annual']['captures'] ?> captaciones de <?= $proposal['annual']['qualified'] ?> oportunidades calificadas exige convertir el <?= number_format(100*$proposal['annual']['captures']/$proposal['annual']['qualified'],2,',','.') ?> %. Se distribuyen según el peso mensual del presupuesto de captaciones, conservando los totales anuales. La atribución requiere comprobar el origen. La publicación se mide aparte.</p><?php endif ?>
+<?php if($scope!=='venta'&&$proposal):?><p>Arriendos · Propuesta anual de <?= $year ?>. Obtener <?= $proposal['annual']['captures'] ?> captaciones de <?= $proposal['annual']['qualified'] ?> oportunidades calificadas exige convertir el <?= number_format(100*$proposal['annual']['captures']/$proposal['annual']['qualified'],2,',','.') ?> %. Se distribuyen según el peso mensual del presupuesto de captaciones, conservando los totales anuales. La atribución requiere comprobar el origen. La publicación se mide aparte.</p><?php endif ?>
+<?php if($scope!=='arriendo'):?>
 <p>Ventas · El detalle por persona permite ajustar el precio, la conversión y el inventario disponible. La proporción digital de compradores no determina el aporte de propietarios de Mercadeo.</p>
 <?php foreach($salesTargets??[] as $person):
 $endMonth=$m?:12;
@@ -54,7 +76,6 @@ $pre=array_intersect_key($person['pre']??[],array_flip(range(1,$endMonth)));
 $rate=$person['taskRate'][$endMonth]??null;
 if(count($pre)!==$endMonth||$rate===null)continue;?>
 <p><?= $h($person['name']) ?> · Hasta <?= $h($months[$endMonth]??$endMonth) ?>, <?= $fmtGoal(array_sum($pre)) ?> precaptaciones × <?= $h($rate) ?> % de efectividad acumulada requieren <?= $fmtGoal(ceil(array_sum($pre)*$rate/100)) ?> precaptaciones con tarea. Falta medir cuántas se captan.</p>
-<?php endforeach ?>
+<?php endforeach;endif ?>
 <p>Por definir · Acordar la cuota de propietarios de Ventas y la conversión de ofertas a cierres. Para el inventario se requiere rotación y disponibilidad por línea. Para los portales y la pauta se requiere distribuir los cupos y el gasto compartido.</p>
 </details>
-<h3>Detalle por línea</h3>

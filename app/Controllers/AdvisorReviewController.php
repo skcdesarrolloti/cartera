@@ -174,24 +174,27 @@ final class AdvisorReviewController
         }
         $requests=[];
         $requestError='';
-        $growthOnly=$view==='markets'&&$r->method()==='GET'&&$r->query('focus')==='growth'&&$r->query('portalPdf')===null;
+        $growthOnly=$view==='markets'&&$r->method()==='GET'&&in_array($r->query('focus'),['growth','review'],true)&&$r->query('portalPdf')===null;
         if($growthOnly){
+            $reviewOnly=$r->query('focus')==='review';
+            $budgetScope=in_array($r->query('scope'),['arriendo','venta'],true)?$r->query('scope'):'total';
             $cut=StrategicObjectivesService::closedMonth($year);
             $marketData=[];
             header('Cache-Control: private, no-store');
             ReportReadSteps::begin($area);
-            try{$marketData['growth']=\App\Services\MarketGrowth::load($year,$m,$cut);}
+            try{$marketData['growth']=\App\Services\MarketGrowth::load($year,$m,$reviewOnly?$cut:0);}
             catch(\Throwable){error_log('Objetivos de Mercadeo pendientes de conciliación');}
-            try{
-                $salesTargets=\App\Services\MarketSalesTargets::load($year,(array)$r->query('scenario',[]),$marketData['growth']['budgets']??null);
+            $salesScenario=(array)$r->query('scenario',[]);
+            if(!$reviewOnly)try{
+                $salesTargets=\App\Services\MarketSalesTargets::load($year,$salesScenario,$marketData['growth']['budgets']??null);
             }catch(\Throwable){$salesTargets=null;error_log('Presupuesto de ventas pendiente de conciliación');}
             $model=$actualChannels=$modelHistory=$channelAds=[];
             $owners=[];
             $ownerActual=$promotionData=[];
             $marketToday=(new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota')))->format('Y-m-d');
-            try{$promotionData=\App\Services\PromotionScore::load($year,$m,$cut);}
+            if($reviewOnly)try{$promotionData=\App\Services\PromotionScore::load($year,$m,$cut);}
             catch(\Throwable){error_log('Indicadores de Promoción pendientes');}
-            if(!$sales&&$cut&&$m<=$cut){
+            if($reviewOnly&&$cut&&$m<=$cut){
                 if($year<2027){
                     try{
                         $actualChannels=\App\Services\MarketChannelPlan::traffic($marketData['growth']['trafficRows']??[],$year,$cut);
@@ -202,7 +205,7 @@ final class AdvisorReviewController
             }
             if($year>=2027){
                 try{
-                    if(!$sales)$owners=\App\Services\MarketOwners::load($year,$ownerNotice);
+                    if($reviewOnly)$owners=\App\Services\MarketOwners::load($year,$ownerNotice);
                 }catch(\Throwable){error_log('Oportunidades de propietarios pendientes de conciliación');}
                 try{
                     $record=(new BudgetAccountAnalysisRepository($db))->latestByYear($area,$year)['51951505']??[];

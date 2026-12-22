@@ -94,5 +94,6 @@ require __DIR__.'/mercados_invisible.php';
 <?php if($insight)require __DIR__.'/mercados_cupos.php'; ?>
 <?php endif ?>
 <section id="seguimiento"><h2>Plan y seguimiento · <?= $h($periodLabel) ?></h2>
+<a class="btn" href="?view=markets&amp;focus=review&amp;year=<?= $year ?>&amp;periodo=<?= $m ?>#revision-mercadeo">Resultados y valoración de Mercadeo</a>
 <p>Revisa los compromisos vigentes antes de registrar una nueva solicitud.<?= $year===2026?' El plan de mercadeo se consulta en 2027.':'' ?></p></section>
 <?php require __DIR__.'/mercados_necesidades.php';require __DIR__.'/mercados_acuerdos.php'; ?>

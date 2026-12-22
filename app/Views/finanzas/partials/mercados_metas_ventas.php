@@ -45,7 +45,7 @@ $ally=isset(SalesReview::EXTERNAL[$personId]);
 <label>Exigencia<select form="advisor-year" name="scenario[<?= $personId ?>][strict]"><option value="0">Acumulada</option><option value="1" <?= $plan['strict']?'selected':'' ?>>Cada mes</option></select></label>
 <button form="advisor-year">Recalcular escenario</button>
 </div>
-<p>Los cambios son de consulta. <a href="?view=markets&amp;focus=growth&amp;line=venta&amp;year=<?= $year ?>&amp;periodo=<?= $m ?>">Restablecer referencias</a></p>
+<p>Los cambios son de consulta. <a href="?view=markets&amp;focus=growth&amp;scope=venta&amp;line=venta&amp;year=<?= $year ?>&amp;periodo=<?= $m ?>">Restablecer referencias</a></p>
 </details>
 <?php endforeach ?>
 <script>

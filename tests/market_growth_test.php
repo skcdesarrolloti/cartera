@@ -21,6 +21,12 @@ if($levels['Arrendatarios']['levels']!==[1642,1824,2007])throw new Exception('Es
 foreach([[2027,1,0],[2027,0,2],[2026,1,2]] as [$year,$m,$cut]){
     $marketData=['growth'=>MarketGrowth::build($offer,$placements,$year,$m,$cut)];
     $months=[1=>'Enero'];$h='htmlspecialchars';$periodLabel='Prueba';
+    $reviewOnly=false;
+    ob_start();
+    require __DIR__.'/../app/Views/finanzas/partials/mercados_objetivos.php';
+    $summary=ob_get_clean();
+    if(!str_contains($summary,'Consolidado')||str_contains($summary,'Retoques al día')||str_contains($summary,'Conciliar llamadas'))throw new Exception('Solo presupuesto');
+    $reviewOnly=true;
     ob_start();
     require __DIR__.'/../app/Views/finanzas/partials/mercados_objetivos.php';
     $html=ob_get_clean();

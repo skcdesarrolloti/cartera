@@ -6,27 +6,29 @@ $goalPeriod=($m?$months[$m]:'Todo el año').' '.$year;
 $hasCut=$cut>0&&$m<=$cut;
 $fmtGoal=static fn($n)=>$n===null?'—':number_format($n,0,',','.');
 ?>
-<section id="objetivos-mercadeo">
+<section id="<?= !empty($reviewOnly)?'revision-mercadeo':'objetivos-mercadeo' ?>" class="market-goals">
 <style>
-#objetivos-mercadeo .scroll{overflow-x:auto}
-#objetivos-mercadeo progress{accent-color:#00786c;width:7rem;display:block;margin:4px 0 0 auto}
-#objetivos-mercadeo details{margin:14px 0;padding:12px;border:1px solid #d6e4ee;border-radius:8px}
-#objetivos-mercadeo summary{cursor:pointer;font-weight:600}
-#objetivos-mercadeo .growth-board small{display:block;color:#45657c;font-size:.85em;margin:3px 0}
-#objetivos-mercadeo .growth-state{display:inline-block;border-radius:12px;background:#edf3f8;color:#35526c;font-size:.9em;padding:3px 10px}
-#objetivos-mercadeo .growth-state.attention{background:#fff0d6;color:#894600}
-#objetivos-mercadeo .growth-state.ok{background:#dcf6ee;color:#075c50}
-#objetivos-mercadeo .growth-alerts{padding:14px 18px;background:#fff8e9;color:#69450a;margin:18px 0;border-left:4px solid #dfa326;border-radius:8px}
-#objetivos-mercadeo .growth-alerts h3{margin:0;color:inherit}
-#objetivos-mercadeo ul{line-height:1.55;padding-left:20px;margin:8px 0 0}
-#objetivos-mercadeo .growth-board td{vertical-align:middle}
+.market-goals .scroll{overflow-x:auto}
+.market-goals progress{accent-color:#00786c;width:7rem;display:block;margin:4px 0 0 auto}
+.market-goals details{margin:14px 0;padding:12px;border:1px solid #d6e4ee;border-radius:8px}
+.market-goals summary{cursor:pointer;font-weight:600}
+.market-goals .growth-board small{display:block;color:#45657c;font-size:.85em;margin:3px 0}
+.market-goals .growth-state{display:inline-block;border-radius:12px;background:#edf3f8;color:#35526c;font-size:.9em;padding:3px 10px}
+.market-goals .growth-state.attention{background:#fff0d6;color:#894600}
+.market-goals .growth-state.ok{background:#dcf6ee;color:#075c50}
+.market-goals .growth-alerts{padding:14px 18px;background:#fff8e9;color:#69450a;margin:18px 0;border-left:4px solid #dfa326;border-radius:8px}
+.market-goals .growth-alerts h3{margin:0;color:inherit}
+.market-goals ul{line-height:1.55;padding-left:20px;margin:8px 0 0}
+.market-goals .growth-board td{vertical-align:middle}
 </style>
-<?php require __DIR__.'/mercados_matriz.php'; ?>
-<nav id="detalle-objetivos" aria-label="Línea de objetivos" style="display:flex;gap:8px;margin-bottom:16px;scroll-margin-top:var(--bar-height,180px)">
-<?php foreach(['arriendo'=>'Arrendamientos','venta'=>'Ventas'] as $codeLine=>$titleLine):?>
-<a class="btn <?= $line===$codeLine?'active':'' ?>" <?= $line===$codeLine?'aria-current="page"':'' ?> href="?view=markets&amp;focus=growth&amp;line=<?= $codeLine ?>&amp;year=<?= $year ?>&amp;periodo=<?= $m ?>&amp;advisor=0#detalle-objetivos"><?= $titleLine ?></a>
-<?php endforeach ?></nav>
-<?php if($sales){require __DIR__.'/mercados_metas_ventas.php';echo '</section>';return;} ?>
+<?php if(empty($reviewOnly)):
+    require __DIR__.'/mercados_matriz.php';
+    if(($budgetScope??'total')==='venta')require __DIR__.'/mercados_metas_ventas.php';
+    echo '</section>';
+    return;
+endif ?>
+<a href="?view=markets&amp;year=<?= $year ?>&amp;periodo=<?= $m ?>#seguimiento">← Volver a Plan y seguimiento</a>
+<h2>Resultados y valoración de Mercadeo</h2>
 <small>ARRENDAMIENTOS · <?= $h($goalPeriod) ?></small>
 <?php
 $board=\App\Services\MarketGrowth::dashboard($growth,$owners??[],$ownerActual??[],$model??[],$actualChannels??[],$m,$cut);
@@ -131,15 +133,6 @@ $state= !isset($item['target'])?(in_array($item['label'],['Oportunidades calific
 </tbody></table></div>
 <?php if(isset($growth['rows'][9]['target'],$growth['rows'][50]['target'])):?>
 <p>Si se cumple el plan de entregas y se alcanza el máximo de salidas, la cartera crecería en <b><?= $fmtGoal($growth['rows'][9]['target']-$growth['rows'][50]['target']) ?> contratos</b>.</p>
-<?php endif ?>
-<?php if(!empty($manager)&&!empty($mayUpdate)):?>
-<details><summary>Conciliar llamadas con publicaciones · Todas las modalidades</summary>
-<p>Selecciona en Llamadas el período que deseas comprobar. Se buscan las tareas creadas en <?= $year ?> y sus publicaciones hasta hoy. Las tareas de otros años quedarán sin cruce.</p>
-<form method="post" action="?view=markets&amp;focus=growth&amp;year=<?= (int)$year ?>&amp;periodo=<?= (int)$m ?>">
-<input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
-<label>Tickets de captación <textarea name="publicationTickets" rows="4" maxlength="150000" required style="display:block;width:100%" placeholder="ID | Medio de llamada | Estado (opcional)"></textarea></label>
-<p>Una fila por tarea. Admite tabulaciones o |. Usa el primer medio comprobado. Omite datos personales.</p>
-<button type="submit">Verificar publicaciones</button></form></details>
 <?php endif ?>
 <details id="growth-method"><summary>¿Cómo se calcula? · <?= $year ?></summary>
 <p><b>Valoración.</b> Puntos = peso × resultado ÷ meta, hasta el peso máximo. Sin meta positiva, atribución comprobada o cierre, el indicador queda pendiente. Los puntos pendientes no se reparten.</p>
