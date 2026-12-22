@@ -3,7 +3,7 @@ $scenario=$search['scenario'];
 $baseline=$scenario['all'];
 $programYear=$year+1;
 ?>
-<details id="tiempos-escenario">
+<details open id="tiempos-escenario">
 <summary>Simulación de negocios adicionales · <?= $number($baseline['n']) ?> búsquedas · <?= $programYear ?></summary>
 <p>Se conserva el volumen de <?= $h($range) ?> de <?= $year ?> y sus <?= $baseline['won'] ?> búsquedas con entrega. El escenario estima cierres extra si mejoran los tiempos. La recuperación es un supuesto editable, sin efecto en el presupuesto.</p>
 <nav aria-label="Supuestos de simulación">

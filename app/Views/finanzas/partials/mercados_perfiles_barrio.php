@@ -1,10 +1,10 @@
 <?php
 $prefix=empty($auditPivot)?"cross":"audit";
-$axes=empty($auditPivot)?["area","type"]:($sales?["month","outcome"]:["quote","follow"]);
+$axes=empty($auditPivot)?["area","type"]:["month","outcome"];
 $dimensions=['area'=>'Barrio y alternativas','type'=>'Tipo de inmueble','budget'=>$budget.' máximo (COP)']
     +\App\Services\MarketDemandAttributes::fields($sales)
     +['month'=>'Mes de la tarea más reciente','medium'=>'Medio de la tarea más reciente'];
-if(!empty($auditPivot))$dimensions=["outcome"=>"Resultado de la búsqueda"]+($sales?[]:\App\Services\MarketSearchAudit::FIELDS)+$dimensions;
+if(!empty($auditPivot))$dimensions=["outcome"=>"Resultado de la búsqueda"]+($sales?[]:["attention"=>"Primera gestión"]+\App\Services\MarketSearchAudit::FIELDS)+$dimensions;
 $levelNames=['complete'=>'Completa','partial'=>'Parcial','exploratory'=>'Exploratoria','pending'=>'Sin clasificar'];
 $sourceNames=$labels+['task'=>'Tarea'];
 $jsonPivot=static fn($data)=>json_encode($data,JSON_HEX_TAG|JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE);
@@ -86,10 +86,6 @@ $jsonPivot=static fn($data)=>json_encode($data,JSON_HEX_TAG|JSON_UNESCAPED_UNICO
    const values=new Set(data.map(d=>d[f.dataset.filter][0]));
    for(const v of [...values].sort(compare))f.add(new Option(v==='—'?'Sin dato':v,v));
  }
- <?php if(!empty($auditPivot)&&!$sales):?>
- const cohort=filters.find(f=>f.dataset.filter==="outcome");
- if([...cohort.options].some(o=>o.value==="Sin respuesta"))cohort.value="Sin respuesta";
- <?php endif ?>
  function cell(tr,text,tag='th'){
    const c=document.createElement(tag);
    c.textContent=text;

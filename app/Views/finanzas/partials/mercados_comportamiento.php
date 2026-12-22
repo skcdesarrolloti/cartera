@@ -8,10 +8,33 @@ $annualUrl='?'.http_build_query(['view'=>'markets','focus'=>'demand','trend'=>1,
 <?php foreach(['arriendo'=>'Arriendos','venta'=>'Ventas'] as $key=>$name):?>
 <a class="btn <?= $line===$key?'active':'' ?>" <?= $line===$key?'aria-current="page"':'' ?> href="?<?= $h(http_build_query(['view'=>'markets','focus'=>'demand','trend'=>1,'line'=>$key,'year'=>$year,'month'=>$m])) ?>#comportamiento"><?= $name ?></a>
 <?php endforeach ?>
-<?php if($m):?><a href="<?= $h($annualUrl) ?>">Comparar meses cerrados</a><?php endif ?>
+<?php if(!$sales&&$year===2026):?><a class="btn" href="?view=markets&amp;focus=demand&amp;trend=1&amp;year=2027&amp;line=arriendo&amp;month=<?= $m ?>#comportamiento">Metas de 2027</a><?php endif ?>
+<?php if($m):?><a href="<?= $h($annualUrl) ?>">Ver todo el año</a><?php endif ?>
 </nav>
-<h2>2.2 Comportamiento de la demanda · <?= $label ?> · <?= $h($range) ?> <?= $year ?></h2>
-<?php if(!$closed):?><p class="warn">El período aún no tiene cierre. Selecciona un año con datos cerrados para preparar el siguiente.</p>
+<h2>2.2 Comportamiento de la demanda · <?= $label ?> · <?= !$m&&$year===2027&&!$sales?"Plan anual":$h($range) ?> <?= $year ?></h2>
+<?php
+$demandPlan=(!$sales&&$year===2027&&!empty($team))?\App\Services\MarketDemandPlan::rental2027($team):[];
+$panels=$demandPlan?['plan'=>'Metas mensuales']:[];
+if($trend){
+    $panels['history']='Resultados por mes';
+    if(isset($search['crosses'][0]['outcome']))$panels['pivot']='Tabla dinámica';
+    if(!$sales&&!empty($search['timingGroups']))$panels['timing']='Por consultor';
+    if(!$sales&&!empty($search['scenario']))$panels['scenario']='Simulador';
+}
+?>
+<?php if($panels):?>
+<style>
+#comportamiento [data-trend]{background:#edf4f8;color:#184777;border:0;padding:8px 12px}
+#comportamiento [data-trend][aria-pressed=true]{background:#006d66;color:white}
+</style>
+<nav aria-label="Consultas del 2.2" style="gap:6px;flex-wrap:wrap">
+<?php foreach($panels as $key=>$caption):?>
+<button type="button" data-trend="<?= $key ?>" aria-controls="trend-<?= $key ?>" aria-pressed="<?= $key===array_key_first($panels)?'true':'false' ?>"><?= $caption ?></button>
+<?php endforeach ?></nav>
+<?php if($demandPlan):?><div id="trend-plan" data-trend-panel><?php require __DIR__.'/mercados_plan_demanda.php'; ?></div><?php endif ?>
+<?php endif ?>
+<div id="trend-history" data-trend-panel <?= $demandPlan&&$trend?'hidden':'' ?>>
+<?php if(!$closed):?><p class="warn"><?= $demandPlan?'Proyección sin resultados cerrados para este período.':'El período aún no tiene cierre.' ?></p>
 <?php elseif(!$trend):?><p class="warn"><?= isset($search['count'])&&$search['count']===0?'No se registraron búsquedas en este período.':'Falta conciliar la serie mensual con las búsquedas únicas del 2.1.' ?></p>
 <?php else:
 $series=$trend['series'];
@@ -31,35 +54,6 @@ $changeLabel=static fn($a,$b)=>$a?($b>$a?'+':'').number_format(100*($b-$a)/$a,1,
 <div class="card">Menor demanda<b><?= $h($extreme($trend['min'])) ?> · <?= $number($trend['min']) ?></b></div>
 <?php endif;endif ?>
 </div>
-<?php if(isset($search['crosses'][0]['outcome'])):?>
-<?php if(!$sales&&!empty($search['scenario']))require __DIR__.'/mercados_simulacion.php'; ?>
-<?php if(!$sales&&!empty($search['timingGroups']))require __DIR__.'/mercados_tiempos.php'; ?>
-<?php if(!$sales):
-$auditCounts=[];
-foreach($search['crosses'] as $item){
-    if($item['outcome'][0]!==\App\Services\MarketSearchAudit::RESULTS['silent'])continue;
-    foreach(\App\Services\MarketSearchAudit::FIELDS as $field=>$_){
-        $category=$item[$field][0];
-        $auditCounts[$field][$category]=($auditCounts[$field][$category]??0)+$item['count'];
-    }
-}
-?>
-<details><summary>Sin respuesta · <?= $number(array_sum($auditCounts['quote']??[])) ?> búsquedas de arriendo</summary>
-<p>Una búsqueda por identificador. Se toma el motivo de la última tarea perdida o postergada y se excluyen las búsquedas con entrega.</p>
-<div class="cards">
-<?php foreach(\App\Services\MarketSearchAudit::FIELDS as $key=>$caption):?>
-<div class="card"><strong><?= $caption ?></strong>
-<?php foreach($auditCounts[$key]??[] as $category=>$qty):?><p><?= $h($category) ?> · <strong><?= $number($qty) ?></strong></p><?php endforeach ?>
-</div><?php endforeach ?>
-</div>
-<p>La publicación coincide en barrio y tipo el día de la primera tarea. Puede incluir indicios de notas o anuncios. Solo la verificación histórica de requisitos y disponibilidad confirma compatibilidad.</p>
-<p>Horas hábiles de Bogotá. Cotización desde la primera tarea, retoma humana después de cotizar y antes del estudio. Se excluyen automatismos. La falta de registro no demuestra falta de gestión.</p>
-</details>
-<?php endif ?>
-<details><summary>Tabla dinámica · <?= $label ?> · <?= $year ?></summary>
-<?php $auditPivot=true;require __DIR__.'/mercados_perfiles_barrio.php';unset($auditPivot); ?>
-</details>
-<?php endif ?>
 <?php if($comparison):?>
 <?php require __DIR__."/mercados_negocios.php"; ?><h3><?= $year-1 ?> frente a <?= $year ?> · <?= $h($range) ?></h3>
 <?php if($compare):?><p>Alta y baja indican si el mes superó o quedó por debajo del promedio de su propio año en el período comparable. Promedios de <?= number_format($previousTrend['mean'],1,',','.') ?> y <?= number_format($trend['mean'],1,',','.') ?> búsquedas. Dos años dan una señal preliminar.</p><?php endif ?>
@@ -69,27 +63,32 @@ foreach($search['crosses'] as $item){
 <td <?= $pair['signal']==='Alta en ambos años'?'style="background:#dcf4ee;font-weight:700"':'' ?>><?= $h($pair['signal']) ?></td></tr>
 <?php endforeach ?>
 </tbody><tfoot><tr><th>Total</th><th><?= $number($priorTotal) ?></th><th><?= $number($search['count']) ?></th><th><?= sprintf('%+d',$search['count']-$priorTotal) ?></th><th><?= $changeLabel($priorTotal,$search['count']) ?></th><th></th></tr></tfoot></table></div>
-</details><details><summary>Ver tipos, barrios y variación mensual de <?= $year ?></summary>
-<?php elseif(isset($previousTrend)):?><p class="warn">No se pudo verificar la base comparable de <?= $year-1 ?>. No se interpreta como demanda cero.</p>
-<?php else:?><a class="btn" href="<?= $h(str_replace('month=0','month='.$m,$annualUrl)) ?>">Comparar con <?= $year-1 ?></a><?php endif ?>
-<div class="scroll"><table><thead><tr><th>Mes</th><th>Búsquedas</th><th>Variación mensual</th><th>Tipo más frecuente</th><th>Barrio o alternativas más frecuentes</th><th>Con presupuesto</th></tr></thead><tbody>
-<?php foreach($series as $i=>$entry):
-$n=$entry['n'];
-
-?>
-<tr><td><?= $months[$i] ?></td><td><div style="display:flex;align-items:center;gap:10px;min-width:130px"><span aria-hidden="true" style="flex:1;background:#eef4f8;border-radius:4px"><span style="display:block;background:<?= $n>$trend['mean']?'#00786d':'#49799d' ?>;height:12px;border-radius:4px;width:<?= round(100*$n/$trend['max'],2) ?>%"></span></span><strong><?= $number($n) ?></strong></div></td>
-<td><?= $entry['change']===null?'—':(($entry['change']>0?'+':'').number_format($entry['change'],1,',','.').' %') ?></td>
-<td class="wrap"><?= $h($entry['type']) ?></td><td class="wrap"><?= $h($entry['area']) ?></td><td><?= $entry['priced'] ?> de <?= $n ?></td></tr>
-<?php endforeach ?>
-</tbody></table></div>
-<p class="muted">Verde indica demanda superior al promedio. Tipo y barrio se calculan por separado e incluyen notas y anuncios. Las cifras entre paréntesis son búsquedas por opción. El guion indica que falta una base comparable.</p>
-<?php if($comparison):?></details><?php endif ?>
-
-<details><summary><?= $budget ?> · cobertura y rango más frecuente</summary>
-<p>Se usa el tope declarado o un único valor inferido de las notas. El precio del anuncio queda excluido. Con pocos datos, confirmar el presupuesto antes de segmentar.</p>
-<div class="scroll"><table><thead><tr><th>Mes</th><th>Declarados</th><th>Inferidos</th><th>Sin tope</th><th>Rango en COP</th></tr></thead><tbody>
-<?php foreach($series as $i=>$entry):?><tr><td><?= $months[$i] ?></td><td><?= $entry['confirmed'] ?></td><td><?= $entry['priced']-$entry['confirmed'] ?></td><td><?= $entry['n']-$entry['priced'] ?></td><td><?= $h($entry['budget']) ?></td></tr><?php endforeach ?>
-</tbody></table></div></details>
-<details><summary>¿Cómo se calcula?</summary><p>Se agrupa por identificador de búsqueda y operación, igual que en la tabla dinámica del 2.1. Una búsqueda con varias tareas o barrios cuenta una vez. Al consultar meses aislados puede reaparecer en otro período. Usa la vista anual para comparar. La variación divide el cambio de búsquedas por las del mes anterior. Las barras se comparan con el mayor volumen del período.</p></details>
+</details>
+<?php elseif(isset($previousTrend)):?><p>Sin comparación verificada del año anterior.</p>
+<?php else:?><a href="<?= $h(str_replace('month=0','month='.$m,$annualUrl)) ?>">Comparar con <?= $year-1 ?></a><?php endif ?>
+<?php if(!$comparison):?><div class="scroll"><table><tr><th>Mes</th><th>Búsquedas únicas</th></tr><?php foreach($series as $i=>$entry):?><tr><td><?= $months[$i] ?></td><td><?= $number($entry['n']) ?></td></tr><?php endforeach ?></table></div><?php endif ?>
 <?php endif ?>
+</div>
+<?php if(isset($panels['pivot'])):?>
+<div id="trend-pivot" data-trend-panel hidden>
+<p>Compara meses y resultados. Para estudiar pérdidas, selecciona «Sin respuesta» y cruza cotización con seguimiento en Arriendos. Cada búsqueda cuenta una vez en el período.</p>
+<?php $auditPivot=true;require __DIR__.'/mercados_perfiles_barrio.php';unset($auditPivot); ?>
+</div>
+<?php endif ?>
+<?php if(isset($panels['timing'])):?>
+<div id="trend-timing" data-trend-panel hidden><?php require __DIR__.'/mercados_tiempos.php'; ?></div>
+<?php endif ?>
+<?php if(isset($panels['scenario'])):?>
+<div id="trend-scenario" data-trend-panel hidden><?php require __DIR__.'/mercados_simulacion.php'; ?></div>
+<?php endif ?>
+<script>
+(()=>{
+ const root=document.getElementById('comportamiento');
+ const buttons=root.querySelectorAll('[data-trend]');
+ for(const button of buttons)button.addEventListener('click',()=>{
+   for(const b of buttons)b.setAttribute('aria-pressed',String(b===button));
+   for(const p of root.querySelectorAll('[data-trend-panel]'))p.hidden=p.id!==button.getAttribute('aria-controls');
+ });
+})();
+</script>
 </section>

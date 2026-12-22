@@ -201,6 +201,7 @@ final class AdvisorReviewController
         }
         $demandOnly=$view==='markets'&&$r->method()==='GET'&&$r->query('focus')==='demand'&&$r->query('portalPdf')===null;
         if($demandOnly){
+            if($r->query('trend')==='1')$previousTrend=[];
             $taskStatus=$r->query('task');
             $actionRows=[];
             try{
@@ -219,7 +220,6 @@ final class AdvisorReviewController
                 if($r->query('trend')==='1' && !empty($profile['search']['count'])){
                     try{$trendDeals=\App\Services\MarketDemandTrend::deals($year,$sales);}
                     catch(\Throwable){$trendDeals=[];}
-                    $previousTrend=[];
                     try{
                         $prior=\App\Services\MarketDemandProfile::load($year-1,$m?:1,$m?:$cut,$sales,true);
                         $previousTrend=\App\Services\MarketDemandTrend::summarize($prior['search']??[],$year-1,$m?:1,$m?:$cut);

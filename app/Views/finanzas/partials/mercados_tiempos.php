@@ -6,7 +6,7 @@ unset($timings['all']);
 $timings=['all'=>$company]+$timings;
 $timingRate=static fn(int $num,int $den)=>$den?$num.' de '.$den.' · '.number_format(100*$num/$den,1,',','.').' %':'—';
 ?>
-<details id="comparacion-tiempos">
+<details open id="comparacion-tiempos">
 <summary>Por consultor · <?= $company['silent']['n']??0 ?> sin respuesta y <?= $company['won']['n']??0 ?> con entrega</summary>
 <p>La comparación muestra qué proporción de cada grupo recibió atención en plazo. Cada búsqueda se asigna una vez al responsable de la última tarea del período. Las gestiones pueden corresponder a varios consultores.</p>
 <div class="scroll"><table>
