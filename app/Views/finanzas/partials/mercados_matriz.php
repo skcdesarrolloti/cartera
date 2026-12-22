@@ -18,6 +18,8 @@ $scope=$budgetScope??'total';
 $sumGoal=static fn($a,$b,$label)=>$a===null||$b===null?'Pendiente':$goalText($a+$b,$label);
 $offersCell=$goalText($totals['offers'],'Propuesta · total');
 if(isset($totals['digitalOffers']))$offersCell.='<small>De Mercadeo · '.$fmtGoal($totals['digitalOffers']).'</small>';
+$split=\App\Services\MarketAdSplit::build($channelAds??[],$model??[],$salesTargets??[]);
+$allocation=$split['periods'][$m]??[];
 $matrix=[
     ['Precaptaciones',$goalText($rentPlan[3]['target']??null),$goalText($totals['pre']),$sumGoal($rentPlan[3]['target']??null,$totals['pre'],'Presupuesto')],
     ['Captaciones',$goalText($rentPlan[5]['target']??null),$budgetOrPilot('captureGoal','captures'),$sumGoal($rentPlan[5]['target']??null,$totals['captureGoal']??$totals['captures'],isset($totals['captureGoal'])?'Presupuesto':'Incluye estimación')],
@@ -30,7 +32,7 @@ $matrix=[
     ['Valor de negocios',$goalText($rentAmount,'Cánones presupuestados',true),$goalText($totals['budget'],'Ventas presupuestadas',true),'Ver por línea'],
     ['Inventario necesario',$pending,$pending,$pending],
     ['Participación en portales',$pending,$pending,'100 % de uso<small>Propuesta · cupos simultáneos</small>'],
-    ['Inversión publicitaria por línea',$pending,$pending,$pending],
+    ['Inversión publicitaria por línea',$goalText($allocation['rent']??null,'Propuesta',true),$goalText($allocation['sale']??null,'Propuesta',true),$goalText($allocation['total']??null,'Presupuesto',true)],
 ];
 ?>
 <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
@@ -83,5 +85,5 @@ $rate=$person['taskRate'][$endMonth]??null;
 if(count($pre)!==$endMonth||$rate===null)continue;?>
 <p><?= $h($person['name']) ?> · Hasta <?= $h($months[$endMonth]??$endMonth) ?>, <?= $fmtGoal(array_sum($pre)) ?> precaptaciones × <?= $h($rate) ?> % de efectividad acumulada requieren <?= $fmtGoal(ceil(array_sum($pre)*$rate/100)) ?> precaptaciones con tarea. Falta medir cuántas se captan.</p>
 <?php endforeach;endif ?>
-<p>Por definir · Para el inventario se requiere rotación y disponibilidad por línea. Para los portales y la pauta se requiere distribuir los cupos y el gasto compartido.</p>
+<p>Por definir · Para el inventario se requiere rotación y disponibilidad por línea. Falta confirmar el reparto de cupos por línea y aprobar la distribución de la pauta.</p>
 </details>

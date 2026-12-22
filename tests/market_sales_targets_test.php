@@ -34,6 +34,25 @@ foreach(['marketing','digitalOffers'] as $metric){
     verifySales($sum===$channels[$metric]);
 }
 verifySales(Targets::portals([['rows'=>$pilot,'ref'=>[]]],0)===[]);
+$rent=['plan'=>array_map(fn($n)=>array_fill(0,11,0)+[11=>$n],[1219,221,151,144,89])];
+$ads=['annual'=>64580300,'months'=>array_fill(1,12,0)];
+foreach(['Finca raíz'=>13680000,'Proppit'=>10750000,'Ciencuadras'=>5654000,'Otros'=>34496300] as $name=>$amount){
+    $series=array_fill(1,12,0);
+    if($name==='Finca raíz')$series=array_fill(1,12,1140000);
+    else $series[12]=$amount;
+    foreach($series as $m=>$value)$ads['months'][$m]+=$value;
+    $ads['lines'][]=['name'=>$name,'months_values'=>$series];
+}
+$split=App\Services\MarketAdSplit::build($ads,$rent,$team);
+verifySales($split['periods'][0]['total']===64580300);
+foreach($split['periods'] as $n=>$part)verifySales($part['rent']+$part['sale']===($n?$ads['months'][$n]:64580300));
+$empty=Targets::reference([],1223,11);
+$references=Targets::allianceReferences([1223=>$empty,2997=>$team[0]['ref']+['price'=>290000000,'sales'=>1,'all'=>144]]);
+verifySales($references[1223]['teamPrice']==290000000&&$references[1223]['teamShare']===72.2222);
+$expanded=[...$team,['ref'=>$references[1223],'rows'=>[1=>$pilot[1]]]];
+$next=App\Services\MarketAdSplit::build($ads,$rent,$expanded);
+verifySales($next['periods'][0]['sale']>$split['periods'][0]['sale']&&$next['periods'][0]['total']===64580300);
+verifySales(array_sum(Targets::portals($expanded,0)['history'])===104);
 $annual=Targets::totals([['rows'=>$pilot]],0);
 verifySales([$annual['owners'],$annual['attributed'],$annual['offers'],$annual['digitalOffers']] === [126,88,88,64]);
 verifySales($pilot[1]['owners']===6&&$pilot[1]['attributed']===4&&$pilot[1]['digitalOffers']===3);

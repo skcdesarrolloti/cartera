@@ -24,12 +24,15 @@ final class MarketSalesTargets
                 'month_from'=>1,'month_to'=>$cut,'id_empleado'=>$id];
         }
         $history=$queries?AdvisorReview::readSeries($queries):[];
+        $references=[];
+        foreach(array_keys($plans) as $id)$references[$id]=self::reference($history,$id,$cut);
+        $references=self::allianceReferences($references);
         foreach($plans as $id=>&$plan){
-            $ref=self::reference($history,$id,$cut);
+            $ref=$references[$id];
             $edit=$params[$id]??[];
             $number=static fn($v,$default,$max,$min=0)=>is_numeric($v)&&$v>=$min&&$v<=$max?(float)$v:$default;
-            $price=$number($edit['price']??null,$ref['price'],1e13,1);
-            $share=$number($edit['share']??null,$ref['share'],100);
+            $price=$number($edit['price']??null,$ref['price']??$ref['teamPrice']??null,1e13,1);
+            $share=$number($edit['share']??null,$ref['share']??$ref['teamShare']??null,100);
             $buyers=$number($edit['buyers']??null,2,100,0.01);
             $rotation=$number($edit['rotation']??null,10,100,0.01);
             $inventory=(int)$number($edit['inventory']??null,0,100000);
@@ -41,6 +44,29 @@ final class MarketSalesTargets
         }
         unset($plan);
         return $plans;
+    }
+
+    /** Referencia provisional para alianzas con presupuesto, sin imputarles resultados del equipo. */
+    public static function allianceReferences(array $references):array
+    {
+        $sales=$value=$tickets=0;
+        $channels=array_fill(0,count(AdvisorReview::CHANNELS),0);
+        foreach($references as $id=>$ref){
+            if(isset(SalesReview::EXTERNAL[$id]))continue;
+            $sales+=$ref['sales'];
+            $value+=$ref['price']*$ref['sales'];
+            if($ref['share']===null)continue;
+            $tickets+=$ref['all'];
+            foreach($ref['channels'] as $i=>$n)$channels[$i]+=$n;
+        }
+        foreach(array_intersect_key($references,SalesReview::EXTERNAL) as $id=>$ref){
+            if(!$ref['price']&&$sales)$references[$id]['teamPrice']=round($value/$sales);
+            if(!$ref['all']&&$tickets&&array_sum($channels)){
+                $references[$id]['teamShare']=round(100*array_sum($channels)/$tickets,4);
+                $references[$id]['teamChannels']=$channels;
+            }
+        }
+        return $references;
     }
 
     public static function plans(array $data,int $year):array
@@ -125,10 +151,10 @@ final class MarketSalesTargets
         $included=0;
         foreach($plans as $plan){
             if($month&&!isset($plan['rows'][$month]))continue;
-            $weights=$plan['ref']['channels']??[];
-            if(!isset($plan['ref']['share'])||!array_sum($weights))return [];
+            $weights=$plan['ref']['teamChannels']??$plan['ref']['channels']??[];
+            if((!isset($plan['ref']['share'])&&!isset($plan['ref']['teamShare']))||!array_sum($weights))return [];
             $included++;
-            foreach($weights as $i=>$v)$out['history'][$i]+=$v;
+            if(!isset($plan['ref']['teamChannels']))foreach($weights as $i=>$v)$out['history'][$i]+=$v;
             foreach(['marketing','digitalOffers'] as $key){
                 $series=array_column($plan['rows'],$key);
                 if(in_array(null,$series,true))return [];

@@ -45,6 +45,12 @@ final class AdvisorReview
         }
         return $out;
     }
+    public static function adChannel(string $name):int
+    {
+        return match(mb_strtolower(trim($name))){
+            'finca raíz','finca raiz'=>0,'ciencuadras','cien cuadras'=>2,'proppit'=>3,default=>5
+        };
+    }
     public static function ads(array $record):array
     {
         $p=$record['plan']??[];
@@ -52,9 +58,7 @@ final class AdvisorReview
         $r=CurrencyExpenseBudgetService::calculate($p['currency_expense']);
         $b=[];
         foreach($r['lines'] as $line){
-            $key=match(mb_strtolower(trim($line['name']))){
-                'finca raíz','finca raiz'=>0,'ciencuadras','cien cuadras'=>2,'proppit'=>3,default=>5
-            };
+            $key=self::adChannel($line['name']);
             foreach($line['months_values'] as $m=>$v){
                 $b[$key]??=array_fill(1,12,0.);
                 $b[$key][$m]=$v===null||$b[$key][$m]===null?null:round($b[$key][$m]+$v,2);

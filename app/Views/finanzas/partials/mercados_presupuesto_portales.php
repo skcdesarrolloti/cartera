@@ -22,7 +22,7 @@ $actions=[
 ];
 ?>
 <h3 id="presupuesto-portales" style="scroll-margin-top:var(--bar-height,190px);margin-top:22px">Portales y canales digitales · <?= $h($goalPeriod) ?></h3>
-<p>Publicidad de la empresa · <b><?= $expenseText($adBudget) ?></b> · Cuenta 51951505. La distribución del gasto y de los cupos entre líneas está pendiente.</p>
+<p>Publicidad de la empresa · <b><?= $expenseText($adBudget) ?></b> · Cuenta 51951505. El reparto por línea es una propuesta. Los cupos requieren confirmación.</p>
 <?php if($withSale):?>
 <p><b>Ventas · <?= $fmtGoal($totals['marketing']) ?> compradores y <?= $fmtGoal($totals['digitalOffers']) ?> ofertas de compra.</b>
 <?php if($multiple!==null):?>
@@ -44,13 +44,14 @@ $buyers=$portals['marketing'][$i]??null;
 <?php if($scope==='total'):?><td><b><?= $fmtGoal($combined($expected,$buyers)) ?></b></td><?php endif ?>
 <td><?= $expenseText($periodExpense($channelAds['by'][$i]??[])) ?></td></tr>
 <?php endforeach ?>
-<?php if(isset($channelAds['by'][5])):?><tr><td>Sin asignar a un canal</td><td colspan="<?= $scope==='total'?4:($withSale?2:1) ?>">—</td><td><?= $expenseText($periodExpense($channelAds['by'][5])) ?></td></tr><?php endif ?>
+<?php if(isset($channelAds['by'][5])):?><tr><td>Publicidad compartida y reserva</td><td colspan="<?= $scope==='total'?4:($withSale?2:1) ?>">—</td><td><?= $expenseText($periodExpense($channelAds['by'][5])) ?></td></tr><?php endif ?>
 </tbody>
 <tfoot><tr><th>Total</th><?php if($withRent):?><th><?= $fmtGoal($digital) ?></th><?php endif ?>
 <?php if($withSale):?><th><?= $fmtGoal($totals['marketing']) ?></th><th><?= $fmtGoal($totals['digitalOffers']) ?></th><?php endif ?>
 <?php if($scope==='total'):?><th><?= $fmtGoal($combined($digital,$totals['marketing'])) ?></th><?php endif ?>
 <th><?= $expenseText($adBudget) ?></th></tr></tfoot>
 </table></div>
+<?php require __DIR__.'/mercados_reparto.php'; ?>
 <?php if($withSale):?>
 <small>Propuesta según el origen de los tickets de venta. Las ofertas son un avance de los compradores y no se suman como oportunidades.</small>
 <?php endif ?>

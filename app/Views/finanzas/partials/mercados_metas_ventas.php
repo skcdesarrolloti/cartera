@@ -16,6 +16,7 @@ $ally=isset(SalesReview::EXTERNAL[$personId]);
 ?>
 <h3><?= $h($plan['name']) ?> · <?= $ally?'Alianza · apoyo propuesto':'Plan comercial' ?></h3>
 <?php if($ally):?><small><?= $h(SalesReview::SUPPORT) ?></small><?php endif ?>
+<?php if(isset($ref['teamPrice'])||isset($ref['teamShare'])):?><p>Referencia provisional del equipo de Ventas por falta de historial propio · <?= isset($ref['teamPrice'])?'precio medio ':'' ?><?= isset($ref['teamShare'])?'participación y distribución digital':'' ?>. Se puede ajustar en los supuestos.</p><?php endif ?>
 <?php if(!$visible):?><p>Sin asignación para este mes.</p><?php continue;endif ?>
 <?php if(count($plan['rows'])<12):?><p>El presupuesto tiene <?= count($plan['rows']) ?> meses registrados. Se calculan solo los meses asignados.</p><?php endif ?>
 <div class="cards">
