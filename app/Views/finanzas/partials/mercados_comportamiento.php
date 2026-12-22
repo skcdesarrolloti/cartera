@@ -57,7 +57,7 @@ $changeLabel=static fn($a,$b)=>$a?($b>$a?'+':'').number_format(100*($b-$a)/$a,1,
 <?php if($comparison):?>
 <?php require __DIR__."/mercados_negocios.php"; ?><h3><?= $year-1 ?> frente a <?= $year ?> · <?= $h($range) ?></h3>
 <?php if($compare):?><p>Alta y baja indican si el mes superó o quedó por debajo del promedio de su propio año en el período comparable. Promedios de <?= number_format($previousTrend['mean'],1,',','.') ?> y <?= number_format($trend['mean'],1,',','.') ?> búsquedas. Dos años dan una señal preliminar.</p><?php endif ?>
-<div class="scroll"><table><thead><tr><th>Mes</th><th><?= $year-1 ?></th><th><?= $year ?></th><th>Diferencia</th><th>Cambio interanual</th><th>Patrón</th></tr></thead><tbody>
+<div class="scroll"><table data-guide="pattern"><thead><tr><th>Mes</th><th><?= $year-1 ?></th><th><?= $year ?></th><th>Diferencia</th><th>Cambio interanual</th><th>Patrón</th></tr></thead><tbody>
 <?php foreach($comparison as $i=>$pair):?>
 <tr><td><?= $months[$i] ?></td><td><?= $number($pair['before']) ?></td><td><?= $number($pair['now']) ?></td><td><?= sprintf('%+d',$pair['delta']) ?></td><td><?= $changeLabel($pair['before'],$pair['now']) ?></td>
 <td <?= $pair['signal']==='Alta en ambos años'?'style="background:#dcf4ee;font-weight:700"':'' ?>><?= $h($pair['signal']) ?></td></tr>
@@ -66,7 +66,7 @@ $changeLabel=static fn($a,$b)=>$a?($b>$a?'+':'').number_format(100*($b-$a)/$a,1,
 </details>
 <?php elseif(isset($previousTrend)):?><p>Sin comparación verificada del año anterior.</p>
 <?php else:?><a href="<?= $h(str_replace('month=0','month='.$m,$annualUrl)) ?>">Comparar con <?= $year-1 ?></a><?php endif ?>
-<?php if(!$comparison):?><div class="scroll"><table><tr><th>Mes</th><th>Búsquedas únicas</th></tr><?php foreach($series as $i=>$entry):?><tr><td><?= $months[$i] ?></td><td><?= $number($entry['n']) ?></td></tr><?php endforeach ?></table></div><?php endif ?>
+<?php if(!$comparison):?><div class="scroll"><table data-guide="months"><tr><th>Mes</th><th>Búsquedas únicas</th></tr><?php foreach($series as $i=>$entry):?><tr><td><?= $months[$i] ?></td><td><?= $number($entry['n']) ?></td></tr><?php endforeach ?></table></div><?php endif ?>
 <?php endif ?>
 </div>
 <?php if(isset($panels['pivot'])):?>

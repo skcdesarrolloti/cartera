@@ -47,7 +47,7 @@ $attributesByPanel=['estrato'=>['estratos_aceptados'],'destino'=>['destinacion',
 <details style="margin:12px 0;padding:12px;background:#eef6fa;border-radius:8px">
 <summary>Niveles de caracterización · <?= $number($physicalTotal) ?> con los cinco datos físicos · <?= $number($levels['complete']) ?> de ellas con presupuesto</summary>
 <p>Los cinco datos son barrio, tipo, estrato, área y habitaciones. Cada búsqueda aparece en una sola fila.</p>
-<div class="scroll"><table><thead><tr><th>Nivel</th><th>Datos disponibles</th><th>Búsquedas</th><th>% del total</th></tr></thead><tbody>
+<div class="scroll"><table data-guide="levels"><thead><tr><th>Nivel</th><th>Datos disponibles</th><th>Búsquedas</th><th>% del total</th></tr></thead><tbody>
 <?php foreach([
     'complete'=>['Completa','Cinco datos físicos y tope de presupuesto'],
     'partial'=>['Parcial','Cinco datos físicos, falta el tope'],
@@ -60,7 +60,7 @@ $attributesByPanel=['estrato'=>['estratos_aceptados'],'destino'=>['destinacion',
 <p>De los <?= $number($levels['complete']) ?> perfiles completos, <?= $number($search['directProfiles']) ?> tienen los seis datos declarados. Los demás incluyen notas o anuncios. Puedes filtrar cada grupo en <strong>Tabla dinámica</strong>.</p>
 <?php if(!$search['coverage']):?><p class="warn">Cobertura de anuncios pendiente. Estos niveles pueden cambiar al recuperar las fichas.</p><?php endif ?>
 </details>
-<div class="scroll"><table>
+<div class="scroll"><table data-guide="sources">
 <thead><tr><th>Dato</th><th>Declarado por el cliente</th><th>Inferido de notas e historial</th><th>Observado en anuncios</th><th>Sin dato</th><th>Total</th></tr></thead>
 <tbody>
 <?php foreach(['type'=>'Tipo de inmueble','area'=>'Ubicación','price'=>$budget] as $field=>$title):?>
@@ -78,7 +78,7 @@ $attributesByPanel=['estrato'=>['estratos_aceptados'],'destino'=>['destinacion',
 <?php foreach(['tipo'=>'types','precio'=>'budgets'] as $slug=>$dataset):?>
 <div data-part="<?= $slug ?>" hidden>
 <h3><?= $slug==='tipo'?'Tipo de inmueble':$budget.' · rangos de tope en COP' ?></h3>
-<div class="scroll"><table><thead><tr><th><?= $slug==='tipo'?'Tipo':'Rango' ?></th><th>Declarado</th><th>Inferido</th><?php if($slug==='tipo'):?><th>Observado</th><?php endif ?><th>Búsquedas</th><th>Participación</th></tr></thead><tbody>
+<div class="scroll"><table data-guide="bands"><thead><tr><th><?= $slug==='tipo'?'Tipo':'Rango' ?></th><th>Declarado</th><th>Inferido</th><?php if($slug==='tipo'):?><th>Observado</th><?php endif ?><th>Búsquedas</th><th>Participación</th></tr></thead><tbody>
 <?php foreach($search[$dataset] as $title=>$counts):?>
 <tr><td><?= $h($title) ?></td><td><?= $counts['direct'] ?></td><td><?= $counts['note'] ?></td><?php if($slug==='tipo'):?><td><?= $counts['ad'] ?></td><?php endif ?><td><?= $number($counts['count']) ?></td><td><?= number_format(100*$counts['count']/$total,1,',','.') ?> %</td></tr>
 <?php endforeach ?>
@@ -88,7 +88,7 @@ $attributesByPanel=['estrato'=>['estratos_aceptados'],'destino'=>['destinacion',
 <div data-part="<?= $slug ?>" hidden>
 <h3><?= $slug==='precio'?'Presupuesto mínimo y condiciones':$panels[$slug] ?></h3>
 <?php if(!$search['coverage']):?><p class="warn">Cruce con las fichas de inmuebles pendiente. Se conservan los datos del ticket.</p><?php endif ?>
-<div class="scroll"><table>
+<div class="scroll"><table data-guide="attributes">
 <thead><tr><th>Característica</th><th>Ficha de solicitud</th><th>Notas e historial</th><th>Anuncio consultado</th><th>Sin dato</th></tr></thead>
 <tbody>
 <?php foreach(array_intersect_key($search['attributes'],array_flip($fields)) as $attribute):?>
@@ -96,7 +96,7 @@ $attributesByPanel=['estrato'=>['estratos_aceptados'],'destino'=>['destinacion',
 <?php if(!$attribute['values']):?><?= $h($attribute['title']) ?> · Pendiente
 <?php else: uasort($attribute['values'],static fn($a,$b)=>$b['count']<=>$a['count']);?>
 <details open style="margin:0"><summary><?= $h($attribute['title']) ?></summary>
-<div style="max-height:235px;overflow:auto"><table>
+<div style="max-height:235px;overflow:auto"><table data-guide="values">
 <tr><th>Valor</th><th>Ficha</th><th>Notas</th><th>Anuncio</th></tr>
 <?php foreach($attribute['values'] as $value=>$counts):?>
 <tr><td><?= $h($value) ?></td><td><?= $number($counts['direct']) ?></td><td><?= $number($counts['note']) ?></td><td><?= $number($counts['ad']) ?></td></tr>
@@ -115,7 +115,7 @@ $attributesByPanel=['estrato'=>['estratos_aceptados'],'destino'=>['destinacion',
 <div data-part="barrios" hidden>
 <?php require __DIR__.'/mercados_barrios_resumen.php'; ?>
 <details><summary>Perfiles de búsqueda · origen de cada dato</summary>
-<div class="scroll" style="max-height:320px"><table>
+<div class="scroll" style="max-height:320px"><table data-guide="segments">
 <thead style="position:sticky;top:0"><tr><th>Tipo</th><th>Barrios</th><th>Búsquedas</th><th><?= $budget ?> · mediana del tope</th></tr></thead><tbody>
 <?php foreach($search['segments'] as $segment):?>
 <tr>
@@ -127,7 +127,7 @@ $attributesByPanel=['estrato'=>['estratos_aceptados'],'destino'=>['destinacion',
 <?php if($search['zones']):?>
 <details><summary>Barrios aceptados · una búsqueda puede mencionar varios</summary>
 <p>Los conteos por barrio se superponen. Usa el cuadro anterior para contar búsquedas.</p>
-<div class="scroll" style="max-height:260px"><table><tr><th>Barrio</th><th>Búsquedas</th></tr>
+<div class="scroll" style="max-height:260px"><table data-guide="zones"><tr><th>Barrio</th><th>Búsquedas</th></tr>
 <?php foreach($search['zones'] as $zone):?><tr><td><?= $h($zone['name']) ?></td><td><?= $zone['count'] ?></td></tr><?php endforeach ?>
 </table></div></details>
 <?php endif ?>
@@ -187,3 +187,5 @@ $attributesByPanel=['estrato'=>['estratos_aceptados'],'destino'=>['destinacion',
 
 <?php require __DIR__.'/mercados_comportamiento.php'; ?>
 <?php require __DIR__.'/mercados_acciones.php'; ?>
+
+<?php require __DIR__.'/mercados_ayudas_demanda.php'; ?>

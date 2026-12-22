@@ -17,7 +17,7 @@ $programYear=$year+1;
 <label>Meta anual de negocios<input id="sim-goal" type="number" min="1" step="1" value="<?= $programYear===2027?292:'' ?>"></label>
 </nav>
 <p id="sim-summary" aria-live="polite"></p>
-<div class="scroll"><table><thead><tr><th>Responsable</th><th>Búsquedas</th><th>Con entrega</th><th>Sin respuesta</th><th>Con mejora estimada en la base</th><th>Adicionales</th><th>Total simulado</th></tr></thead><tbody>
+<div class="scroll"><table data-guide="scenario"><thead><tr><th>Responsable</th><th>Búsquedas</th><th>Con entrega</th><th>Sin respuesta</th><th>Con mejora estimada en la base</th><th>Adicionales</th><th>Total simulado</th></tr></thead><tbody>
 <?php foreach($scenario as $person):?>
 <tr data-sim="<?= $h(json_encode(array_intersect_key($person,array_flip(['affected','priced','strict','wide','won'])))) ?>">
 <td><?= $h($person['name']) ?></td><td><?= $person['n'] ?></td><td><?= $person['won'] ?></td><td><?= $person['silent'] ?></td><td></td><td></td><td></td></tr>
@@ -25,7 +25,7 @@ $programYear=$year+1;
 </tbody></table></div>
 <details><summary>Metas y cálculo por responsable</summary>
 <p>Cada celda muestra los casos en plazo sobre la base de la etapa y los adicionales necesarios para alcanzar su meta. Las tres columnas pueden incluir la misma búsqueda.</p>
-<div class="scroll"><table><thead><tr><th>Responsable de la última tarea</th><th>Primer intento humano ≤ 1 h · 90 %</th><th>Cotización ≤ 2 h · 85 %</th><th>Retoma ≤ 8 h · 90 %</th></tr></thead><tbody>
+<div class="scroll"><table data-guide="targets"><thead><tr><th>Responsable de la última tarea</th><th>Primer intento humano ≤ 1 h · 90 %</th><th>Cotización ≤ 2 h · 85 %</th><th>Retoma ≤ 8 h · 90 %</th></tr></thead><tbody>
 <?php foreach($scenario as $person):?><tr><td><?= $h($person['name']) ?></td>
 <?php foreach(\App\Services\DemandTimeScenario::TARGETS as $k=>$pct):?><td><?= $person['ok'][$k] ?> de <?= $person['base'][$k] ?> · +<?= $person['gap'][$k] ?></td><?php endforeach ?>
 </tr><?php endforeach ?>

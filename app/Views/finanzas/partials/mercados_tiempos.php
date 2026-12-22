@@ -9,7 +9,7 @@ $timingRate=static fn(int $num,int $den)=>$den?$num.' de '.$den.' · '.number_fo
 <details open id="comparacion-tiempos">
 <summary>Por consultor · <?= $company['silent']['n']??0 ?> sin respuesta y <?= $company['won']['n']??0 ?> con entrega</summary>
 <p>La comparación muestra qué proporción de cada grupo recibió atención en plazo. Cada búsqueda se asigna una vez al responsable de la última tarea del período. Las gestiones pueden corresponder a varios consultores.</p>
-<div class="scroll"><table>
+<div class="scroll"><table data-guide="timing">
 <thead><tr><th>Consultor</th><th>Grupo</th><th>Búsquedas</th><th>Cotización ≤ 2 h</th><th>Retoma ≤ 8 h</th><th>Ambos plazos cumplidos</th></tr></thead>
 <tbody>
 <?php foreach($timings as $key=>$person):foreach(['silent'=>'Sin respuesta','won'=>'Con entrega'] as $group=>$title):
@@ -25,7 +25,7 @@ $stats=$person[$group]??[];
 </tbody></table></div>
 <p>La primera cotización se mide desde la creación de la primera tarea. La retoma es el primer intento humano o llamada saliente posterior a la cotización y anterior al estudio. Se excluyen automatismos. Los tiempos se calculan en horas hábiles de Bogotá.</p>
 <details><summary>Ver casos fuera de plazo, avances y datos pendientes</summary>
-<div class="scroll"><table><thead><tr><th>Consultor</th><th>Grupo</th><th>Cotización tardía</th><th>Sin cotización</th><th>Sin hora</th><th>Retoma tardía</th><th>Sin retoma</th><th>Estudio previo o en plazo</th><th>Retoma sin base</th></tr></thead><tbody>
+<div class="scroll"><table data-guide="late"><thead><tr><th>Consultor</th><th>Grupo</th><th>Cotización tardía</th><th>Sin cotización</th><th>Sin hora</th><th>Retoma tardía</th><th>Sin retoma</th><th>Estudio previo o en plazo</th><th>Retoma sin base</th></tr></thead><tbody>
 <?php foreach($timings as $key=>$person):foreach(['silent'=>'Sin respuesta','won'=>'Con entrega'] as $group=>$title):?>
 <tr><td><?= $h($person['name']) ?></td><td><?= $title ?></td>
 <?php foreach(['late','missing','unverified','delayed','absent','early','pending'] as $metric):?>

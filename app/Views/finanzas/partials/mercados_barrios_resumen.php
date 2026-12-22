@@ -11,7 +11,7 @@ $topLabel=$sales?'precio de compra':'canon mensual';
 <?php foreach([array_slice($districts,0,8),array_slice($districts,8)] as $more=>$list):if(!$list)continue;?>
 <?php if($more):?><details><summary>Ver los demás barrios (<?= count($list) ?>)</summary><?php endif ?>
 <div class="scroll">
-<table>
+<table data-guide="districts">
 <thead><tr><th>Barrio</th><th>Declarado</th><th>Inferido</th><th>Solo anuncio</th><th>Tipo más frecuente</th><th>Tope más frecuente · COP</th></tr></thead>
 <tbody>
 <?php foreach($list as $district):
@@ -28,7 +28,7 @@ $topLabel=$sales?'precio de compra':'canon mensual';
 </tr>
 <tr><td colspan="6" style="padding:0 8px">
 <details style="margin:0 0 6px"><summary>Ver detalle de <?= $h($district['name']) ?></summary>
-<div class="scroll"><table><thead><tr><th>Tipo · búsquedas</th><th>Tipo declarado / inferido / observado</th><th>Tope de <?= $topLabel ?> en COP</th><th>Búsquedas del rango</th><th>Tope declarado</th><th>Tope inferido</th></tr></thead>
+<div class="scroll"><table data-guide="districtDetail"><thead><tr><th>Tipo · búsquedas</th><th>Tipo declarado / inferido / observado</th><th>Tope de <?= $topLabel ?> en COP</th><th>Búsquedas del rango</th><th>Tope declarado</th><th>Tope inferido</th></tr></thead>
 <tbody>
 <?php foreach($district['types'] as $group):foreach($group['bands'] as $i=>$item):?>
 <tr>

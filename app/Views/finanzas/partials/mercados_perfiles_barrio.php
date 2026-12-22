@@ -61,11 +61,11 @@ $jsonPivot=static fn($data)=>json_encode($data,JSON_HEX_TAG|JSON_UNESCAPED_UNICO
 <div class="card">Con tope conocido o inferido<b id="<?= $prefix ?>-priced"></b></div>
 </div>
 <p class="muted">Cada búsqueda cuenta una vez. Las alternativas quedan juntas y puedes filtrar por cualquiera de los barrios. El color destaca las mayores cantidades o porcentajes de cada cruce.</p>
-<div class="scroll"><table id="<?= $prefix ?>-table"></table></div>
+<div class="scroll"><table data-guide="pivot" id="<?= $prefix ?>-table"></table></div>
 <p id="<?= $prefix ?>-empty" hidden>Sin coincidencias. Cambia los filtros o pulsa Restablecer.</p>
 <details id="<?= $prefix ?>-detail"><summary>Ver perfiles y fuentes de los datos</summary>
 <p>Los anuncios aportan atributos si hay una sola referencia y coinciden barrio y tipo. El precio publicado no sustituye al presupuesto. El mes y el medio corresponden a la última tarea del período. Los totales de Actividad cuentan tareas y pueden diferir.</p>
-<div class="scroll"><table id="<?= $prefix ?>-profiles"></table></div>
+<div class="scroll"><table data-guide="profiles" id="<?= $prefix ?>-profiles"></table></div>
 </details>
 </div>
 <script>
@@ -174,6 +174,7 @@ $jsonPivot=static fn($data)=>json_encode($data,JSON_HEX_TAG|JSON_UNESCAPED_UNICO
    cell(foot,'Total');
    for(const c of columns)cell(foot,format(cols.get(c),count));
    cell(foot,format(count,count));
+   table.dispatchEvent(new Event('pivot-render',{bubbles:true}));
  }
  let axes=[row.value,col.value];
  function update(event){

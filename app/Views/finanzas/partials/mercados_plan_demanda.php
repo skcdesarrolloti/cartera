@@ -3,7 +3,7 @@ $planRows=$m?[$m=>$demandPlan[$m]]:$demandPlan;
 $planTotals=array_map(static fn($idx)=>array_sum(array_column($planRows,$idx)),range(0,5));
 ?>
 <p>Para <?= $number($planTotals[0]) ?> entregas, el escenario requiere <strong><?= $number($planTotals[3]) ?> búsquedas distintas</strong>. De ellas, <?= $number($planTotals[4]) ?> corresponderían a Mercadeo. Una búsqueda puede generar varias tareas.</p>
-<div class="scroll"><table>
+<div class="scroll"><table data-guide="plan">
 <thead><tr><th>Mes</th><th>Entregas meta</th><th>Tareas del plan</th><th>De ellas, Mercadeo</th><th>Búsquedas estimadas</th><th>De ellas, Mercadeo</th><th>Otros orígenes</th></tr></thead>
 <tbody><?php foreach($planRows as $i=>$values):?>
 <tr><td><?= $months[$i] ?></td><?php foreach($values as $j=>$v):?><td <?= $j===4?'style="background:#e1f4ef;font-weight:700"':'' ?>><?= $number($v) ?></td><?php endforeach ?></tr>
