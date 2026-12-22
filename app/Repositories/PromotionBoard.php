@@ -50,6 +50,16 @@ final class PromotionBoard
         });
     }
 
+    public function pilotGoals(int $year,string $line,array $input,int $actor,int $version):void
+    {
+        $values=\App\Services\MarketPilot::goals($line,$input);
+        $this->change(function($data)use($year,$line,$values,$actor,$version){
+            if(($data['pilot24'][$year][$line]['version']??0)!==$version)throw new \RuntimeException();
+            $data['pilot24'][$year][$line]=['values'=>$values,'version'=>$version+1,'actor'=>$actor,'updated'=>date('c')];
+            return $data;
+        });
+    }
+
     public function configure(array $rules,int $actor):void
     {
         $this->change(function($data)use($rules,$actor){

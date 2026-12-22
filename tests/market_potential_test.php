@@ -14,5 +14,18 @@ foreach([false,true] as $sales){
  check24(array_sum(array_column($map['zones'],'uncertain'))===(int)$sales);
 }
 check24(P::stock([],$stock,true)===[]);
+$rental=$unit+['canon'=>2400000,'precio_venta'=>400000000,'area_m2'=>80,'estrato'=>5,'amoblado'=>'No','tipo'=>'Apartamento'];
+foreach([false,true] as $sale){
+ $sample=P::stock($directory,['inmuebles'=>[$rental,$rental]],$sale);
+ check24(count($sample['units'])===1&&$sample['units'][0]['rate']==($sale?5000000:30000));
+ check24($sample['units'][0]['furniture']==='Sin amoblar'&&$sample['units'][0]['stratum']==='5');
+ $defaults=\App\Services\MarketPilot::goals($sale?'venta':'arriendo');
+ check24(isset($defaults['clients'])&&array_key_exists('uplift',$defaults)!==$sale);
+ $input=array_map('strval',$defaults);
+ $input['cost']='30000';
+ check24(\App\Services\MarketPilot::goals($sale?'venta':'arriendo',$input)['cost']===30000);
+ $input['conversion']='101';
+ try{\App\Services\MarketPilot::goals($sale?'venta':'arriendo',$input);check24(false);}catch(InvalidArgumentException){}
+}
 check24(array_column(MarketUnmet::CONTROLS,1)===['100 %','100 %','Máximo 5 %']);
 echo "OK controles, barrios alternativos, líneas y oferta mixta\n";

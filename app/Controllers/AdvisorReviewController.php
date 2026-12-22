@@ -148,6 +148,31 @@ final class AdvisorReviewController
         $context=['year'=>$year,'advisor'=>$id,'periodo'=>$m];
         if($weekKey)$context['week']=$weekKey;
         $csrf=$_SESSION['advisor_review_csrf']??=bin2hex(random_bytes(32));
+        if($view==='markets'&&in_array($r->query('focus'),['review','demand'],true)&&$mayUpdate&&!$personalLine){
+            $pilotYear=max(\App\Services\MarketPilot::YEAR,$year);
+            $pilotStatus=$r->query('pilotStatus');
+            $pilotGoals=\App\Services\MarketPilot::goals($line);
+            $pilotVersion=0;
+            $savePilot=$r->method()==='POST'&&$r->post('pilot24')!==null;
+            if($savePilot&&(!$manager||!$actor||$year!==$pilotYear||$r->query('focus')!=='review'||!hash_equals($csrf,(string)$r->post('csrf','')))){
+                http_response_code(403);return;
+            }
+            try{
+                $pilotRepo=new \App\Repositories\PromotionBoard($db,$area);
+                if($savePilot){
+                    $pilotRepo->pilotGoals($year,$line,(array)$r->post('pilot24'),$actor,(int)$r->post('pilotVersion',-1));
+                    $pilotStatus='saved';
+                }else{
+                    $pilotRecord=$pilotRepo->read()['pilot24'][$pilotYear][$line]??[];
+                    $pilotGoals=($pilotRecord['values']??[])+$pilotGoals;
+                    $pilotVersion=$pilotRecord['version']??0;
+                }
+            }catch(\Throwable){$pilotStatus=$savePilot?'failed':'unavailable';}
+            if($savePilot){
+                header('Location: '.$url.'?'.http_build_query(['view'=>'markets','focus'=>'review','year'=>$year,'month'=>$m,'line'=>$line,'pilotStatus'=>$pilotStatus]).'#pilot24',true,303);
+                return;
+            }
+        }
         if($r->method()==='POST'&&$r->post('publicationTickets')!==null){
             if($view!=='markets'||!$manager||!$mayUpdate||!hash_equals($csrf,(string)$r->post('csrf',''))){
                 http_response_code(403);return;

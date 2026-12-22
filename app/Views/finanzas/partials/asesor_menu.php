@@ -132,11 +132,11 @@ foreach($tabs as $label=>$dest):?>
    if(<?= json_encode($workArea==='month'&&!$sales) ?>)Object.assign(aliases,{solicitudes:'evaluacion',desarrollo:'evaluacion'});
    if(<?= json_encode($supervision) ?>)Object.assign(aliases,{solicitudes:'reunion',acuerdos:'reunion',reunion:'solicitudes'});
    if(<?= json_encode($view==='markets') ?>)Object.assign(aliases,{
-     control23:'revision-mercadeo','kpi-piloto':'revision-mercadeo','presupuesto-portales':'objetivos-mercadeo',invisible:'objetivo-oferta',estrategia:'objetivo-oferta','historico-demanda':'objetivo-oferta',
+     pilot24:'revision-mercadeo',campaigns24:'acciones-mercadeo',control23:'revision-mercadeo','kpi-piloto':'revision-mercadeo','presupuesto-portales':'objetivos-mercadeo',invisible:'objetivo-oferta',estrategia:'objetivo-oferta','historico-demanda':'objetivo-oferta',
      portales:'mercado-canales',cupos:'mercado-canales',necesidades:'seguimiento',acuerdos:'seguimiento',solicitudes:'seguimiento'
    });
    const mapped=aliases[key]||key;
-   if(key==='control23'&&document.getElementById(key))document.getElementById(key).open=true;
+   if(['control23','pilot24','campaigns24'].includes(key)&&document.getElementById(key))document.getElementById(key).open=true;
    const local=[...sub.querySelectorAll('a:not([data-route])')];
    if(mapped==='mercado-canales'&&document.getElementById(mapped)&&!local.some(a=>a.hash==='#'+mapped)){
      const old=[...sub.children].find(a=>a.hash==='#'+mapped);

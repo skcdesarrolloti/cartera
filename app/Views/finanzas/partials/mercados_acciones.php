@@ -34,9 +34,7 @@ $controlYear=max($year,\App\Services\MarketUnmet::CONTROL_START);
 </tbody></table></div>
 <a href="?view=markets&amp;focus=review&amp;line=<?= $line ?>&amp;year=<?= $controlYear ?>&amp;month=<?= $m ?>#control23">Ver indicadores y fórmulas · <?= $controlYear ?></a>
 </details>
-<details><summary>2.4 · Validar zonas con poca presencia</summary>
-<p>Escoger un barrio del mapa con poca oferta y pocas búsquedas. Probar durante 14 días un formulario de interés sin anunciar inmuebles inexistentes. Registrar exposición, búsquedas únicas, barrios alternativos y presupuesto. Comparar con una zona similar con oferta y el mismo tiempo de exposición.</p>
-<p>Si ya hay consultas, confirmar primero la preferencia. Si la oferta es incierta, validar disponibilidad. No convertir un barrio sin consultas en cuota de captación.</p></details>
+<?php require __DIR__.'/mercados_piloto24.php'; ?>
 <?php
 $proposals=[];$calendar=[];
 foreach($trend['series']??[] as $i=>$entry){
