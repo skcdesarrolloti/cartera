@@ -9,6 +9,29 @@ final class PromotionScore
     // Propuesta de planeación por vigencia, independiente de Compensación.
     private const OWNER_PLAN=[2027=>['qualified'=>577,'captures'=>400]];
 
+    /** Subconjunto de la propuesta anual de Arriendos. No alimenta el puntaje. */
+    public static function demandPilot(int $year):array
+    {
+        $annual=self::OWNER_PLAN[$year]??null;
+        if(!$annual)return [];
+        $lines=[
+            ['Canon promedio','Propietarios de apartamentos en Manga y Crespo',8],
+            ['Volumen','Apartamentos en Blas de Lezo',6],
+            ['Estratos altos','Zona norte, Bocagrande y Castillogrande',6],
+            ['Diversificación','Locales, oficinas y bodegas',5],
+        ];
+        $monthly=array_sum(array_column($lines,2));
+        $captures=(int)ceil($monthly*self::PILOT_RATE/100);
+        $cycles=3;
+        $kpis=[
+            ['Eficacia','Oportunidades calificadas del piloto ÷ meta mensual de '.$monthly,'100 %'],
+            ['Eficiencia','Oportunidades calificadas ÷ contactos únicos de propietarios del piloto','≥ 70 %'],
+            ['Efectividad','Oportunidades que lograron captación ÷ oportunidades calificadas de la misma cohorte','≥ '.self::PILOT_RATE.' %'],
+            ['Productividad','Captaciones únicas originadas por el piloto en el mes',$captures.' captaciones'],
+        ];
+        return compact('year','annual','lines','monthly','captures','cycles','kpis')+['quality'=>95];
+    }
+
     public static function ownerPlan(int $year,array $goals,int $month,int $end=12):array
     {
         $annual=self::OWNER_PLAN[$year]??null;

@@ -72,6 +72,16 @@ $gap=$kpi['status']===''?max(0,$kpi['target']-$kpi['actual']):null;
 <?php endforeach ?>
 </tbody></table></div>
 <small>Los porcentajes de avisos y tickets corresponden al equipo de Promoción. «pp» significa puntos porcentuales. El guion indica que falta una meta o un dato verificable.</small>
+<?php $demandPilot=\App\Services\PromotionScore::demandPilot($year);if($demandPilot):?>
+<h3 id="kpi-piloto" style="margin-top:22px;scroll-margin-top:var(--bar-height,180px)">5. Indicadores de gestión del cargo · Mercadeo</h3>
+<p>Piloto de Arriendos · 90 días · <?= $year ?>. Metas mensuales en revisión, sin puntos adicionales ni cambios en Compensación.</p>
+<div class="scroll"><table><thead><tr><th>Indicador</th><th>Cómo se calcula</th><th>Meta mensual</th></tr></thead>
+<tbody><?php foreach($demandPilot['kpis'] as [$name,$formula,$target]):?>
+<tr><td><strong><?= $h($name) ?></strong></td><td class="wrap"><?= $h($formula) ?></td><td><?= $h($target) ?></td></tr>
+<?php endforeach ?></tbody></table></div>
+<p class="muted">Para evaluar se necesita identificar los contactos, oportunidades y captaciones del piloto. Se seguirá el mismo grupo de oportunidades de cada mes hasta su conversión. La productividad cuenta las captaciones por fecha de captación.</p>
+<a href="?view=markets&amp;focus=demand&amp;line=arriendo&amp;year=<?= $year ?>&amp;month=<?= $m ?>#acciones-mercadeo">Ver estrategias y metas del piloto</a>
+<?php endif ?>
 <?php if($hasCut):?>
 <div class="growth-alerts"><h3>Qué revisar</h3><ul>
 <?php foreach($promotion['rows'] as $kpi):?>

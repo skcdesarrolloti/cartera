@@ -10,8 +10,47 @@
 <?php
 $notice=['saved'=>'Tarea registrada para el mes de vencimiento.','existing'=>'Ya existe una tarea pendiente con este texto y origen.','error'=>'No se pudo registrar. Verifica acción, responsable y fecha.','unavailable'=>'No se pudo consultar el registro de compromisos.'];
 if(isset($notice[$taskStatus??''])):?><p role="status" class="warn"><?= $notice[$taskStatus] ?></p><?php endif ?>
-<?php if($closed&&!empty($search['count'])):
+<?php
 $proposals=[];
+$pilotPlan=\App\Services\PromotionScore::demandPilot($year) ?: \App\Services\PromotionScore::demandPilot($year+1);
+if($pilotPlan):
+$planYear=$pilotPlan['year'];
+$priorities=[
+    ['Incrementar el canon promedio','Campañas de propietarios en Manga y Crespo, explorando apartamentos de $3 a $4 millones.','Canon promedio de captaciones y colocaciones'],
+    ['Fortalecer el volumen','Campañas para apartamentos de dos y tres habitaciones en Bosque, Torices y Parque Heredia.','Oportunidades calificadas y negocios'],
+    ['Penetrar estratos altos','Explorar Bocagrande, Castillogrande, Manga, Crespo y otras zonas de estratos 5 y 6.','Participación de nuevas captaciones de estratos altos'],
+    ['Fortalecer Ventas','Campañas diferenciadas de apartamentos en Manga y casas en Las Gaviotas.','Compradores calificados, ofertas y cierres'],
+    ['Diversificar el portafolio','Campañas especializadas para propietarios de locales, oficinas y bodegas.','Captaciones comerciales calificadas'],
+    ['Mejorar la información','Formularios que identifiquen preferencias, presupuesto y urgencia.','Porcentaje de caracterización completa']
+];
+?>
+<h2 style="margin-top:22px">7. ¿Qué debe hacer Mercadeo?</h2>
+<p>Con estos resultados propongo seis líneas de actuación para <?= $planYear ?>.</p>
+<div class="scroll"><table><thead><tr><th>Estrategia</th><th>Acción de Mercadeo</th><th>Indicador de seguimiento</th></tr></thead>
+<tbody><?php foreach($priorities as [$goal,$action,$metric]):?>
+<tr><td class="wrap"><strong><?= $h($goal) ?></strong></td><td class="wrap"><?= $h($action) ?></td><td class="wrap"><?= $h($metric) ?></td></tr>
+<?php endforeach ?></tbody></table></div>
+<h3>4. Piloto de 90 días · Arriendos · <?= $planYear ?></h3>
+<p>Metas propuestas para tres períodos de 30 días. Las oportunidades de propietarios se cuentan una sola vez según la estrategia principal.</p>
+<div class="scroll"><table><thead><tr><th>Estrategia</th><th>Foco del piloto</th><th>Mes 1</th><th>Mes 2</th><th>Mes 3</th><th>90 días</th></tr></thead>
+<tbody>
+<?php foreach($pilotPlan['lines'] as [$strategy,$focus,$qty]):?>
+<tr><td><?= $h($strategy) ?></td><td class="wrap"><?= $h($focus) ?></td>
+<?php for($i=0;$i<$pilotPlan['cycles'];$i++):?><td><?= $qty ?></td><?php endfor ?><td><?= $qty*$pilotPlan['cycles'] ?></td></tr>
+<?php endforeach ?>
+<tr><td>Calidad de datos</td><td class="wrap">Fichas con los seis datos confirmados ÷ búsquedas únicas del piloto</td>
+<?php for($i=0;$i<=$pilotPlan['cycles'];$i++):?><td>≥ <?= $pilotPlan['quality'] ?> %</td><?php endfor ?></tr>
+</tbody><tfoot>
+<?php foreach(['monthly'=>'Oportunidades calificadas','captures'=>'Captaciones de Mercadeo'] as $key=>$caption):?>
+<tr><th colspan="2"><?= $caption ?></th><?php for($i=0;$i<$pilotPlan['cycles'];$i++):?><th><?= $pilotPlan[$key] ?></th><?php endfor ?><th><?= $pilotPlan[$key]*$pilotPlan['cycles'] ?></th></tr>
+<?php endforeach ?>
+</tfoot></table></div>
+<p><strong>Incluido en el 1.1</strong> · El piloto aporta <?= $pilotPlan['monthly']*$pilotPlan['cycles'] ?> de las <?= $pilotPlan['annual']['qualified'] ?> oportunidades y <?= $pilotPlan['captures']*$pilotPlan['cycles'] ?> de las <?= $pilotPlan['annual']['captures'] ?> captaciones anuales propuestas para Mercadeo. Ventas mantiene sus propias metas.</p>
+<p class="muted">El porcentaje de fichas completas se calcula sobre el conjunto de búsquedas del período. La prueba de volumen se concentra en Blas de Lezo dentro de la estrategia general.</p>
+<a class="btn" style="display:inline-block" href="?view=markets&amp;focus=review&amp;scope=arriendo&amp;line=arriendo&amp;year=<?= $planYear ?>&amp;month=0#kpi-piloto">5. Ver los cuatro indicadores en los KPI del cargo →</a>
+<?php endif ?>
+<h3 style="margin-top:22px">Propuestas por barrio · <?= $label ?> · <?= $h($range) ?> <?= $year ?></h3>
+<?php if($closed&&!empty($search['count'])):
 foreach($search['districts'] as $district){
     $top=$district['types'][0];
     $band=$top['bands'][0];
@@ -26,22 +65,7 @@ foreach($search['districts'] as $district){
     }
     $proposals[]=[$zone,$evidence,$action];
 }
-$priorities=[
-    ['Valor promedio','Probar una campaña para propietarios de inmuebles de mayor valor y comparar el resultado con el presupuesto.',$sales?'Precio medio vendido':'Canon medio entregado'],
-    ['Volumen','Probar anuncios por tipo y zona con demanda repetida. Confirmar qué alternativas aceptaría cada interesado.','Oportunidades calificadas y cierres'],
-    ['Estratos 5 y 6','Validar la preferencia de estrato y probar captación de propietarios en las zonas confirmadas.','Participación de estratos 5 y 6 en captaciones'],
-    ['Ventas','Separar campañas para inversión y vivienda propia. Confirmar financiación y tope de compra.','Compradores calificados, ofertas y ventas'],
-    ['Diversificación','Separar locales, oficinas y bodegas. Preguntar uso y área antes de promocionar.','Captaciones comerciales calificadas'],
-    ['Calidad de datos','Solicitar barrios alternativos, presupuesto y urgencia en el primer contacto.','Porcentaje de búsquedas con ficha completa']
-];
 ?>
-<h3 style="margin-top:20px">2.1 · Estrategias propuestas</h3>
-<p>Las propuestas se basan en el período consultado. Solo las tareas guardadas generan compromisos.</p>
-<div class="scroll"><table><thead><tr><th>Objetivo</th><th>Acción propuesta</th><th>Cómo medirla</th></tr></thead><tbody>
-<?php foreach($priorities as [$goal,$action,$metric]):if(!$sales&&$goal==='Ventas')continue;?>
-<tr><td><?= $goal ?></td><td class="wrap"><?= $action ?></td><td class="wrap"><?= $metric ?></td></tr>
-<?php endforeach ?>
-</tbody></table></div>
 <details><summary>Acciones por barrio · <?= count($proposals) ?> zonas</summary>
 <div class="scroll" style="max-height:340px"><table><tr><th>Barrio</th><th>Señal del período</th><th>Acción</th></tr>
 <?php foreach($proposals as [$zone,$evidence,$action]):?><tr><td><?= $h($zone) ?></td><td class="wrap"><?= $h($evidence) ?></td><td class="wrap"><?= $h($action) ?></td></tr><?php endforeach ?>
@@ -72,9 +96,10 @@ $priorities=[
 <small>Se registra en el mes de vencimiento con la línea y el período de origen.</small>
 </form></details>
 <?php endif ?>
-<h3 style="margin-top:20px">Tareas del período y pendientes anteriores</h3>
+<details><summary>Tareas del período y pendientes anteriores</summary>
 <?php if(empty($actionRows)):?><p>Sin tareas visibles para este filtro.</p><?php endif ?>
 <?php foreach($actionRows??[] as $entry):?>
 <p><strong><?= $h($entry['estado']) ?></strong> · <?= $h($entry['responsable']) ?> · <?= $h($entry['plazo']) ?><br><?= $h($entry['accion']) ?></p>
 <?php endforeach ?>
+</details>
 </section>
