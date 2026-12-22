@@ -43,7 +43,8 @@ $budget=$sales?'Precio de compra':'Canon mensual';
 <p class="muted">Lee cada fila por separado. Cada búsqueda cuenta una vez por dato, de izquierda a derecha. El precio del anuncio nunca se usa como presupuesto.</p>
 <?php if($search['open']):?><p>Ubicación declarada incluye <?= $search['open'] ?> búsquedas sin preferencia de barrio.</p><?php endif ?>
 <?php if($search['conflicts']):?><p class="warn"><?= $search['conflicts'] ?> búsquedas con varios topes en las notas. Quedan sin dato hasta confirmar el valor.</p><?php endif ?>
-<h3>Perfiles de búsqueda · origen de cada dato</h3>
+<?php require __DIR__.'/mercados_barrios_resumen.php'; ?>
+<details><summary>Perfiles de búsqueda · origen de cada dato</summary>
 <div class="scroll" style="max-height:320px"><table>
 <thead style="position:sticky;top:0"><tr><th>Tipo</th><th>Barrios</th><th>Búsquedas</th><th><?= $budget ?> · mediana del tope</th></tr></thead><tbody>
 <?php foreach($search['segments'] as $segment):?>
@@ -52,6 +53,7 @@ $budget=$sales?'Precio de compra':'Canon mensual';
 <td><?= $number($segment['count']) ?></td><td><?= $money($segment['median']) ?><?php if($segment['priced']):?><br><small><?= $labels[$segment['origin']['price']] ?></small><?php endif ?></td></tr>
 <?php endforeach ?>
 </tbody></table></div>
+</details>
 <?php if($search['zones']):?>
 <details><summary>Barrios aceptados · una búsqueda puede mencionar varios</summary>
 <p>Los conteos por barrio se superponen. Usa el cuadro anterior para contar búsquedas.</p>

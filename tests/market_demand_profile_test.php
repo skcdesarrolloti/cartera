@@ -13,6 +13,13 @@ $rows=[
 ];
 $s=Profile::profile($rows,false);
 checkDemand($s['count']===3 && $s['complete']===2 && $s['open']===1 && $s['typed']===2);
+checkDemand(count($s['districts'])===2);
+foreach($s['districts'] as $district){
+    checkDemand($district['direct']===2 && $district['count']===2);
+    $bands=$district['types'][0]['bands'];
+    checkDemand(array_column($bands,'name')===['$2.000.000 a menos de $3.000.000','$4.000.000 a menos de $5.000.000']);
+    checkDemand(array_sum(array_column($bands,'count'))===2);
+}
 checkDemand(count($s['zones'])===2 && $s['zones'][0]['count']===2 && $s['segments'][0]['median']===3000000.0);
 checkDemand(Profile::profile($rows,true)['priced']===0 && !Profile::profile([[]],true));
 checkDemand($s['sources']['type']['ad']===1 && $s['sources']['area']['ad']===0);
@@ -35,6 +42,8 @@ foreach([false,true] as $sale){
     checkDemand($p['segments'][0]['origin']['type']==='ad' && $p['segments'][0]['area']==='MANGA');
     checkDemand($p['segments'][0]['median']===($sale?280000000.0:1500000.0));
     checkDemand(array_sum(array_column($p['segments'],'count'))===2);
+    checkDemand($p['districts'][0]['note']===1 && $p['districts'][0]['count']===2);
+    if($sale)checkDemand($p['districts'][0]['types'][0]['bands'][0]['name']==='$250.000.000 a menos de $400.000.000');
 }
 $chain[1]['demanda']['extraidos_de_texto'][]=['campo'=>'canon_tope','valor'=>2000000];
 checkDemand(Profile::profile($chain,false)['conflicts']===1);
@@ -49,6 +58,7 @@ ob_start();
 require __DIR__.'/../app/Views/finanzas/partials/asesor_menu.php';
 require __DIR__.'/../app/Views/finanzas/partials/mercados.php';
 $html=ob_get_clean();
+checkDemand(str_contains($html,'Ver detalle de Manga') && str_contains($html,'$2.000.000 a menos de $3.000.000'));
 checkDemand(str_contains($html,'value="demand"') && str_contains($html,'Centro o Manga') && str_contains($html,'line=venta&amp;year=2026&amp;month=4'));
 $cut=0;
 ob_start();

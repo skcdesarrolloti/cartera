@@ -100,6 +100,18 @@ final class MarketDemandProfile
         return [$notes,$ads,$prices];
     }
 
+    private static function budgetBand(?float $price,array $limits):string
+    {
+        if($price===null)return 'Por confirmar';
+        $cop=static fn($n)=>'$'.number_format($n,0,',','.');
+        $low=0;
+        foreach($limits as $high){
+            if($price<$high)return ($low?$cop($low).' a menos de ':'Menos de ').$cop($high);
+            $low=$high;
+        }
+        return $cop($low).' o más';
+    }
+
     public static function profile(array $rows,bool $sales,?string $through=null):array
     {
         $latest=$chains=[];
@@ -110,7 +122,8 @@ final class MarketDemandProfile
             $chains[$key][]=$row;
             if(!isset($latest[$key]) || $row['creada']>=$latest[$key]['creada'])$latest[$key]=$row;
         }
-        $segments=$zones=[];
+        $segments=$zones=$districts=[];
+        $limits=OfferProjection::options()['bands'][$sales?'venta':'arriendo'];
         $sources=array_fill_keys(['type','area','price'],array_fill_keys(['direct','note','ad','missing'],0));
         $conflicts=0;
         $typed=$located=$open=$priced=$complete=0;
@@ -155,6 +168,28 @@ final class MarketDemandProfile
             $segments[$key]??=['type'=>implode(' o ',$values['type'])?:'Sin dato','area'=>implode(' o ',$values['area'])?:'Por confirmar','origin'=>$origin,'count'=>0,'prices'=>[]];
             $segments[$key]['count']++;
             if($price!==null)$segments[$key]['prices'][]=(float)$price;
+            if(!$free && $values['area']){
+                $typeLabel=$segments[$key]['type'];
+                $band=self::budgetBand($price===null?null:(float)$price,$limits);
+                $distinct=[];
+                foreach($values['area'] as $area)$distinct[DistrictCoverage::key($area)]=$area;
+                foreach($distinct as $code=>$area){
+                    $districts[$code]??=['name'=>$area,'direct'=>0,'note'=>0,'ad'=>0,'count'=>0,'types'=>[]];
+                    $district=&$districts[$code];
+                    $district['count']++;
+                    $district[$origin['area']]++;
+                    $typeKey=DistrictCoverage::key($typeLabel);
+                    $district['types'][$typeKey]??=['name'=>$typeLabel,'count'=>0,'direct'=>0,'note'=>0,'ad'=>0,'missing'=>0,'priced'=>0,'bands'=>[]];
+                    $group=&$district['types'][$typeKey];
+                    $group['count']++;
+                    $group['priced']+=(int)($price!==null);
+                    $group[$origin['type']]++;
+                    $group['bands'][$band]??=['name'=>$band,'count'=>0,'direct'=>0,'note'=>0,'missing'=>0];
+                    $group['bands'][$band]['count']++;
+                    $group['bands'][$band][$origin['price']]++;
+                    unset($group,$district);
+                }
+            }
         }
         foreach($segments as &$s){
             sort($s['prices']);
@@ -167,6 +202,15 @@ final class MarketDemandProfile
         $order=static fn($a,$b)=>$b['count']<=>$a['count'];
         usort($segments,$order);
         usort($zones,$order);
-        return ['count'=>count($latest)]+compact('typed','located','open','priced','complete','segments','zones','sources','conflicts');
+        foreach($districts as &$district){
+            usort($district['types'],$order);
+            foreach($district['types'] as &$group){
+                usort($group['bands'],static fn($a,$b)=>($a['missing']>0)<=>($b['missing']>0) ?: $order($a,$b));
+            }
+            unset($group);
+        }
+        unset($district);
+        usort($districts,static fn($a,$b)=>($b['direct']+$b['note'])<=>($a['direct']+$a['note']) ?: $order($a,$b) ?: strcasecmp($a['name'],$b['name']));
+        return ['count'=>count($latest)]+compact('typed','located','open','priced','complete','segments','zones','sources','conflicts','districts');
     }
 }
