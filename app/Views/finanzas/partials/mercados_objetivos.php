@@ -1,5 +1,7 @@
 <?php
 $growth=$marketData['growth']??[];
+$sales??=false;
+$line??=$sales?'venta':'arriendo';
 $goalPeriod=($m?$months[$m]:'Todo el año').' '.$year;
 $hasCut=$cut>0&&$m<=$cut;
 $fmtGoal=static fn($n)=>$n===null?'—':number_format($n,0,',','.');
