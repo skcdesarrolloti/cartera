@@ -24,6 +24,10 @@ foreach($modules as $key=>$label){
 <br><?php endif ?><small>Inteligencia inmobiliaria · <?= $workArea==='markets'?'Mercadeo':($sales?'Ventas':'Arriendos') ?></small>
 <h1><?= $workLabels[$workArea] ?></h1></div>
 <form method="get" id="advisor-year">
+<?php if(!empty($portalOnly)): ?>
+<input type="hidden" name="focus" value="portals"><input type="hidden" name="portalTab" value="<?= $h($portalTab) ?>">
+<?php if($portalErrors): ?><input type="hidden" name="errors" value="1"><?php endif ?>
+<?php endif ?>
 <?php if(!empty($teamTiming)):?><input type="hidden" name="timing" value="1"><?php endif ?>
 <?php if(!empty($demandOnly)):?><input type="hidden" name="focus" value="demand"><input type="hidden" name="consulta" value="<?= bin2hex(random_bytes(8)) ?>"><?php endif ?>
 <?php if(!empty($inventoryOnly)):?><input type="hidden" name="focus" value="inventory"><?php endif ?>
@@ -48,7 +52,7 @@ foreach($modules as $key=>$label){
 <?php foreach($weeks as $start=>$end):if($period&&(int)substr($start,5,2)!==$period&&(int)substr($end,5,2)!==$period)continue;?>
 <option value="<?= $start ?>" <?= $start===($weekKey??$from)?'selected':'' ?>><?= date('d/m',strtotime($start)) ?> – <?= date('d/m',strtotime($end)) ?></option><?php endforeach ?></select></label>
 <?php elseif(!empty($weekKey)):?><input type="hidden" name="week" value="<?= $weekKey ?>"><?php endif ?>
-<button><?= !empty($demandOnly)?'Actualizar todo el 2.1':($sales&&$workArea!=='markets'?'Consultar y actualizar':'Aplicar') ?></button>
+<button><?= !empty($portalOnly)?'Actualizar':(!empty($demandOnly)?'Actualizar todo el 2.1':($sales&&$workArea!=='markets'?'Consultar y actualizar':'Aplicar')) ?></button>
 </form></div>
 <nav class="report-nav" aria-label="Secciones de <?= $workLabels[$workArea] ?>">
 <?php
@@ -71,7 +75,7 @@ if($workArea==='month'){
         if(!empty($showRequests))$tabs['Evaluación y compromisos']='#solicitudes';
     }
 }elseif($workArea==='markets'){
-    $markets=$view==='markets'&&empty($growthOnly)&&empty($inventoryOnly)&&empty($demandOnly)?'':$to('markets');
+    $markets=$view==='markets'&&empty($growthOnly)&&empty($inventoryOnly)&&empty($demandOnly)&&empty($portalOnly)?'':$to('markets');
     $tabs['Objetivos de Mercadeo']=(!empty($growthOnly)&&empty($reviewOnly)?'':$to('markets').'&focus=growth').'#objetivos-mercadeo';
     $tabs['2.1 Caracterización de la demanda']=(!empty($demandOnly)?'':$to('markets').'&focus=demand').'#caracterizacion';
     $tabs['2.2 Comportamiento de la demanda']=(isset($previousTrend)?'':$to('markets').'&focus=demand&trend=1').'#comportamiento';
@@ -80,6 +84,9 @@ if($workArea==='month'){
     $tabs['Gestión del inventario']=($markets&&empty($inventoryOnly)?$markets.'&focus=inventory':'').'#inventario';
     $tabs['Captación y propietarios']=$markets.'#origenes';
     $tabs['Mercado y publicidad']=$view==='marketing'&&$year!==2027?'#historico':$markets.'#mercado-canales';
+    if(!empty($portalOnly))$tabs['Mercado y publicidad']='#mercado-canales';
+    elseif(!empty($canDiagnose)&&$view==='markets'&&empty($legacyPortal))
+        $tabs['Mercado y publicidad']=$to('markets').'&focus=portals#mercado-canales';
     $tabs['Acciones de Mercadeo']=(isset($previousTrend)?'':$to('markets').'&focus=demand&trend=1').'#acciones-mercadeo';
     $tabs['Plan y seguimiento']=$view==='marketing'&&$year===2027?'#plan':$markets.'#seguimiento';
     if(!empty($reviewOnly))$tabs['Resultados y valoración']='#revision-mercadeo';
@@ -91,7 +98,7 @@ if($workArea==='month'){
     if(!$sales||!empty($showRequests))$tabs['Reuniones y compromisos']=$super.(!$sales&&!empty($canReview)&&isset($data['development']['questions'])?'#reunion':'#solicitudes');
     if(!$sales)$tabs['Seguimiento semanal']=$view==='weekly'?'#corte':$to('weekly');
     if(!empty($mayUpdate))$tabs['Seguimiento a Mercadeo']=$to('markets','#necesidades');
-    if(!empty($canDiagnose)&&!empty($mayUpdate))$tabs['Portales']=$to('markets','#portales');
+    if(!empty($canDiagnose)&&!empty($mayUpdate))$tabs['Portales']=$to('markets').'&focus=portals#mercado-canales';
 }
 if(!empty($teamTiming))foreach($tabs as $key=>$target){
     if($target!=='#tiempos-equipo'&&str_starts_with($target,'#'))$tabs[$key]=$to('month',$target);
@@ -104,7 +111,7 @@ foreach($tabs as $label=>$dest):?>
 <nav id="market-links" style="display:flex;flex-wrap:wrap;gap:6px 18px;padding:10px 4px;font-size:.9rem">
 <span data-tab="objetivo-oferta" hidden><a href="#objetivo-oferta">Necesidades futuras</a> · <a href="#invisible">Demanda invisible</a> · <a href="#estrategia">Solicitudes y cobertura</a> · <a href="#historico-demanda">Demanda histórica</a></span>
 <span data-tab="inventario" hidden><a href="<?= $h($base.\App\Controllers\RentalDemandController::PATH.'?'.http_build_query(['view'=>'precios','year'=>$year,'month'=>$period,'advisor'=>0,'origin'=>'markets','backAdvisor'=>$selectedAdvisor,'backLine'=>$line])) ?>">Inteligencia de precios</a></span>
-<?php if(!empty($canDiagnose)):?><span data-tab="mercado-canales" hidden><a href="#portales">Diagnóstico de portales</a> · <a href="#cupos">Cupos</a></span><?php endif ?>
+<?php if(!empty($canDiagnose)&&empty($portalOnly)):?><span data-tab="mercado-canales" hidden><a href="#portales">Diagnóstico de portales</a> · <a href="#cupos">Cupos</a></span><?php endif ?>
 <span data-tab="<?= $year===2027?'seguimiento':'mercado-canales' ?>" hidden><a href="<?= $h($to('marketing')) ?>"><?= $year===2027?'Plan de mercadeo y calendario':'Canales y publicidad' ?></a></span>
 <span data-tab="seguimiento" hidden><a href="#necesidades">Gestión de necesidades inmobiliarias</a> · <a href="#acuerdos">Compromisos</a><?php if(!empty($showRequests)):?> · <a href="#solicitudes">Solicitudes</a><?php endif ?></span>
 </nav>
@@ -129,6 +136,10 @@ foreach($tabs as $label=>$dest):?>
    });
    const mapped=aliases[key]||key;
    const local=[...sub.querySelectorAll('a:not([data-route])')];
+   if(mapped==='mercado-canales'&&document.getElementById(mapped)&&!local.some(a=>a.hash==='#'+mapped)){
+     const old=[...sub.children].find(a=>a.hash==='#'+mapped);
+     if(old)local.push(old);
+   }
    const matched=local.find(a=>a.hash==='#'+mapped)||local.find(a=>a.hash==='#'+key)||(key==='acuerdos'&&local.find(a=>a.hash==='#solicitudes'))||local[0]||sub.firstElementChild;
    for(const a of sub.children) a===matched?a.setAttribute('aria-current','location'):a.removeAttribute('aria-current');
    reveal(sub,matched);

@@ -1,0 +1,64 @@
+<?php
+declare(strict_types=1);
+namespace App\Services;
+
+final class MarketPortals
+{
+    public const TABS=[
+        'origen'=>'Primer contacto','cupos'=>'Contratos y cupos','resultados'=>'Resultados y costos',
+        'lectura'=>'Lectura diaria','conciliacion'=>'Inventario por línea','anuncios'=>'Anuncios y errores',
+        'pendientes'=>'Pendientes',
+    ];
+
+    public static function query(string $tab,int $year,int $month,bool $sales,int $cursor,bool $errors,string $today):array
+    {
+        if(!isset(self::TABS[$tab])||$tab==='pendientes')return [];
+        $query=['route'=>'reportes/portales/'.$tab,'rol'=>'gerencia'];
+        if(in_array($tab,['origen','resultados'],true)){
+            $query['desde']=sprintf('%04d-%02d',$year,$month?:1);
+            $query['hasta']=min(sprintf('%04d-%02d',$year,$month?:12),substr($today,0,7));
+            if($query['desde']>$query['hasta'])return [];
+            if($tab==='origen')$query['tema']=$sales?'Venta':'Arriendo';
+        }
+        if($tab==='anuncios'){
+            $query+=['limit'=>100,'cursor'=>$cursor,'incluir_codigo'=>1];
+            if($errors)$query['estado']='error';
+        }
+        return $query;
+    }
+
+    public static function load(string $tab,int $year,int $month,bool $sales,int $cursor,bool $errors):array
+    {
+        $today=(new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota')))->format('Y-m-d');
+        $query=self::query($tab,$year,$month,$sales,$cursor,$errors,$today);
+        if(!$query)return ['message'=>'Período futuro. Los resultados se habilitarán cuando comience.'];
+        try{
+            $data=AdvisorReview::readSeries(['portal'=>$query])['portal']??[];
+            return self::report($query,$data);
+        }catch(\Throwable){
+            return ['message'=>'Consulta pendiente. Reintenta con Actualizar.'];
+        }
+    }
+
+    public static function report(array $query,array $data):array
+    {
+        if(!$data||in_array($data['estado']??'',['sin_tablas','sin_calcular'],true))
+            return ['message'=>'Sin información disponible en Reportes. Revisa la conexión o el cálculo y pulsa Actualizar.'];
+        foreach(['desde','hasta','tema'] as $key){
+            if(isset($query[$key],$data['filters'][$key])&&strcasecmp($query[$key],(string)$data['filters'][$key])!==0)
+                return ['message'=>'Los filtros devueltos no coinciden con la consulta. Datos pendientes de verificación.'];
+        }
+        return ['data'=>$data,'query'=>$query];
+    }
+
+    public static function ads(array $items,string $line):array
+    {
+        $rows=[];$unknown=0;
+        foreach($items as $item){
+            $ops=array_column($item['operaciones']??[],'operacion');
+            if(!array_intersect($ops,['arriendo','venta'])){$unknown++;continue;}
+            if(in_array($line,$ops,true))$rows[]=$item;
+        }
+        return [$rows,$unknown];
+    }
+}

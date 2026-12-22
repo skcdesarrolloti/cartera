@@ -289,6 +289,19 @@ final class AdvisorReviewController
             return;
         }
         $demandOnly=$view==='markets'&&$r->method()==='GET'&&$r->query('focus')==='demand'&&$r->query('portalPdf')===null;
+        $legacyPortal=$r->query('focus')==='portal-history';
+        $portalOnly=$view==='markets'&&$r->method()==='GET'&&$r->query('focus')==='portals'&&$r->query('portalPdf')===null;
+        if($portalOnly){
+            if(!$canDiagnose||$personalLine){http_response_code(403);return;}
+            header('Cache-Control: private, no-store');
+            $portalTab=$r->query('portalTab','origen');
+            if(!is_string($portalTab)||!isset(\App\Services\MarketPortals::TABS[$portalTab])){http_response_code(400);return;}
+            $portalCursor=max(0,(int)$r->query('cursor',0));
+            $portalErrors=$r->query('errors')==='1';
+            $portalReport=\App\Services\MarketPortals::load($portalTab,$year,$m,$sales,$portalCursor,$portalErrors);
+            require dirname(__DIR__).'/Views/finanzas/informe_asesores.php';
+            return;
+        }
         if($demandOnly){
             if($r->query('trend')==='1')$previousTrend=[];
             $taskStatus=$r->query('task');
