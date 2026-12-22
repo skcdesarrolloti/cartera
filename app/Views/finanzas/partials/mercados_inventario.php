@@ -30,8 +30,18 @@ $periodName=$m?$months[$m].' '.$year:(string)$year;
 <h3>Metas propuestas · Empresa · <?= $h($periodName) ?></h3>
 <p id="stock-outlook"></p>
 <div id="stock-useplan"></div>
+<details><summary>Arriendos · metas por tipo, destinación y estrato</summary><div id="stock-rentplan"></div></details>
+<details><summary>Vitrina · plazos de arriendo y venta por tipo</summary><div id="stock-deadlines"></div></details>
+<?php if(!$m):?>
+<details><summary>Ventas · mezcla propuesta por tipo de inmueble</summary><div id="stock-saleplan"></div></details>
+<?php endif ?>
 <details><summary>Ajustar escenario y criterios de revisión</summary>
 <div id="stock-params">
+<?php if(!$m):?>
+<label>Cierres de venta propuestos<input id="stock-saleqty" type="number" min="1" max="10000" value="<?= $year===2027?22:'' ?>"></label>
+<label>Precio mínimo de venta COP<input id="stock-low" type="number" style="width:145px" min="1" value="200000000"></label>
+<label>Precio máximo de venta COP<input id="stock-upper" type="number" style="width:145px" min="1" value="350000000"></label>
+<?php endif ?>
 <label>Comercio en entregas (%)<input id="stock-commerce" type="number" min="0" max="100" value="30"></label>
 <label>Comercio en anuncios (%)<input id="stock-adshare" type="number" min="0" max="100" value="35"></label>
 <label>Uso mixto en anuncios (%)<input id="stock-mixed" type="number" min="0" max="100" value="12"></label>
@@ -40,7 +50,7 @@ $periodName=$m?$months[$m].' '.$year:(string)$year;
 <label><?= $text ?><input id="stock-<?= $key ?>" type="number" min="<?= in_array($key,['gain','speed','high'])?0:1 ?>" max="<?= $max ?>" value="<?= $default ?>"></label>
 <?php endforeach ?>
 </div><p>Simulación durante esta consulta. Los ajustes conservan los presupuestos oficiales.</p></details>
-<details><summary>Metas de colocación de la empresa · <?= $h($m?$months[$m].' '.$year:(string)$year) ?></summary>
+<details><summary>Base histórica, presupuesto y escenario de arriendos</summary>
 <p>Escenario de la empresa con base en el período anterior. Compara contratos entregados de SKC con el presupuesto seleccionado. Los cánones excluyen administración.</p>
 <?php if($year===2027&&!$m):?>
 <label>Escenario de arriendos<select id="stock-scenario"><option value="pilot">Propuesta comercial 2027</option><option value="trend">Mezcla histórica y mejora porcentual</option></select></label>
@@ -76,7 +86,9 @@ $periodName=$m?$months[$m].' '.$year:(string)$year;
 <h3>Composición y valor · Retos <?= $h($m?$months[$m].' '.$year:(string)$year) ?></h3>
 
 <p id="stock-priority" aria-live="polite"></p>
-<div id="stock-quality"></div><div id="stock-values"></div>
+<div id="stock-quality"></div>
+<details><summary>Características, calidad de fichas y datos pendientes del período</summary><div id="stock-attributes"></div></details>
+<div id="stock-values"></div>
 <details><summary>Participación por estrato y uso dentro de cada tipo</summary><div id="stock-mix"></div></details>
 <h3>Tiempo en vitrina por tipo · días</h3>
 <div id="stock-age"></div>
@@ -96,6 +108,9 @@ $periodName=$m?$months[$m].' '.$year:(string)$year;
 <p>Con consultas cuenta inmuebles con al menos una tarea vinculada durante el período. Un anuncio mixto puede recibir consultas de ambas líneas. Sin consultas puede indicar baja exposición, precio o poco tiempo publicado. No demuestra ausencia de demanda.</p></details>
 </div>
 <?php if($live):?>
+<details class="stock-box"><summary>Diagnóstico de la oferta actual · <?= $h($live['date']) ?> · Empresa</summary>
+<p>Referencia independiente para planear. Incluye las tres modalidades una vez por referencia. Los filtros del período se aplican en el cuadro anterior.</p>
+<div id="stock-reference"></div></details>
 <details class="stock-box"><summary>Referencia independiente · Anuncios al <?= $h($live['date']) ?> por destinación</summary>
 <p>Reportes de oferta antes de depurar. Este corte de hoy es independiente del período y de los filtros de ficha. Uso mixto significa vivienda y comercio. Un anuncio de arriendo y venta puede tener cualquier destinación.</p>
 <div id="stock-published"></div>
@@ -118,11 +133,13 @@ $periodName=$m?$months[$m].' '.$year:(string)$year;
 <script>
 (()=>{
 const catalog=<?= json_encode($selectedUnits??[],JSON_HEX_TAG|JSON_INVALID_UTF8_SUBSTITUTE) ?>;
+const planningStock=<?= $selectedUnits!==null&&$windowEnd===($live['date']??null)?'catalog':json_encode($live['units']??[],JSON_HEX_TAG|JSON_INVALID_UTF8_SUBSTITUTE) ?>;
 <?php if(!empty($canDiagnose)&&empty($inventoryOnly)):?>window.skcMarketCatalog=<?= json_encode(array_map(static fn($r)=>array_intersect_key($r,array_flip(['ref','rent','canon','sale','price'])),$live['units']??[]),JSON_HEX_TAG|JSON_INVALID_UTF8_SUBSTITUTE) ?>;<?php endif ?>
 const $=id=>document.getElementById('stock-'+id),fmt=n=>n.toLocaleString('es-CO'),money=n=>'$ '+fmt(n);
 const options=(id,labels)=>{const old=$(id).value;$(id).replaceChildren(new Option('Todos',''),...labels.map(x=>new Option(x,x)));$(id).value=labels.includes(old)?old:''};
 const tabs=[...$('tabs').querySelectorAll('button')];
 const strategy=<?= json_encode($strategy,JSON_HEX_TAG|JSON_INVALID_UTF8_SUBSTITUTE) ?>;
+<?php require __DIR__.'/inventario_plan.js'; ?>
 <?php require __DIR__.'/inventario_retos.js'; ?>
 let mode='all';
 function render(){

@@ -18,6 +18,12 @@ function showStrategy(rows,mode){
    for(const cells of data){const tr=body.insertRow();for(const v of cells)tr.insertCell().textContent=v}
  }
  for(const id of ['values','age','goals','mix','queue','quality','useplan'])$(id).replaceChildren();
+ for(const id of ['rentplan','deadlines','saleplan','attributes','reference'])$(id)?.replaceChildren();
+ const tools={table,note,pct,med,days,cop,by,param,mean};
+ inventoryProfile('attributes',rows,tools);
+ inventoryProfile('reference',planningStock,tools);
+ inventoryDeadlines(tools,strategy);
+ inventorySales(tools,strategy);
  const groups=by(rows,'type'),classes=by(rows,'stratum').map(([name])=>name).sort();
  const stale=r=>r.stale==null||r.stale>=param('fresh');
  const errors=r=>[! (r.area>0)&&'área',r.rent&&!(r.canon>0)&&'canon',r.sale&&!(r.price>0)&&'precio',!r.stratum&&'estrato o uso',r.zone==='Sin barrio'&&'barrio',r.type==='Sin tipo'&&'tipo',r.age==null&&'inicio'].filter(Boolean);
@@ -122,20 +128,18 @@ function showStrategy(rows,mode){
    }else note('published','Pendiente de conciliación por destinación.');
  }
  if(plan.sales>0)note('goals','Ventas · presupuesto '+cop(plan.sales)+'. Revisar áreas, vigencia y comparables antes de fijar metas de precio por tipo. El precio publicado no equivale al precio de cierre.');
- if(!total||!(budget>0)){note('goals','Pendiente de histórico comparable o presupuesto de arriendos.');return}
+ if(!total||!(budget>0)){for(const id of ['goals','rentplan'])note(id,'Pendiente de histórico comparable o presupuesto de arriendos.');return}
  // Pesos y cánones de la propuesta anual. Los resultados siempre vienen de Reportes.
  const proposal=new Map([['Apartamento',[185,1600000]],['Casa',[41,3000000]],['Local',[30,2850000]],['Oficina',[15,2100000]],['Apartaestudio',[10,1400000]],['Bodega',[6,8000000]],['Lote',[4,3750000]],['Casa comercial',[1,2924488]]]);
  const pilot=$('scenario')?.value==='pilot'&&mix.length===proposal.size&&mix.every(([name])=>proposal.has(name));
  if($('scenario')?.value==='pilot'&&!pilot)note('goals','Cambió la composición de la base. Se aplica la mezcla histórica disponible.');
- const weights=sum([...proposal.values()].map(([weight])=>weight));
- const model=mix.map(([name,r])=>{
-   const raw=budget*(pilot?proposal.get(name)[0]/weights:r.n/total);
+ const quantities=distributeInventory(budget,mix.map(([name,r])=>pilot?proposal.get(name)[0]:r.n));
+ const model=mix.map(([name,r],i)=>{
    const price=mean(r.prices),target=pilot?proposal.get(name)[1]:price?Math.round(price*(r.prices.length>=sample?1+param('gain')/100:1)):null;
-   return {name,r,q:Math.floor(raw),rest:raw%1,price,target};
+   return {name,r,q:quantities[i],price,target};
  });
- const left=budget-sum(model.map(r=>r.q));
- for(const row of [...model].sort((a,b)=>b.rest-a.rest).slice(0,left))row.q++;
  const goal=sum(model.map(r=>r.q*r.target));
+ inventoryRentPlan(tools,strategy,model,res);
 
  if(model.every(r=>r.r.prices.length===r.r.n))$('outlook').textContent+=' Canon de cierre propuesto '+cop(goal/budget)+'.';
  note('goals','Base histórica de entregas · '+from+' a '+to+'. El canon por uso ayuda a evaluar si se puede mejorar el valor sin perder volumen.');

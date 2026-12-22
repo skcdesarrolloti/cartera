@@ -53,13 +53,21 @@ final class InventoryStrategy
             $key=match([$p['area'],$p['tipo_presupuesto'],$p['tipo_valor']]){
                 ['Arrendamientos','Numero de negocios','cantidad']=>'rent',
                 ['Arrendamientos','Numero de negocios','valor']=>'value',
+                ['Arrendamientos','Captaciones','cantidad']=>'captures',
                 ['Ventas','Valores de negocios','valor']=>'sales',
                 default=>null
             };
             if($key)$plan[$key]=($plan[$key]??0)+(float)$p['value'];
         }
         $homes=$high=0;
-        $uses=[];
+        $uses=$strata=[];
+        $wait=['days'=>0,'n'=>0,'total'=>0];
+        foreach($data['inventoryTimes']['colocaciones']??[] as $row){
+            if((int)$row['year']!==$prior||($month&&(int)$row['month']!==$month))continue;
+            $wait['days']+=(float)($row['vitrina_sum']??0);
+            $wait['n']+=(int)($row['vitrina_n']??0);
+            $wait['total']+=(int)($row['total']??0);
+        }
         foreach($data['inventoryDeals']['items']??[] as $item){
             foreach($item['detalle']??[] as $r){
                 $date=substr($r['fecha_entrega']??'',0,10);
@@ -79,6 +87,11 @@ final class InventoryStrategy
                 }
                 if(($r['destinacion']??'')==='Vivienda'){
                     $homes++;$types[$type]['homes']++;
+                    $stratum=(int)($r['estrato']??0);
+                    if($stratum<1||$stratum>6)$stratum=0;
+                    $strata[$stratum]??=['n'=>0,'prices'=>[]];
+                    $strata[$stratum]['n']++;
+                    if(($r['valor_canon']??0)>0)$strata[$stratum]['prices'][]=(float)$r['valor_canon'];
                     if(in_array((string)($r['estrato']??''),['5','6'],true)){$high++;$types[$type]['high']++;}
                 }
             }
@@ -96,6 +109,6 @@ final class InventoryStrategy
             }
         }
         $exits=array_values($exits);
-        return compact('from','to','plan','types','homes','high','uses','exits');
+        return compact('from','to','plan','types','homes','high','uses','exits','wait','strata');
     }
 }

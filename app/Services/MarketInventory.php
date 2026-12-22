@@ -75,6 +75,10 @@ final class MarketInventory
                 'price'=>$r['precio_venta']??null,'area'=>$r['area_m2']??null,'queries'=>$r['consultas']['tareas']??null,
                 'days'=>empty($r['dias_publicado']['incierto'])?($r['dias_publicado']['dias']??null):null,
                 'age'=>InventoryStrategy::age($r,$date),
+                'privateArea'=>$r['area_privada_m2']??null,'rooms'=>$r['habitaciones']??null,
+                'admin'=>$r['administracion']??null,'validated'=>$r['fecha_validacion']??null,
+                'features'=>array_intersect_key($r,array_flip(['parqueaderos','banos','piso','ascensor','vista','estado_fisico',
+                    'anio_construccion','fotos_vigentes','frente_m','altura_m','acceso_carga','potencia_kva','administracion_incluida'])),
                 'use'=>trim((string)($r['destinacion']??''))?:'Sin confirmar',
                 'furnished'=>InventoryStrategy::furnishing($r['amoblado']??null),
                 'stale'=>InventoryStrategy::elapsed($r['ficha_actualizada']??null,$date),
@@ -198,6 +202,7 @@ final class MarketInventory
             $queries['prior']=['route'=>'reportes/oferta/cobertura','desde'=>$priorStart,'fecha_corte'=>$priorEnd,'incluir_inmuebles'=>1];
         }
         $queries['inventoryPlan']=['route'=>'presupuestos/list','year'=>$year];
+        if($inventoryOnly)$queries['inventoryTimes']=['route'=>'reportes/colocaciones/indicadores'];
         $queries['inventoryDeals']=['route'=>'ejecucion/mensual','year'=>$year-1,'tipo'=>'Numero de negocios',
             'tipo_valor'=>'valor','area'=>'Arrendamientos','categoria'=>'Arriendo','incluir_detalle'=>1];
         $data=AdvisorReview::readSeries($queries);
@@ -205,6 +210,7 @@ final class MarketInventory
         $strategy+=compact('windowStart','windowEnd');
         $current=self::inventory($data['current']??[]);
         if(($current['date']??'')!==$now->format('Y-m-d'))$current=[];
+        $strategy['referenceDate']=$current['date']??null;
         $stock=$supply['inventory']??[];
         $quotas=$strata=$counts=$agents=$byMonth=$needs=$media=[];
         foreach($data['staff']['funcionarios']??[] as $person){
