@@ -1,5 +1,6 @@
 <?php
 use App\Services\AdvisorReview as Review;
+if(!empty($demandOnly)){require __DIR__.'/mercados_demanda.php';return;}
 $portfolio=$marketData['offer']['portfolio']??null;
 $coverage=$marketData['offer']['coverage']??null;
 $portals=$marketData['channels']??[];

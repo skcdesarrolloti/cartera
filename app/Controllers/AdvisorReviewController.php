@@ -176,6 +176,20 @@ final class AdvisorReviewController
         $requestError='';
         $growthOnly=$view==='markets'&&$r->method()==='GET'&&in_array($r->query('focus'),['growth','review'],true)&&$r->query('portalPdf')===null;
         $inventoryOnly=$view==='markets'&&$r->method()==='GET'&&$r->query('focus')==='inventory'&&$r->query('portalPdf')===null;
+        $demandOnly=$view==='markets'&&$r->method()==='GET'&&$r->query('focus')==='demand'&&$r->query('portalPdf')===null;
+        if($demandOnly){
+            $cut=StrategicObjectivesService::closedMonth($year);
+            $profile=[];
+            header('Cache-Control: private, no-store');
+            if($cut && $m<=$cut){
+                ReportReadSteps::begin($area);
+                try{$profile=\App\Services\MarketDemandProfile::load($year,$m?:1,$m?:$cut,$sales);}
+                catch(\Throwable){error_log('Caracterización de demanda pendiente');}
+                ReportReadSteps::finish();
+            }
+            require dirname(__DIR__).'/Views/finanzas/informe_asesores.php';
+            return;
+        }
         if($inventoryOnly){
             $cut=StrategicObjectivesService::closedMonth($year);
             $marketData=[];

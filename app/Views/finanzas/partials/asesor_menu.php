@@ -24,6 +24,7 @@ foreach($modules as $key=>$label){
 <br><?php endif ?><small>Inteligencia inmobiliaria · <?= $workArea==='markets'?'Mercadeo':($sales?'Ventas':'Arriendos') ?></small>
 <h1><?= $workLabels[$workArea] ?></h1></div>
 <form method="get" id="advisor-year">
+<?php if(!empty($demandOnly)):?><input type="hidden" name="focus" value="demand"><?php endif ?>
 <?php if(!empty($inventoryOnly)):?><input type="hidden" name="focus" value="inventory"><?php endif ?>
 <?php if(!empty($growthOnly)):?><input type="hidden" name="focus" value="<?= !empty($reviewOnly)?'review':'growth' ?>"><input type="hidden" name="scope" value="<?= $h($budgetScope??'total') ?>"><?php endif ?>
 <?php if($view==='markets')foreach($projectionOptions??[] as $key=>$value)if(is_scalar($value)):?>
@@ -66,9 +67,10 @@ if($workArea==='month'){
         if(!empty($showRequests))$tabs['Evaluación y compromisos']='#solicitudes';
     }
 }elseif($workArea==='markets'){
-    $markets=$view==='markets'&&empty($growthOnly)&&empty($inventoryOnly)?'':$to('markets');
+    $markets=$view==='markets'&&empty($growthOnly)&&empty($inventoryOnly)&&empty($demandOnly)?'':$to('markets');
     $tabs['Objetivos de Mercadeo']=(!empty($growthOnly)&&empty($reviewOnly)?'':$to('markets').'&focus=growth').'#objetivos-mercadeo';
     if(!empty($reviewOnly))$tabs['Resultados y valoración']='#revision-mercadeo';
+    $tabs['2.1 Caracterización de la demanda']=(!empty($demandOnly)?'':$to('markets').'&focus=demand').'#caracterizacion';
     $tabs['Demanda y oferta']=$markets.'#objetivo-oferta';
     $tabs['Gestión del inventario']=($markets&&empty($inventoryOnly)?$markets.'&focus=inventory':'').'#inventario';
     $tabs['Captación y propietarios']=$markets.'#origenes';
