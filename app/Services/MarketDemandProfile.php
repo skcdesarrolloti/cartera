@@ -37,7 +37,7 @@ final class MarketDemandProfile
             if(!$page['filas'] || count($rows)>$total || $cursor<=($queries['detail']['cursor']??0))return $result;
             $queries=['detail'=>['cursor'=>$cursor]+$detail];
         }while(true);
-        $profile=self::profile($rows,$sales);
+        $profile=self::profile($rows,$sales,sprintf('%04d-%02d',$year,$to));
         if($profile && ($unique===null || $profile['count']===(int)$unique))$result['search']=$profile;
         return $result;
     }
@@ -71,18 +71,51 @@ final class MarketDemandProfile
         return ['tasks'=>$total,'groups'=>$groups];
     }
 
-    public static function profile(array $rows,bool $sales):array
+    private static function addLabel(array &$set,mixed $value):void
     {
-        $latest=[];
+        if(!is_string($value))return;
+        $name=trim(preg_replace('/\s+/u',' ',$value));
+        if($name!=='' && !is_numeric($name))$set[mb_strtolower($name)]=$name;
+    }
+
+    private static function signals(array $chain,bool $sales,?string $through):array
+    {
+        $notes=$ads=['type'=>[],'area'=>[]];
+        $prices=[];
+        foreach($chain as $item){
+            $d=$item['demanda']??[];
+            self::addLabel($ads['type'],$d['tipo_inmueble_consultado']??null);
+            self::addLabel($ads['area'],$d['barrio_inmueble_consultado']??null);
+            foreach($d['extraidos_de_texto']??[] as $e){
+                $date=substr((string)($e['fecha']??''),0,7);
+                if($through && $date && $date>$through)continue;
+                $field=$e['campo']??'';
+                $value=$e['valor']??null;
+                if($field==='barrio_pedido')self::addLabel($notes['area'],$value);
+                if(in_array($field,['tipo_inmueble','tipo_inmueble_pedido'],true))self::addLabel($notes['type'],$value);
+                if($field===($sales?'precio_compra_maximo':'canon_tope') && is_numeric($value) && $value>0
+                    && strtoupper($e['moneda']??$d['moneda']??'COP')==='COP')$prices[(string)(float)$value]=(float)$value;
+            }
+        }
+        return [$notes,$ads,$prices];
+    }
+
+    public static function profile(array $rows,bool $sales,?string $through=null):array
+    {
+        $latest=$chains=[];
         foreach($rows as $row){
             if(($row['estado']['grupo']??'')==='excluida')continue;
             $key=trim((string)($row['id_busqueda']??''));
             if(!$key)return [];
+            $chains[$key][]=$row;
             if(!isset($latest[$key]) || $row['creada']>=$latest[$key]['creada'])$latest[$key]=$row;
         }
         $segments=$zones=[];
+        $sources=array_fill_keys(['type','area','price'],array_fill_keys(['direct','note','ad','missing'],0));
+        $conflicts=0;
         $typed=$located=$open=$priced=$complete=0;
-        foreach($latest as $row){
+        foreach($latest as $id=>$row){
+            [$notes,$ads,$prices]=self::signals($chains[$id],$sales,$through);
             $d=$row['demanda']??[];
             $type=trim((string)($d['tipo_inmueble']??''));
             $areas=[];
@@ -105,8 +138,21 @@ final class MarketDemandProfile
                 $zones[$key]??=['name'=>$name,'count'=>0];
                 $zones[$key]['count']++;
             }
-            $key=serialize([mb_strtolower($type),array_keys($areas),$free]);
-            $segments[$key]??=['type'=>$type?:'Sin dato','area'=>$areas?implode(' o ',$areas):($free?'Sin preferencia':'Por confirmar'),'count'=>0,'prices'=>[]];
+            $values=['type'=>$type!==''?[mb_strtolower($type)=>$type]:[],'area'=>$free?['*'=>'Sin preferencia']:$areas];
+            $origin=[];
+            foreach($values as $field=>$set){
+                $origin[$field]=$set?'direct':($notes[$field]?'note':($ads[$field]?'ad':'missing'));
+                $values[$field]=$set?:($notes[$field]?:$ads[$field]);
+                ksort($values[$field]);
+            }
+            $origin['price']=$price!==null?'direct':'missing';
+            if($price===null && count($prices)===1){
+                $price=reset($prices);
+                $origin['price']='note';
+            }elseif($price===null && count($prices)>1)$conflicts++;
+            foreach($origin as $field=>$source)$sources[$field][$source]++;
+            $key=serialize([array_keys($values['type']),array_keys($values['area']),$origin]);
+            $segments[$key]??=['type'=>implode(' o ',$values['type'])?:'Sin dato','area'=>implode(' o ',$values['area'])?:'Por confirmar','origin'=>$origin,'count'=>0,'prices'=>[]];
             $segments[$key]['count']++;
             if($price!==null)$segments[$key]['prices'][]=(float)$price;
         }
@@ -121,6 +167,6 @@ final class MarketDemandProfile
         $order=static fn($a,$b)=>$b['count']<=>$a['count'];
         usort($segments,$order);
         usort($zones,$order);
-        return ['count'=>count($latest)]+compact('typed','located','open','priced','complete','segments','zones');
+        return ['count'=>count($latest)]+compact('typed','located','open','priced','complete','segments','zones','sources','conflicts');
     }
 }

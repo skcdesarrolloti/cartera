@@ -29,20 +29,27 @@ $budget=$sales?'Precio de compra':'Canon mensual';
 <?php else:?>
 <p class="muted">Reportes Gerenciales · Tareas creadas en el período seleccionado. Solo se incluyen meses cerrados.</p>
 <?php if($search): $total=$search['count'];?>
-<div class="cards">
-<div class="card">Búsquedas únicas<b><?= $number($total) ?></b></div>
-<div class="card">Tipo pedido<b><?= $number($search['typed']) ?></b></div>
-<div class="card">Con barrio pedido<b><?= $number($search['located']) ?></b></div>
-<div class="card">Con tope en COP<b><?= $number($search['priced']) ?></b></div>
-<div class="card">Con los tres datos¹<b><?= $number($search['complete']) ?></b></div>
-</div>
-<p><small>¹ Incluye a quienes aceptan cualquier barrio (<?= $search['open'] ?>). <?= $number($total-$search['located']-$search['open']) ?> búsquedas sin ubicación definida.</small></p>
-<?php if($total):?>
-<h3>Qué pide el cliente</h3>
+<h3><?= $number($total) ?> búsquedas únicas · <?= $number($search['complete']) ?> con los tres datos declarados</h3>
+<?php if($total): $labels=['direct'=>'Declarado','note'=>'Inferido','ad'=>'Observado','missing'=>'Sin dato'];?>
+<div class="scroll"><table>
+<thead><tr><th>Dato</th><th>Declarado por el cliente</th><th>Inferido de notas e historial</th><th>Observado en anuncios</th><th>Sin dato</th><th>Total</th></tr></thead>
+<tbody>
+<?php foreach(['type'=>'Tipo de inmueble','area'=>'Ubicación','price'=>$budget] as $field=>$title):?>
+<tr><td><?= $title ?></td>
+<?php foreach($search['sources'][$field] as $source=>$n):?><td><?= $field==='price'&&$source==='ad'?'No aplica':$number($n) ?></td><?php endforeach ?>
+<td><strong><?= $number($total) ?></strong></td></tr>
+<?php endforeach ?>
+</tbody></table></div>
+<p class="muted">Lee cada fila por separado. Cada búsqueda cuenta una vez por dato, de izquierda a derecha. El precio del anuncio nunca se usa como presupuesto.</p>
+<?php if($search['open']):?><p>Ubicación declarada incluye <?= $search['open'] ?> búsquedas sin preferencia de barrio.</p><?php endif ?>
+<?php if($search['conflicts']):?><p class="warn"><?= $search['conflicts'] ?> búsquedas con varios topes en las notas. Quedan sin dato hasta confirmar el valor.</p><?php endif ?>
+<h3>Perfiles de búsqueda · origen de cada dato</h3>
 <div class="scroll" style="max-height:320px"><table>
-<thead><tr><th>Tipo pedido</th><th>Barrios alternativos</th><th>Búsquedas</th><th><?= $budget ?> · mediana del tope</th><th>Con tope</th></tr></thead><tbody>
+<thead style="position:sticky;top:0"><tr><th>Tipo</th><th>Barrios</th><th>Búsquedas</th><th><?= $budget ?> · mediana del tope</th></tr></thead><tbody>
 <?php foreach($search['segments'] as $segment):?>
-<tr><td><?= $h($segment['type']) ?></td><td class="wrap"><?= $h($segment['area']) ?></td><td><?= $segment['count'] ?></td><td><?= $money($segment['median']) ?></td><td><?= $segment['priced'] ?> de <?= $segment['count'] ?></td></tr>
+<tr>
+<?php foreach(['type','area'] as $field):?><td class="wrap"><?= $h($segment[$field]) ?><?php if($segment['origin'][$field]!=='missing'):?><br><small><?= $labels[$segment['origin'][$field]] ?></small><?php endif ?></td><?php endforeach ?>
+<td><?= $number($segment['count']) ?></td><td><?= $money($segment['median']) ?><?php if($segment['priced']):?><br><small><?= $labels[$segment['origin']['price']] ?></small><?php endif ?></td></tr>
 <?php endforeach ?>
 </tbody></table></div>
 <?php if($search['zones']):?>
@@ -52,8 +59,8 @@ $budget=$sales?'Precio de compra':'Canon mensual';
 <?php foreach($search['zones'] as $zone):?><tr><td><?= $h($zone['name']) ?></td><td><?= $zone['count'] ?></td></tr><?php endforeach ?>
 </table></div></details>
 <?php endif ?>
-<p><strong>Para Mercadeo</strong> · <?= $total>$search['complete']?'Coordina con Comercial la confirmación de los datos faltantes en '.$number($total-$search['complete']).' búsquedas antes de segmentar campañas.':'Prioriza los perfiles más frecuentes y adapta los mensajes al presupuesto registrado.' ?></p>
-<?php if($sales&&!$search['priced']):?><p class="warn">Precio máximo de compra pendiente. Se requiere el presupuesto del comprador en COP.</p><?php endif ?>
+<p><strong>Para Mercadeo</strong> · Usa los anuncios consultados para identificar zonas de interés. Valida las preferencias inferidas con Comercial antes de definir metas de captación.</p>
+<?php if($sales&&$search['sources']['price']['missing']===$total):?><p class="warn">Precio máximo de compra pendiente. Se requiere el presupuesto del comprador en COP.</p><?php endif ?>
 <?php endif ?>
 <?php else:?>
 <p class="warn">Búsquedas únicas, barrios y presupuestos pendientes de verificar en el detalle de la API. Solo se muestra la actividad registrada.</p>
@@ -76,7 +83,8 @@ $budget=$sales?'Precio de compra':'Canon mensual';
 <p><strong>Cómo usarlo</strong> · <?= $sales?'Separa las campañas para habitar y para invertir. Confirma el precio total de compra antes de segmentar.':'Diferencia vivienda y comercio en los anuncios. Confirma el canon máximo y si incluye administración.' ?></p>
 <?php endif; endif; else:?><p>Actividad por tarea pendiente de conciliación.</p><?php endif ?>
 <details><summary>¿De dónde salen los datos?</summary>
-<p>El detalle de conversión de tickets filtra solicitudes de clientes y excluye captaciones, recaptaciones y duplicados. Se toma la tarea más reciente del período por identificador de búsqueda. Se conservan juntos los barrios alternativos. El tope central se calcula solo con presupuestos registrados en pesos, sin usar el precio del anuncio.</p>
+<p>El detalle de conversión excluye captaciones, recaptaciones y duplicados. Para cada búsqueda se prioriza la ficha de su tarea más reciente del período. Si falta un dato se usan los indicios extraídos por la API de las notas e historial de sus tareas y después los datos del inmueble consultado. Los barrios y tipos alternativos se agrupan en una sola fila. Una consulta no confirma una preferencia.</p>
+<p>La mediana separa topes declarados e inferidos en pesos. Solo se acepta un tope inferido distinto por búsqueda. En Ventas se exige un precio de compra identificable.</p>
 <p>El resumen de tickets incluye todos los estados del tema seleccionado. Cada porcentaje divide las tareas de la categoría entre el total de tareas de la línea. Solo se muestran distribuciones que suman ese total.</p></details>
 <?php endif ?>
 </section>

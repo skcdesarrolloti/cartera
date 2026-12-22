@@ -11,6 +11,14 @@ Lecturas GET desde el servidor con año de creación, month_from, month_to y tem
 - Se usan tipo_inmueble pedido, barrios_aceptados[].barrio o barrios_pedidos, preferencia_barrio, canon_tope y moneda. Sin preferencia explícita cuenta como ubicación definida. No registrada queda pendiente. La mediana usa topes válidos en COP. Confirmar COP para registros antiguos sin moneda. No completar con precios cotizados ni con el inmueble consultado.
 - Validación local del resumen de enero a noviembre de 2026 con 1.747 tareas de Arriendo y 334 de Venta. El detalle requiere credencial del servidor (HTTP 401 local). Verificar ambas líneas allí antes de certificar las búsquedas. Si el detalle es incompleto, el tablero conserva la actividad y señala el pendiente.
 
+## Evidencia por búsqueda en el 2.1
+
+Cada fila del resumen distribuye el mismo universo de búsquedas únicas. Dar prioridad a lo declarado en la ficha más reciente. Para los campos faltantes se leen las siguientes fuentes de las tareas de la misma búsqueda y línea dentro del período.
+
+1. Inferida. En demanda.extraidos_de_texto devolver campo, valor normalizado, fecha, fuente (observación o historial), evento, confianza y requiere_revision. Se leen barrio_pedido, tipo_inmueble o tipo_inmueble_pedido y canon_tope para Arriendo o precio_compra_maximo para Venta. Confirmar qué campos extrae realmente cada línea y desde qué fecha. Excluir menciones de ofertas, negaciones y cotizaciones. Si hay varios topes distintos quedan pendientes. Conservar fechas de los eventos en ISO para excluir evidencias posteriores al corte.
+2. Observada. Se leen tipo_inmueble_consultado y barrio_inmueble_consultado. Si existen varios anuncios, ampliar anuncios_relacionados con tipo y barrio históricos por referencia consultada. Solo vincular consultas verificables, sin atribuir preferencias por inmuebles meramente cotizados.
+3. Sin dato. Conservar el vacío si ninguna fuente permite caracterizarlo. Informar cobertura de extracción por mes y línea, diferenciando texto sin indicios de historial aún sin procesar. Reprocesar las observaciones y el historial de 2026 sin sobrescribir los campos declarados.
+
 ## Prioridades para el Dashboard Comercial y la API
 
 Confirmar primero los nombres existentes y su cobertura. Reutilizar los campos disponibles. Los nombres nuevos son propuestas dentro de filas[].demanda.
