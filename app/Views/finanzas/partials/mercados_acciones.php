@@ -1,5 +1,13 @@
 <section id="acciones-mercadeo" hidden>
-<h2>Acciones de Mercadeo · <?= $label ?> · <?= $h($range) ?> <?= $year ?></h2>
+<h2>Acciones de Mercadeo</h2>
+<nav class="owner-tabs" aria-label="Apartados de Acciones de Mercadeo">
+<button type="button" id="action-strategy" aria-pressed="true">Estrategias y tareas</button>
+<a href="?view=markets&amp;focus=promotion&amp;year=<?= $year ?>&amp;month=<?= $m ?>&amp;line=<?= $line ?>">Revisión diaria</a>
+<button type="button" id="action-reports" aria-pressed="false">Informes a propietarios · PDF</button>
+</nav>
+<?php require __DIR__.'/mercados_informes_propietarios.php'; ?>
+<div id="action-strategies">
+<h3><?= $label ?> · <?= $h($range) ?> <?= $year ?></h3>
 <nav aria-label="Línea de acciones">
 <?php foreach(['arriendo'=>'Arriendos','venta'=>'Ventas'] as $key=>$name):?>
 <a class="btn <?= $line===$key?'active':'' ?>" href="?<?= $h(http_build_query(['view'=>'markets','focus'=>'demand','trend'=>1,'line'=>$key,'year'=>$year,'month'=>$m])) ?>#acciones-mercadeo"><?= $name ?></a>
@@ -8,7 +16,7 @@
 <a href="#comportamiento">Ver el 2.2</a>
 <a href="<?= $h($to('markets','#acuerdos')) ?>">Seguimiento de compromisos</a>
 </nav>
-<p><a class="btn" href="?view=markets&amp;focus=promotion&amp;year=<?= $year ?>&amp;month=<?= $m ?>&amp;line=<?= $line ?>">Revisión diaria de promoción y propietarios →</a> Alertas, diagnóstico y acuerdos · Todas las modalidades</p>
+
 <?php
 $notice=['saved'=>'Tarea registrada para el mes de vencimiento.','existing'=>'Ya existe una tarea pendiente con este texto y origen.','error'=>'No se pudo registrar. Verifica acción, responsable y fecha.','unavailable'=>'No se pudo consultar el registro de compromisos.'];
 if(isset($notice[$taskStatus??''])):?><p role="status" class="warn"><?= $notice[$taskStatus] ?></p><?php endif ?>
@@ -133,4 +141,5 @@ foreach($search['districts'] as $district){
 <p><strong><?= $h($entry['estado']) ?></strong> · <?= $h($entry['responsable']) ?> · <?= $h($entry['plazo']) ?><br><?= $h($entry['accion']) ?></p>
 <?php endforeach ?>
 </details>
+</div>
 </section>

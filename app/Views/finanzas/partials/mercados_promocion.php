@@ -18,6 +18,7 @@ button,.btn{background:#126197;color:white;cursor:pointer;text-decoration:none;d
 strong{color:#00695f}.notice{background:#fff2cf;padding:12px}small{display:block}nav{display:flex;flex-wrap:wrap;gap:16px}
 </style>
 <nav><a href="<?= $esc($back) ?>&amp;focus=demand&amp;trend=1#acciones-mercadeo">← Acciones de Mercadeo</a>
+<a href="<?= $esc($back) ?>&amp;focus=demand&amp;trend=1&amp;actions=reports#acciones-mercadeo">Informes a propietarios · PDF</a>
 <a href="<?= $esc($back) ?>&amp;focus=review#revision-mercadeo">Resultados y valoración</a>
 <a href="https://sucasainmobiliaria.com.co/dashboard-comercial/public/index.php?tab=inmuebles&amp;property_subtab=publicos">Inmuebles en el Dashboard</a></nav>
 <section><strong>INTELIGENCIA DE MERCADOS · ACCIONES DE MERCADEO</strong>

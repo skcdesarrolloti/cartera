@@ -1,0 +1,20 @@
+<?php
+require __DIR__.'/../app/autoload.php';
+use App\Services\{OwnerReport as R,OwnerReportPdf as Pdf,PromotionWatch as Watch};
+$day='2026-12-22';
+$input=['code'=>'108352','tipo'=>'Apartamento','barrio'=>'Crespo','mode'=>'arriendo','area'=>'360','habitaciones'=>'3','banos'=>'3','canon'=>'10000000','web'=>'si',
+    'desde'=>'2026-08-13','last'=>'2026-08-13','due'=>'2026-11-11','casos'=>'1','postergados'=>'1','cotizaciones'=>'0','contratos'=>'0','destacados'=>'0','check'=>'1'];
+$u=['estado_actual'=>'Público','modalidad'=>'mixta','codigo_inmueble'=>'10','ref'=>'ref1','promocion'=>['vence_revision'=>'2027-01-01']];
+$list=R::catalog([$u,$u,['codigo_inmueble'=>'11','promocion'=>['vence_revision'=>'2027-01-02']]+$u,['codigo_inmueble'=>'']+$u],$day,Watch::rules());
+if(count($list['rows'])!==1||$list['pending']!==1)throw new Exception('Corte o duplicados');
+foreach([['code'=>'../../'],['check'=>''],['due'=>'2027-01-02'],['due'=>'2026-02-30'],['postergados'=>2],['desde'=>'2027-01-01']] as $bad){
+    try{R::validate($bad+$input,$day,10);throw new Exception('Se aceptó un dato inválido');}
+    catch(InvalidArgumentException){}
+}
+foreach([$input,['mode'=>'mixta','venta'=>'1500000000','due'=>'2027-01-01','portales'=>'3','leads'=>12,'toques'=>20,'visitas'=>4]+$input,
+    ['mode'=>'venta','venta'=>'400000000','last'=>'','cotizaciones'=>'','casos'=>'','postergados'=>'','contratos'=>'']+$input] as $i=>$row){
+    $pdf=Pdf::render(R::validate($row,$day,10));
+    if(!str_starts_with($pdf,'%PDF')||!str_contains($pdf,'#108352')||($i===0&&!str_contains($pdf,'41 d'))||($i===1&&!str_contains($pdf,'10 d'))||($i===2&&!str_contains($pdf,'Sin dato')))throw new Exception('PDF');
+    if(isset($argv[1]))file_put_contents($argv[1]."/report-$i.pdf",$pdf);
+}
+echo "PDF, filtros y validación OK\n";

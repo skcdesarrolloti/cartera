@@ -197,6 +197,31 @@ final class AdvisorReviewController
             $preview=!$live&&$r->query('preview')==='1';
             $back='?'.http_build_query(['view'=>'markets','year'=>$year,'month'=>$m,'line'=>$line]);
             $self=$back.'&focus=promotion';
+            if($r->query('section')==='reports'){
+                if(!$actor||$r->method()!=='POST'||!hash_equals($csrf,(string)$r->post('csrf',''))){
+                    http_response_code(403);return;
+                }
+                header('Content-Type: application/json; charset=UTF-8');
+                try{
+                    $rules=(new \App\Repositories\PromotionBoard($db,$area))->read()['rules'];
+                    if($r->post('action')==='list'){
+                        echo json_encode(\App\Services\OwnerReport::listings($today,$rules),JSON_THROW_ON_ERROR);
+                        return;
+                    }
+                    if($r->post('action')!=='pdf'){http_response_code(400);return;}
+                    $record=\App\Services\OwnerReport::validate((array)$r->post('report'),$today,$rules['notice']);
+                    $pdf=\App\Services\OwnerReportPdf::render($record);
+                    header('Content-Type: application/pdf');
+                    header('X-Content-Type-Options: nosniff');
+                    header('Content-Disposition: inline; filename="SKC-Promocion-'.$record['code'].'.pdf"');
+                    echo $pdf;
+                }catch(\InvalidArgumentException $e){
+                    http_response_code(422);echo json_encode(['error'=>$e->getMessage()]);
+                }catch(\Throwable){
+                    http_response_code(503);echo json_encode(['error'=>'No se pudo completar la consulta. Vuelve a intentarlo.']);
+                }
+                return;
+            }
             $boardData=['rules'=>\App\Services\PromotionWatch::rules(),'cases'=>[],'day'=>''];
             try{
                 $control=new \App\Repositories\PromotionBoard($db,$area);
