@@ -2,8 +2,9 @@
 use App\Services\PromotionWatch as Watch;
 use App\Repositories\PromotionBoard as Board;
 $esc=static fn($s)=>htmlspecialchars((string)$s,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8');
-$cases=$boardData['cases'];
-uasort($cases,static fn($a,$b)=>[isset($a['handled']),isset($a['inactive']),-$a['item']['priority'],$a['due']]<=>[isset($b['handled']),isset($b['inactive']),-$b['item']['priority'],$b['due']]);
+$waiting=$boardData['waiting']??[];
+$cases=array_merge($boardData['cases'],$waiting);
+uasort($cases,static fn($a,$b)=>[isset($a['handled']),isset($a['inactive']),-$a['item']['priority'],($a['due']??'')]<=>[isset($b['handled']),isset($b['inactive']),-$b['item']['priority'],($b['due']??'')]);
 ?>
 <!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Promoción y propietarios · SKC</title>
@@ -37,20 +38,22 @@ strong{color:#00695f}.notice{background:#fff2cf;padding:12px}small{display:block
 $s=$boardData['stats'];?>
 <h2><?= $preview?'Simulación':'Corte' ?> · <?= $esc($boardData['day']) ?> · Todas las modalidades</h2>
 <p><?= $s['official'] ?> fechas oficiales · <?= $s['estimated'] ?> estimadas · <?= $s['missing'] ?> pendientes de fecha · <?= $s['unlinked'] ?> tareas sin vínculo utilizable. <?= $s['duplicates']??0 ?> filas repetidas · <?= count($s['conflicts']??[]) ?> referencias apartadas por discrepancias.</p>
-<select id="state" aria-label="Estado"><option value="open">Por gestionar</option><option value="done">Con gestión</option><option value="old">Fuera del corte actual</option></select>
+<p><strong><?= count($boardData['current']??[]) ?> fichas operativas · <?= count($waiting) ?> señales por identificar</strong></p>
+<?php if($waiting):?><p class="notice">Falta el código del Dashboard en las señales por identificar. Son diagnósticos internos, fuera de los KPI. Para comprobar los vencimientos consulta Actualizaciones del equipo en el Dashboard.</p><?php endif ?>
+<select id="state" aria-label="Estado"><option value="open">Por gestionar</option><option value="wait" <?= empty($boardData['current'])&&$waiting?'selected':'' ?>>Por identificar · API</option><option value="done">Con gestión</option><option value="old">Fuera del corte actual</option></select>
 <select id="mode" aria-label="Modalidad"><option value="">Todas</option><option value="arriendo">Arriendo</option><option value="venta">Venta</option><option value="mixta">Mixta</option></select>
 <input id="search" placeholder="Referencia, barrio o alerta" aria-label="Buscar ficha"> <strong id="total"></strong>
 <?php foreach($cases as $key=>$c):$i=$c['item'];?>
-<details class="case" hidden data-mode="<?= $esc($i['mode']) ?>" data-state="<?= isset($c['inactive'])?'old':(isset($c['handled'])?'done':'open') ?>">
+<details class="case" hidden data-mode="<?= $esc($i['mode']) ?>" data-state="<?= !empty($i['pending'])?'wait':(isset($c['inactive'])?'old':(isset($c['handled'])?'done':'open')) ?>">
 <summary><?= $esc($i['code'].' · '.$i['name'].' · '.reset($i['actions'])) ?> <?= count($i['actions'])>1?' (+'.(count($i['actions'])-1).')':'' ?></summary>
-<small><?= $esc($i['dueText'].' · Gestión hasta '.$c['due'].' · Última señal '.$c['seen']) ?></small>
+<small><?= $esc($i['dueText'].(isset($c['due'])?' · Gestión hasta '.$c['due']:' · Falta código operativo').' · Última señal '.$c['seen']) ?></small>
 <ul><?php foreach($i['actions'] as $act):?><li><?= $esc($act) ?></li><?php endforeach ?></ul>
 <p><?= $esc($i['since'].' a '.$i['until'].' · '.implode(' · ',array_merge($i['counts'],[$i['portalText']],$i['signals']))) ?></p>
 <?php if($i['draft']&&!isset($c['inactive'])):?><h2>Borrador para validar con el propietario</h2>
 <small>Los interesados, toques, cotizaciones, visitas, estudios, ofertas y retoques omitidos están pendientes de confirmación. Verifica la ficha antes de compartirla.</small>
 <textarea readonly rows="8" aria-label="Borrador para el propietario"><?= $esc($i['draft']) ?></textarea><?php endif ?>
 <?php foreach($c['history'] as $log):?><p><?= $esc($log['day'].' · '.$log['status'].' · '.$log['proof']) ?></p><?php endforeach ?>
-<?php if($live&&!isset($c['inactive'])):?><form method="post" action="<?= $esc($self) ?>">
+<?php if($live&&empty($i['pending'])&&!isset($c['inactive'])):?><form method="post" action="<?= $esc($self) ?>">
 <input type="hidden" name="csrf" value="<?= $esc($csrf) ?>"><input type="hidden" name="key" value="<?= $esc($key) ?>"><input type="hidden" name="version" value="<?= $c['version'] ?>">
 <select name="status" aria-label="Resultado"><?php foreach(Board::STATES as $status):?><option><?= $esc($status) ?></option><?php endforeach ?></select>
 <input name="proof" size="48" placeholder="Resultado y soporte sin datos personales" aria-label="Evidencia" minlength="5" maxlength="400" required> <button>Registrar gestión</button></form><?php endif ?>

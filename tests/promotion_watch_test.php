@@ -7,11 +7,11 @@ $today='2027-04-01';
 $p=W::rules();
 $u=['ref'=>'a','tipo'=>'Casa','barrio'=>'Manga','modalidad'=>'mixta','situacion_al_corte'=>'disponible',
     'fecha_validacion'=>'2027-01-01','intervalos'=>[['inicio'=>'2027-01-01','vigente'=>true]],
-    'promocion'=>['vence_revision'=>'2027-04-01','desde'=>'2027-01-02','hasta'=>$today,'portales'=>['Web','Web'],'toques'=>3,'estudios'=>0]];
+    'promocion'=>['codigo'=>'101','vence_revision'=>'2027-04-01','desde'=>'2027-01-02','hasta'=>$today,'portales'=>['Web','Web'],'toques'=>3,'estudios'=>0]];
 $t=[];
 foreach(range(1,10) as $id)$t[]=['id_busqueda'=>$id,'creada'=>'2027-03-30','demanda'=>['anuncios_relacionados'=>[['ref'=>'a','relacion'=>'consultado']]]];
 $t[]=$t[0];
-$fast=['ref'=>'b','modalidad'=>'arriendo','intervalos'=>[['inicio'=>'2027-03-01','fin'=>'2027-03-30','motivo_fin'=>'Arrendado']]];
+$fast=['codigo_inmueble'=>'102','ref'=>'b','modalidad'=>'arriendo','intervalos'=>[['inicio'=>'2027-03-01','fin'=>'2027-03-30','motivo_fin'=>'Arrendado']]];
 $x=W::build($today,$p,[$u,$u,$fast],['arriendo'=>$t]);
 check($x['duplicates']===1);
 $z=W::build($today,$p,[$u,['tipo'=>'Otro']+$u,$fast],[]);
@@ -19,7 +19,7 @@ check(isset($z['conflicts']['a'],$z['cases']['b'])&&!isset($z['cases']['a']));
 check(count($x['cases'])===2);
 $a=$x['cases']['a'];
 check(isset($a['actions']['due'],$a['actions']['manyarriendo'],$a['actions']['higharriendo'],$a['actions']['quietventa'],$a['actions']['plan']));
-check(str_contains($a['draft'],'10 búsquedas')&&str_contains($a['draft'],'1 portales')&&str_contains($a['draft'],'seguimiento 3'));
+check(str_contains($a['draft'],'10 búsquedas')&&str_contains($a['draft'],'1 portal confirmado')&&str_contains($a['draft'],'seguimiento 3'));
 check(isset($x['cases']['b']['actions']['fast'])&&!$x['cases']['b']['draft']);
 $board=B::merge(['cases'=>[],'rules'=>$p],$x,$today);
 $k=array_key_first($board['cases']);
@@ -30,6 +30,8 @@ check(B::kpi($board['cases'],2027,3)['Gestionadas']===[0,0]);
 unset($u['promocion']);
 $u['intervalos'][0]['inicio']='2027-01-31';
 $y=W::build($today,$p,[$u],[]);
+$pending=B::merge(['cases'=>[],'rules'=>$p],$y,$today);
+check(!$pending['cases']&&count($pending['waiting'])===1);
 check($y['estimated']===1&&isset($y['cases']['a']['actions']['price']));
 check(!isset($y['cases']['a']['actions']['due']));
 try{W::rules(['window'=>91]);throw new Exception('Umbral inválido');}catch(InvalidArgumentException){}

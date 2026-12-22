@@ -44,3 +44,6 @@ La bandeja prepara borradores internos. Antes de habilitar envíos, integrar el 
 
 ## Pruebas de aceptación
 Comparar totales simultáneos del Dashboard y la API por modalidad y estado, probar vencimiento sin cotización, renovación, doble ejecución, mixto, múltiples tareas de la misma búsqueda y caída de la API. Verificar que la simulación no altere los KPI y que un contacto sin respuesta no cuente como fidelización. Para medir retención real aportar renovaciones de promoción y retiros por propietario y ciclo.
+
+## Hallazgo de la prueba del 22 de diciembre de 2026
+El Dashboard mostró 949 públicos, con 650 al día, 29 en alerta y 270 vencidos. En otra lectura, cobertura devolvió 948 públicos o disponibles después de agrupar referencias. Hubo 2 filas repetidas, 101 tareas sin vínculo utilizable y ninguna fecha de revisión válida para el control. Las 933 fichas con señales comerciales no representan vencimientos. Conciliar con una misma hora de corte y explicar altas, bajas y exclusiones. Priorizar el código operativo, el vencimiento oficial y el vínculo a la ficha interna para Mercadeo. Las referencias anónimas sin código quedan fuera de la valoración y del registro de contactos.

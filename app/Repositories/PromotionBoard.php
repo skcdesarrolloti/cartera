@@ -54,8 +54,12 @@ final class PromotionBoard
     }
     public static function merge(array $data,array $scan,string $day):array
     {
-        $live=[];
+        $live=$waiting=[];
         foreach($scan['cases'] as $item){
+            if(!empty($item['pending'])){
+                $waiting[]=['item'=>$item,'seen'=>$day,'history'=>[]];
+                continue;
+            }
             $base=hash('sha256',json_encode([$item['ref'],$item['start'],isset($item['actions']['fast'])]));
             $key=$data['current'][$base]??'';
             $previous=$data['cases'][$key]??null;
@@ -70,12 +74,19 @@ final class PromotionBoard
             if(isset($item['actions']['due'])||isset($item['actions']['soon']))$entry['review']=true;
             $entry['item']=$item;
             $entry['event']=$event;
+            unset($entry['inactive']);
             $entry['seen']=$day;
             unset($entry);
         }
-        foreach(array_diff_key($data['current']??[],$live) as $oldKey)$data['cases'][$oldKey]['inactive']=$day;
+        foreach(array_diff_key($data['current']??[],$live) as $base=>$oldKey){
+            $ref=$data['cases'][$oldKey]['item']['ref'];
+            if(isset($scan['conflicts'][$ref])||!empty($scan['cases'][$ref]['pending'])){
+                $live[$base]=$oldKey;
+                $data['cases'][$oldKey]['inactive']=$day;
+            }else $data['cases'][$oldKey]['inactive']=$day;
+        }
         unset($scan['cases']);
-        return array_replace($data,['day'=>$day,'dirty'=>false,'stats'=>$scan,'current'=>$live]);
+        return array_replace($data,['waiting'=>$waiting,'day'=>$day,'dirty'=>false,'stats'=>$scan,'current'=>$live]);
     }
     public const STATES=['Revisado','Contactado','Respondió','Acuerdo','Validación confirmada'];
     public function log(string $key,int $version,string $status,string $proof,int $actor,string $day):void

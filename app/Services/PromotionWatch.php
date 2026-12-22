@@ -85,7 +85,9 @@ final class PromotionWatch
             $ref=trim((string)$r['ref']);
             $mode=$r['modalidad'];
             $info=$r['promocion']??[];
-            $code=$info['codigo']??$ref;
+            $code=trim((string)($info['codigo']??$r['codigo_inmueble']??''));
+            $pending=$code===''||$code===$ref&&str_starts_with($ref,'i_');
+            if(!$code)$code=$ref;
             $name=implode(' · ',[$r['tipo']??'Inmueble',$r['barrio']??'Sin barrio',$mode]);
             $age=InventoryStrategy::age($r,$date);
             $active=($r['situacion_al_corte']??'')==='disponible'||DistrictCoverage::key($r['estado_actual']??'')==='publico';
@@ -167,14 +169,14 @@ final class PromotionWatch
             foreach(['leads'=>'Interesados únicos','toques'=>'Contactos de seguimiento','cotizaciones'=>'Cotizaciones','visitas'=>'Visitas','estudios'=>'Estudios','ofertas'=>'Ofertas','retoques'=>'Retoques'] as $key=>$title)
                 if(isset($metrics[$key])&&is_numeric($metrics[$key]))$signals[]=$title.' '.(int)$metrics[$key];
             $portals=array_unique(array_filter($metrics['portales']??[],'is_string'));
-            $portalText=isset($metrics['portales'])?count($portals).' portales confirmados '.implode(', ',$portals):'Portales por verificar';
+            $portalText=isset($metrics['portales'])?count($portals).(count($portals)===1?' portal confirmado ':' portales confirmados ').implode(', ',$portals):'Portales por verificar';
             $price=[];
             foreach(['canon'=>'Canon','precio_venta'=>'Venta'] as $k=>$title)if(($r[$k]??0)>0)$price[]=$title.' $'.number_format((float)$r[$k],0,',','.');
             $draft="Hola. Queremos revisar contigo la promoción de tu inmueble ($name). ".implode(' · ',$price)."\nDel $since al $until registramos ".implode(' y ',$counts).". $portalText.\n".implode(' · ',$signals).
                 "\n".($age!==null?"Lleva $age días en vitrina. ":'').(isset($actions['plan'])||isset($actions['price'])?'Proponemos contrastar el precio con inmuebles similares y renovar el anuncio.':(isset($actions['higharriendo'])||isset($actions['highventa'])||isset($actions['manyarriendo'])||isset($actions['manyventa'])?'Hay interés. Proponemos revisar juntos las condiciones y facilitar las visitas.':'Proponemos revisar las fotos y la visibilidad del anuncio.')).
                 "\n¿Sigue disponible? ¿Se mantienen el precio y las condiciones? ¿Cómo valoras la promoción y qué cambio te gustaría acordar con nosotros? Equipo SKC.";
             if(!$active)$draft='';
-            $cases[$ref]=compact('ref','code','mode','name','start','deadline','dueText','priority','actions','draft','counts','signals','portalText','since','until');
+            $cases[$ref]=compact('pending','ref','code','mode','name','start','deadline','dueText','priority','actions','draft','counts','signals','portalText','since','until');
         }
         return compact('duplicates','conflicts','cases','missing','estimated','official','unlinked');
     }
