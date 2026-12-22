@@ -14,6 +14,7 @@ final class MarketDemandProfile
         $queries=['summary'=>['route'=>'reportes/tickets']+$filter,'detail'=>$detail,
             'stock'=>['route'=>'reportes/oferta/cobertura','desde'=>$start,'fecha_corte'=>$end,'incluir_inmuebles'=>1]];
         if($volumeOnly)$queries=['detail'=>$detail];
+        else $queries['zones24']=['route'=>'barrios/listar','detalle'=>1];
         $index=null;
         $supply=[];
         $result=$rows=[];
@@ -24,6 +25,8 @@ final class MarketDemandProfile
             if(isset($queries['summary'])){
                 $stock=self::decode($batch['stock']??[]);
                 $index=MarketDemandAttributes::index($stock,$start,$end,$sales);
+                $directory24=self::decode($batch['zones24']??[]);
+                if($index!==null)$presence24=MarketPotential::stock($directory24,$stock,$sales);
                 if($audit&&!$sales&&$index!==null)$supply=MarketSearchAudit::supply($stock);
                 unset($stock);
                 $summary=self::decode($batch['summary']??[]);
@@ -59,7 +62,10 @@ final class MarketDemandProfile
             $queries=['detail'=>['cursor'=>$cursor]+$detail];
         }while(true);
         $profile=self::profile($rows,$sales,sprintf('%04d-%02d',$year,$to),$index,$audit?$supply:null);
-        if($profile && ($unique===null || $profile['count']===(int)$unique))$result['search']=$profile;
+        if($profile && ($unique===null || $profile['count']===(int)$unique)){
+            $result['search']=$profile;
+            if(!empty($presence24))$result['potential']=MarketPotential::join($presence24,$profile);
+        }
         return $result;
     }
 

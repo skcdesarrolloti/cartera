@@ -4,6 +4,12 @@ namespace App\Services;
 
 final class MarketUnmet
 {
+    public const CONTROL_START=2027;
+    public const CONTROLS=[
+        ['Cierres con motivo registrado','100 %','Cierres con motivo válido registrado por el equipo ÷ cierres únicos del período','Revisar los cierres sin motivo y solicitar al consultor el registro con soporte. Separar las causas inferidas.'],
+        ['Postergaciones con fecha de retoma','100 %','Postergaciones con fecha de retoma válida ÷ postergaciones únicas del período','Identificar postergaciones sin fecha y coordinar con Comercial la programación de la retoma acordada.'],
+        ['Pérdidas sin causa determinada','Máximo 5 %','Búsquedas perdidas sin causa sustentada ÷ búsquedas únicas perdidas','Conciliar el cierre con la respuesta del cliente. Revisar diferencias y mantener los indicios sin verificar como pendientes.']
+    ];
     public const STATES=['lost'=>'Pérdidas registradas','later'=>'Postergadas','pending'=>'Por confirmar','won'=>'Con negocio','other'=>'Otras o abiertas'];
     public const CAUSES=[
         'inventario'=>'Falta de inventario','precio'=>'Precio','ubicacion'=>'Ubicación',

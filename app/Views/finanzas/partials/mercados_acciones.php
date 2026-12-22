@@ -14,12 +14,29 @@
 <?php endforeach ?>
 <a href="#caracterizacion">Volver al 2.1</a>
 <a href="#comportamiento">Ver el 2.2</a>
+<a href="#insatisfecha">Ver el 2.3</a>
+<a href="#potencial">Ver el 2.4</a>
 <a href="<?= $h($to('markets','#acuerdos')) ?>">Seguimiento de compromisos</a>
 </nav>
 
 <?php
 $notice=['saved'=>'Tarea registrada para el mes de vencimiento.','existing'=>'Ya existe una tarea pendiente con este texto y origen.','error'=>'No se pudo registrar. Verifica acción, responsable y fecha.','unavailable'=>'No se pudo consultar el registro de compromisos.'];
 if(isset($notice[$taskStatus??''])):?><p role="status" class="warn"><?= $notice[$taskStatus] ?></p><?php endif ?>
+<?php
+$controlYear=max($year,\App\Services\MarketUnmet::CONTROL_START);
+?>
+<details id="intervenciones23"><summary>2.3 · Intervenciones de control desde <?= \App\Services\MarketUnmet::CONTROL_START ?> · <?= $sales?'Ventas':'Arriendos' ?></summary>
+<p>Mercadeo revisa las excepciones con Comercial. Usar la tarea de origen y dejar evidencia allí para evitar duplicarla. La detección automática está pendiente de validar con la API.</p>
+<div class="scroll"><table><thead><tr><th>Control</th><th>Intervención de Mercadeo</th><th>Meta</th></tr></thead><tbody>
+<?php foreach(\App\Services\MarketUnmet::CONTROLS as [$metric23,$goal23,,$action23]): ?>
+<tr><td><?= $h($metric23) ?></td><td class="wrap"><?= $h($action23) ?></td><td><?= $h($goal23) ?></td></tr>
+<?php endforeach ?>
+</tbody></table></div>
+<a href="?view=markets&amp;focus=review&amp;line=<?= $line ?>&amp;year=<?= $controlYear ?>&amp;month=<?= $m ?>#control23">Ver indicadores y fórmulas · <?= $controlYear ?></a>
+</details>
+<details><summary>2.4 · Validar zonas con poca presencia</summary>
+<p>Escoger un barrio del mapa con poca oferta y pocas búsquedas. Probar durante 14 días un formulario de interés sin anunciar inmuebles inexistentes. Registrar exposición, búsquedas únicas, barrios alternativos y presupuesto. Comparar con una zona similar con oferta y el mismo tiempo de exposición.</p>
+<p>Si ya hay consultas, confirmar primero la preferencia. Si la oferta es incierta, validar disponibilidad. No convertir un barrio sin consultas en cuota de captación.</p></details>
 <?php
 $proposals=[];$calendar=[];
 foreach($trend['series']??[] as $i=>$entry){

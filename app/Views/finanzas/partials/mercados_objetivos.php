@@ -41,6 +41,16 @@ endif ?>
 <a href="?view=markets&amp;year=<?= $year ?>&amp;periodo=<?= $m ?>#seguimiento">← Volver a Plan y seguimiento</a>
 <a style="margin-left:16px" href="?view=markets&amp;focus=growth&amp;scope=<?= $h($budgetScope??'total') ?>&amp;year=<?= $year ?>&amp;periodo=<?= $m ?>#objetivos-mercadeo">Volver al presupuesto 1.1</a>
 <h2>Resultados y valoración de Mercadeo</h2>
+<?php if($year>=\App\Services\MarketUnmet::CONTROL_START): ?>
+<details id="control23"><summary>2.3 · Control de cierres y postergaciones · <?= $h($goalPeriod) ?></summary>
+<p>Control mensual compartido con Comercial, separado para Arriendos y Ventas. Mercadeo concilia las excepciones y Comercial completa los registros. Sin peso en Compensación.</p>
+<div class="scroll"><table><thead><tr><th>Indicador</th><th>Meta</th><th>Cálculo × 100</th><th>Arriendos</th><th>Ventas</th></tr></thead><tbody>
+<?php foreach(\App\Services\MarketUnmet::CONTROLS as [$metric23,$goal23,$formula23]): ?>
+<tr><td><?= $h($metric23) ?></td><td><?= $h($goal23) ?></td><td class="wrap"><?= $h($formula23) ?></td><td>Pendiente API</td><td>Pendiente API</td></tr>
+<?php endforeach ?>
+</tbody></table></div>
+<p>Los dos primeros indicadores cuentan eventos únicos por su fecha. El tercero cuenta búsquedas, excluye postergaciones y silencio sin desenlace. Una inferencia sola no acredita el motivo. Sin base validada no se asigna calificación.</p></details>
+<?php endif ?>
 <details><summary>Promoción y propietarios · KPI de gestión · <?= $h($goalPeriod) ?></summary>
 <p>Casos abiertos en el período y avance a la fecha en todas las modalidades. Indicadores de seguimiento sin peso en Compensación.</p>
 <?php
