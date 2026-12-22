@@ -75,6 +75,8 @@ final class MarketInventory
                 'price'=>$r['precio_venta']??null,'area'=>$r['area_m2']??null,'queries'=>$r['consultas']['tareas']??null,
                 'days'=>empty($r['dias_publicado']['incierto'])?($r['dias_publicado']['dias']??null):null,
                 'age'=>InventoryStrategy::age($r,$date),
+                'use'=>trim((string)($r['destinacion']??''))?:'Sin confirmar',
+                'furnished'=>InventoryStrategy::furnishing($r['amoblado']??null),
                 'stale'=>InventoryStrategy::elapsed($r['ficha_actualizada']??null,$date),
                 'route'=>$r['ruta']??null,'stratum'=>$r['estrato']??null];
         }
@@ -180,13 +182,12 @@ final class MarketInventory
             $last=(new \DateTimeImmutable(sprintf('%d-%02d-01',$baseYear,$reference)))->format('Y-m-t');
             $queries['rotation']=['route'=>'reportes/oferta/cobertura','desde'=>"$baseYear-01-01",'fecha_corte'=>$last,'incluir_inmuebles'=>1];
         }
+        [$windowStart,$windowEnd]=InventoryStrategy::window($year,$month,$now->format('Y-m-d'));
+        if($windowEnd&&($inventoryOnly||($supply['inventory']['date']??'')!==$windowEnd)){
+            $queries['snapshot']=['route'=>'reportes/oferta/cobertura','desde'=>$windowStart,'fecha_corte'=>$windowEnd,'incluir_inmuebles'=>1];
+        }
         if($inventoryOnly){
             unset($queries['staff'],$queries['zones']);
-            if($cut&&$month<=$cut){
-                $start=sprintf('%04d-%02d-01',$year,$month?:1);
-                $end=(new \DateTimeImmutable(sprintf('%04d-%02d-01',$year,$month?:$cut)))->format('Y-m-t');
-                $queries['snapshot']=['route'=>'reportes/oferta/cobertura','desde'=>$start,'fecha_corte'=>$end,'incluir_inmuebles'=>1];
-            }
         }elseif($reference&&$month<=$reference){
             $start=sprintf('%04d-%02d-01',$baseYear,$month?:1);
             $end=(new \DateTimeImmutable(sprintf('%04d-%02d-01',$baseYear,$month?:$reference)))->format('Y-m-t');
@@ -201,6 +202,7 @@ final class MarketInventory
             'tipo_valor'=>'valor','area'=>'Arrendamientos','categoria'=>'Arriendo','incluir_detalle'=>1];
         $data=AdvisorReview::readSeries($queries);
         $strategy=InventoryStrategy::build($data,$year,$month,$now->format('Y-m-d'));
+        $strategy+=compact('windowStart','windowEnd');
         $current=self::inventory($data['current']??[]);
         if(($current['date']??'')!==$now->format('Y-m-d'))$current=[];
         $stock=$supply['inventory']??[];
@@ -217,14 +219,22 @@ final class MarketInventory
             $rows=$data[$k]['por_tipo_negocio_historico']??[];
             if(count($rows)!==1)continue;
             $counts[$k]=(int)$rows[0]['total'];
+            $useRows=$data[$k]['por_destinacion_historico']??[];
+            if($useRows&&array_sum(array_column($useRows,'total'))===$counts[$k]){
+                foreach($useRows as $g){
+                    $use=$g['categoria']?:'Sin confirmar';
+                    $strategy['published'][$k][$use]=(int)$g['total'];
+                }
+            }
             $groups=$data[$k]['por_estrato_historico']??[];
             if(array_sum(array_column($groups,'total'))!==$counts[$k])continue;
             foreach($groups as $g)$strata[$g['categoria']][$k]=(int)$g['total'];
         }
         ksort($strata);
+        if($windowEnd&&substr($data['snapshot']['corte']['fecha']??'',0,10)===$windowEnd
+            &&substr($data['snapshot']['corte']['ventana_desde']??'',0,10)===$windowStart)
+            $strategy['selected']=self::inventory($data['snapshot'])['units']??null;
         if($inventoryOnly){
-            if(isset($end)&&substr($data['snapshot']['corte']['fecha']??'',0,10)===$end)
-                $stock=self::inventory($data['snapshot']);
             return compact('strategy','current','stock','counts','strata');
         }
         if(($sales['filters']['tema']??'')==='Venta'){

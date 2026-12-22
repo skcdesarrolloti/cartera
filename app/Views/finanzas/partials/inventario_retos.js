@@ -17,16 +17,17 @@ function showStrategy(rows,mode){
    const body=t.createTBody();
    for(const cells of data){const tr=body.insertRow();for(const v of cells)tr.insertCell().textContent=v}
  }
- for(const id of ['values','age','goals','mix','queue'])$(id).replaceChildren();
+ for(const id of ['values','age','goals','mix','queue','quality','useplan'])$(id).replaceChildren();
  const groups=by(rows,'type'),classes=by(rows,'stratum').map(([name])=>name).sort();
  const stale=r=>r.stale==null||r.stale>=param('fresh');
  const errors=r=>[! (r.area>0)&&'área',r.rent&&!(r.canon>0)&&'canon',r.sale&&!(r.price>0)&&'precio',!r.stratum&&'estrato o uso',r.zone==='Sin barrio'&&'barrio',r.type==='Sin tipo'&&'tipo',r.age==null&&'inicio'].filter(Boolean);
+ const known=r=>r.use!=='Sin confirmar'&&r.furnished!=='Sin confirmar';
  const peers=new Map();
- for(const r of sets[$('date').value]){
-   if(!(r.area>0&&r.stratum&&r.zoneKey)||r.type==='Sin tipo')continue;
+ for(const r of catalog){
+   if(!known(r)||!(r.area>0&&r.stratum&&r.zoneKey)||r.type==='Sin tipo')continue;
    for(const [flag,key] of [['rent','canon'],['sale','price']]){
      if(!r[flag]||!(r[key]>0))continue;
-     const id=JSON.stringify([r.zoneKey,r.type,r.stratum,key]);
+     const id=JSON.stringify([r.zoneKey,r.type,r.stratum,r.use,r.furnished,key]);
      if(!peers.has(id))peers.set(id,[]);
      peers.get(id).push(r);
    }
@@ -36,7 +37,7 @@ function showStrategy(rows,mode){
    const signals=[];
    if(old)for(const [flag,key] of [['rent','canon'],['sale','price']]){
      if(!r[flag]||!(r.area>0&&r[key]>0))continue;
-     const others=(peers.get(JSON.stringify([r.zoneKey,r.type,r.stratum,key]))||[]).filter(x=>x.ref!==r.ref&&Math.abs(x.area/r.area-1)<=0.25);
+     const others=(peers.get(JSON.stringify([r.zoneKey,r.type,r.stratum,r.use,r.furnished,key]))||[]).filter(x=>x.ref!==r.ref&&Math.abs(x.area/r.area-1)<=0.25);
      if(others.length<Math.max(3,sample))continue;
      const base=med(others.map(x=>x[key]/x.area)),value=r[key]/r.area;
      if(value>base*1.2)signals.push((flag==='rent'?'Canon':'Venta')+' por m² '+cop(value)+' frente a '+cop(base)+' ('+others.length+' pares)');
@@ -55,15 +56,18 @@ function showStrategy(rows,mode){
  const counts=(name,list)=>[name,list.length,...classes.map(k=>{const n=list.filter(r=>String(r.stratum||'Sin dato')===k).length;return n?n+' · '+pct(n,list.length):'—'})];
  if(rows.length)table('mix',['Tipo','Total',...classes].join('|'),[...groups.map(([t,l])=>counts(t,l)),counts('Total',rows)]);
  const prices=[];
- for(const [type,list] of groups){
+ const unknown=rows.filter(r=>!known(r)).length;
+ if(unknown)note('quality',unknown+' de '+rows.length+' referencias sin destinación o amoblamiento confirmado. Se excluyen de comparables y alertas por m². Meta de fichas clasificadas · 100 %.');
+ if(rows.length)table('quality','Destinación|Unidades|Participación|Amoblado|Sin amoblar|Parcial|Sin confirmar',by(rows,'use').map(([use,list])=>[use,list.length,pct(list.length,rows.length),...['Amoblado','Sin amoblar','Parcial','Sin confirmar'].map(f=>list.filter(r=>r.furnished===f).length)]));
+ for(const [type,units] of groups)for(const [use,bucket] of by(units,'use'))for(const [furnishing,list] of by(bucket,'furnished')){
    for(const [flag,key,label] of [['rent','canon','Arriendo'],['sale','price','Venta']]){
      const eligible=list.filter(r=>r[flag]),valid=eligible.filter(r=>r[key]>0),values=valid.map(r=>Number(r[key]));
      if(!eligible.length)continue;
-     const meters=valid.filter(r=>r.area>0).map(r=>r[key]/r.area);
-     prices.push([type,label,valid.length+' / '+eligible.length,cop(mean(values)),cop(med(values)),cop(med(meters)),meters.length]);
+     const meters=valid.filter(r=>known(r)&&r.area>0).map(r=>r[key]/r.area);
+     prices.push([type,label,use,furnishing,valid.length+' / '+eligible.length,cop(mean(values)),cop(med(values)),cop(med(meters)),meters.length]);
    }
  }
- table('values','Tipo|Oferta|Con precio|Promedio COP|Mediana COP|Mediana $/m²|Con área y precio',prices);
+ table('values','Tipo|Oferta|Destinación|Amoblamiento|Con precio|Promedio COP|Mediana COP|Mediana $/m²|Base m²',prices);
  const issues=rows.filter(r=>errors(r).length).length;
  if(rows.length){
    const [zone,top]=by(rows,'zone')[0];
@@ -85,7 +89,7 @@ function showStrategy(rows,mode){
      history.push([type,reason,ages.length+' / '+group.length,days(mean(ages)),days(med(ages)),ages.length>=sample?days(mean(ages)*(1-param('speed')/100)):'Poca base']);
    }
  }
- if($('price').value||$('stratum').value)note('age','Quita los filtros de precio y estrato para comparar con salidas históricas.');
+ if(['price','stratum','use','furnished'].some(k=>$(k).value))note('age','Quita los filtros de precio, estrato, destinación y amoblamiento para comparar con salidas históricas.');
  else if(history.length&&from<=to){
    const extra=document.createElement('details'),title=document.createElement('summary');
    title.textContent='Salidas de vitrina y plazo objetivo · '+from+' a '+to;
@@ -96,7 +100,27 @@ function showStrategy(rows,mode){
  }else note('age','Sin salidas comparables verificables.');
  const mix=Object.entries(types).sort((a,b)=>b[1].n-a[1].n);
  const total=sum(mix.map(([,r])=>r.n)),budget=plan.rent;
- $('outlook').textContent='Empresa · referencia de entregas pendiente de presupuesto o histórico comparable.';
+ const commercial=Math.round((budget||0)*param('commerce')/100),res=(budget||0)-commercial;
+ const uses=strategy.uses||{},published=strategy.published||{};
+ const targetShare=param('adshare');
+ $('outlook').textContent=(budget?fmt(budget)+' entregas de arriendo · '+Math.ceil(res*param('high')/100)+' viviendas en estratos 5 y 6 como mínimo.':'Presupuesto de entregas pendiente.')+(plan.sales?' Ventas · '+cop(plan.sales)+'.':'');
+ const adTargets={Vivienda:100-targetShare-param('mixed'),Comercio:targetShare,Mixto:param('mixed')};
+ note('useplan','Oferta publicada · '+adTargets.Vivienda+' % vivienda, '+targetShare+' % comercio y '+adTargets.Mixto+' % uso mixto. Propuesta para validar con la rotación y la demanda.');
+ if(budget){
+   table('useplan','Destinación de arriendos|Entregas objetivo|Participación resultante', [['Vivienda',res,pct(res,budget)],['Comercio',commercial,pct(commercial,budget)]]);
+   note('useplan','Escenario de entregas en dos usos. Se redondea comercio al entero más cercano y se asigna el resto a vivienda. El escenario de anuncios incluye también uso mixto.');
+ }
+ if($('published')){
+   $('published').replaceChildren();
+   const channels=[['arriendo','Arriendo'],['venta','Venta'],['mixta','Arriendo y venta']];
+   if(channels.every(([k])=>published[k])){
+     const labels=[...new Set(Object.values(published).flatMap(g=>Object.keys(g)))];
+     const all=labels.map(use=>[use,...channels.map(([k])=>published[k][use]||0)]);
+     const n=sum(all.map(a=>sum(a.slice(1))));
+     table('published','Destinación|Solo arriendo|Solo venta|Arriendo y venta|Anuncios|Peso|Reto',all.map(a=>[...a,sum(a.slice(1)),pct(sum(a.slice(1)),n),adTargets[a[0]]!=null?adTargets[a[0]]+' %':'—']));
+     note('published','Sobre '+n+' anuncios, el '+targetShare+' % equivaldría a '+Math.ceil(n*targetShare/100)+' comerciales si el total se mantuviera. Es una simulación de composición, no una cuota de captaciones.');
+   }else note('published','Pendiente de conciliación por destinación.');
+ }
  if(plan.sales>0)note('goals','Ventas · presupuesto '+cop(plan.sales)+'. Revisar áreas, vigencia y comparables antes de fijar metas de precio por tipo. El precio publicado no equivale al precio de cierre.');
  if(!total||!(budget>0)){note('goals','Pendiente de histórico comparable o presupuesto de arriendos.');return}
  // Pesos y cánones de la propuesta anual. Los resultados siempre vienen de Reportes.
@@ -111,9 +135,18 @@ function showStrategy(rows,mode){
  });
  const left=budget-sum(model.map(r=>r.q));
  for(const row of [...model].sort((a,b)=>b.rest-a.rest).slice(0,left))row.q++;
- const goal=sum(model.map(r=>r.q*r.target)),res=Math.round(homes*budget/total);
- const actual=mean(mix.flatMap(([,r])=>r.prices));
- $('outlook').textContent='Empresa · '+budget+' arriendos previstos.'+(model.every(r=>r.r.prices.length===r.r.n)?' Canon medio de cierre de '+cop(actual)+' a '+cop(goal/budget)+'.':'')+(homes?' Vivienda en estratos 5 y 6 de '+pct(high,homes)+' a '+param('high')+' %.':'')+' Ver metas de colocación debajo.';
+ const goal=sum(model.map(r=>r.q*r.target));
+
+ if(model.every(r=>r.r.prices.length===r.r.n))$('outlook').textContent+=' Canon de cierre propuesto '+cop(goal/budget)+'.';
+ note('goals','Base histórica de entregas · '+from+' a '+to+'. El canon por uso ayuda a evaluar si se puede mejorar el valor sin perder volumen.');
+ table('goals','Destinación|Entregas base|Peso base|Canon medio base|Meta|Diferencia de participación',Object.entries(uses).map(([k,v])=>{
+   const n=k==='Vivienda'?res:k==='Comercio'?commercial:null;
+   return [k,v.n,pct(v.n,total),cop(v.sum/v.priced),n??'—',n===null?'—':fmt(Math.round(1000*(n/budget-v.n/total))/10)+' pp'];
+ }));
+ if(uses.Vivienda?.priced&&uses.Comercio?.priced){
+   const projected=(res*uses.Vivienda.sum/uses.Vivienda.priced+commercial*uses.Comercio.sum/uses.Comercio.priced)/budget;
+   note('goals','Con los cánones medios históricos de vivienda y comercio, la mezcla propuesta daría '+cop(projected)+' por entrega.'+(goal/budget>projected?' Para lograr el reto por tipo todavía se requieren '+cop(goal/budget-projected)+' adicionales por entrega.':''));
+ }
  note('goals','Arriendos · base '+from+' a '+to+' · '+total+' entregas. Reto de '+budget+' entregas. Canon medio de presupuesto '+cop(plan.value/budget)+'.');
  if(model.every(r=>r.r.prices.length===r.r.n))note('goals','Canon medio de cierre propuesto '+cop(goal/budget)+' · '+cop(goal)+' en total.'+(plan.value>goal?' Faltan '+cop(plan.value-goal)+' para cubrir el presupuesto.':''));
  if(homes)note('goals','Vivienda en estratos 5 y 6 · de '+high+' de '+homes+' ('+pct(high,homes)+') a '+Math.ceil(res*param('high')/100)+' de '+res+' entregas previstas. Objetivo mínimo '+param('high')+' %.');
