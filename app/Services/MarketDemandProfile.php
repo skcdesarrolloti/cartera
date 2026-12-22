@@ -34,7 +34,7 @@ final class MarketDemandProfile
                 $date=substr((string)($row['creada']??''),0,7);
                 if(!$id || isset($rows[$id]) || ($row['tema']??'')!==$topic ||
                     $date<sprintf('%04d-%02d',$year,$from) || $date>sprintf('%04d-%02d',$year,$to))return $result;
-                $rows[$id]=array_intersect_key($row,array_flip(['creada','id_busqueda','demanda','estado']));
+                $rows[$id]=array_intersect_key($row,array_flip(['creada','id_busqueda','demanda','estado','medio']));
             }
             if(count($rows)===$total)break;
             $cursor=(int)($page['paginacion']['siguiente_cursor']??0);
@@ -183,7 +183,10 @@ final class MarketDemandProfile
             $budgets[$band]??=['direct'=>0,'note'=>0,'missing'=>0,'count'=>0];
             $budgets[$band][$origin['price']]++;
             $budgets[$band]['count']++;
-            $cross=self::cross($attrs,$values,$origin,$segments[$key],$band);
+            $cross=self::cross($attrs,$values,$origin,$segments[$key],$band,$sales);
+            $cross['month']=[substr($row['creada'],0,7),'task'];
+            $medium=$row['medio']??null;
+            $cross['medium']=is_string($medium)&&trim($medium)!==''?[trim($medium),'task']:['—','missing'];
             $levels[$cross['level']]++;
             if($cross['level']==='complete' && $cross['direct'])$directProfiles++;
             $signature=serialize($cross);
@@ -236,7 +239,7 @@ final class MarketDemandProfile
         return ['count'=>count($latest),'coverage'=>$index!==null]+compact('typed','located','open','priced','complete','segments','zones','sources','conflicts','districts','attributes','crosses','types','budgets','levels','directProfiles');
     }
 
-    private static function cross(array $attrs,array $values,array $origin,array $segment,string $band):array
+    private static function cross(array $attrs,array $values,array $origin,array $segment,string $band,bool $sales):array
     {
         $unit=$attrs['unit'];
         $areas=isset($values['area']['*'])?['*']:array_unique(array_map([DistrictCoverage::class,'key'],array_values($values['area'])));
@@ -245,7 +248,7 @@ final class MarketDemandProfile
             && DistrictCoverage::key($unit['tipo']??'')===DistrictCoverage::key($segment['type']);
         $row=['districts'=>array_values($areas),'area'=>[$segment['area'],$origin['area']],
             'type'=>[$segment['type'],$origin['type']],'budget'=>[$band,$origin['price']]];
-        foreach(['estratos_aceptados','area_m2','habitaciones'] as $field){
+        foreach(MarketDemandAttributes::fields($sales) as $field=>$_){
             [$value,$source]=$attrs[$field]??['—','missing'];
             if($source==='ad'&&!$same)[$value,$source]=['—','missing'];
             if($field==='area_m2'&&is_numeric($value))$value=match(true){

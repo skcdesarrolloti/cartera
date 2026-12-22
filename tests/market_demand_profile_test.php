@@ -84,6 +84,16 @@ $one=['id_busqueda'=>'a','creada'=>'2026-02-13','demanda'=>['barrios_pedidos'=>[
 $idx['a']+=['barrio'=>'Manga','tipo'=>'Casa'];
 $cross=Profile::profile([$one,$one],false,null,$idx)['crosses'][0];
 checkDemand($cross['level']==='partial');
+checkDemand(str_contains($html,'Tabla dinámica') && str_contains($html,'id="cross-row"') && str_contains($html,'id="cross-col"'));
+foreach(Attributes::fields(false) as $dimension=>$_){
+    checkDemand(isset($cross[$dimension]) && str_contains($html,'data-filter="'.$dimension.'"'));
+}
+$purchase=$one;
+$purchase['medio']='Referido';
+$purchase['demanda']+=['forma_pago'=>'Contado','urgencia_dias'=>12,'banos'=>2,'amoblado'=>false];
+$pivot=Profile::profile([$purchase,$purchase],true)['crosses'][0];
+checkDemand($pivot['count']===1 && $pivot['medium'][0]==='Referido' && $pivot['month'][0]==='2026-02');
+checkDemand($pivot['forma_pago'][0]==='Contado' && $pivot['urgencia_dias'][0]==='1 a 15 días' && $pivot['banos'][0]==='2' && $pivot['amoblado'][0]==='Sin amoblar');
 $declared=['id_busqueda'=>'declared','creada'=>'2026-02-20','demanda'=>$rows[0]['demanda']+['area_m2'=>78,'estratos_aceptados'=>[4,5],'habitaciones'=>2]];
 $mix=[$one,$one,$declared,$rows[2],$rows[3]];
 $review=Profile::profile($mix,false,null,$idx);

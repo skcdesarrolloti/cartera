@@ -36,7 +36,7 @@ $budget=$sales?'Precio de compra':'Canon mensual';
 <h3><?= $number($total) ?> búsquedas únicas</h3>
 <?php if($total): $labels=['direct'=>'Declarado','note'=>'Inferido','ad'=>'Observado','missing'=>'Sin dato'];?>
 <?php
-$panels=['resumen'=>'Resumen','cruce'=>'Cruce por barrio','tipo'=>'Tipo','barrios'=>'Barrios','estrato'=>'Estrato','destino'=>'Destinación y uso','precio'=>'Presupuesto','metros'=>'Área','habitaciones'=>'Habitaciones','banos'=>'Baños','parqueaderos'=>'Parqueaderos','muebles'=>'Amoblamiento','especiales'=>'Características especiales','plazo'=>'Urgencia','actividad'=>'Actividad'];
+$panels=['resumen'=>'Resumen','cruce'=>'Tabla dinámica','tipo'=>'Tipo','barrios'=>'Barrios','estrato'=>'Estrato','destino'=>'Destinación y uso','precio'=>'Presupuesto','metros'=>'Área','habitaciones'=>'Habitaciones','banos'=>'Baños','parqueaderos'=>'Parqueaderos','muebles'=>'Amoblamiento','especiales'=>'Características especiales','plazo'=>'Urgencia','actividad'=>'Actividad'];
 $attributesByPanel=['estrato'=>['estratos_aceptados'],'destino'=>['destinacion','uso'],'precio'=>[$sales?'precio_compra_minimo':'canon_minimo','forma_pago'],'metros'=>['area_m2','area_m2_minima','area_m2_maxima'],'habitaciones'=>['habitaciones'],'banos'=>['banos'],'parqueaderos'=>['parqueaderos'],'muebles'=>['amoblado'],'especiales'=>['caracteristicas_especiales'],'plazo'=>['urgencia_dias']];
 ?>
 <nav class="demand-nav" aria-label="Componentes de la demanda">
@@ -57,7 +57,7 @@ $attributesByPanel=['estrato'=>['estratos_aceptados'],'destino'=>['destinacion',
 <tr><td><strong><?= $name ?></strong></td><td class="wrap"><?= $description ?></td><td><?= $number($levels[$code]) ?></td><td><?= number_format(100*$levels[$code]/$total,1,',','.') ?> %</td></tr>
 <?php endforeach ?>
 </tbody><tfoot><tr><th colspan="2">Búsquedas únicas</th><th><?= $number($total) ?></th><th>100 %</th></tr></tfoot></table></div>
-<p>De los <?= $number($levels['complete']) ?> perfiles completos, <?= $number($search['directProfiles']) ?> tienen los seis datos declarados. Los demás incluyen notas o anuncios. Puedes filtrar cada grupo en <strong>Cruce por barrio</strong>.</p>
+<p>De los <?= $number($levels['complete']) ?> perfiles completos, <?= $number($search['directProfiles']) ?> tienen los seis datos declarados. Los demás incluyen notas o anuncios. Puedes filtrar cada grupo en <strong>Tabla dinámica</strong>.</p>
 <?php if(!$search['coverage']):?><p class="warn">Cobertura de anuncios pendiente. Estos niveles pueden cambiar al recuperar las fichas.</p><?php endif ?>
 </details>
 <div class="scroll"><table>

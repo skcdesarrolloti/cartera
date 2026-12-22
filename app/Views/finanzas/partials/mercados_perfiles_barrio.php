@@ -1,62 +1,191 @@
-<h3>Perfil por barrio · búsquedas únicas</h3>
-<nav aria-label="Filtros del cruce">
+<?php
+$dimensions=['area'=>'Barrio y alternativas','type'=>'Tipo de inmueble','budget'=>$budget.' máximo (COP)']
+    +\App\Services\MarketDemandAttributes::fields($sales)
+    +['month'=>'Mes de la tarea más reciente','medium'=>'Medio de la tarea más reciente'];
+$levelNames=['complete'=>'Completa','partial'=>'Parcial','exploratory'=>'Exploratoria','pending'=>'Sin clasificar'];
+$sourceNames=$labels+['task'=>'Tarea'];
+$jsonPivot=static fn($data)=>json_encode($data,JSON_HEX_TAG|JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE);
+?>
+<style>
+#cross-panel .pivot-controls{display:flex;flex-wrap:wrap;align-items:end;gap:10px;margin:12px 0}
+#cross-panel label{flex:1 1 170px;min-width:0}
+#cross-panel select{width:100%;max-width:100%}
+#cross-panel summary{cursor:pointer;color:#154979;font-weight:600}
+#cross-panel .scroll{max-height:420px;overflow:auto;margin:10px 0}
+#cross-panel th{white-space:normal;min-width:95px;background:#edf5fa}
+#cross-panel thead th{position:sticky;top:0;z-index:2}
+#cross-panel th:first-child{position:sticky;left:0;text-align:left;min-width:145px;max-width:220px}
+#cross-panel thead th:first-child{z-index:3}
+#cross-panel tfoot th{background:#dcf4ee}
+#cross-panel td{text-align:right}
+#cross-panel tbody tr:hover td{outline:1px solid #a1d9ce}
+#cross-panel details{padding:10px 0}
+</style>
+<div id="cross-panel">
+<div class="pivot-controls">
+<?php foreach(['row'=>'Filas','col'=>'Columnas'] as $axis=>$caption):?>
+<label><?= $caption ?><select id="cross-<?= $axis ?>">
+<?php foreach($dimensions+['classification'=>'Nivel de caracterización'] as $key=>$name):?>
+<option value="<?= $key ?>" <?= $key===($axis==='row'?'area':'type')?'selected':'' ?>><?= $h($name) ?></option>
+<?php endforeach ?>
+</select></label>
+<?php endforeach ?><button type="button" id="cross-swap">Intercambiar ejes</button>
+<label>Mostrar<select id="cross-mode"><option value="n">Búsquedas únicas</option><option value="row">% de cada fila</option><option value="total">% del total filtrado</option></select></label>
+<button type="button" id="cross-reset">Restablecer</button>
+</div>
+<details id="cross-filters"><summary>Filtros <span id="cross-active"></span></summary>
+<div class="pivot-controls">
 <label>Barrio<select id="cross-zone"><option value="">Todos los barrios</option>
 <?php foreach($search['districts'] as $district):?>
 <option value="<?= $h(\App\Services\DistrictCoverage::key($district['name'])) ?>"><?= $h($district['name']) ?></option>
 <?php endforeach ?>
 <option value="*">Sin preferencia</option><option value="__none">Sin ubicación</option></select></label>
-<label>Tipo de inmueble<select id="cross-type"><option value="">Todos los tipos</option>
-<?php foreach($search['types'] as $name=>$_):?><option><?= $h($name) ?></option><?php endforeach ?>
-</select></label>
-<label>Tope en COP<select id="cross-budget"><option value="">Todos los rangos</option>
-<?php foreach($search['budgets'] as $name=>$_):?><option><?= $h($name) ?></option><?php endforeach ?>
-</select></label>
+<?php foreach($dimensions as $key=>$name):if($key==='area')continue;?>
+<label><?= $h($name) ?><select data-filter="<?= $key ?>"><option value="">Todos</option></select></label>
+<?php endforeach ?>
 <label>Caracterización<select id="cross-level"><option value="">Todos los niveles</option>
 <option value="physical">Cinco datos físicos con o sin tope</option>
-<option value="complete">Completa</option><option value="partial">Parcial</option>
-<option value="exploratory">Exploratoria</option><option value="pending">Sin clasificar</option></select></label>
-<button type="button" id="cross-reset">Limpiar</button>
-</nav>
-<div class="cards">
+<?php foreach($levelNames as $key=>$name):?><option value="<?= $key ?>"><?= $name ?></option><?php endforeach ?>
+</select></label>
+<label>Fuentes de los dos ejes<select id="cross-source"><option value="">Todas</option><option value="known">Solo con ambos datos</option><option value="direct">Solo declarados</option><option value="note">Declarados o inferidos</option></select></label>
+</div>
+</details>
+<div class="cards" aria-live="polite">
 <div class="card">Búsquedas<b id="cross-count"><?= $number($total) ?></b></div>
 <div class="card">Con los seis datos<b id="cross-full"></b></div>
 <div class="card">Con tope conocido o inferido<b id="cross-priced"></b></div>
 </div>
-<p class="muted">Cada fila reúne búsquedas con el mismo perfil y fuentes. Un barrio alternativo permite encontrar la búsqueda sin duplicarla. El guion indica información pendiente.</p>
-<div class="scroll" style="max-height:440px"><table id="cross-table">
-<thead style="position:sticky;top:0"><tr><th>Barrio y alternativas</th><th>Tipo</th><th>Estrato</th><th>Área m²</th><th>Habitaciones</th><th><?= $budget ?> · tope COP</th><th>Búsquedas</th></tr></thead>
-<tbody>
-<?php foreach($search['crosses'] as $row):
-    $keys=['area','type','estratos_aceptados','area_m2','habitaciones','budget'];
-    $full=$row['level']==='complete';
-?>
-<tr data-level="<?= $row['level'] ?>" data-zones="<?= $h(json_encode($row['districts']?:['__none'])) ?>" data-type="<?= $h($row['type'][0]) ?>" data-band="<?= $h($row['budget'][0]) ?>" data-count="<?= $row['count'] ?>" data-full="<?= (int)$full ?>" data-priced="<?= (int)($row['budget'][1]!=='missing') ?>">
-<?php foreach($keys as $field):[$value,$source]=$row[$field];?>
-<td <?= $field==='area'?'class="wrap"':'' ?>><?= $h($value) ?><?php if($source!=='missing'):?><br><small><?= $labels[$source] ?></small><?php endif ?></td>
-<?php endforeach ?>
-<td><strong><?= $number($row['count']) ?></strong></td></tr>
-<?php endforeach ?>
-</tbody></table></div>
-<p id="cross-empty" hidden>Sin coincidencias para estos filtros.</p>
-<small>Los seis datos pueden incluir indicios y atributos observados. Para incorporar estrato, área o habitaciones del anuncio se exige una sola referencia consultada que coincida con el barrio y el tipo. El precio del anuncio nunca sustituye al presupuesto.</small>
+<p class="muted">Cada búsqueda cuenta una vez. Las alternativas quedan juntas y puedes filtrar por cualquiera de los barrios. El color destaca las mayores cantidades o porcentajes de cada cruce.</p>
+<div class="scroll"><table id="cross-table"></table></div>
+<p id="cross-empty" hidden>Sin coincidencias. Cambia los filtros o pulsa Restablecer.</p>
+<details id="cross-detail"><summary>Ver perfiles y fuentes de los datos</summary>
+<p>Los anuncios aportan atributos si hay una sola referencia y coinciden barrio y tipo. El precio publicado no sustituye al presupuesto. El mes y el medio corresponden a la última tarea del período. Los totales de Actividad cuentan tareas y pueden diferir.</p>
+<div class="scroll"><table id="cross-profiles"></table></div>
+</details>
+</div>
 <script>
 (()=>{
- const byId=id=>document.getElementById('cross-'+id);
- const filters=['zone','type','budget','level'].map(byId);
- const rows=Array.from(byId('table').tBodies[0].rows,r=>({r,d:r.dataset,z:JSON.parse(r.dataset.zones)}));
- function filter(){
-   const [zone,type,band,level]=filters.map(s=>s.value);
-   let count=0,full=0,priced=0;
-   for(const {r,d,z} of rows){
-     const matches=!level||(level==='physical'?['complete','partial'].includes(d.level):level===d.level);
-     r.hidden=!!(!matches||(zone&&!z.includes(zone))||(type&&type!==d.type)||(band&&band!==d.band));
-     if(!r.hidden){count+=Number(d.count);full+=d.full*d.count;priced+=d.priced*d.count}
-   }
-   for(const [key,n] of Object.entries({count,full,priced}))byId(key).textContent=n.toLocaleString('es-CO');
-   byId('empty').hidden=count>0;
+ const data=<?= $jsonPivot($search['crosses']) ?>;
+ const labels=<?= $jsonPivot($sourceNames) ?>, levels=<?= $jsonPivot($levelNames) ?>;
+ const el=id=>document.getElementById('cross-'+id);
+ const [row,col,mode,zone,level,source]=['row','col','mode','zone','level','source'].map(el);
+ const filters=[...el('filters').querySelectorAll('[data-filter]')];
+ const compare=new Intl.Collator('es',{numeric:true}).compare;
+ const num=n=>n.toLocaleString('es-CO');
+ const pct=n=>n.toLocaleString('es-CO',{style:'percent',maximumFractionDigits:1});
+ for(const d of data){
+   d.classification=[levels[d.level],'computed'];
+   if(!d.districts.length)d.districts=['__none'];
  }
- filters.forEach(s=>s.addEventListener('change',filter));
- byId('reset').onclick=()=>{filters.forEach(s=>s.selectedIndex=0);filter()};
- filter();
+ for(const f of filters){
+   const values=new Set(data.map(d=>d[f.dataset.filter][0]));
+   for(const v of [...values].sort(compare))f.add(new Option(v==='—'?'Sin dato':v,v));
+ }
+ function cell(tr,text,tag='th'){
+   const c=document.createElement(tag);
+   c.textContent=text;
+   tr.append(c);
+   return c;
+ }
+ const dimension=k=>[...row.options].find(o=>o.value===k).text;
+ function details(rows){
+   const table=el('profiles');
+   table.replaceChildren();
+   if(!el('detail').open||!rows.length)return;
+   const keys=new Set([row.value,col.value,'area','type','estratos_aceptados','area_m2','habitaciones','budget']);
+   const head=table.createTHead().insertRow();
+   for(const key of keys)cell(head,dimension(key));
+   cell(head,'Búsquedas');
+   const body=table.createTBody();
+   for(const d of rows){
+     const tr=body.insertRow();
+     for(const k of keys){
+       const [v,s]=d[k],td=cell(tr,v,'td');
+       if(labels[s]&&s!=='missing'){
+         const small=document.createElement('small');
+         small.textContent=labels[s];
+         td.append(document.createElement('br'),small);
+       }
+     }
+     cell(tr,num(d.count),'td');
+   }
+ }
+ function render(){
+   const active=filters.filter(f=>f.value);
+   const selected=[zone,...active,level,source].filter(f=>f.value);
+   el('active').textContent=selected.length?'· '+selected.map(f=>f.selectedOptions[0].text).join(' · '):'· Todos';
+   const keys=[row.value,col.value];
+   const rows=data.filter(d=>{
+     if(zone.value&&!d.districts.includes(zone.value))return false;
+     if(level.value&&(level.value==='physical'?!['complete','partial'].includes(d.level):d.level!==level.value))return false;
+     if(active.some(f=>d[f.dataset.filter][0]!==f.value))return false;
+     return keys.every(k=>{
+       const s=d[k][1];
+       if(!source.value||s==='computed'||s==='task')return true;
+       return source.value==='known'?s!=='missing':s==='direct'||(source.value==='note'&&s==='note');
+     });
+   });
+   const matrix=new Map(),cols=new Map();
+   let count=0,full=0,priced=0;
+   for(const d of rows){
+     const n=d.count,r=d[row.value][0],c=d[col.value][0];
+     count+=n;
+     if(d.level==='complete')full+=n;
+     if(d.budget[1]!=='missing')priced+=n;
+     if(!matrix.has(r))matrix.set(r,{total:0,cells:new Map()});
+     const entry=matrix.get(r);
+     entry.total+=n;
+     entry.cells.set(c,(entry.cells.get(c)||0)+n);
+     cols.set(c,(cols.get(c)||0)+n);
+   }
+   for(const [k,n] of Object.entries({count,full,priced}))el(k).textContent=num(n);
+   el('empty').hidden=!!count;
+   el('detail').hidden=!count;
+   details(rows);
+   const table=el('table');
+   table.replaceChildren();
+   if(!count)return;
+   const head=table.createTHead().insertRow();
+   cell(head,dimension(row.value)+' × '+dimension(col.value));
+   const columns=[...cols.keys()].sort(compare);
+   for(const c of columns)cell(head,c==='—'?'Sin dato':c);
+   cell(head,'Total');
+   const value=(n,total)=>mode.value==='n'?n:n/(mode.value==='row'?total:count);
+   const format=(n,total)=>mode.value==='n'?num(n):pct(value(n,total));
+   let max=0;
+   for(const {cells,total} of matrix.values())for(const n of cells.values())max=Math.max(max,value(n,total));
+   const body=table.createTBody();
+   for(const [r,{cells,total}] of [...matrix].sort((a,b)=>b[1].total-a[1].total||compare(a[0],b[0]))){
+     const tr=body.insertRow();
+     cell(tr,r==='—'?'Sin dato':r);
+     for(const c of columns){
+       const n=cells.get(c)||0,td=cell(tr,format(n,total),'td');
+       td.title=r+' · '+c+' · '+num(n)+' de '+num(total)+' en la fila';
+       if(n)td.style.backgroundColor='rgba(15,173,143,'+(.06+.35*value(n,total)/max)+')';
+     }
+     cell(tr,format(total,total));
+   }
+   const foot=table.createTFoot().insertRow();
+   cell(foot,'Total');
+   for(const c of columns)cell(foot,format(cols.get(c),count));
+   cell(foot,format(count,count));
+ }
+ let axes=[row.value,col.value];
+ function update(event){
+   if(row.value===col.value){
+     if(event.target===row)col.value=axes[0];else row.value=axes[1];
+   }
+   axes=[row.value,col.value];
+   render();
+ }
+ el('panel').addEventListener('change',update);
+ el('detail').addEventListener('toggle',render);
+ el('swap').onclick=()=>{[row.value,col.value]=[col.value,row.value];update()};
+ el('reset').onclick=()=>{
+   for(const f of el('panel').querySelectorAll('select'))f.selectedIndex=0;
+   col.value='type';
+   update();
+ };
+ render();
 })();
 </script>
