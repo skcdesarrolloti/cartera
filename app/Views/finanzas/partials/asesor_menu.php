@@ -125,7 +125,7 @@ foreach($tabs as $label=>$dest):?>
    for(const a of sub.children) a===matched?a.setAttribute('aria-current','location'):a.removeAttribute('aria-current');
    reveal(sub,matched);
    const panel=matched?.hash.slice(1);
-   if(<?= json_encode(!empty($demandOnly)) ?>)year.form.querySelector('button').textContent=panel==='comportamiento'?'Actualizar 2.2':panel==='caracterizacion'?submitLabel:'Actualizar';
+   if(<?= json_encode(!empty($demandOnly)) ?>)year.form.querySelector('button').textContent=panel==='comportamiento'?'Actualizar datos del 2.2':panel==='caracterizacion'?submitLabel:'Actualizar';
    if(<?= json_encode($view==='month'&&!$supervision&&!$sales&&empty($post)) ?>){
      const groups={actividad:'resumen',solicitudes:'evaluacion',desarrollo:'evaluacion'};
      document.querySelectorAll('[data-panel]').forEach(el=>{

@@ -1,75 +1,80 @@
 <?php
+$prefix=empty($auditPivot)?"cross":"audit";
+$axes=empty($auditPivot)?["area","type"]:($sales?["month","outcome"]:["quote","follow"]);
 $dimensions=['area'=>'Barrio y alternativas','type'=>'Tipo de inmueble','budget'=>$budget.' máximo (COP)']
     +\App\Services\MarketDemandAttributes::fields($sales)
     +['month'=>'Mes de la tarea más reciente','medium'=>'Medio de la tarea más reciente'];
+if(!empty($auditPivot))$dimensions=["outcome"=>"Resultado de la búsqueda"]+($sales?[]:\App\Services\MarketSearchAudit::FIELDS)+$dimensions;
 $levelNames=['complete'=>'Completa','partial'=>'Parcial','exploratory'=>'Exploratoria','pending'=>'Sin clasificar'];
 $sourceNames=$labels+['task'=>'Tarea'];
 $jsonPivot=static fn($data)=>json_encode($data,JSON_HEX_TAG|JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE);
 ?>
+<?php if(empty($auditPivot)):?><script id="demand-series" type="application/json"><?= $jsonPivot($search["crosses"]) ?></script><?php endif ?>
 <style>
-#cross-panel .pivot-controls{display:flex;flex-wrap:wrap;align-items:end;gap:10px;margin:12px 0}
-#cross-panel label{flex:1 1 170px;min-width:0}
-#cross-panel select{width:100%;max-width:100%}
-#cross-panel summary{cursor:pointer;color:#154979;font-weight:600}
-#cross-panel .scroll{max-height:420px;overflow:auto;margin:10px 0}
-#cross-panel th{white-space:normal;min-width:95px;background:#edf5fa}
-#cross-panel thead th{position:sticky;top:0;z-index:2}
-#cross-panel th:first-child{position:sticky;left:0;text-align:left;min-width:145px;max-width:220px}
-#cross-panel thead th:first-child{z-index:3}
-#cross-panel tfoot th{background:#dcf4ee}
-#cross-panel td{text-align:right}
-#cross-panel tbody tr:hover td{outline:1px solid #a1d9ce}
-#cross-panel details{padding:10px 0}
+#<?= $prefix ?>-panel .pivot-controls{display:flex;flex-wrap:wrap;align-items:end;gap:10px;margin:12px 0}
+#<?= $prefix ?>-panel label{flex:1 1 170px;min-width:0}
+#<?= $prefix ?>-panel select{width:100%;max-width:100%}
+#<?= $prefix ?>-panel summary{cursor:pointer;color:#154979;font-weight:600}
+#<?= $prefix ?>-panel .scroll{max-height:420px;overflow:auto;margin:10px 0}
+#<?= $prefix ?>-panel th{white-space:normal;min-width:95px;background:#edf5fa}
+#<?= $prefix ?>-panel thead th{position:sticky;top:0;z-index:2}
+#<?= $prefix ?>-panel th:first-child{position:sticky;left:0;text-align:left;min-width:145px;max-width:220px}
+#<?= $prefix ?>-panel thead th:first-child{z-index:3}
+#<?= $prefix ?>-panel tfoot th{background:#dcf4ee}
+#<?= $prefix ?>-panel td{text-align:right}
+#<?= $prefix ?>-panel tbody tr:hover td{outline:1px solid #a1d9ce}
+#<?= $prefix ?>-panel details{padding:10px 0}
 </style>
-<div id="cross-panel">
+<div id="<?= $prefix ?>-panel">
 <div class="pivot-controls">
 <?php foreach(['row'=>'Filas','col'=>'Columnas'] as $axis=>$caption):?>
-<label><?= $caption ?><select id="cross-<?= $axis ?>">
+<label><?= $caption ?><select id="<?= $prefix ?>-<?= $axis ?>">
 <?php foreach($dimensions+['classification'=>'Nivel de caracterización'] as $key=>$name):?>
-<option value="<?= $key ?>" <?= $key===($axis==='row'?'area':'type')?'selected':'' ?>><?= $h($name) ?></option>
+<option value="<?= $key ?>" <?= $key===$axes[$axis==='row'?0:1]?'selected':'' ?>><?= $h($name) ?></option>
 <?php endforeach ?>
 </select></label>
-<?php endforeach ?><button type="button" id="cross-swap">Intercambiar ejes</button>
-<label>Mostrar<select id="cross-mode"><option value="n">Búsquedas únicas</option><option value="row">% de cada fila</option><option value="total">% del total filtrado</option></select></label>
-<button type="button" id="cross-reset">Restablecer</button>
+<?php endforeach ?><button type="button" id="<?= $prefix ?>-swap">Intercambiar ejes</button>
+<label>Mostrar<select id="<?= $prefix ?>-mode"><option value="n">Búsquedas únicas</option><option value="row">% de cada fila</option><option value="total">% del total filtrado</option></select></label>
+<button type="button" id="<?= $prefix ?>-reset">Restablecer</button>
 </div>
-<details id="cross-filters"><summary>Filtros <span id="cross-active"></span></summary>
+<?php if(!empty($auditPivot)):?><label>Grupo de búsquedas<select data-filter="outcome"><option value="">Todas</option></select></label><?php endif ?>
+<details id="<?= $prefix ?>-filters"><summary>Filtros <span id="<?= $prefix ?>-active"></span></summary>
 <div class="pivot-controls">
-<label>Barrio<select id="cross-zone"><option value="">Todos los barrios</option>
+<label>Barrio<select id="<?= $prefix ?>-zone"><option value="">Todos los barrios</option>
 <?php foreach($search['districts'] as $district):?>
 <option value="<?= $h(\App\Services\DistrictCoverage::key($district['name'])) ?>"><?= $h($district['name']) ?></option>
 <?php endforeach ?>
 <option value="*">Sin preferencia</option><option value="__none">Sin ubicación</option></select></label>
-<?php foreach($dimensions as $key=>$name):if($key==='area')continue;?>
+<?php foreach($dimensions as $key=>$name):if(in_array($key,['area','outcome'],true))continue;?>
 <label><?= $h($name) ?><select data-filter="<?= $key ?>"><option value="">Todos</option></select></label>
 <?php endforeach ?>
-<label>Caracterización<select id="cross-level"><option value="">Todos los niveles</option>
+<label>Caracterización<select id="<?= $prefix ?>-level"><option value="">Todos los niveles</option>
 <option value="physical">Cinco datos físicos con o sin tope</option>
 <?php foreach($levelNames as $key=>$name):?><option value="<?= $key ?>"><?= $name ?></option><?php endforeach ?>
 </select></label>
-<label>Fuentes de los dos ejes<select id="cross-source"><option value="">Todas</option><option value="known">Solo con ambos datos</option><option value="direct">Solo declarados</option><option value="note">Declarados o inferidos</option></select></label>
+<label>Fuentes de los dos ejes<select id="<?= $prefix ?>-source"><option value="">Todas</option><option value="known">Solo con ambos datos</option><option value="direct">Solo declarados</option><option value="note">Declarados o inferidos</option></select></label>
 </div>
 </details>
 <div class="cards" aria-live="polite">
-<div class="card">Búsquedas<b id="cross-count"><?= $number($total) ?></b></div>
-<div class="card">Con los seis datos<b id="cross-full"></b></div>
-<div class="card">Con tope conocido o inferido<b id="cross-priced"></b></div>
+<div class="card">Búsquedas<b id="<?= $prefix ?>-count"><?= $number($total) ?></b></div>
+<div class="card">Con los seis datos<b id="<?= $prefix ?>-full"></b></div>
+<div class="card">Con tope conocido o inferido<b id="<?= $prefix ?>-priced"></b></div>
 </div>
 <p class="muted">Cada búsqueda cuenta una vez. Las alternativas quedan juntas y puedes filtrar por cualquiera de los barrios. El color destaca las mayores cantidades o porcentajes de cada cruce.</p>
-<div class="scroll"><table id="cross-table"></table></div>
-<p id="cross-empty" hidden>Sin coincidencias. Cambia los filtros o pulsa Restablecer.</p>
-<details id="cross-detail"><summary>Ver perfiles y fuentes de los datos</summary>
+<div class="scroll"><table id="<?= $prefix ?>-table"></table></div>
+<p id="<?= $prefix ?>-empty" hidden>Sin coincidencias. Cambia los filtros o pulsa Restablecer.</p>
+<details id="<?= $prefix ?>-detail"><summary>Ver perfiles y fuentes de los datos</summary>
 <p>Los anuncios aportan atributos si hay una sola referencia y coinciden barrio y tipo. El precio publicado no sustituye al presupuesto. El mes y el medio corresponden a la última tarea del período. Los totales de Actividad cuentan tareas y pueden diferir.</p>
-<div class="scroll"><table id="cross-profiles"></table></div>
+<div class="scroll"><table id="<?= $prefix ?>-profiles"></table></div>
 </details>
 </div>
 <script>
 (()=>{
- const data=<?= $jsonPivot($search['crosses']) ?>;
+ const data=JSON.parse(document.getElementById("demand-series").textContent);
  const labels=<?= $jsonPivot($sourceNames) ?>, levels=<?= $jsonPivot($levelNames) ?>;
- const el=id=>document.getElementById('cross-'+id);
+ const el=id=>document.getElementById('<?= $prefix ?>-'+id);
  const [row,col,mode,zone,level,source]=['row','col','mode','zone','level','source'].map(el);
- const filters=[...el('filters').querySelectorAll('[data-filter]')];
+ const filters=[...el('panel').querySelectorAll('[data-filter]')];
  const compare=new Intl.Collator('es',{numeric:true}).compare;
  const num=n=>n.toLocaleString('es-CO');
  const pct=n=>n.toLocaleString('es-CO',{style:'percent',maximumFractionDigits:1});
@@ -81,6 +86,10 @@ $jsonPivot=static fn($data)=>json_encode($data,JSON_HEX_TAG|JSON_UNESCAPED_UNICO
    const values=new Set(data.map(d=>d[f.dataset.filter][0]));
    for(const v of [...values].sort(compare))f.add(new Option(v==='—'?'Sin dato':v,v));
  }
+ <?php if(!empty($auditPivot)&&!$sales):?>
+ const cohort=filters.find(f=>f.dataset.filter==="outcome");
+ if([...cohort.options].some(o=>o.value==="Sin respuesta"))cohort.value="Sin respuesta";
+ <?php endif ?>
  function cell(tr,text,tag='th'){
    const c=document.createElement(tag);
    c.textContent=text;
@@ -183,7 +192,7 @@ $jsonPivot=static fn($data)=>json_encode($data,JSON_HEX_TAG|JSON_UNESCAPED_UNICO
  el('swap').onclick=()=>{[row.value,col.value]=[col.value,row.value];update()};
  el('reset').onclick=()=>{
    for(const f of el('panel').querySelectorAll('select'))f.selectedIndex=0;
-   col.value='type';
+   [row.value,col.value]=<?= $jsonPivot($axes) ?>;
    update();
  };
  render();

@@ -1,0 +1,112 @@
+<?php
+declare(strict_types=1);
+namespace App\Services;
+
+final class MarketSearchAudit
+{
+    public const RESULTS=['silent'=>'Sin respuesta','won'=>'Con cierre','stock'=>'Oferta','price'=>'Precio','service'=>'Atención','unknown'=>'Otros motivos','other'=>'Otro estado'];
+    public const FIELDS=['match'=>'Compatibilidad','listed'=>'Publicación por barrio y tipo','quote'=>'Cotización','follow'=>'Seguimiento'];
+
+    public static function supply(array $stock):array
+    {
+        $dates=[];
+        foreach($stock['inmuebles']??[] as $unit){
+            if(!in_array($unit['modalidad']??'',['arriendo','mixta'],true))continue;
+            $zone=DistrictCoverage::key($unit['barrio']??'');
+            $type=DistrictCoverage::key($unit['tipo']??'');
+            foreach($unit['intervalos']??[] as $span){
+                $lo=substr($span['inicio']??'',0,10);
+                $hi=substr($span['fin']??'',0,10);
+                $dates[$zone][$type][]=[$lo,$hi,!$lo||!empty($span['fin_desconocido'])||(!$hi&&empty($span['vigente']))];
+            }
+        }
+        return ['dates'=>$dates,'full'=>($stock['cobertura_historica']['completa']??false)===true];
+    }
+
+    public static function events(array $history,array $page):?array
+    {
+        if(!is_array($history['eventos']??null))return null;
+        foreach(['total','siguiente_cursor'] as $field){
+            if((int)($history['paginacion'][$field]??0)!==(int)($page['paginacion'][$field]??0))return null;
+        }
+        $ids=array_fill_keys(array_column($page['filas'],'id'),true);
+        $events=[];
+        foreach($history['eventos'] as $event){
+            $id=$event['id_tarea']??0;
+            if(!$id)continue;
+            if(!isset($ids[$id]))return null;
+            if(!empty($event['automatico'])||($event['tipo_hora']??null)!=='real'||($event['precision']??null)==='dia')continue;
+            if(!in_array($event['tipo']??'', ['intento_humano','llamada_saliente'],true))continue;
+            if($time=self::time($event['fecha']??''))$events[$id][$time]=$time;
+        }
+        return $events;
+    }
+
+    private static function time(?string $stamp):?int
+    {
+        if(!$stamp||!preg_match('/^\d{4}-\d\d-\d\d[ T]\d\d:\d\d/',$stamp))return null;
+        try{return (new \DateTimeImmutable($stamp,new \DateTimeZone('America/Bogota')))->getTimestamp();}
+        catch(\Throwable){return null;}
+    }
+
+    private static function hit(array $row,string $field):?int
+    {
+        $meta=$row['hitos_evidencia'][$field]??[];
+        if(($meta['tipo_hora']??null)!=='real'||($meta['precision']??'')==='dia')return null;
+        return self::time($row['hitos'][$field]??null);
+    }
+
+    private static function listed(array $cross,array $supply,string $date):string
+    {
+        $type=DistrictCoverage::key($cross['type'][0]);
+        $unknown=empty($supply['full'])||!$cross['districts']||$cross['type'][1]==='missing';
+        foreach($cross['districts'] as $zone){
+            if(!isset($supply['dates'][$zone][$type]))$unknown=true;
+            foreach($supply['dates'][$zone][$type]??[] as [$from,$to,$uncertain]){
+                if($from>$date||($to&&$to<$date))continue;
+                if(!$uncertain)return 'Con publicación';
+                $unknown=true;
+            }
+        }
+        return $unknown?'Sin base':'Sin publicación ese día';
+    }
+
+    public static function measure(array $chain,array $cross,array $supply):array
+    {
+        usort($chain,static fn($a,$b)=>strcmp($a['creada'],$b['creada']));
+        $first=$chain[0];
+        $day=substr($first['creada'],0,10);
+        $listed=self::listed($cross,$supply,$day);
+        $match=$first['oferta_al_solicitar']??[];
+        $verified=($match['verificada']??false)===true&&($match['fecha']??null)===$day
+            && is_int($match['compatibles']??null)&&$match['compatibles']>=0;
+        $compat=$verified?($match['compatibles']?'Compatible':'Sin compatible'):'Por verificar';
+        $start=self::hit($first,'tarea_creada');
+        $quotes=$stops=$attempts=[];
+        $hasQuote=$incomplete=false;
+        foreach($chain as $row){
+            $quote=self::hit($row,'primera_cotizacion');
+            if($quote)$quotes[]=$quote;
+            $hasQuote=$hasQuote||!empty($row['hitos']['primera_cotizacion'])||!empty($row['conteos']['cotizaciones']);
+            if($stop=self::hit($row,'primer_estudio'))$stops[]=$stop;
+            if(!isset($row['attempts']))$incomplete=true;
+            foreach($row['attempts']??[] as $time)$attempts[]=$time;
+        }
+        $quote=$quotes?min($quotes):null;
+        $elapsed=CommercialHours::elapsed($start,$quote);
+        $timing=$elapsed===null?($hasQuote?'Sin hora verificable':'Sin cotización registrada'):($elapsed<=2?'En 2 h o menos':'Más de 2 h');
+        $stop=$stops?min($stops):null;
+        $follow='Sin base de cotización';
+        if($quote&&(!$start||$quote>=$start)){
+            $next=array_filter($attempts,static fn($t)=>$t>$quote&&(!$stop||$t<$stop));
+            $follow=match(true){
+                $incomplete=>'Historial pendiente',
+                (bool)$next=>CommercialHours::elapsed($quote,min($next))<=8?'En 8 h o menos':'Más de 8 h',
+                $stop&&$stop<=$quote=>'Estudio previo',
+                $stop&&CommercialHours::elapsed($quote,$stop)<=8=>'Estudio en plazo',
+                default=>'Sin retoma registrada'
+            };
+        }
+        return ['match'=>[$compat,'task'],'listed'=>[$listed,'task'],'quote'=>[$timing,'task'],'follow'=>[$follow,'task']];
+    }
+}

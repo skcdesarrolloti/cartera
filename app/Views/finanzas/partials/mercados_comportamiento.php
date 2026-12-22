@@ -31,6 +31,33 @@ $changeLabel=static fn($a,$b)=>$a?($b>$a?'+':'').number_format(100*($b-$a)/$a,1,
 <div class="card">Menor demanda<b><?= $h($extreme($trend['min'])) ?> · <?= $number($trend['min']) ?></b></div>
 <?php endif;endif ?>
 </div>
+<?php if(isset($search['crosses'][0]['outcome'])):?>
+<?php if(!$sales):
+$auditCounts=[];
+foreach($search['crosses'] as $item){
+    if($item['outcome'][0]!==\App\Services\MarketSearchAudit::RESULTS['silent'])continue;
+    foreach(\App\Services\MarketSearchAudit::FIELDS as $field=>$_){
+        $category=$item[$field][0];
+        $auditCounts[$field][$category]=($auditCounts[$field][$category]??0)+$item['count'];
+    }
+}
+?>
+<details><summary>Sin respuesta · <?= $number(array_sum($auditCounts['quote']??[])) ?> búsquedas de arriendo</summary>
+<p>Una búsqueda por identificador. Se toma el motivo de la última tarea perdida o postergada y se excluyen las búsquedas con entrega.</p>
+<div class="cards">
+<?php foreach(\App\Services\MarketSearchAudit::FIELDS as $key=>$caption):?>
+<div class="card"><strong><?= $caption ?></strong>
+<?php foreach($auditCounts[$key]??[] as $category=>$qty):?><p><?= $h($category) ?> · <strong><?= $number($qty) ?></strong></p><?php endforeach ?>
+</div><?php endforeach ?>
+</div>
+<p>La publicación coincide en barrio y tipo el día de la primera tarea. Puede incluir indicios de notas o anuncios. Solo la verificación histórica de requisitos y disponibilidad confirma compatibilidad.</p>
+<p>Horas hábiles de Bogotá. Cotización desde la primera tarea, retoma humana después de cotizar y antes del estudio. Se excluyen automatismos. La falta de registro no demuestra falta de gestión.</p>
+</details>
+<?php endif ?>
+<details><summary>Tabla dinámica · <?= $label ?> · <?= $year ?></summary>
+<?php $auditPivot=true;require __DIR__.'/mercados_perfiles_barrio.php';unset($auditPivot); ?>
+</details>
+<?php endif ?>
 <?php if($comparison):?>
 <?php require __DIR__."/mercados_negocios.php"; ?><h3><?= $year-1 ?> frente a <?= $year ?> · <?= $h($range) ?></h3>
 <?php if($compare):?><p>Alta y baja indican si el mes superó o quedó por debajo del promedio de su propio año en el período comparable. Promedios de <?= number_format($previousTrend['mean'],1,',','.') ?> y <?= number_format($trend['mean'],1,',','.') ?> búsquedas. Dos años dan una señal preliminar.</p><?php endif ?>

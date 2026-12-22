@@ -4,7 +4,7 @@ namespace App\Services;
 
 final class MarketDemandProfile
 {
-    public static function load(int $year,int $from,int $to,bool $sales,bool $volumeOnly=false):array
+    public static function load(int $year,int $from,int $to,bool $sales,bool $volumeOnly=false,bool $audit=false):array
     {
         $topic=$sales?'Venta':'Arriendo';
         $filter=['year'=>$year,'month_from'=>$from,'month_to'=>$to,'tema'=>$topic];
@@ -15,12 +15,17 @@ final class MarketDemandProfile
             'stock'=>['route'=>'reportes/oferta/cobertura','desde'=>$start,'fecha_corte'=>$end,'incluir_inmuebles'=>1]];
         if($volumeOnly)$queries=['detail'=>$detail];
         $index=null;
+        $supply=[];
         $result=$rows=[];
         $total=$unique=null;
         do{
+            if($audit&&!$sales)$queries['history']=['route'=>'reportes/tickets/conversion/eventos','incluir_llamadas_sin_tarea'=>0]+$queries['detail'];
             $batch=ReportesApi::many($queries,5,25);
             if(isset($queries['summary'])){
-                $index=MarketDemandAttributes::index(self::decode($batch['stock']??[]),$start,$end,$sales);
+                $stock=self::decode($batch['stock']??[]);
+                $index=MarketDemandAttributes::index($stock,$start,$end,$sales);
+                if($audit&&!$sales&&$index!==null)$supply=MarketSearchAudit::supply($stock);
+                unset($stock);
                 $summary=self::decode($batch['summary']??[]);
                 if((int)($summary['year']??0)===$year && ($summary['filters']['tema']??'')===$topic){
                     $result=self::activity($summary,$from,$to);
@@ -31,6 +36,7 @@ final class MarketDemandProfile
             $total??=$count;
             $unique??=$page['resumen']['busquedas_unicas']??null;
             if(($page['tema']??'')!==$topic || $count<0 || $count!==$total || !is_array($page['filas']??null))return $result;
+            $events=isset($queries['history'])?MarketSearchAudit::events(self::decode($batch['history']??[]),$page):null;
             foreach($page['filas'] as $row){
                 $id=(int)($row['id']??0);
                 $date=substr((string)($row['creada']??''),0,7);
@@ -38,13 +44,17 @@ final class MarketDemandProfile
                     $date<sprintf('%04d-%02d',$year,$from) || $date>sprintf('%04d-%02d',$year,$to))return $result;
                 $rows[$id]=array_intersect_key($row,array_flip(['creada','id_busqueda','estado','cierre','controles']));
                 if(!$volumeOnly)$rows[$id]+=array_intersect_key($row,['demanda'=>1,'medio'=>1]);
+                if($audit&&!$sales){
+                    $rows[$id]+=array_intersect_key($row,array_flip(['hitos','hitos_evidencia','conteos','oferta_al_solicitar']));
+                    $rows[$id]['attempts']=$events===null?null:($events[$id]??[]);
+                }
             }
             if(count($rows)===$total)break;
             $cursor=(int)($page['paginacion']['siguiente_cursor']??0);
             if(!$page['filas'] || count($rows)>$total || $cursor<=($queries['detail']['cursor']??0))return $result;
             $queries=['detail'=>['cursor'=>$cursor]+$detail];
         }while(true);
-        $profile=self::profile($rows,$sales,sprintf('%04d-%02d',$year,$to),$index);
+        $profile=self::profile($rows,$sales,sprintf('%04d-%02d',$year,$to),$index,$audit?$supply:null);
         if($profile && ($unique===null || $profile['count']===(int)$unique))$result['search']=$profile;
         return $result;
     }
@@ -119,7 +129,7 @@ final class MarketDemandProfile
         return $cop($low).' o más';
     }
 
-    public static function profile(array $rows,bool $sales,?string $through=null,?array $index=null):array
+    public static function profile(array $rows,bool $sales,?string $through=null,?array $index=null,?array $supply=null):array
     {
         $latest=$chains=[];
         foreach($rows as $row){
@@ -194,6 +204,10 @@ final class MarketDemandProfile
             $cross['month']=[substr($row['creada'],0,7),'task'];
             $medium=$row['medio']??null;
             $cross['medium']=is_string($medium)&&trim($medium)!==''?[trim($medium),'task']:['—','missing'];
+            if($supply!==null){
+                $cross['outcome']=[MarketSearchAudit::RESULTS[$result],'task'];
+                if(!$sales)$cross+=MarketSearchAudit::measure($chains[$id],$cross,$supply);
+            }
             $levels[$cross['level']]++;
             if($cross['level']==='complete' && $cross['direct'])$directProfiles++;
             $signature=serialize($cross);
