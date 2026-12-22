@@ -125,6 +125,15 @@ $state= !isset($item['target'])?(in_array($item['label'],['Oportunidades calific
 <?php if(isset($growth['rows'][9]['target'],$growth['rows'][50]['target'])):?>
 <p>Si se cumple el plan de entregas y se alcanza el máximo de salidas, la cartera crecería en <b><?= $fmtGoal($growth['rows'][9]['target']-$growth['rows'][50]['target']) ?> contratos</b>.</p>
 <?php endif ?>
+<?php if(!empty($manager)&&!empty($mayUpdate)):?>
+<details><summary>Conciliar llamadas con publicaciones · Todas las modalidades</summary>
+<p>Selecciona en Llamadas el período que deseas comprobar. Se buscan las tareas creadas en <?= $year ?> y sus publicaciones hasta hoy. Las tareas de otros años quedarán sin cruce.</p>
+<form method="post" action="?view=markets&amp;focus=growth&amp;year=<?= (int)$year ?>&amp;periodo=<?= (int)$m ?>">
+<input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
+<label>Tickets de captación <textarea name="publicationTickets" rows="4" maxlength="150000" required style="display:block;width:100%" placeholder="ID | Medio de llamada | Estado (opcional)"></textarea></label>
+<p>Una fila por tarea. Admite tabulaciones o |. Usa el primer medio comprobado. Omite datos personales.</p>
+<button type="submit">Verificar publicaciones</button></form></details>
+<?php endif ?>
 <details id="growth-method"><summary>¿Cómo se calcula? · <?= $year ?></summary>
 <p><b>Valoración.</b> Puntos = peso × resultado ÷ meta, hasta el peso máximo. Sin meta positiva, atribución comprobada o cierre, el indicador queda pendiente. Los puntos pendientes no se reparten.</p>
 <p><b>Promoción.</b> Retoques al día ÷ retoques totales, avisos colocados ÷ deseados y tickets al día ÷ tickets de Arriendo y Venta al último cierre. Se suman las cantidades del grupo vigente antes de dividir. Los umbrales provienen de Compensación → Promoción.</p>

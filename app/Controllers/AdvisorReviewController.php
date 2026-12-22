@@ -148,6 +148,22 @@ final class AdvisorReviewController
         $context=['year'=>$year,'advisor'=>$id,'periodo'=>$m];
         if($weekKey)$context['week']=$weekKey;
         $csrf=$_SESSION['advisor_review_csrf']??=bin2hex(random_bytes(32));
+        if($r->method()==='POST'&&$r->post('publicationTickets')!==null){
+            if($view!=='markets'||!$manager||!$mayUpdate||!hash_equals($csrf,(string)$r->post('csrf',''))){
+                http_response_code(403);return;
+            }
+            header('Cache-Control: private, no-store');
+            try{
+                $selection=\App\Services\OwnerPublicationAudit::parse((string)$r->post('publicationTickets'));
+                $audit=\App\Services\OwnerPublicationAudit::load($year,$selection);
+            }catch(\InvalidArgumentException|\RuntimeException $ex){
+                $auditError=$ex->getMessage();
+            }catch(\Throwable){
+                $auditError='No fue posible comprobar el formato de las publicaciones.';
+            }
+            require dirname(__DIR__).'/Views/finanzas/partials/mercados_cruce.php';
+            return;
+        }
         $error=$message='';
         $sidebarSections=(new DashboardSidebarMenuBuilder())->build(2026,12,$area,0,'','informe_anio','','','','niif',$area,2027);
         foreach($sidebarSections as $sectionKey=>$section){
