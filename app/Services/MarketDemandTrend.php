@@ -10,9 +10,34 @@ final class MarketDemandTrend
         foreach([$year-1,$year] as $y){
             $queries[$y]=['route'=>'ejecucion/mensual','year'=>$y,'tipo'=>'Numero de negocios','tipo_valor'=>'cantidad',
                 'area'=>$sales?'Ventas':'Arrendamientos','categoria'=>$sales?'Venta':'Arriendo','incluir_detalle'=>1];
+            if($sales)$queries['value'.$y]=['tipo'=>'Valores de negocios','tipo_valor'=>'valor']+$queries[$y];
         }
         $deals=[];
         foreach(AdvisorReview::readSeries($queries) as $y=>$data){
+            if(!is_int($y)){
+                $ids=[];
+                $period=(int)substr($y,5);
+                if((int)($data['year']??$period)!==$period)continue;
+                foreach($data['items']??[] as $eventMonth){
+                    $month=(int)$eventMonth['month'];
+                    $amount=$eventMonth['ejecutado']??null;
+                    $sum=0;
+                    $count=0;
+                    if(!is_numeric($amount))continue;
+                    foreach($eventMonth['detalle']??[] as $event){
+                        $id=$event['_ID']??null;
+                        if(!$id||isset($ids[$id])||($event['precio_venta']??0)<=0){
+                            if(isset($ids[$id]))unset($deals['values'][$period][$ids[$id]]);
+                            continue 2;
+                        }
+                        $ids[$id]=$month;
+                        $sum+=$event['precio_venta'];
+                        $count++;
+                    }
+                    if(abs($amount-$sum)<0.01)$deals['values'][$period][$month]=$count;
+                }
+                continue;
+            }
             $deals[$y]=self::monthlyDeals($data,$y);
         }
         return $deals;
@@ -48,13 +73,14 @@ final class MarketDemandTrend
         }
         if(!in_array($latest['estado']['grupo']??'',['perdida','postergada'],true))return 'other';
         $closure=$latest['cierre']??[];
-        if(!in_array($closure['tipo_causa']??'',['declarada','inferida'],true))return 'unknown';
-        $cause=str_replace('_',' ',(string)($closure['causa']??''));
+        $inferred=$closure['causa_inferida']??[];
+        $cause=str_replace('_',' ',implode(' ',array_filter([$closure['motivo']??null,$closure['causa']??null,
+            $inferred['motivo']??null,$inferred['causa']??null],'is_string')));
         return match(true){
             preg_match('/sin oferta|sin disponibilidad|no disponible|no hay inmuebles|falta de oferta|sin inventario|no cumple.*requisit.*inmueble/iu',$cause)=>'stock',
             preg_match('/precio|presupuesto|canon alto/iu',$cause)=>'price',
             preg_match('/demora|mal servicio|sin seguimiento|falta de seguimiento|mala atenci/iu',$cause)=>'service',
-            preg_match('/no respond|sin respuesta|no contesta|no se logr. contacto/iu',$cause)=>'silent',
+            preg_match('/no respond|sin respuesta|no contesta|no se logr. contacto|dej. de responder/iu',$cause)=>'silent',
             default=>'unknown'
         };
     }

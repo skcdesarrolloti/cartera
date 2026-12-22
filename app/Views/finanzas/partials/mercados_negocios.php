@@ -4,7 +4,9 @@ $dealYears=[$year-1,$year];
 foreach([$year-1=>$previousTrend,$year=>$trend] as $y=>$annual){
     $outcomeTotals[$y]=[];
     foreach($annual['series'] as $i=>$group){
-        $dealRows[$i][$y]=[$group['n'],$trendDeals[$y][$i]??null,$group['outcomes']['won']??0];
+        $actual=$trendDeals[$y][$i]??null;
+        $dealRows[$i][$y]=[$group['n'],$actual,$group['outcomes']['won']??0];
+        if($sales)$saleAudit[$i][$y]=$trendDeals['values'][$y][$i]??null;
         foreach($group['outcomes'] as $key=>$value)$outcomeTotals[$y][$key]=($outcomeTotals[$y][$key]??0)+$value;
     }
     $monthly=array_column($dealRows,$y);
@@ -34,6 +36,13 @@ $deltaBusiness=$dealTotals[$year][1]-$dealTotals[$year-1][1];
 ?>
 <p><strong>Balance interanual</strong> · <?= sprintf('%+d',$deltaDemand) ?> búsquedas · <?= sprintf('%+d',$deltaBusiness) ?> <?= $sales?'ventas':'entregas' ?>. Los totales por mes no identifican la causa del cambio.</p>
 <?php endif ?>
+<?php if($sales):?>
+<details><summary>Contraste con Valores de negocios</summary>
+<p>Registros únicos con precio positivo que suman el valor ejecutado del mes. No se agregan a la columna de ventas. El guion indica falta de conciliación.</p>
+<div class="scroll"><table><thead><tr><th>Mes</th><th><?= $year-1 ?></th><th><?= $year ?></th></tr></thead><tbody>
+<?php foreach($saleAudit as $i=>$audit):?><tr><td><?= $months[$i] ?></td><?php foreach($audit as $qty):?><td><?= $qty??'—' ?></td><?php endforeach ?></tr><?php endforeach ?>
+</tbody></table></div></details>
+<?php endif ?>
 <details><summary>Conversión de las mismas búsquedas y señales de pérdida</summary>
 <p>Se cuenta una vez cada búsqueda con <?= $sales?'estado Vendido':'estado Entregado o entrega vinculada' ?> en cualquiera de sus tareas del período. El resultado es el registrado a la fecha de consulta. Los casos recientes han tenido menos tiempo para cerrar.</p>
 <div class="scroll"><table><thead><tr><th>Mes de búsqueda</th>
@@ -44,7 +53,7 @@ $noLink=!$dealTotals[$y][2]&&$dealTotals[$y][1]!==0;?>
 <td><?= $noLink?'Sin vínculo verificable':$won.' de '.$count ?></td><td><?= $noLink?'—':$dealRate($won,$count) ?></td>
 <?php endforeach ?></tr><?php endforeach ?>
 </tbody></table></div>
-<p>Motivos declarados o inferidos en la última tarea perdida o postergada sin cierre asociado. La ausencia de respuesta por sí sola no demuestra una falla de atención.</p>
+<p>Coincidencias de texto en motivos registrados o inferidos de la última tarea perdida o postergada sin cierre asociado. Cero coincidencias no descarta problemas. La ausencia de respuesta por sí sola no demuestra una falla de atención.</p>
 <div class="scroll"><table><thead><tr><th>Señal</th><th><?= $year-1 ?></th><th><?= $year ?></th></tr></thead><tbody>
 <?php foreach(['stock'=>'Falta de oferta o disponibilidad','price'=>'Precio o presupuesto','service'=>'Atención o seguimiento','silent'=>'Sin respuesta del cliente','unknown'=>'Otros motivos o sin determinar'] as $key=>$caption):?>
 <tr><td><?= $caption ?></td><?php foreach($dealYears as $y):?><td><?= $number($outcomeTotals[$y][$key]??0) ?></td><?php endforeach ?></tr>
