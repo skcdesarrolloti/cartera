@@ -216,6 +216,13 @@ final class AdvisorReviewController
                 ReportReadSteps::begin($area);
                 try{$profile=\App\Services\MarketDemandProfile::load($year,$m?:1,$m?:$cut,$sales);}
                 catch(\Throwable){error_log('Caracterización de demanda pendiente');}
+                if($r->query('trend')==='1' && !empty($profile['search']['count'])){
+                    $previousTrend=[];
+                    try{
+                        $prior=\App\Services\MarketDemandProfile::load($year-1,$m?:1,$m?:$cut,$sales,true);
+                        $previousTrend=\App\Services\MarketDemandTrend::summarize($prior['search']??[],$year-1,$m?:1,$m?:$cut);
+                    }catch(\Throwable){error_log('Comparación interanual de demanda pendiente');}
+                }
                 ReportReadSteps::finish();
             }
             require dirname(__DIR__).'/Views/finanzas/informe_asesores.php';

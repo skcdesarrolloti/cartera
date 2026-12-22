@@ -4,7 +4,7 @@ namespace App\Services;
 
 final class MarketDemandProfile
 {
-    public static function load(int $year,int $from,int $to,bool $sales):array
+    public static function load(int $year,int $from,int $to,bool $sales,bool $volumeOnly=false):array
     {
         $topic=$sales?'Venta':'Arriendo';
         $filter=['year'=>$year,'month_from'=>$from,'month_to'=>$to,'tema'=>$topic];
@@ -13,6 +13,8 @@ final class MarketDemandProfile
         $end=(new \DateTimeImmutable(sprintf('%04d-%02d-01',$year,$to)))->format('Y-m-t');
         $queries=['summary'=>['route'=>'reportes/tickets']+$filter,'detail'=>$detail,
             'stock'=>['route'=>'reportes/oferta/cobertura','desde'=>$start,'fecha_corte'=>$end,'incluir_inmuebles'=>1]];
+        if($volumeOnly)$queries=['detail'=>$detail];
+        $index=null;
         $result=$rows=[];
         $total=$unique=null;
         do{
@@ -34,7 +36,7 @@ final class MarketDemandProfile
                 $date=substr((string)($row['creada']??''),0,7);
                 if(!$id || isset($rows[$id]) || ($row['tema']??'')!==$topic ||
                     $date<sprintf('%04d-%02d',$year,$from) || $date>sprintf('%04d-%02d',$year,$to))return $result;
-                $rows[$id]=array_intersect_key($row,array_flip(['creada','id_busqueda','demanda','estado','medio']));
+                $rows[$id]=array_intersect_key($row,array_flip($volumeOnly?['creada','id_busqueda','estado']:['creada','id_busqueda','demanda','estado','medio']));
             }
             if(count($rows)===$total)break;
             $cursor=(int)($page['paginacion']['siguiente_cursor']??0);

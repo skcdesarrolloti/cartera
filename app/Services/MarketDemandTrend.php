@@ -4,6 +4,24 @@ namespace App\Services;
 
 final class MarketDemandTrend
 {
+    public static function compare(array $current,array $previous):array
+    {
+        if(!$previous || !$current || array_keys($current['series'])!==array_keys($previous['series']))return [];
+        $rows=[];
+        foreach($current['series'] as $i=>$r){
+            $before=$previous['series'][$i]['n'];
+            $now=$r['n'];
+            $signal=match(true){
+                count($current['series'])<2=>'Mes individual',
+                $before>$previous['mean'] && $now>$current['mean']=>'Alta en ambos años',
+                $before<$previous['mean'] && $now<$current['mean']=>'Baja en ambos años',
+                $now>$current['mean']=>'Alta solo en el año elegido',
+                default=>'Sin patrón común'
+            };
+            $rows[$i]=['before'=>$before,'now'=>$now,'delta'=>$now-$before,'signal'=>$signal];
+        }
+        return $rows;
+    }
     public static function summarize(array $search,int $year,int $from,int $to):array
     {
         if(empty($search['count']) || $from<1 || $to>12 || $from>$to)return [];
