@@ -77,10 +77,10 @@ final class MarketDemandTrend
         $cause=str_replace('_',' ',implode(' ',array_filter([$closure['motivo']??null,$closure['causa']??null,
             $inferred['motivo']??null,$inferred['causa']??null],'is_string')));
         return match(true){
-            preg_match('/sin oferta|sin disponibilidad|no disponible|no hay inmuebles|falta de oferta|sin inventario|no cumple.*requisit.*inmueble/iu',$cause)=>'stock',
-            preg_match('/precio|presupuesto|canon alto/iu',$cause)=>'price',
-            preg_match('/demora|mal servicio|sin seguimiento|falta de seguimiento|mala atenci/iu',$cause)=>'service',
-            preg_match('/no respond|sin respuesta|no contesta|no se logr. contacto|dej. de responder/iu',$cause)=>'silent',
+            (bool)preg_match('/sin oferta|sin disponibilidad|no disponible|no hay inmuebles|falta de oferta|sin inventario|no cumple.*requisit.*inmueble/iu',$cause)=>'stock',
+            (bool)preg_match('/precio|presupuesto|canon alto/iu',$cause)=>'price',
+            (bool)preg_match('/demora|mal servicio|sin seguimiento|falta de seguimiento|mala atenci/iu',$cause)=>'service',
+            (bool)preg_match('/no respond|sin respuesta|no contesta|no se logr. contacto|dej. de responder/iu',$cause)=>'silent',
             default=>'unknown'
         };
     }

@@ -1,5 +1,5 @@
 <?php
-$dealRows=$outcomeTotals=[];
+$dealRows=$dealTotals=$saleAudit=$outcomeTotals=[];
 $dealYears=[$year-1,$year];
 foreach([$year-1=>$previousTrend,$year=>$trend] as $y=>$annual){
     $outcomeTotals[$y]=[];
@@ -34,7 +34,7 @@ $dealRows[0]=$dealTotals;
 $deltaDemand=$dealTotals[$year][0]-$dealTotals[$year-1][0];
 $deltaBusiness=$dealTotals[$year][1]-$dealTotals[$year-1][1];
 ?>
-<p><strong>Balance interanual</strong> · <?= sprintf('%+d',$deltaDemand) ?> búsquedas · <?= sprintf('%+d',$deltaBusiness) ?> <?= $sales?'ventas':'entregas' ?>. Los totales por mes no identifican la causa del cambio.</p>
+<p><strong>Balance interanual</strong> · <?= sprintf('%+d',$deltaDemand) ?> búsquedas · <?= $sales?'Ventas':'Entregas' ?> <?= sprintf('%+d',$deltaBusiness) ?>. Los totales por mes no identifican la causa del cambio.</p>
 <?php endif ?>
 <?php if($sales):?>
 <details><summary>Contraste con Valores de negocios</summary>
