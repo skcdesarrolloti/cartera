@@ -56,7 +56,9 @@ final class OwnerPublicationAudit
         $attributed=0;
         foreach($tickets as $id=>[$source,$state]){
             $matches=$rows[$id]??[];
-            $r=count($matches)===1?$matches[0]:[];
+            $groups[$source]??=['n'=>0,'published'=>0,'modes'=>[],'converted'=>0,'repeat'=>0];
+            $groups[$source]['n']++;
+            foreach(($matches?:[[]]) as $r){
             $result=$r['resultado']??[];
             $ref=$result['ref']??$r['ref']??'';
             $cycle=$result['id_ciclo']??'';
@@ -65,28 +67,30 @@ final class OwnerPublicationAudit
             $area=$r['procedencia']['area_generadora']??'';
             $status=match(true){
                 !$matches=>'Sin cruce anual',
-                count($matches)>1=>'Varios vínculos',
                 !empty($r['control']['anulada_en'])=>'Anulada',
                 !$date=>'Sin fecha de publicación',
                 !$ref||!$cycle||empty($result['id_captacion'])||empty($result['id_publicacion'])=>'Vínculo incompleto',
-                !strtotime($date)||$date>date('Y-m-d')=>'Revisar fecha',
+                !strtotime($date)||$date>date('Y-m-d')||$date<substr($r['gestion']['creada_en']??'',0,10)=>'Revisar fecha',
                 default=>'Publicada'
             };
             if($status==='Publicada'){
-                $cycles[$ref.'|'.$cycle][]=$id;
+                $cycles[$ref.'|'.$cycle][]=count($detail);
                 $refs[$ref]=true;
             }
-            $detail[$id]=compact('source','state','mode','status','date','area','ref','cycle')+[
+            $detail[]=compact('id','source','state','mode','status','date','area','ref','cycle')+[
                 'topic'=>$r['tema']??'','channel'=>$r['procedencia']['canal']??'',
                 'qualified'=>$r['calificacion']['estado']??'','created'=>substr($r['gestion']['creada_en']??'',0,10),
-                'units'=>$r['unidades_en_la_tarea']??null];
+                'units'=>$r['unidades_en_la_tarea']??null,'captured'=>substr($result['fecha_captacion']??'',0,10)];
+            }
         }
         foreach($cycles as $ids)if(count($ids)>1)foreach($ids as $id)$detail[$id]['status']='Ciclo compartido';
+        $converted=[];
         foreach($detail as $item){
             $g=&$groups[$item['source']];
-            $g??=['n'=>0,'published'=>0,'modes'=>[]];
-            $g['n']++;
             if($item['status']==='Publicada'){
+                if(!isset($converted[$item['id']]))$g['converted']++;
+                $converted[$item['id']]=true;
+                if(in_array(mb_strtolower($item['topic']),['recaptacion','recaptación'],true)||mb_strtolower($item['state'])==='recaptado')$g['repeat']++;
                 $g['published']++;
                 $mode=$item['mode'];
                 $g['modes'][$mode]=($g['modes'][$mode]??0)+1;
@@ -95,6 +99,6 @@ final class OwnerPublicationAudit
             unset($g);
         }
         uasort($groups,static fn($a,$b)=>$b['n']<=>$a['n']);
-        return compact('groups','detail','attributed')+['cycles'=>count($cycles),'refs'=>count($refs)];
+        return compact('groups','detail','attributed')+['cycles'=>count($cycles),'refs'=>count($refs),'n'=>count($tickets)];
     }
 }
