@@ -41,6 +41,19 @@ endif ?>
 <a href="?view=markets&amp;year=<?= $year ?>&amp;periodo=<?= $m ?>#seguimiento">← Volver a Plan y seguimiento</a>
 <a style="margin-left:16px" href="?view=markets&amp;focus=growth&amp;scope=<?= $h($budgetScope??'total') ?>&amp;year=<?= $year ?>&amp;periodo=<?= $m ?>#objetivos-mercadeo">Volver al presupuesto 1.1</a>
 <h2>Resultados y valoración de Mercadeo</h2>
+<details><summary>Promoción y propietarios · KPI de gestión · <?= $h($goalPeriod) ?></summary>
+<p>Casos abiertos en el período y avance a la fecha en todas las modalidades. Indicadores de seguimiento sin peso en Compensación.</p>
+<?php
+if(isset($db,$area)&&$year>=2027){
+    try{
+        $promoData=(new \App\Repositories\PromotionBoard($db,$area))->read();
+        foreach(\App\Repositories\PromotionBoard::kpi($promoData['cases'],$year,$m) as $indicator=>[$num,$den])
+            echo '<b>'.$h($indicator).'</b> '.($den?"$num de $den · ".number_format(100*$num/$den,1,',','.').' %':'Sin base').' &nbsp; ';
+    }catch(\Throwable){echo 'Lectura pendiente.';}
+}else echo 'Control desde enero de 2027.';
+?>
+<p>Gestión y plazo sobre las alertas abiertas. Respuestas y acuerdos sobre los casos contactados. Validaciones sobre los casos con preaviso o vencimiento. El registro de soporte es manual.</p>
+<a href="?view=markets&amp;focus=promotion&amp;year=<?= $year ?>&amp;month=<?= $m ?>&amp;line=<?= $line ?>">Abrir revisión diaria</a></details>
 <small>ARRENDAMIENTOS · <?= $h($goalPeriod) ?></small>
 <?php
 $board=\App\Services\MarketGrowth::dashboard($growth,$owners??[],$ownerActual??[],$model??[],$actualChannels??[],$m,$cut);

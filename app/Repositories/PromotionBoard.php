@@ -1,0 +1,116 @@
+<?php
+declare(strict_types=1);
+namespace App\Repositories;
+use App\Services\PromotionWatch as Watch;
+
+final class PromotionBoard
+{
+    public function __construct(private \mysqli $db,private int $area)
+    {
+        $db->query("CREATE TABLE IF NOT EXISTS finanzas_promocion_control (
+            area_id INT PRIMARY KEY, contenido LONGTEXT NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+        $this->query("INSERT IGNORE INTO finanzas_promocion_control VALUES (?, '{}')",[$area]);
+    }
+    private function query(string $sql,array $args):\mysqli_result|bool
+    {
+        $q=$this->db->prepare($sql);
+        if(!$q->execute($args))throw new \RuntimeException('Error de registro');
+        return $q->field_count?$q->get_result():true;
+    }
+    public function read(bool $lock=false):array
+    {
+        $json=$this->query("SELECT contenido FROM finanzas_promocion_control WHERE area_id=?".($lock?' FOR UPDATE':''),[$this->area])->fetch_row()[0];
+        return json_decode($json,true,512,JSON_THROW_ON_ERROR)+['rules'=>Watch::rules(),'cases'=>[],'day'=>'','stats'=>[]];
+    }
+    private function change(callable $fn):void
+    {
+        $this->db->begin_transaction();
+        try{
+            $data=$fn($this->read(true));
+            $this->query("UPDATE finanzas_promocion_control SET contenido=? WHERE area_id=?",
+                [json_encode($data,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),$this->area]);
+            $this->db->commit();
+        }catch(\Throwable $e){$this->db->rollback();throw $e;}
+    }
+    public function configure(array $rules,int $actor):void
+    {
+        $this->change(function($data)use($rules,$actor){
+            $data['rules']=Watch::rules($rules);
+            $data['configuredBy']=$actor;
+            $data['dirty']=true;
+            return $data;
+        });
+    }
+    public function run(string $day,bool $force=false):array
+    {
+        $old=$this->read();
+        if($day<'2027-01-01'||(!$force&&$old['day']===$day&&empty($old['dirty'])))return $old;
+        $scan=Watch::scan($day,$old['rules']);
+        $this->change(function($data)use($scan,$day,$old){
+            if($data['rules']!==$old['rules']||$data['day']>$day)throw new \RuntimeException();
+            return self::merge($data,$scan,$day);
+        });
+        return $this->read();
+    }
+    public static function merge(array $data,array $scan,string $day):array
+    {
+        $live=[];
+        foreach($scan['cases'] as $item){
+            $base=hash('sha256',json_encode([$item['ref'],$item['start'],isset($item['actions']['fast'])]));
+            $key=$data['current'][$base]??'';
+            $previous=$data['cases'][$key]??null;
+            $event=[$item['deadline'],array_keys($item['actions'])];
+            if(!$previous||(!empty($previous['handled'])&&($event[0]!==$previous['event'][0]||array_diff($event[1],$previous['event'][1])))){
+                $key=hash('sha256',$base.'|'.count($data['cases']));
+                $data['cases'][$key]=['opened'=>$day,'due'=>Watch::shift($day,$data['rules']['sla']),'version'=>0,'history'=>[]];
+            }
+            $live[$base]=$key;
+            $entry=&$data['cases'][$key];
+            if(($entry['item']??null)!==$item)$entry['version']++;
+            if(isset($item['actions']['due'])||isset($item['actions']['soon']))$entry['review']=true;
+            $entry['item']=$item;
+            $entry['event']=$event;
+            $entry['seen']=$day;
+            unset($entry);
+        }
+        foreach(array_diff_key($data['current']??[],$live) as $oldKey)$data['cases'][$oldKey]['inactive']=$day;
+        unset($scan['cases']);
+        return array_replace($data,['day'=>$day,'dirty'=>false,'stats'=>$scan,'current'=>$live]);
+    }
+    public const STATES=['Revisado','Contactado','Respondió','Acuerdo','Validación confirmada'];
+    public function log(string $key,int $version,string $status,string $proof,int $actor,string $day):void
+    {
+        if(!in_array($status,self::STATES,true)||mb_strlen(trim($proof))<5||mb_strlen($proof)>400)
+            throw new \InvalidArgumentException('Registra el resultado y la referencia del soporte.');
+        $this->change(function($data)use($key,$version,$status,$proof,$actor,$day){
+            if(($data['cases'][$key]['version']??null)!==$version)throw new \InvalidArgumentException('La ficha cambió. Vuelve a abrirla.');
+            $case=&$data['cases'][$key];
+            $case['handled']??=$day;
+            if(in_array($status,['Contactado','Respondió','Acuerdo'],true))$case['contact']??=$day;
+            if(in_array($status,['Respondió','Acuerdo'],true))$case['response']??=$day;
+            if($status==='Acuerdo')$case['agreement']??=$day;
+            if($status==='Validación confirmada')$case['verified']??=$day;
+            $case['history'][]=compact('status','proof','actor','day');
+            $case['version']++;
+            return $data;
+        });
+    }
+    public static function kpi(array $cases,int $year,int $month):array
+    {
+        $prefix=$month?sprintf('%04d-%02d',$year,$month):(string)$year;
+        $n=$done=$onTime=$contact=$reply=$agree=$due=$verified=0;
+        foreach($cases as $c){
+            if(!str_starts_with($c['opened'],$prefix))continue;
+            $n++;
+            if(isset($c['handled'])){$done++;if($c['handled']<=$c['due'])$onTime++;}
+            $contact+=isset($c['contact']);
+            $reply+=isset($c['response']);
+            $agree+=isset($c['agreement']);
+            if(!empty($c['review'])){
+                $due++;
+                $verified+=isset($c['verified']);
+            }
+        }
+        return ['Gestionadas'=>[$done,$n],'En plazo'=>[$onTime,$n],'Respuestas'=>[$reply,$contact],'Acuerdos'=>[$agree,$contact],'Validaciones con soporte'=>[$verified,$due]];
+    }
+}

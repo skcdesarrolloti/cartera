@@ -189,6 +189,40 @@ final class AdvisorReviewController
             require dirname(__DIR__).'/Views/finanzas/informe_asesores.php';
             return;
         }
+        if($view==='markets'&&$r->query('focus')==='promotion'){
+            if(!$mayUpdate||$personalLine){http_response_code(403);return;}
+            header('Cache-Control: private, no-store');
+            $today=(new \DateTimeImmutable('today',new \DateTimeZone('America/Bogota')))->format('Y-m-d');
+            $live=$today>='2027-01-01';
+            $preview=!$live&&$r->query('preview')==='1';
+            $back='?'.http_build_query(['view'=>'markets','year'=>$year,'month'=>$m,'line'=>$line]);
+            $self=$back.'&focus=promotion';
+            $boardData=['rules'=>\App\Services\PromotionWatch::rules(),'cases'=>[],'day'=>''];
+            try{
+                $control=new \App\Repositories\PromotionBoard($db,$area);
+                $boardData=$control->read();
+                if($r->method()==='POST'){
+                    if(!$actor||!hash_equals($csrf,(string)$r->post('csrf',''))){http_response_code(403);return;}
+                    if($r->post('rules')!==null){
+                        if(!$manager){http_response_code(403);return;}
+                        $control->configure((array)$r->post('rules'),$actor);
+                    }elseif($live){
+                        $control->log((string)$r->post('key'),(int)$r->post('version'),(string)$r->post('status'),trim((string)$r->post('proof')),$actor,$today);
+                    }else{http_response_code(400);return;}
+                    header('Location: '.$url.$self.'&saved=1',true,303);return;
+                }
+                if($live||$preview){
+                    ReportReadSteps::begin($area);
+                    try{
+                        if($preview)$boardData=\App\Repositories\PromotionBoard::merge($boardData,\App\Services\PromotionWatch::scan($today,$boardData['rules']),$today);
+                        else $boardData=$control->run($today,$r->query('refresh')==='1');
+                    }finally{ReportReadSteps::finish();}
+                }
+            }catch(\InvalidArgumentException $e){$error=$e->getMessage();}
+            catch(\Throwable $e){$error='No se completó la actualización. Se conserva el último corte disponible.';error_log('Control de promoción '.get_class($e).' '.$e->getLine());}
+            require dirname(__DIR__).'/Views/finanzas/partials/mercados_promocion.php';
+            return;
+        }
         $growthOnly=$view==='markets'&&$r->method()==='GET'&&in_array($r->query('focus'),['growth','review'],true)&&$r->query('portalPdf')===null;
         $inventoryOnly=$view==='markets'&&$r->method()==='GET'&&$r->query('focus')==='inventory'&&$r->query('portalPdf')===null;
         if($view==='markets'&&$r->method()==='POST'&&$r->post('marketTask')!==null){
