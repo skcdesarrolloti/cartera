@@ -208,12 +208,14 @@ final class AdvisorReviewController
                         echo json_encode(\App\Services\OwnerReport::listings($today,$rules),JSON_THROW_ON_ERROR);
                         return;
                     }
-                    if($r->post('action')!=='pdf'){http_response_code(400);return;}
+                    $downloadReport=$r->post('action')==='download';
+                    if(!$downloadReport&&$r->post('action')!=='pdf'){http_response_code(400);return;}
+                    if($downloadReport&&$r->post('day')!==$today){http_response_code(409);echo json_encode(['error'=>'Actualiza el informe para el nuevo día.']);return;}
                     $record=\App\Services\OwnerReport::validate((array)$r->post('report'),$today,$rules['notice']);
                     $pdf=\App\Services\OwnerReportPdf::render($record);
                     header('Content-Type: application/pdf');
                     header('X-Content-Type-Options: nosniff');
-                    header('Content-Disposition: inline; filename="SKC-Promocion-'.$record['code'].'.pdf"');
+                    header('Content-Disposition: '.($downloadReport?'attachment':'inline').'; filename="SKC-Promocion-'.$record['code'].'-'.$today.'.pdf"');
                     echo $pdf;
                 }catch(\InvalidArgumentException $e){
                     http_response_code(422);echo json_encode(['error'=>$e->getMessage()]);

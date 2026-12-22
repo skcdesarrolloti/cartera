@@ -56,7 +56,7 @@
 </form>
 <div hidden id="owner-result"><h3 id="owner-caption"></h3>
 <p>Comprueba la identidad del propietario y su autorización antes de compartir el archivo.</p>
-<a class="download" id="owner-download">Descargar PDF</a>
+<form method="post" id="owner-download"><button type="submit" class="download">Descargar PDF</button></form>
 <iframe id="owner-page" title="Vista previa del informe gráfico"></iframe></div>
 </div>
 <script>

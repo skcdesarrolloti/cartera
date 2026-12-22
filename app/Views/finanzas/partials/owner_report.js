@@ -12,7 +12,7 @@
    version++
    el('result').hidden=true
    el('page').removeAttribute('src')
-   el('download').removeAttribute('href')
+   el('download').querySelectorAll('input').forEach(input=>input.remove())
    if(blobUrl)URL.revokeObjectURL(blobUrl)
    blobUrl=''
    el('error').textContent=''
@@ -132,8 +132,19 @@
      const pdf=await request('pdf')
      if(current!==version)return
      blobUrl=URL.createObjectURL(pdf)
-     el('download').href=blobUrl
-     el('download').download='SKC-Promocion-'+code+'-'+today+'.pdf'
+     const download=el('download')
+     download.action=endpoint.href
+     const add=(name,value)=>{
+       const f=document.createElement('input')
+       f.type='hidden'
+       f.name=name
+       f.value=value
+       download.append(f)
+     }
+     add('action','download')
+     add('csrf',root.dataset.csrf)
+     add('day',today)
+     for(const [key,value] of new FormData(form))add('report['+key+']',value)
      el('caption').textContent='Vista previa · #'+code
      el('page').src=blobUrl
      el('error').textContent=''
