@@ -5,6 +5,7 @@
 <a class="btn <?= $line===$key?'active':'' ?>" href="?<?= $h(http_build_query(['view'=>'markets','focus'=>'demand','line'=>$key,'year'=>$year,'month'=>$m])) ?>#acciones-mercadeo"><?= $name ?></a>
 <?php endforeach ?>
 <a href="#caracterizacion">Volver al 2.1</a>
+<a href="#comportamiento">Ver el 2.2</a>
 <a href="<?= $h($to('markets','#acuerdos')) ?>">Seguimiento de compromisos</a>
 </nav>
 <?php
@@ -12,6 +13,15 @@ $notice=['saved'=>'Tarea registrada para el mes de vencimiento.','existing'=>'Ya
 if(isset($notice[$taskStatus??''])):?><p role="status" class="warn"><?= $notice[$taskStatus] ?></p><?php endif ?>
 <?php
 $proposals=[];
+if(!empty($calendar)):?>
+<h3>2.2 · Preparar la demanda de <?= $year+1 ?> · <?= $label ?></h3>
+<p>Propuesta según <?= $h($range) ?> de <?= $year ?>. Confirma la tendencia con las consultas recientes antes de ampliar la pauta.</p>
+<div class="scroll"><table><thead><tr><th>Cuándo preparar</th><th>Mes objetivo</th><th>Acción de Mercadeo</th><th>Indicador</th></tr></thead><tbody>
+<?php foreach($calendar as $step):?>
+<tr><?php foreach($step as $text):?><td class="wrap"><?= $h($text) ?></td><?php endforeach ?></tr>
+<?php endforeach ?>
+</tbody></table></div>
+<?php endif;
 $pilotPlan=\App\Services\PromotionScore::demandPilot($year) ?: \App\Services\PromotionScore::demandPilot($year+1);
 if($pilotPlan):
 $planYear=$pilotPlan['year'];

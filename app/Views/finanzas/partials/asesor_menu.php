@@ -71,6 +71,7 @@ if($workArea==='month'){
     $tabs['Objetivos de Mercadeo']=(!empty($growthOnly)&&empty($reviewOnly)?'':$to('markets').'&focus=growth').'#objetivos-mercadeo';
     if(!empty($reviewOnly))$tabs['Resultados y valoración']='#revision-mercadeo';
     $tabs['2.1 Caracterización de la demanda']=(!empty($demandOnly)?'':$to('markets').'&focus=demand').'#caracterizacion';
+    $tabs['2.2 Comportamiento de la demanda']=(!empty($demandOnly)?'':$to('markets').'&focus=demand').'#comportamiento';
     $tabs['Demanda y oferta']=$markets.'#objetivo-oferta';
     $tabs['Gestión del inventario']=($markets&&empty($inventoryOnly)?$markets.'&focus=inventory':'').'#inventario';
     $tabs['Captación y propietarios']=$markets.'#origenes';
@@ -107,6 +108,7 @@ foreach($tabs as $label=>$dest):?>
  new ResizeObserver(()=>header.parentElement.style.setProperty('--bar-height',(header.offsetHeight+10)+'px')).observe(header);
  const sub=header.querySelector('.report-nav');
  const reveal=(bar,item)=>{if(item)bar.scrollLeft=item.offsetLeft-(bar.clientWidth-item.offsetWidth)/2};
+ const submitLabel=year.form.querySelector("button")?.textContent;
  const mark=()=>{
    const key=location.hash.slice(1);
    const aliases={score:'kpi',actividad:'resumen','detalle-mes':'indicadores',documentos:'evaluacion',cupos:'portales',acuerdos:'solicitudes'};
@@ -122,6 +124,7 @@ foreach($tabs as $label=>$dest):?>
    for(const a of sub.children) a===matched?a.setAttribute('aria-current','location'):a.removeAttribute('aria-current');
    reveal(sub,matched);
    const panel=matched?.hash.slice(1);
+   if(<?= json_encode(!empty($demandOnly)) ?>)year.form.querySelector('button').textContent=panel==='comportamiento'?'Actualizar 2.2':panel==='caracterizacion'?submitLabel:'Actualizar';
    if(<?= json_encode($view==='month'&&!$supervision&&!$sales&&empty($post)) ?>){
      const groups={actividad:'resumen',solicitudes:'evaluacion',desarrollo:'evaluacion'};
      document.querySelectorAll('[data-panel]').forEach(el=>{

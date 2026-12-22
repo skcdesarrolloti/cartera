@@ -185,4 +185,5 @@ $attributesByPanel=['estrato'=>['estratos_aceptados'],'destino'=>['destinacion',
 <?php endif ?>
 </section>
 
+<?php require __DIR__.'/mercados_comportamiento.php'; ?>
 <?php require __DIR__.'/mercados_acciones.php'; ?>
