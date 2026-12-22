@@ -42,6 +42,17 @@ foreach([2026,2027] as $year){
             }
             if($view==='markets'&&!str_contains($html,'view=marketing&amp;line=arriendo&amp;year='.$year.'&amp;month='.$m.'&amp;advisor='.$id))
                 throw new Exception('Filtros del plan');
+            if($view==='markets'){
+                $growthOnly=$reviewOnly=true;
+                ob_start();
+                require __DIR__.'/../app/Views/finanzas/partials/asesor_menu.php';
+                $reviewMenu=ob_get_clean();
+                unset($growthOnly,$reviewOnly);
+                if(!preg_match('~>Plan y seguimiento</a>\s*<a\s+href="#revision-mercadeo">Resultados y valoración</a>\s*</nav>~u',$reviewMenu)
+                    || !str_contains($reviewMenu,'name="focus" value="review"')
+                    || !str_contains($reviewMenu,'year='.$year.'&amp;month='.$m.'&amp;advisor='.$id))
+                    throw new Exception('Orden o filtros de la valoración de Mercadeo');
+            }
             foreach($navigation as $module=>$params){
                 if(array_diff_assoc($context,$params)||$module!==$params['view']||
                     ($module==='month'&&$params['month']!==$m))throw new Exception('Contexto perdido');

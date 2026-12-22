@@ -69,7 +69,6 @@ if($workArea==='month'){
 }elseif($workArea==='markets'){
     $markets=$view==='markets'&&empty($growthOnly)&&empty($inventoryOnly)&&empty($demandOnly)?'':$to('markets');
     $tabs['Objetivos de Mercadeo']=(!empty($growthOnly)&&empty($reviewOnly)?'':$to('markets').'&focus=growth').'#objetivos-mercadeo';
-    if(!empty($reviewOnly))$tabs['Resultados y valoración']='#revision-mercadeo';
     $tabs['2.1 Caracterización de la demanda']=(!empty($demandOnly)?'':$to('markets').'&focus=demand').'#caracterizacion';
     $tabs['2.2 Comportamiento de la demanda']=(isset($previousTrend)?'':$to('markets').'&focus=demand&trend=1').'#comportamiento';
     $tabs['Demanda y oferta']=$markets.'#objetivo-oferta';
@@ -78,6 +77,7 @@ if($workArea==='month'){
     $tabs['Mercado y publicidad']=$view==='marketing'&&$year!==2027?'#historico':$markets.'#mercado-canales';
     $tabs['Acciones de Mercadeo']=(isset($previousTrend)?'':$to('markets').'&focus=demand&trend=1').'#acciones-mercadeo';
     $tabs['Plan y seguimiento']=$view==='marketing'&&$year===2027?'#plan':$markets.'#seguimiento';
+    if(!empty($reviewOnly))$tabs['Resultados y valoración']='#revision-mercadeo';
 }else{
     $super=$view==='weekly'?$to('supervision'):'';
     $tabs['Equipo comercial']=$super.($sales?'#resumen':'#equipo');
