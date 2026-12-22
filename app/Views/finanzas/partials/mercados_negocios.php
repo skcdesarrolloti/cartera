@@ -15,12 +15,43 @@ foreach([$year-1=>$previousTrend,$year=>$trend] as $y=>$annual){
 }
 $dealRate=static fn($n,$base)=>$base&&$n!==null?number_format(100*$n/$base,2,',','.').' %':'—';
 $dealRows[0]=$dealTotals;
+$dealName=$sales?'Ventas':'Entregas';
+$dealHelp=static function(string $id,string $title,string $text)use($h){
+    $target='deal-help-'.$id;
+    ?>
+    <button type="button" class="deal-question" popovertarget="<?= $target ?>" aria-label="Explicar <?= $h($title) ?>">?</button>
+    <div id="<?= $target ?>" class="deal-note" popover aria-label="<?= $h($title) ?>">
+        <strong><?= $h($title) ?></strong>
+        <p><?= $h($text) ?></p>
+        <button type="button" popovertarget="<?= $target ?>" popovertargetaction="hide">Cerrar</button>
+    </div>
+    <?php
+};
 ?>
+<style>
+#comportamiento .deal-question{display:inline-grid;place-items:center;width:23px;height:23px;padding:0;border:1px solid #2773a3;border-radius:50%;background:white;color:#155b89;font:bold 14px sans-serif;cursor:pointer}
+#comportamiento .deal-question:is(:hover,:focus-visible){color:white;background:#155b89}
+#comportamiento .deal-note{margin:auto;width:min(390px,85vw);max-width:none;padding:20px;background:white;color:#173b56;border:1px solid #bdd5e4;border-radius:14px;box-shadow:0 8px 36px #1234;text-align:left;white-space:normal;font:normal 16px/1.5 system-ui}
+#comportamiento .deal-note::backdrop{background:#1234}
+#comportamiento .deal-note p{margin:10px 0 16px}
+</style>
 <h3>Demanda y <?= $sales?'ventas':'entregas' ?> · <?= $h($range) ?></h3>
-<p>Negocios por mes de ejecución en el dashboard comercial. Una búsqueda puede terminar en negocio en otro mes. La última columna de cada año es una relación de volúmenes.</p>
-<div class="scroll"><table><thead><tr><th rowspan="2">Mes</th>
-<?php foreach($dealYears as $y):?><th colspan="3" style="text-align:center"><?= $y ?></th><?php endforeach ?></tr>
-<tr><?php foreach($dealYears as $y):?><th>Búsquedas</th><th><?= $sales?'Ventas':'Entregas' ?></th><th>Por 100 búsquedas</th><?php endforeach ?></tr></thead>
+<p>Pulsa cada <strong>?</strong> para ver el cálculo. Los negocios de un mes pueden venir de búsquedas anteriores.</p>
+<div class="scroll"><table><thead><tr><th rowspan="2" scope="col">Mes<?php $dealHelp('month','Mes','Compara el mismo mes en los dos años. Cada búsqueda se asigna al mes de su última tarea del período y cada negocio al mes en que se ejecutó. El total abarca los meses consultados.') ?></th>
+<?php foreach($dealYears as $y):?><th colspan="3" scope="colgroup" style="text-align:center"><?= $y ?><?php $dealHelp("year-$y","Año $y",($y===$year?'Año seleccionado.':'Año anterior de referencia.')." Se muestran los mismos meses de ambos años para comparar la demanda y los negocios de ".$label.".") ?></th><?php endforeach ?></tr>
+<tr><?php foreach($dealYears as $y):
+$example='';
+foreach($dealRows as $monthIndex=>$pair){
+    [$volume,$executed]=$pair[$y];
+    if(!$monthIndex||!$volume||$executed===null)continue;
+    $example=' '.$months[$monthIndex]." de $y · ".$number($executed).' ÷ '.$number($volume).' × 100 = '.number_format(100*$executed/$volume,2,',','.').'.';
+    break;
+}
+?>
+<th scope="col">Búsquedas<?php $dealHelp("search-$y","Búsquedas · $y",'Necesidades distintas registradas en los tickets de colocación de Reportes Gerenciales. Si una búsqueda tiene varias tareas o barrios con el mismo identificador, se cuenta una sola vez en el período. Un cliente puede tener varias búsquedas.') ?></th>
+<th scope="col"><?= $dealName ?><?php $dealHelp("closed-$y","$dealName · $y",($sales?'Ventas concretadas':'Inmuebles entregados en arriendo').' durante el mes según la ejecución mensual de «Número de negocios» del Dashboard Comercial. Incluye negocios iniciados en otros meses. El guion indica que falta verificar la cifra.') ?></th>
+<th scope="col">Por 100 búsquedas<?php $dealHelp("rate-$y","Por 100 búsquedas · $y","$dealName del mes ÷ búsquedas del mes × 100.".$example.' El total usa las sumas del período. Este dato compara volúmenes. Para saber qué porcentaje de esas búsquedas terminó en negocio, abre «Conversión de las mismas búsquedas y señales de pérdida».') ?></th>
+<?php endforeach ?></tr></thead>
 <tbody>
 <?php foreach($dealRows as $i=>$pair):?>
 <tr <?= !$i?'style="background:#dcf4ee;font-weight:700"':'' ?>><td><?= $months[$i]??'Total' ?></td>
