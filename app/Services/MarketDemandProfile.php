@@ -126,13 +126,13 @@ final class MarketDemandProfile
             $chains[$key][]=$row;
             if(!isset($latest[$key]) || $row['creada']>=$latest[$key]['creada'])$latest[$key]=$row;
         }
-        $segments=$zones=$districts=$attributes=[];
+        $segments=$zones=$districts=$attributes=$crosses=$types=$budgets=[];
         $limits=OfferProjection::options()['bands'][$sales?'venta':'arriendo'];
         $sources=array_fill_keys(['type','area','price'],array_fill_keys(['direct','note','ad','missing'],0));
         $conflicts=0;
         $typed=$located=$open=$priced=$complete=0;
         foreach($latest as $id=>$row){
-            MarketDemandAttributes::record($attributes,$row,$chains[$id],$sales,$through,$index);
+            $attrs=MarketDemandAttributes::record($attributes,$row,$chains[$id],$sales,$through,$index);
             [$notes,$ads,$prices]=self::signals($chains[$id],$sales,$through);
             $d=$row['demanda']??[];
             $type=trim((string)($d['tipo_inmueble']??''));
@@ -173,9 +173,19 @@ final class MarketDemandProfile
             $segments[$key]??=['type'=>implode(' o ',$values['type'])?:'Sin dato','area'=>implode(' o ',$values['area'])?:'Por confirmar','origin'=>$origin,'count'=>0,'prices'=>[]];
             $segments[$key]['count']++;
             if($price!==null)$segments[$key]['prices'][]=(float)$price;
+            $typeLabel=$segments[$key]['type'];
+            $band=self::budgetBand($price===null?null:(float)$price,$limits);
+            $types[$typeLabel]??=['direct'=>0,'note'=>0,'ad'=>0,'missing'=>0,'count'=>0];
+            $types[$typeLabel][$origin['type']]++;
+            $types[$typeLabel]['count']++;
+            $budgets[$band]??=['direct'=>0,'note'=>0,'missing'=>0,'count'=>0];
+            $budgets[$band][$origin['price']]++;
+            $budgets[$band]['count']++;
+            $cross=self::cross($attrs,$values,$origin,$segments[$key],$band);
+            $signature=serialize($cross);
+            $crosses[$signature]??=$cross+['count'=>0];
+            $crosses[$signature]['count']++;
             if(!$free && $values['area']){
-                $typeLabel=$segments[$key]['type'];
-                $band=self::budgetBand($price===null?null:(float)$price,$limits);
                 $distinct=[];
                 foreach($values['area'] as $area)$distinct[DistrictCoverage::key($area)]=$area;
                 foreach($distinct as $code=>$area){
@@ -206,6 +216,9 @@ final class MarketDemandProfile
         unset($s);
         $order=static fn($a,$b)=>$b['count']<=>$a['count'];
         usort($segments,$order);
+        usort($crosses,$order);
+        uasort($types,$order);
+        uasort($budgets,$order);
         usort($zones,$order);
         foreach($districts as &$district){
             usort($district['types'],$order);
@@ -216,6 +229,26 @@ final class MarketDemandProfile
         }
         unset($district);
         usort($districts,static fn($a,$b)=>($b['direct']+$b['note'])<=>($a['direct']+$a['note']) ?: $order($a,$b) ?: strcasecmp($a['name'],$b['name']));
-        return ['count'=>count($latest),'coverage'=>$index!==null]+compact('typed','located','open','priced','complete','segments','zones','sources','conflicts','districts','attributes');
+        return ['count'=>count($latest),'coverage'=>$index!==null]+compact('typed','located','open','priced','complete','segments','zones','sources','conflicts','districts','attributes','crosses','types','budgets');
+    }
+
+    private static function cross(array $attrs,array $values,array $origin,array $segment,string $band):array
+    {
+        $unit=$attrs['unit'];
+        $areas=array_unique(array_map([DistrictCoverage::class,'key'],array_values($values['area'])));
+        $same=$unit && count($areas)===1 && count($values['type'])===1
+            && in_array(DistrictCoverage::key($unit['barrio']??''),$areas,true)
+            && DistrictCoverage::key($unit['tipo']??'')===DistrictCoverage::key($segment['type']);
+        $row=['districts'=>array_values($areas),'area'=>[$segment['area'],$origin['area']],
+            'type'=>[$segment['type'],$origin['type']],'budget'=>[$band,$origin['price']]];
+        foreach(['estratos_aceptados','area_m2','habitaciones'] as $field){
+            [$value,$source]=$attrs[$field]??['—','missing'];
+            if($source==='ad'&&!$same)[$value,$source]=['—','missing'];
+            if($field==='area_m2'&&is_numeric($value))$value=match(true){
+                $value<50=>'< 50',$value<80=>'50 a < 80',$value<120=>'80 a < 120',$value<200=>'120 a < 200',default=>'200 o más'
+            };
+            $row[$field]=[$value,$source];
+        }
+        return $row;
     }
 }

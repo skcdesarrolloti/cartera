@@ -15,7 +15,7 @@ final class MarketDemandAttributes
             $ref=$unit['ref']??'';
             if(!$ref || !in_array($unit['modalidad']??'',[$sales?'venta':'arriendo','mixta'],true))continue;
             if(isset($index[$ref]))$duplicates[$ref]=true;
-            $index[$ref]=array_intersect_key($unit,array_flip(['estrato','area_m2','habitaciones','banos','parqueaderos','amoblado','caracteristicas_especiales']));
+            $index[$ref]=array_intersect_key($unit,array_flip(['barrio','tipo','estrato','area_m2','habitaciones','banos','parqueaderos','amoblado','caracteristicas_especiales']));
         }
         return array_diff_key($index,$duplicates);
     }
@@ -60,7 +60,7 @@ final class MarketDemandAttributes
         }
     }
 
-    public static function record(array &$stats,array $latest,array $chain,bool $sales,?string $through,?array $index):void
+    public static function record(array &$stats,array $latest,array $chain,bool $sales,?string $through,?array $index):array
     {
         $d=$latest['demanda']??[];
         $fields=self::fields($sales);
@@ -94,6 +94,7 @@ final class MarketDemandAttributes
                     $d['urgencia_dias']=(new \DateTimeImmutable($start))->diff(new \DateTimeImmutable($end))->days;
             }
         }
+        $cross=['unit'=>count($refs)===1?($index[array_key_first($refs)]??null):null];
         foreach($fields as $key=>$title){
             $direct=[];
             if(!str_ends_with($key,'minimo')||strtoupper($d['moneda']??'COP')==='COP')
@@ -106,9 +107,11 @@ final class MarketDemandAttributes
             if($source==='missing')continue;
             ksort($values,SORT_NATURAL);
             $label=implode(' / ',$values);
+            if($source!=='ad'||$cross['unit'])$cross[$key]=[$label,$source];
             $stats[$key]['values'][$label]??=['direct'=>0,'note'=>0,'ad'=>0,'count'=>0];
             $stats[$key]['values'][$label][$source]++;
             $stats[$key]['values'][$label]['count']++;
         }
+        return $cross;
     }
 }

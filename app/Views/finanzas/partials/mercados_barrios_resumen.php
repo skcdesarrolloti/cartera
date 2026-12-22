@@ -12,26 +12,21 @@ $topLabel=$sales?'precio de compra':'canon mensual';
 <?php if($more):?><details><summary>Ver los demás barrios (<?= count($list) ?>)</summary><?php endif ?>
 <div class="scroll">
 <table>
-<thead><tr><th>Barrio</th><th>Declarado</th><th>Inferido</th><th>Solo anuncio</th><th>Tipo más frecuente</th><th>Tope más frecuente · COP</th><th>Acción de Mercadeo</th></tr></thead>
+<thead><tr><th>Barrio</th><th>Declarado</th><th>Inferido</th><th>Solo anuncio</th><th>Tipo más frecuente</th><th>Tope más frecuente · COP</th></tr></thead>
 <tbody>
 <?php foreach($list as $district):
     $top=$district['types'][0];
     $band=$top['bands'][0];
     $known=$top['priced'];
-    if(!$district['direct']&&!$district['note'])$action='Pregunta si aceptarían otras opciones en este barrio.';
-    elseif($top['missing'])$action='Confirma el tipo de inmueble antes de segmentar.';
-    elseif(!$known)$action='Solicita el '.$topLabel.' máximo en el formulario de contacto.';
-    elseif(!$district['direct'] || $top['ad'] || $top['note'] || $band['note'])$action='Prueba un formulario que confirme barrio, tipo y '.$topLabel.'.';
-    else $action='Prueba una campaña para este perfil y mide solicitudes calificadas.';
 ?>
 <tr>
 <td><strong><?= $h($district['name']) ?></strong><br><small><?= $number($district['count']) ?> búsquedas</small></td>
 <td><?= $district['direct'] ?></td><td><?= $district['note'] ?></td><td><?= $district['ad'] ?></td>
 <td><?= $h($top['name']) ?> · <?= $top['count'] ?><br><small><?= $top['ad'] ?> por anuncio</small></td>
 <td><?= $h($band['name']) ?><br><small><?= $known?$band['count'].' de '.$known.' con tope':'Sin tope registrado' ?> · <?= $top['count']-$known ?> pendientes</small></td>
-<td class="wrap"><?= $h($action) ?></td>
+
 </tr>
-<tr><td colspan="7" style="padding:0 8px">
+<tr><td colspan="6" style="padding:0 8px">
 <details style="margin:0 0 6px"><summary>Ver detalle de <?= $h($district['name']) ?></summary>
 <div class="scroll"><table><thead><tr><th>Tipo · búsquedas</th><th>Tipo declarado / inferido / observado</th><th>Tope de <?= $topLabel ?> en COP</th><th>Búsquedas del rango</th><th>Tope declarado</th><th>Tope inferido</th></tr></thead>
 <tbody>

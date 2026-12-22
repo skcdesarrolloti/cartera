@@ -176,8 +176,39 @@ final class AdvisorReviewController
         $requestError='';
         $growthOnly=$view==='markets'&&$r->method()==='GET'&&in_array($r->query('focus'),['growth','review'],true)&&$r->query('portalPdf')===null;
         $inventoryOnly=$view==='markets'&&$r->method()==='GET'&&$r->query('focus')==='inventory'&&$r->query('portalPdf')===null;
+        if($view==='markets'&&$r->method()==='POST'&&$r->post('marketTask')!==null){
+            if(!$manager||!$mayUpdate||!$actor||!hash_equals($csrf,(string)$r->post('csrf',''))){http_response_code(403);return;}
+            $task=(array)$r->post('marketTask');
+            $due=(string)($task['due']??'');
+            $action=trim((string)($task['action']??''));
+            $prefix='[2.1 · '.($sales?'Ventas':'Arriendos').' · '.$year.($m?sprintf('-%02d',$m):'').'] ';
+            $period=(int)str_replace('-','',substr($due,0,7));
+            $target=['view'=>'markets','focus'=>'demand','year'=>$year,'month'=>$m,'line'=>$line];
+            try{
+                if(!$action||!in_array(intdiv($period,100),$marketYears,true))throw new \InvalidArgumentException();
+                $board=new \App\Repositories\MarketCommitments($db,$area);
+                $target['task']='saved';
+                foreach($board->rows(intdiv($period,100),0) as $existing){
+                    if($existing['accion']===$prefix.$action && $existing['estado']!=='Cumplido')$target['task']='existing';
+                }
+                if($target['task']==='saved'){
+                    $board->save(['action'=>$prefix.$action,'owner'=>(string)($task['owner']??''),'due'=>$due],$period,0,$actor,$manager);
+                    $_SESSION['advisor_review_csrf']=bin2hex(random_bytes(32));
+                }
+            }catch(\Throwable){$target['task']='error';}
+            header('Location: '.$url.'?'.http_build_query($target).'#acciones-mercadeo',true,303);
+            return;
+        }
         $demandOnly=$view==='markets'&&$r->method()==='GET'&&$r->query('focus')==='demand'&&$r->query('portalPdf')===null;
         if($demandOnly){
+            $taskStatus=$r->query('task');
+            $actionRows=[];
+            try{
+                $board=new \App\Repositories\MarketCommitments($db,$area);
+                foreach($board->rows($year,$m) as $entry){
+                    if(str_starts_with($entry['accion'],'[2.1 · '.($sales?'Ventas':'Arriendos').' · '))$actionRows[]=$entry;
+                }
+            }catch(\Throwable){$taskStatus='unavailable';}
             $cut=StrategicObjectivesService::closedMonth($year);
             $profile=[];
             header('Cache-Control: private, no-store');

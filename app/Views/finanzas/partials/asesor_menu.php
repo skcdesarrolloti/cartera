@@ -75,6 +75,7 @@ if($workArea==='month'){
     $tabs['Gestión del inventario']=($markets&&empty($inventoryOnly)?$markets.'&focus=inventory':'').'#inventario';
     $tabs['Captación y propietarios']=$markets.'#origenes';
     $tabs['Mercado y publicidad']=$view==='marketing'&&$year!==2027?'#historico':$markets.'#mercado-canales';
+    $tabs['Acciones de Mercadeo']=(!empty($demandOnly)?'':$to('markets').'&focus=demand').'#acciones-mercadeo';
     $tabs['Plan y seguimiento']=$view==='marketing'&&$year===2027?'#plan':$markets.'#seguimiento';
 }else{
     $super=$view==='weekly'?$to('supervision'):'';
