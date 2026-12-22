@@ -36,7 +36,8 @@ final class MarketDemandProfile
                 $date=substr((string)($row['creada']??''),0,7);
                 if(!$id || isset($rows[$id]) || ($row['tema']??'')!==$topic ||
                     $date<sprintf('%04d-%02d',$year,$from) || $date>sprintf('%04d-%02d',$year,$to))return $result;
-                $rows[$id]=array_intersect_key($row,array_flip($volumeOnly?['creada','id_busqueda','estado']:['creada','id_busqueda','demanda','estado','medio']));
+                $rows[$id]=array_intersect_key($row,array_flip(['creada','id_busqueda','estado','cierre','controles']));
+                if(!$volumeOnly)$rows[$id]+=array_intersect_key($row,['demanda'=>1,'medio'=>1]);
             }
             if(count($rows)===$total)break;
             $cursor=(int)($page['paginacion']['siguiente_cursor']??0);
@@ -131,11 +132,15 @@ final class MarketDemandProfile
         $segments=$zones=$districts=$attributes=$crosses=$types=$budgets=[];
         $levels=['complete'=>0,'partial'=>0,'exploratory'=>0,'pending'=>0];
         $directProfiles=0;
+        $outcomes=[];
         $limits=OfferProjection::options()['bands'][$sales?'venta':'arriendo'];
         $sources=array_fill_keys(['type','area','price'],array_fill_keys(['direct','note','ad','missing'],0));
         $conflicts=0;
         $typed=$located=$open=$priced=$complete=0;
         foreach($latest as $id=>$row){
+            $month=(int)substr($row['creada'],5,2);
+            $result=MarketDemandTrend::outcome($chains[$id],$row,$sales);
+            $outcomes[$month][$result]=($outcomes[$month][$result]??0)+1;
             $attrs=MarketDemandAttributes::record($attributes,$row,$chains[$id],$sales,$through,$index);
             [$notes,$ads,$prices]=self::signals($chains[$id],$sales,$through);
             $d=$row['demanda']??[];
@@ -238,7 +243,7 @@ final class MarketDemandProfile
         }
         unset($district);
         usort($districts,static fn($a,$b)=>($b['direct']+$b['note'])<=>($a['direct']+$a['note']) ?: $order($a,$b) ?: strcasecmp($a['name'],$b['name']));
-        return ['count'=>count($latest),'coverage'=>$index!==null]+compact('typed','located','open','priced','complete','segments','zones','sources','conflicts','districts','attributes','crosses','types','budgets','levels','directProfiles');
+        return ['count'=>count($latest),'coverage'=>$index!==null]+compact('typed','located','open','priced','complete','segments','zones','sources','conflicts','districts','attributes','crosses','types','budgets','levels','directProfiles','outcomes');
     }
 
     private static function cross(array $attrs,array $values,array $origin,array $segment,string $band,bool $sales):array

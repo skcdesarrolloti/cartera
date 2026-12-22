@@ -4,6 +4,60 @@ namespace App\Services;
 
 final class MarketDemandTrend
 {
+    public static function deals(int $year,bool $sales):array
+    {
+        $queries=[];
+        foreach([$year-1,$year] as $y){
+            $queries[$y]=['route'=>'ejecucion/mensual','year'=>$y,'tipo'=>'Numero de negocios','tipo_valor'=>'cantidad',
+                'area'=>$sales?'Ventas':'Arrendamientos','categoria'=>$sales?'Venta':'Arriendo','incluir_detalle'=>1];
+        }
+        $deals=[];
+        foreach(AdvisorReview::readSeries($queries) as $y=>$data){
+            $deals[$y]=self::monthlyDeals($data,$y);
+        }
+        return $deals;
+    }
+
+    public static function monthlyDeals(array $data,int $year):array
+    {
+        if((int)($data['year']??$year)!==$year)return [];
+        $values=$seen=[];
+        foreach($data['items']??[] as $item){
+            $m=(int)($item['month']??0);
+            if($m<1||$m>12||array_key_exists($m,$values))return [];
+            $v=$item['ejecutado']??null;
+            $values[$m]=is_numeric($v)&&$v>=0&&(int)$v==$v?(int)$v:null;
+            if(!isset($item['detalle']))continue;
+            if(count($item['detalle'])!==$values[$m])$values[$m]=null;
+            foreach($item['detalle'] as $event){
+                $id=$event['_ID']??null;
+                if(!$id){$values[$m]=null;continue;}
+                if(isset($seen[$id]))$values[$seen[$id]]=$values[$m]=null;
+                $seen[$id]=$m;
+            }
+        }
+        return $values;
+    }
+
+    public static function outcome(array $chain,array $latest,bool $sales):string
+    {
+        foreach($chain as $task){
+            $state=$task['estado']['comercial']??'';
+            if($sales ? ($state==='Vendido'||($task['estado']['grupo']??'')==='vendida')
+                : ($state==='Entregado'||($task['estado']['grupo']??'')==='entregada'||!empty($task['controles']['entrega_vinculada'])))return 'won';
+        }
+        if(!in_array($latest['estado']['grupo']??'',['perdida','postergada'],true))return 'other';
+        $closure=$latest['cierre']??[];
+        if(!in_array($closure['tipo_causa']??'',['declarada','inferida'],true))return 'unknown';
+        $cause=str_replace('_',' ',(string)($closure['causa']??''));
+        return match(true){
+            preg_match('/sin oferta|sin disponibilidad|no disponible|no hay inmuebles|falta de oferta|sin inventario|no cumple.*requisit.*inmueble/iu',$cause)=>'stock',
+            preg_match('/precio|presupuesto|canon alto/iu',$cause)=>'price',
+            preg_match('/demora|mal servicio|sin seguimiento|falta de seguimiento|mala atenci/iu',$cause)=>'service',
+            preg_match('/no respond|sin respuesta|no contesta|no se logr. contacto/iu',$cause)=>'silent',
+            default=>'unknown'
+        };
+    }
     public static function compare(array $current,array $previous):array
     {
         if(!$previous || !$current || array_keys($current['series'])!==array_keys($previous['series']))return [];
@@ -60,6 +114,7 @@ final class MarketDemandTrend
             }
         }
         unset($row);
+        foreach($series as $i=>$r)$series[$i]['outcomes']=$search['outcomes'][$i]??[];
         return ['series'=>$series,'mean'=>$mean,'max'=>max($counts),'min'=>min($counts)];
     }
 }

@@ -71,12 +71,12 @@ if($workArea==='month'){
     $tabs['Objetivos de Mercadeo']=(!empty($growthOnly)&&empty($reviewOnly)?'':$to('markets').'&focus=growth').'#objetivos-mercadeo';
     if(!empty($reviewOnly))$tabs['Resultados y valoración']='#revision-mercadeo';
     $tabs['2.1 Caracterización de la demanda']=(!empty($demandOnly)?'':$to('markets').'&focus=demand').'#caracterizacion';
-    $tabs['2.2 Comportamiento de la demanda']=(!empty($demandOnly)?'':$to('markets').'&focus=demand&trend=1').'#comportamiento';
+    $tabs['2.2 Comportamiento de la demanda']=(isset($previousTrend)?'':$to('markets').'&focus=demand&trend=1').'#comportamiento';
     $tabs['Demanda y oferta']=$markets.'#objetivo-oferta';
     $tabs['Gestión del inventario']=($markets&&empty($inventoryOnly)?$markets.'&focus=inventory':'').'#inventario';
     $tabs['Captación y propietarios']=$markets.'#origenes';
     $tabs['Mercado y publicidad']=$view==='marketing'&&$year!==2027?'#historico':$markets.'#mercado-canales';
-    $tabs['Acciones de Mercadeo']=(!empty($demandOnly)?'':$to('markets').'&focus=demand').'#acciones-mercadeo';
+    $tabs['Acciones de Mercadeo']=(isset($previousTrend)?'':$to('markets').'&focus=demand&trend=1').'#acciones-mercadeo';
     $tabs['Plan y seguimiento']=$view==='marketing'&&$year===2027?'#plan':$markets.'#seguimiento';
 }else{
     $super=$view==='weekly'?$to('supervision'):'';
@@ -189,7 +189,7 @@ foreach($tabs as $label=>$dest):?>
  form.addEventListener('submit',()=>{
 
    if(<?= json_encode($view==='markets') ?>&&document.getElementById(location.hash.slice(1))?.matches('main > section')){
-     if(location.hash==='#comportamiento'){
+     if(['#comportamiento','#acciones-mercadeo'].includes(location.hash)){
        const trend=document.createElement('input');
        trend.type='hidden';trend.name='trend';trend.value='1';form.append(trend);
      }

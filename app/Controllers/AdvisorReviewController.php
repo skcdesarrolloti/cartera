@@ -217,6 +217,8 @@ final class AdvisorReviewController
                 try{$profile=\App\Services\MarketDemandProfile::load($year,$m?:1,$m?:$cut,$sales);}
                 catch(\Throwable){error_log('Caracterización de demanda pendiente');}
                 if($r->query('trend')==='1' && !empty($profile['search']['count'])){
+                    try{$trendDeals=\App\Services\MarketDemandTrend::deals($year,$sales);}
+                    catch(\Throwable){$trendDeals=[];}
                     $previousTrend=[];
                     try{
                         $prior=\App\Services\MarketDemandProfile::load($year-1,$m?:1,$m?:$cut,$sales,true);

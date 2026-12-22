@@ -2,7 +2,7 @@
 <h2>Acciones de Mercadeo · <?= $label ?> · <?= $h($range) ?> <?= $year ?></h2>
 <nav aria-label="Línea de acciones">
 <?php foreach(['arriendo'=>'Arriendos','venta'=>'Ventas'] as $key=>$name):?>
-<a class="btn <?= $line===$key?'active':'' ?>" href="?<?= $h(http_build_query(['view'=>'markets','focus'=>'demand','line'=>$key,'year'=>$year,'month'=>$m])) ?>#acciones-mercadeo"><?= $name ?></a>
+<a class="btn <?= $line===$key?'active':'' ?>" href="?<?= $h(http_build_query(['view'=>'markets','focus'=>'demand','trend'=>1,'line'=>$key,'year'=>$year,'month'=>$m])) ?>#acciones-mercadeo"><?= $name ?></a>
 <?php endforeach ?>
 <a href="#caracterizacion">Volver al 2.1</a>
 <a href="#comportamiento">Ver el 2.2</a>
@@ -12,7 +12,27 @@
 $notice=['saved'=>'Tarea registrada para el mes de vencimiento.','existing'=>'Ya existe una tarea pendiente con este texto y origen.','error'=>'No se pudo registrar. Verifica acción, responsable y fecha.','unavailable'=>'No se pudo consultar el registro de compromisos.'];
 if(isset($notice[$taskStatus??''])):?><p role="status" class="warn"><?= $notice[$taskStatus] ?></p><?php endif ?>
 <?php
-$proposals=[];
+$proposals=[];$calendar=[];
+foreach($trend['series']??[] as $i=>$entry){
+    $n=$entry['n'];
+if($compare&&$n>$trend['mean']){
+    $priority=!$comparison?'':($comparison[$i]['signal']==='Alta en ambos años'?'Prioridad recurrente. ':'Probar con pauta limitada. ');
+    $calendar[]=[($i===1?'Diciembre '.$year:$months[$i-1].' '.($year+1)),$months[$i].' '.($year+1),
+        $priority.($sales?'Confirmar precio y disponibilidad con propietarios. Registrar presupuesto y forma de pago, precalificar compradores y agendar visitas.':'Confirmar tope de canon con el cliente y verificar disponibilidad. Preparar anuncios y reservar horarios de visita con los consultores.').
+        ' Verificar en la tabla dinámica si coinciden '.$entry['type'].' y '.$entry['area'].' en '.$months[$i].' ('.$n.' búsquedas).',
+        $sales?'Compradores calificados, visitas y ofertas':'Visitas, estudios y entregas'];
+}
+}
+if(!empty($comparison)):?>
+<h3>2.2 · Demanda y negocios · <?= $label ?> · <?= $year+1 ?></h3>
+<div class="scroll"><table><thead><tr><th>Prioridad</th><th>Acción de Mercadeo</th><th>Indicador</th></tr></thead><tbody>
+<?php if($dealTotals[$year][0]<$dealTotals[$year-1][0]):?>
+<tr><td>Recuperar demanda</td><td class="wrap">Reactivar interesados en los meses con caída interanual. Separar los contactos calificados por canal antes de ampliar la pauta.</td><td>Contactos calificados y costo por oportunidad</td></tr>
+<?php endif ?>
+<tr><td>Cobertura</td><td class="wrap">Cruzar las búsquedas sin cierre con la disponibilidad en la fecha de consulta, el barrio y el presupuesto. Pedir captaciones donde falten opciones compatibles.</td><td>Búsquedas sin oferta compatible entre las verificables</td></tr>
+<tr><td>Seguimiento</td><td class="wrap">Cuando había oferta, revisar con Comercial el primer contacto, las alternativas enviadas y la retoma. Separar solicitudes sin respuesta de las que carecen de gestión.</td><td><?= $sales?'Visitas, ofertas y ventas vinculadas':'Cotizaciones, estudios y entregas vinculadas' ?></td></tr>
+</tbody></table></div>
+<?php endif;
 if(!empty($calendar)):?>
 <h3>2.2 · Preparar la demanda de <?= $year+1 ?> · <?= $label ?></h3>
 <p>Propuesta según <?= $h($range) ?> de <?= $year ?>. Confirma la tendencia con las consultas recientes antes de ampliar la pauta.</p>

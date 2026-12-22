@@ -131,3 +131,6 @@ $previousTrend=$trend;
 ob_start();
 require __DIR__.'/../app/Views/finanzas/partials/mercados.php';
 checkDemand(str_contains(ob_get_clean(),'2025 frente a 2026'));
+checkDemand(App\Services\MarketDemandTrend::monthlyDeals(['items'=>[['month'=>1,'ejecutado'=>1,'detalle'=>[['_ID'=>4]]],['month'=>2,'ejecutado'=>1,'detalle'=>[['_ID'=>4]]]]],2026)===[1=>null,2=>null]);
+checkDemand(App\Services\MarketDemandTrend::outcome([['estado'=>['comercial'=>'Vendido']]],[],true)==='won');
+checkDemand(App\Services\MarketDemandTrend::outcome([['controles'=>['entrega_vinculada'=>true]]],[],false)==='won');
