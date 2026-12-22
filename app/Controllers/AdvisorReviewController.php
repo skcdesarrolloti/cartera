@@ -180,23 +180,18 @@ final class AdvisorReviewController
             $marketData=[];
             header('Cache-Control: private, no-store');
             ReportReadSteps::begin($area);
-            if($sales){
-                try{
-                    $salesTargets=\App\Services\MarketSalesTargets::load($year,(array)$r->query('scenario',[]));
-                }catch(\Throwable){$salesTargets=null;error_log('Presupuesto de ventas pendiente de conciliación');}
-                ReportReadSteps::finish();
-                require dirname(__DIR__).'/Views/finanzas/informe_asesores.php';
-                return;
-            }
             try{$marketData['growth']=\App\Services\MarketGrowth::load($year,$m,$cut);}
             catch(\Throwable){error_log('Objetivos de Mercadeo pendientes de conciliación');}
+            try{
+                $salesTargets=\App\Services\MarketSalesTargets::load($year,(array)$r->query('scenario',[]),$marketData['growth']['budgets']??null);
+            }catch(\Throwable){$salesTargets=null;error_log('Presupuesto de ventas pendiente de conciliación');}
             $model=$actualChannels=$modelHistory=$channelAds=[];
             $owners=[];
             $ownerActual=$promotionData=[];
             $marketToday=(new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota')))->format('Y-m-d');
             try{$promotionData=\App\Services\PromotionScore::load($year,$m,$cut);}
             catch(\Throwable){error_log('Indicadores de Promoción pendientes');}
-            if($cut&&$m<=$cut){
+            if(!$sales&&$cut&&$m<=$cut){
                 if($year<2027){
                     try{
                         $actualChannels=\App\Services\MarketChannelPlan::traffic($marketData['growth']['trafficRows']??[],$year,$cut);
@@ -207,7 +202,7 @@ final class AdvisorReviewController
             }
             if($year>=2027){
                 try{
-                    $owners=\App\Services\MarketOwners::load($year,$ownerNotice);
+                    if(!$sales)$owners=\App\Services\MarketOwners::load($year,$ownerNotice);
                 }catch(\Throwable){error_log('Oportunidades de propietarios pendientes de conciliación');}
                 try{
                     $record=(new BudgetAccountAnalysisRepository($db))->latestByYear($area,$year)['51951505']??[];

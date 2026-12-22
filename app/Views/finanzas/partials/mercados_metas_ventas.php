@@ -2,8 +2,6 @@
 use App\Services\SalesReview;
 ?>
 <small>VENTAS · <?= $h($goalPeriod) ?></small>
-<h2>1.1 Crecimiento y fortalecimiento comercial</h2>
-<p><b>Actualizar metas</b> consulta el presupuesto de Ventas de Reportes Gerenciales. Solo se incluyen personas con valor de negocios positivo en el año. Cada alianza se muestra por separado.</p>
 <?php if(!$salesTargets):?>
 <p class="warn"><?= $salesTargets===null?'No se pudo conciliar el presupuesto. Vuelve a consultar.':'Sin presupuesto de ventas en pesos para este año.' ?></p>
 <?php return; endif ?>

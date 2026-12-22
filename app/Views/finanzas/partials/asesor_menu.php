@@ -45,7 +45,7 @@ foreach($modules as $key=>$label){
 <?php foreach($weeks as $start=>$end):if($period&&(int)substr($start,5,2)!==$period&&(int)substr($end,5,2)!==$period)continue;?>
 <option value="<?= $start ?>" <?= $start===($weekKey??$from)?'selected':'' ?>><?= date('d/m',strtotime($start)) ?> – <?= date('d/m',strtotime($end)) ?></option><?php endforeach ?></select></label>
 <?php elseif(!empty($weekKey)):?><input type="hidden" name="week" value="<?= $weekKey ?>"><?php endif ?>
-<button><?= !empty($growthOnly)&&$sales?'Actualizar metas':($sales&&$workArea!=='markets'?'Consultar y actualizar':'Aplicar') ?></button>
+<button><?= $sales&&$workArea!=='markets'?'Consultar y actualizar':'Aplicar' ?></button>
 </form></div>
 <nav class="report-nav" aria-label="Secciones de <?= $workLabels[$workArea] ?>">
 <?php

@@ -4,12 +4,15 @@ namespace App\Services;
 
 final class MarketSalesTargets
 {
-    public static function load(int $year,array $params):array
+    public static function load(int $year,array $params,?array $budgets=null):array
     {
         $prior=$year-1;
         $cut=StrategicObjectivesService::closedMonth($prior);
-        $raw=AdvisorReview::readSeries(['plan'=>['route'=>'presupuestos/list','year'=>$year,'sin_cache'=>1]]);
-        $plans=self::plans($raw['plan']['presupuestos']??throw new \RuntimeException(),$year);
+        if($budgets===null){
+            $raw=AdvisorReview::readSeries(['plan'=>['route'=>'presupuestos/list','year'=>$year,'sin_cache'=>1]]);
+            $budgets=$raw['plan']['presupuestos']??throw new \RuntimeException();
+        }
+        $plans=self::plans($budgets,$year);
         if(!$plans)return [];
         $queries=[];
         if($cut){
@@ -50,8 +53,33 @@ final class MarketSalesTargets
             $plans[$id]['name']=$r['nombre_funcionario']??"Asesor $id";
             $plans[$id]['budget'][$month]=(int)round((float)$value);
         }
+        foreach($data as $r){
+            $id=(int)($r['id_empleado']??0);
+            $month=(int)($r['month']??0);
+            $key=match((int)($r['id_tipo']??0)){19=>'pre',21=>'captureGoal',25=>'closeGoal',57=>'taskRate',default=>null};
+            if(!$key||!isset($plans[$id])||(int)$r['year']!==$year||$r['area']!=='Ventas'||$r['tipo_valor']!=='cantidad'||$month<1||$month>12)continue;
+            $value=$r['cantidad']??$r['value']??null;
+            if(!is_numeric($value)||$value<0||isset($plans[$id][$key][$month]))throw new \RuntimeException();
+            $plans[$id][$key][$month]=(float)$value;
+        }
         ksort($plans);
         return array_filter($plans,static fn($p)=>array_sum($p['budget'])>0);
+    }
+
+    public static function totals(array $plans,int $month):array
+    {
+        $totals=[];
+        foreach(['budget','sales','marketing','captures','pre','captureGoal','closeGoal'] as $key){
+            $values=[];
+            foreach($plans as $plan){
+                foreach($plan['rows'] as $n=>$row){
+                    if($month&&$month!==$n)continue;
+                    $values[]=$row[$key]??$plan[$key][$n]??null;
+                }
+            }
+            $totals[$key]=!$values||in_array(null,$values,true)?null:array_sum($values);
+        }
+        return $totals;
     }
 
     public static function reference(array $history,int $id,int $cut):array
