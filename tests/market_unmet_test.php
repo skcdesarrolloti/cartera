@@ -25,5 +25,6 @@ foreach([true,false] as $sales){
     $h='htmlspecialchars';$number='strval';
     ob_start();require __DIR__.'/../app/Views/finanzas/partials/mercados_insatisfecha.php';$html=ob_get_clean();
     expect23(substr_count($html,'data-section23="')===4 && str_contains($html,'1 de 3 pérdidas'));
+    expect23(str_contains($html,'Motivo identificado en 2 de 3 pérdidas') && substr_count($html,'aria-controls="help23"')>=15);
 }
 echo "2.3 dos líneas, deduplicación, estados, causas, topes y vista OK\n";

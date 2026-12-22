@@ -1,5 +1,10 @@
 const root=document.getElementById('insatisfecha'),tabs=root.querySelectorAll('[data-unmet]')
 const note=root.querySelector('#help23')
+const aids=root.querySelectorAll('.question23')
+function closeAid(){
+  note.hidden=true
+  for(const b of aids)b.setAttribute('aria-expanded','false')
+}
 function show(tab){
   for(const b of tabs)b.setAttribute('aria-pressed',String(b===tab))
   for(const panel of root.querySelectorAll('[data-section23]'))panel.hidden=panel.dataset.section23!==tab.dataset.unmet
@@ -8,7 +13,7 @@ function show(tab){
     url.searchParams.set('tab23',tab.dataset.unmet)
     link.href=url
   }
-  note.hidden=true
+  closeAid()
 }
 for(const b of tabs)b.onclick=()=>{
   show(b)
@@ -17,9 +22,15 @@ for(const b of tabs)b.onclick=()=>{
   history.replaceState(history.state,'',url)
 }
 show([...tabs].find(b=>b.dataset.unmet===new URL(location.href).searchParams.get('tab23'))||tabs[0])
-for(const b of root.querySelectorAll('.question23'))b.onclick=()=>{
-  note.hidden=!note.hidden&&note.textContent===b.title
+root.addEventListener('keydown',e=>{if(e.key==='Escape')closeAid()})
+for(const b of aids)b.onclick=()=>{
+  const open=b.getAttribute('aria-expanded')==='true'
+  closeAid()
+  if(open)return
+  b.setAttribute('aria-expanded','true')
+  note.hidden=false
   note.textContent=b.title
+  if(note.getBoundingClientRect().top<0)note.scrollIntoView({block:'center'})
 }
 const x=root.querySelector('#row23'),y=root.querySelector('#col23'),filter=root.querySelector('#source23')
 if(!x)return
