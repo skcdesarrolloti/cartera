@@ -10,6 +10,14 @@ final class MarketPortals
         'pendientes'=>'Pendientes',
     ];
 
+    public static function canInspect(array $auth):bool
+    {
+        return SalesReview::portalAccess($auth) || (
+            (int)($auth['id_empleado']??0)>0 &&
+            in_array(mb_strtolower(trim($auth['cargo']??'')),['gerencia','gerencia general','gerente general'],true)
+        );
+    }
+
     public static function allowed(string $tab,bool $diagnose):bool
     {
         return isset(self::TABS[$tab])&&($diagnose||in_array($tab,['origen','cupos','resultados','pendientes'],true));

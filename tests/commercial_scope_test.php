@@ -7,8 +7,14 @@ putenv('CARTERA_DEMANDA_SUPERVISORES=85');
 foreach([5,1508,2837,1223,1225,2997,2998] as $id){
     $auth=['id_empleado'=>$id,'cargo'=>match($id){5,1508,2837=>'Consultor de Arriendo',1223,1225=>'Consultoría comercial',default=>'Consultor de Venta'}];
     expectScope(!Sales::portalAccess($auth));
+    expectScope(!\App\Services\MarketPortals::canInspect($auth));
     expectScope(Sales::personalLine($auth)===(in_array($id,[5,1508,2837])?'arriendo':'venta'));
 }
+foreach(['Gerencia General','Gerencia','Gerente General','Mercadeo','Supervisor comercial'] as $role)
+    expectScope(\App\Services\MarketPortals::canInspect(['cargo'=>$role,'id_empleado'=>77]));
+foreach(['Consultor de Marketing','Asesor de Venta','Gerencia comercial',''] as $role)
+    expectScope(!\App\Services\MarketPortals::canInspect(['cargo'=>$role,'id_empleado'=>77]));
+expectScope(!\App\Services\MarketPortals::canInspect(['cargo'=>'Gerencia General']));
 foreach(['Gerencia General','Consultor de Marketing','Asesor de Venta',''] as $role)
     expectScope(!Sales::portalAccess(['cargo'=>$role,'id_empleado'=>77]));
 foreach(['Supervisor comercial','Mercadeo','Asistente de Promocion y Colocacion'] as $role)
