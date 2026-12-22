@@ -32,6 +32,7 @@ $changeLabel=static fn($a,$b)=>$a?($b>$a?'+':'').number_format(100*($b-$a)/$a,1,
 <?php endif;endif ?>
 </div>
 <?php if(isset($search['crosses'][0]['outcome'])):?>
+<?php if(!$sales&&!empty($search['scenario']))require __DIR__.'/mercados_simulacion.php'; ?>
 <?php if(!$sales&&!empty($search['timingGroups']))require __DIR__.'/mercados_tiempos.php'; ?>
 <?php if(!$sales):
 $auditCounts=[];

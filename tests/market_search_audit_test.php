@@ -38,3 +38,13 @@ $groups=MarketDemandProfile::profile([$task,$task,$won],false,null,null,$supply)
 checkAudit($groups['all']['silent']['n']===1&&$groups[77]['won']['early']===1&&$groups['all']['won']['eligible']===0);
 checkAudit($groups[77]['silent']['absent']===1&&$groups['all']['silent']['eligible']===1);
 checkAudit(str_contains($html,'Por consultor · 1 sin respuesta'));
+$simulation=MarketDemandProfile::profile([$task,$task,$won],false,null,null,$supply)['scenario'];
+checkAudit($simulation['all']['n']===2&&$simulation['all']['won']===1&&$simulation['all']['affected']==0);
+$task['oferta_al_solicitar']['compatibles']=1;
+$profile=['search'=>MarketDemandProfile::profile([$task,$task,$won],false,null,null,$supply)];
+$simulation=$profile['search']['scenario'];
+checkAudit($simulation['all']['affected']==1&&$simulation['all']['strict']==1&&$simulation['all']['base']['follow']===1);
+checkAudit($simulation[77]['gap']['first']===2&&$simulation[77]['gap']['follow']===1);
+ob_start();
+require __DIR__.'/../app/Views/finanzas/partials/mercados_demanda.php';
+checkAudit(str_contains(ob_get_clean(),'Simulación de negocios adicionales · 2 búsquedas'));

@@ -143,7 +143,7 @@ final class MarketDemandProfile
         $segments=$zones=$districts=$attributes=$crosses=$types=$budgets=[];
         $levels=['complete'=>0,'partial'=>0,'exploratory'=>0,'pending'=>0];
         $directProfiles=0;
-        $outcomes=$timingGroups=[];
+        $outcomes=$timingGroups=$simulationRows=[];
         $limits=OfferProjection::options()['bands'][$sales?'venta':'arriendo'];
         $sources=array_fill_keys(['type','area','price'],array_fill_keys(['direct','note','ad','missing'],0));
         $conflicts=0;
@@ -210,6 +210,7 @@ final class MarketDemandProfile
                 if(!$sales){
                     $cross+=MarketSearchAudit::measure($chains[$id],$cross,$supply);
                     MarketSearchAudit::recordTiming($timingGroups,$result,$row['responsable']??[],$cross);
+                    $simulationRows[]=DemandTimeScenario::record($result,$row['responsable']??[],$cross);
                 }
             }
             $levels[$cross['level']]++;
@@ -261,7 +262,7 @@ final class MarketDemandProfile
         }
         unset($district);
         usort($districts,static fn($a,$b)=>($b['direct']+$b['note'])<=>($a['direct']+$a['note']) ?: $order($a,$b) ?: strcasecmp($a['name'],$b['name']));
-        return ['count'=>count($latest),'coverage'=>$index!==null]+compact('typed','located','open','priced','complete','segments','zones','sources','conflicts','districts','attributes','crosses','types','budgets','levels','directProfiles','outcomes','timingGroups');
+        return ['count'=>count($latest),'coverage'=>$index!==null,'scenario'=>DemandTimeScenario::calculate($simulationRows)]+compact('typed','located','open','priced','complete','segments','zones','sources','conflicts','districts','attributes','crosses','types','budgets','levels','directProfiles','outcomes','timingGroups');
     }
 
     private static function cross(array $attrs,array $values,array $origin,array $segment,string $band,bool $sales):array

@@ -103,9 +103,10 @@ final class MarketSearchAudit
             && is_int($match['compatibles']??null)&&$match['compatibles']>=0;
         $compat=$verified?($match['compatibles']?'Compatible':'Sin compatible'):'Por verificar';
         $start=self::hit($first,'tarea_creada');
-        $quotes=$stops=$attempts=[];
+        $quotes=$stops=$attempts=$contacts=[];
         $hasQuote=$incomplete=false;
         foreach($chain as $row){
+            if($contact=self::hit($row,'primer_intento_humano'))$contacts[]=$contact;
             $quote=self::hit($row,'primera_cotizacion');
             if($quote)$quotes[]=$quote;
             $hasQuote=$hasQuote||!empty($row['hitos']['primera_cotizacion'])||!empty($row['conteos']['cotizaciones']);
@@ -128,6 +129,8 @@ final class MarketSearchAudit
                 default=>'Sin retoma registrada'
             };
         }
-        return ['match'=>[$compat,'task'],'listed'=>[$listed,'task'],'quote'=>[$timing,'task'],'follow'=>[$follow,'task']];
+        $firstHours=CommercialHours::elapsed($start,$contacts?min($contacts):null);
+        $attention=$firstHours===null?'Sin hora verificable':($firstHours<=1?'En 1 h o menos':'Más de 1 h');
+        return ['match'=>[$compat,'task'],'listed'=>[$listed,'task'],'quote'=>[$timing,'task'],'follow'=>[$follow,'task'],'attention'=>[$attention,'task']];
     }
 }
