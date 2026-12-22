@@ -24,6 +24,11 @@
      input.required=!input.disabled
    }
  }
+ function warning(row){
+   if(row.advisorStatus==='inactive')return 'Consultor no vigente · '+row.advisor+' · Reasignar'
+   if(!row.advisor||row.advisorStatus==='missing')return 'Sin consultor · Asignar'
+   return ''
+ }
  function edit(row={}){
    invalidate()
    form.reset()
@@ -32,7 +37,8 @@
      if(f&&v!=null)f.value=v
    }
    if(row.llamadas!=null&&!row.historyDay)fields.namedItem('historyDay').value=today
-   el('assignment').textContent='Consultor asignado · '+(row.advisor||'Por confirmar')+(row.llamadas!=null?' | Llamadas o interesados · '+row.llamadas+(row.llamadas===1?' registro hasta ':' registros hasta ')+(row.historyDay||today):' | Historial pendiente')
+   el('assignment').textContent=(warning(row)||'Consultor asignado · '+row.advisor)+(row.llamadas!=null?' | Llamadas o interesados · '+row.llamadas+(row.llamadas===1?' registro hasta ':' registros hasta ')+(row.historyDay||today):' | Historial pendiente')
+   el('assignment').classList.toggle('assignment-alert',!!warning(row))
    mode()
    fields.namedItem('code').readOnly=!!row.code
    el('title').textContent=row.code?'Revisar #'+row.code+(row.snapshot?' · Dashboard '+row.snapshot:'')+(row.estimated?' · Confirma la fecha estimada':''):'Preparar por código'
@@ -44,11 +50,14 @@
  function draw(){
    const all=new Map([...manual,...store])
    el('list').hidden=!form.hidden||!all.size
-   const rows=[...all.values()].filter(r=>(!el('advisor').value||r.advisor===el('advisor').value)&&(!el('mode').value||r.mode===el('mode').value)&&
+   const filter=el('advisor').value
+   const rows=[...all.values()].filter(r=>(filter==='!review'?warning(r):!filter||r.advisor===filter)&&(!el('mode').value||r.mode===el('mode').value)&&
      (!el('due').value||state(r)===el('due').value)&&(r.code+' '+(r.barrio||'')).toLowerCase().includes(el('find').value.toLowerCase().trim()))
      .sort((a,b)=>a.due.localeCompare(b.due))
    const late=rows.filter(x=>x.due<=today).length
    el('total').textContent=rows.length+' inmuebles · '+late+' vencidos · '+(rows.length-late)+' por vencer · Mayor retraso primero'
+   const pending=rows.filter(warning).length
+   if(pending)el('total').textContent+=' · Revisar asignación: '+pending
    el('rows').replaceChildren()
    for(const r of rows.slice(0,limit)){
      const card=document.createElement('div'),label=document.createElement('span'),btn=document.createElement('button')
@@ -64,7 +73,8 @@
      btn.onclick=()=>edit(r)
      const detail=document.createElement('small')
      detail.style.display='block'
-     detail.textContent='Consultor · '+(r.advisor||'Por confirmar')+(r.llamadas!=null?' · '+r.llamadas+(r.llamadas===1?' registro de llamada':' registros de llamada'):' · Historial pendiente')
+     detail.textContent=(warning(r)||'Consultor · '+r.advisor)+(r.llamadas!=null?' · '+r.llamadas+(r.llamadas===1?' registro de llamada':' registros de llamada'):' · Historial pendiente')
+     if(warning(r))card.classList.add('assignment-alert')
      label.append(detail)
      card.append(tag,label,btn)
      el('rows').append(card)
@@ -95,7 +105,7 @@
      store.clear()
      for(const r of data.rows)store.set(r.code,r)
      const advisor=el('advisor'),selected=advisor.value
-     advisor.replaceChildren(new Option('Todos los consultores',''))
+     advisor.replaceChildren(new Option('Todos los consultores',''),new Option('Revisar asignación','!review'))
      for(const name of [...new Set(data.rows.map(r=>r.advisor).filter(Boolean))].sort())advisor.add(new Option(name,name))
      advisor.value=selected
      if(advisor.selectedIndex<0)advisor.selectedIndex=0

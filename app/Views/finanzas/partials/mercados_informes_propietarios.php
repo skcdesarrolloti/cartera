@@ -10,6 +10,8 @@
 #owner-report .unit{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border-bottom:1px solid #dfe8f0;padding:10px 0}
 #owner-report form,#owner-report details{padding:14px;border:1px solid #d5e4ee;border-radius:10px;margin:14px 0}
 #owner-report summary{cursor:pointer;font-weight:600}
+#owner-report .assignment-alert{background:#fff1f1;border-left:4px solid #b42318;padding-left:10px;color:#991b1b}
+#owner-report .assignment-alert small,#owner-report #owner-assignment.assignment-alert{color:#991b1b;font-weight:700}
 #owner-report input[type=checkbox]{width:auto}
 #owner-report iframe{width:100%;border:none;height:75vh;margin-top:16px}
 #owner-report .download{display:inline-block;background:#006e63!important}

@@ -35,3 +35,22 @@ $doc=Pdf::render(R::validate($card+['check'=>'1'],$day,10));
 if(!str_contains($doc,'5 registros')||str_contains($doc,'Nombre de prueba'))throw new Exception('PDF de propietarios');
 if(isset($argv[1]))file_put_contents($argv[1].'/history.pdf',$doc);
 echo "Historial por código OK\n";
+$inactive='Kathy Paulina Torres Rodriguez';
+foreach([
+    [null,'missing'],
+    ['','missing'],
+    [$inactive,'inactive'],
+    [['nombre'=>$inactive,'vigente'=>true],'active'],
+    [['nombre'=>'Prueba','vigente'=>false],'inactive'],
+    [['nombre'=>'Otra prueba','activo'=>0],'inactive'],
+    ['Alianza de prueba','unknown'],
+] as [$assignment,$expected]){
+    $api=R::catalog([['consultor_asignado'=>$assignment,'asesor_nombre'=>'Anterior']+$u],$day,Watch::rules());
+    $result=R::combine($api,['history'=>['10'=>['advisor'=>'Anterior','last'=>'2020-01-01']]])['rows'][0];
+    if($result['advisorStatus']!==$expected||$result['advisor']==='Anterior')throw new Exception('Vigencia incorrecta');
+}
+$history[0]['advisor']=$inactive;
+$history[1]['advisor']=null;
+$cut=R::attachHistory(['rows'=>$batch,'day'=>$day],$history,$day);
+if(array_column(R::combine(['rows'=>[],'pending'=>0],$cut)['rows'],'advisorStatus')!==['inactive','missing'])throw new Exception('Alertas de corte provisional');
+echo "Asignaciones y vigencia OK\n";

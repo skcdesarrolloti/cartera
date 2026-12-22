@@ -32,10 +32,14 @@ final class OwnerReport
                 $unknown[$ref]=true;
                 continue;
             }
-            $advisor=$p['consultor_asignado']??$u['consultor_asignado']??$u['asesor_nombre']??null;
-            if(is_array($advisor))$advisor=$advisor['nombre']??null;
-            if(is_string($advisor)&&trim($advisor)!=='')$assigned[$code]=trim($advisor);
-            $signature=[$advisor,$ref,$last,$due,$mode,$u['tipo']??null,$u['barrio']??null,$u['canon']??null,$u['precio_venta']??null,$p];
+            // Un null explícito de Comercial invalida el nombre de un corte anterior.
+            foreach([[$p,'consultor_asignado'],[$u,'consultor_asignado'],[$u,'asesor_nombre']] as [$source,$field]){
+                if(is_array($source)&&array_key_exists($field,$source)){
+                    $assigned[$code]=$source[$field];
+                    break;
+                }
+            }
+            $signature=[$assigned[$code]??null,$ref,$last,$due,$mode,$u['tipo']??null,$u['barrio']??null,$u['canon']??null,$u['precio_venta']??null,$p];
             if(isset($seen[$code])&&$seen[$code]!=$signature){$conflicts[$code]=true;continue;}
             $seen[$code]=$signature;
             if(InventoryStrategy::elapsed($last,$today)===null)$last='';
@@ -90,7 +94,7 @@ final class OwnerReport
             if(!is_string($code)||!isset($cards[$code])||isset($seen[$code])||$cards[$code]['last']!==($h['last']??null))
                 throw new \InvalidArgumentException('Código repetido o fecha distinta. Revisa el corte.');
             $advisor=trim((string)($h['advisor']??''));
-            if(!preg_match("/^[\p{L}\p{M} .'-]{2,100}$/uD",$advisor))throw new \InvalidArgumentException('Revisa los nombres de consultores.');
+            if($advisor!==''&&!preg_match("/^[\p{L}\p{M} .'-]{2,100}$/uD",$advisor))throw new \InvalidArgumentException('Revisa los nombres de consultores.');
             $seen[$code]=['advisor'=>$advisor,'llamadas'=>self::number($h['llamadas']??null,999999),'last'=>$h['last']];
         }
         $batch['history']=$seen;
@@ -106,9 +110,24 @@ final class OwnerReport
         }
         $fallback=count($rows);
         foreach($api['rows'] as $row)$rows[$row['code']]=$row;
+        // Respaldo provisional para el historial sin vigencia. La API tiene prioridad.
+        $inactive=array_map([DistrictCoverage::class,'key'],json_decode(file_get_contents(__DIR__.'/../Data/owner_report_inactive.json'),true,512,JSON_THROW_ON_ERROR));
         foreach($rows as $code=>$row){
             $h=$batch['history'][$code]??null;
-            $rows[$code]['advisor']=$api['assigned'][$code]??$h['advisor']??'Por confirmar';
+            $a=array_key_exists($code,$api['assigned']??[])?$api['assigned'][$code]:($h['advisor']??null);
+            $name=is_array($a)?($a['nombre']??null):$a;
+            $name=is_string($name)?trim($name):'';
+            $key=DistrictCoverage::key($name);
+            $flag=is_array($a)?($a['vigente']??$a['activo']??$a['estado']??null):null;
+            $active=match(DistrictCoverage::key((string)$flag)){
+                '0','false','no','inactivo','retirado','no vigente'=>false,
+                '1','true','si','activo','vigente'=>true,
+                default=>$flag===false?false:null,
+            };
+            $missing=in_array($key,['','por confirmar','sin asignar','sin consultor','sin asesor','sin dato','pendiente','-'],true);
+            $rows[$code]['advisor']=$missing?'Sin consultor':$name;
+            if($active===null&&in_array($key,$inactive,true))$active=false;
+            $rows[$code]['advisorStatus']=$missing?'missing':match($active){true=>'active',false=>'inactive',null=>'unknown'};
             if($h&&$h['last']===$row['last']&&($row['desde']??null)===$h['last']&&!isset($row['llamadas'])){
                 $rows[$code]['llamadas']=$h['llamadas'];
                 $rows[$code]['historyDay']=$batch['historyDay'];
