@@ -24,6 +24,7 @@ foreach($modules as $key=>$label){
 <br><?php endif ?><small>Inteligencia inmobiliaria · <?= $workArea==='markets'?'Mercadeo':($sales?'Ventas':'Arriendos') ?></small>
 <h1><?= $workLabels[$workArea] ?></h1></div>
 <form method="get" id="advisor-year">
+<?php if(!empty($teamTiming)):?><input type="hidden" name="timing" value="1"><?php endif ?>
 <?php if(!empty($demandOnly)):?><input type="hidden" name="focus" value="demand"><input type="hidden" name="consulta" value="<?= bin2hex(random_bytes(8)) ?>"><?php endif ?>
 <?php if(!empty($inventoryOnly)):?><input type="hidden" name="focus" value="inventory"><?php endif ?>
 <?php if(!empty($growthOnly)):?><input type="hidden" name="focus" value="<?= !empty($reviewOnly)?'review':'growth' ?>"><input type="hidden" name="scope" value="<?= $h($budgetScope??'total') ?>"><?php endif ?>
@@ -55,9 +56,12 @@ $to=static fn($dest,$hash='')=>'?'.http_build_query(['view'=>$dest,'line'=>$line
 $demand=static fn($key)=>$base.\App\Controllers\RentalDemandController::PATH.'?'.http_build_query(['view'=>$key,'line'=>$line,'year'=>$year,'month'=>$period,'advisor'=>$selectedAdvisor,'origin'=>$workArea]);
 $tabs=[];
 if($workArea==='month'){
+    if(!$sales&&!$id&&!empty($mayUpdate)&&empty($personalLine))
+        $timingLink=!empty($teamTiming)?'#tiempos-equipo':$to('month').'&timing=1#tiempos-equipo';
     $tabs['Resultados']=$view==='annual'?$to('month'):'#resumen';
     if(!$sales)$tabs[$id?'9 KPI y conversiones':'Conversiones del equipo']=$view==='annual'?$to('month','#kpi'):'#kpi';
     $tabs['Demanda y atención']=$demand($sales?'alertas':'inmuebles');
+    if(isset($timingLink))$tabs['Atención del equipo']=$timingLink;
     if(!$sales){
         $tabs[$id?'Mi oferta':'Oferta del equipo']=$demand('oferta');
         $tabs['Indicadores']=$view==='annual'?$to('month','#indicadores'):'#indicadores';
@@ -87,6 +91,9 @@ if($workArea==='month'){
     if(!$sales)$tabs['Seguimiento semanal']=$view==='weekly'?'#corte':$to('weekly');
     if(!empty($mayUpdate))$tabs['Seguimiento a Mercadeo']=$to('markets','#necesidades');
     if(!empty($canDiagnose)&&!empty($mayUpdate))$tabs['Portales']=$to('markets','#portales');
+}
+if(!empty($teamTiming))foreach($tabs as $key=>$target){
+    if($target!=='#tiempos-equipo'&&str_starts_with($target,'#'))$tabs[$key]=$to('month',$target);
 }
 foreach($tabs as $label=>$dest):?>
 <a <?= str_starts_with($dest,'#')?'':'data-route' ?> href="<?= $h($dest) ?>"><?= $h($label) ?></a>
@@ -191,6 +198,10 @@ foreach($tabs as $label=>$dest):?>
    if(<?= json_encode($view==='markets') ?>&&document.getElementById(location.hash.slice(1))?.matches('main > section')){
      if(['#comportamiento','#acciones-mercadeo'].includes(location.hash)){
        const trend=document.createElement('input');
+       if(location.hash==='#comportamiento'){
+         const tab=document.createElement('input');tab.type='hidden';tab.name='tab22';
+         tab.value=document.querySelector('[data-trend][aria-pressed=true]')?.dataset.trend||'history';form.append(tab);
+       }
        trend.type='hidden';trend.name='trend';trend.value='1';form.append(trend);
      }
      form.action=location.pathname+location.hash;

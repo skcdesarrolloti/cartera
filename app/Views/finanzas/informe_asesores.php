@@ -64,7 +64,15 @@ $intelModule=!empty($supervision)?'supervision':$view;
 require __DIR__.'/partials/intelligence_sidebar.php'; ?>
 <main>
 <?php require __DIR__.'/partials/asesor_menu.php'; ?>
-<?php if($view==='markets'): require __DIR__.'/partials/mercados.php';
+<?php if(!empty($teamTiming)):?>
+<section id="tiempos-equipo">
+<h2>Atención del equipo · Arriendos · <?= $m?$months[$m]:'Meses cerrados' ?> <?= $year ?></h2>
+<?php if(!empty($search['timingGroups'])):
+    require __DIR__.'/partials/mercados_tiempos.php';
+    require __DIR__.'/partials/mercados_ayudas_demanda.php';
+else:?><p>Sin grupos comparables para este período.</p><?php endif ?>
+</section>
+<?php elseif($view==='markets'): require __DIR__.'/partials/mercados.php';
 elseif(!empty($sales)&&$view==='month'): require __DIR__.'/partials/asesor_ventas.php';
 elseif($supervision): require __DIR__.'/partials/supervision.php';
 elseif($year===2026&&in_array($view,['annual','marketing'],true)):require __DIR__.'/partials/asesor_historico.php'; ?>

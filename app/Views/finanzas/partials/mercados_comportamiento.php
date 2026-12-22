@@ -8,21 +8,14 @@ $annualUrl='?'.http_build_query(['view'=>'markets','focus'=>'demand','trend'=>1,
 <?php foreach(['arriendo'=>'Arriendos','venta'=>'Ventas'] as $key=>$name):?>
 <a class="btn <?= $line===$key?'active':'' ?>" <?= $line===$key?'aria-current="page"':'' ?> href="?<?= $h(http_build_query(['view'=>'markets','focus'=>'demand','trend'=>1,'line'=>$key,'year'=>$year,'month'=>$m])) ?>#comportamiento"><?= $name ?></a>
 <?php endforeach ?>
-<?php if(!$sales&&$year===2026):?><a class="btn" href="?view=markets&amp;focus=demand&amp;trend=1&amp;year=2027&amp;line=arriendo&amp;month=<?= $m ?>#comportamiento">Metas de 2027</a><?php endif ?>
+<a href="?view=markets&amp;focus=growth&amp;scope=<?= $line ?>&amp;line=<?= $line ?>&amp;year=<?= $year ?>&amp;month=<?= $m ?>#objetivos-mercadeo">Metas en 1.1</a>
 <?php if($m):?><a href="<?= $h($annualUrl) ?>">Ver todo el año</a><?php endif ?>
 </nav>
-<h2>2.2 Comportamiento de la demanda · <?= $label ?> · <?= !$m&&$year===2027&&!$sales?"Plan anual":$h($range) ?> <?= $year ?></h2>
+<h2>2.2 Comportamiento de la demanda · <?= $label ?> · <?= $h($range) ?> <?= $year ?></h2>
 <?php
-$demandPlan=(!$sales&&$year===2027&&!empty($team))?\App\Services\MarketDemandPlan::rental2027($team):[];
-$panels=$demandPlan?['plan'=>'Metas mensuales']:[];
-if($trend){
-    $panels['history']='Resultados por mes';
-    if(isset($search['crosses'][0]['outcome']))$panels['pivot']='Tabla dinámica';
-    if(!$sales&&!empty($search['timingGroups']))$panels['timing']='Por consultor';
-    if(!$sales&&!empty($search['scenario']))$panels['scenario']='Simulador';
-}
+$panels=['history'=>'Evolución y estacionalidad','geo'=>'Concentración geográfica','media'=>'Medios de procedencia','clients'=>'Clientes recurrentes','listings'=>'Inmuebles más consultados','pivot'=>'Tabla dinámica'];
+$questions=['history'=>'¿Qué meses crecen o caen frente al año anterior?','geo'=>'¿Dónde se concentra la demanda?','media'=>'¿Qué medios originan búsquedas?','clients'=>'¿Cuántos clientes realizan varias búsquedas?','listings'=>'¿Qué inmuebles reciben consultas de distintas búsquedas?','pivot'=>'¿Cómo se relacionan las características y los resultados?'];
 ?>
-<?php if($panels):?>
 <style>
 #comportamiento [data-trend]{background:#edf4f8;color:#184777;border:0;padding:8px 12px}
 #comportamiento [data-trend][aria-pressed=true]{background:#006d66;color:white}
@@ -31,12 +24,16 @@ if($trend){
 <?php foreach($panels as $key=>$caption):?>
 <button type="button" data-trend="<?= $key ?>" aria-controls="trend-<?= $key ?>" aria-pressed="<?= $key===array_key_first($panels)?'true':'false' ?>"><?= $caption ?></button>
 <?php endforeach ?></nav>
-<?php if($demandPlan):?><div id="trend-plan" data-trend-panel><?php require __DIR__.'/mercados_plan_demanda.php'; ?></div><?php endif ?>
-<?php endif ?>
-<div id="trend-history" data-trend-panel <?= $demandPlan&&$trend?'hidden':'' ?>>
-<?php if(!$closed):?><p class="warn"><?= $demandPlan?'Proyección sin resultados cerrados para este período.':'El período aún no tiene cierre.' ?></p>
-<?php elseif(!$trend):?><p class="warn"><?= isset($search['count'])&&$search['count']===0?'No se registraron búsquedas en este período.':'Falta conciliar la serie mensual con las búsquedas únicas del 2.1.' ?></p>
-<?php else:
+<?php if(!$trend):?>
+<?php foreach($questions as $key=>$question):?>
+<div id="trend-<?= $key ?>" data-trend-panel <?= $key==='history'?'':'hidden' ?>>
+<p><?= $question ?> <button type="button" class="deal-question" popovertarget="empty-help-<?= $key ?>" aria-label="Explicar <?= $panels[$key] ?>">?</button></p>
+<div id="empty-help-<?= $key ?>" class="deal-note" popover>Selecciona un período cerrado y actualiza el 2.2. Solo se cuentan búsquedas verificadas de <?= $label ?>. Un período pendiente no equivale a cero.<p><button type="button" popovertarget="empty-help-<?= $key ?>">Cerrar</button></p></div>
+<p class="warn"><?= !$closed?'El período aún no tiene cierre.':(($search['count']??null)===0?'Sin búsquedas en este período.':'Falta conciliar las búsquedas de la API.') ?></p></div>
+<?php endforeach ?>
+<?php else:?>
+<div id="trend-history" data-trend-panel>
+<?php
 $series=$trend['series'];
 $extreme=static fn($n)=>implode(', ',array_intersect_key($months,array_filter($series,static fn($r)=>$r['n']===$n)));
 $compare=count($series)>1;
@@ -44,7 +41,7 @@ $comparison=\App\Services\MarketDemandTrend::compare($trend,$previousTrend??[]);
 $priorTotal=array_sum(array_column($comparison,'before'));
 $changeLabel=static fn($a,$b)=>$a?($b>$a?'+':'').number_format(100*($b-$a)/$a,1,',','.').' %':'—';
 ?>
-<p>Reportes Gerenciales · Cada búsqueda se cuenta en el mes de su última tarea dentro del período. Solo meses cerrados.</p>
+<p><strong><?= $questions["history"] ?></strong> Reportes Gerenciales · Cada búsqueda se cuenta en el mes de su última tarea dentro del período. Solo meses cerrados.</p>
 <div class="cards">
 <div class="card">Búsquedas únicas<b><?= $number($search['count']) ?></b></div>
 <?php if($compare):?>
@@ -67,28 +64,33 @@ $changeLabel=static fn($a,$b)=>$a?($b>$a?'+':'').number_format(100*($b-$a)/$a,1,
 <?php elseif(isset($previousTrend)):?><p>Sin comparación verificada del año anterior.</p>
 <?php else:?><a href="<?= $h(str_replace('month=0','month='.$m,$annualUrl)) ?>">Comparar con <?= $year-1 ?></a><?php endif ?>
 <?php if(!$comparison):?><div class="scroll"><table data-guide="months"><tr><th>Mes</th><th>Búsquedas únicas</th></tr><?php foreach($series as $i=>$entry):?><tr><td><?= $months[$i] ?></td><td><?= $number($entry['n']) ?></td></tr><?php endforeach ?></table></div><?php endif ?>
-<?php endif ?>
+<?php if(!$sales&&!empty($search['scenario']))require __DIR__.'/mercados_simulacion.php'; ?>
 </div>
-<?php if(isset($panels['pivot'])):?>
+<?php require __DIR__.'/mercados_comportamiento_detalle.php'; ?>
 <div id="trend-pivot" data-trend-panel hidden>
-<p>Compara meses y resultados. Para estudiar pérdidas, selecciona «Sin respuesta» y cruza cotización con seguimiento en Arriendos. Cada búsqueda cuenta una vez en el período.</p>
+<p><?= $questions['pivot'] ?> Elige filas y columnas. Cada búsqueda cuenta una vez en el período.</p>
+<?php if(isset($search['crosses'][0]['outcome'])):?>
 <?php $auditPivot=true;require __DIR__.'/mercados_perfiles_barrio.php';unset($auditPivot); ?>
+<?php else:?><p>Actualiza el 2.2 para cargar el detalle de resultados.</p><?php endif ?>
 </div>
-<?php endif ?>
-<?php if(isset($panels['timing'])):?>
-<div id="trend-timing" data-trend-panel hidden><?php require __DIR__.'/mercados_tiempos.php'; ?></div>
-<?php endif ?>
-<?php if(isset($panels['scenario'])):?>
-<div id="trend-scenario" data-trend-panel hidden><?php require __DIR__.'/mercados_simulacion.php'; ?></div>
 <?php endif ?>
 <script>
 (()=>{
  const root=document.getElementById('comportamiento');
  const buttons=root.querySelectorAll('[data-trend]');
- for(const button of buttons)button.addEventListener('click',()=>{
+ function select(button){
+   const current=new URL(location.href);
+   current.searchParams.set('tab22',button.dataset.trend);
+   history.replaceState(history.state,'',current);
+   for(const link of root.querySelectorAll('nav a[href*="trend=1"]')){
+     const url=new URL(link.href);url.searchParams.set('tab22',button.dataset.trend);link.href=url;
+   }
    for(const b of buttons)b.setAttribute('aria-pressed',String(b===button));
    for(const p of root.querySelectorAll('[data-trend-panel]'))p.hidden=p.id!==button.getAttribute('aria-controls');
- });
+ }
+ for(const button of buttons)button.addEventListener('click',()=>select(button));
+ const initial=new URL(location.href).searchParams.get('tab22');
+ if(initial)for(const button of buttons)if(button.dataset.trend===initial)select(button);
 })();
 </script>
 </section>

@@ -174,6 +174,21 @@ final class AdvisorReviewController
         }
         $requests=[];
         $requestError='';
+        $teamTiming=$requested==='month'&&!$sales&&!$id&&$r->method()==='GET'&&$r->query('timing')==='1';
+        if($teamTiming){
+            if(!$mayUpdate||$personalLine){http_response_code(403);return;}
+            header('Cache-Control: private, no-store');
+            $cut=StrategicObjectivesService::closedMonth($year);
+            $search=[];
+            if($cut&&$m<=$cut){
+                ReportReadSteps::begin($area);
+                try{$search=\App\Services\MarketDemandProfile::load($year,$m?:1,$m?:$cut,false,false,true)['search']??[];}
+                catch(\Throwable){error_log('Comparativo de tiempos pendiente');}
+                ReportReadSteps::finish();
+            }
+            require dirname(__DIR__).'/Views/finanzas/informe_asesores.php';
+            return;
+        }
         $growthOnly=$view==='markets'&&$r->method()==='GET'&&in_array($r->query('focus'),['growth','review'],true)&&$r->query('portalPdf')===null;
         $inventoryOnly=$view==='markets'&&$r->method()==='GET'&&$r->query('focus')==='inventory'&&$r->query('portalPdf')===null;
         if($view==='markets'&&$r->method()==='POST'&&$r->post('marketTask')!==null){

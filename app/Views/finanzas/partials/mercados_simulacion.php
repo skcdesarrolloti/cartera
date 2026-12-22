@@ -1,9 +1,9 @@
 <?php
-$scenario=$search['scenario'];
+$scenario=['all'=>$search['scenario']['all']];
 $baseline=$scenario['all'];
 $programYear=$year+1;
 ?>
-<details open id="tiempos-escenario">
+<details id="tiempos-escenario">
 <summary>Simulación de negocios adicionales · <?= $number($baseline['n']) ?> búsquedas · <?= $programYear ?></summary>
 <p>Se conserva el volumen de <?= $h($range) ?> de <?= $year ?> y sus <?= $baseline['won'] ?> búsquedas con entrega. El escenario estima cierres extra si mejoran los tiempos. La recuperación es un supuesto editable, sin efecto en el presupuesto.</p>
 <nav aria-label="Supuestos de simulación">
@@ -23,7 +23,7 @@ $programYear=$year+1;
 <td><?= $h($person['name']) ?></td><td><?= $person['n'] ?></td><td><?= $person['won'] ?></td><td><?= $person['silent'] ?></td><td></td><td></td><td></td></tr>
 <?php endforeach ?>
 </tbody></table></div>
-<details><summary>Metas y cálculo por responsable</summary>
+<details><summary>Metas y cálculo del equipo</summary>
 <p>Cada celda muestra los casos en plazo sobre la base de la etapa y los adicionales necesarios para alcanzar su meta. Las tres columnas pueden incluir la misma búsqueda.</p>
 <div class="scroll"><table data-guide="targets"><thead><tr><th>Responsable de la última tarea</th><th>Primer intento humano ≤ 1 h · 90 %</th><th>Cotización ≤ 2 h · 85 %</th><th>Retoma ≤ 8 h · 90 %</th></tr></thead><tbody>
 <?php foreach($scenario as $person):?><tr><td><?= $h($person['name']) ?></td>

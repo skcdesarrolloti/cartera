@@ -23,6 +23,16 @@ $fmtGoal=static fn($n)=>$n===null?'—':number_format($n,0,',','.');
 </style>
 <?php if(empty($reviewOnly)):
     require __DIR__.'/mercados_matriz.php';
+    if($year===2027&&($budgetScope??'total')!=='venta'&&!empty($team)){
+        $demandPlan=\App\Services\MarketDemandPlan::rental2027($team);
+        if($demandPlan){
+            $number=$fmtGoal;
+            echo '<details><summary>Arriendos · Metas mensuales de búsquedas y tareas</summary>';
+            require __DIR__.'/mercados_plan_demanda.php';
+            echo '</details>';
+            require __DIR__.'/mercados_ayudas_demanda.php';
+        }
+    }
     require __DIR__.'/mercados_presupuesto_portales.php';
     if(($budgetScope??'total')==='venta')require __DIR__.'/mercados_metas_ventas.php';
     echo '</section>';

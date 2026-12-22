@@ -1,6 +1,6 @@
 <style>
-:is(#comportamiento,#caracterizacion) .deal-question{display:inline-grid;place-items:center;width:23px;height:23px;padding:0;border:1px solid #2773a3;border-radius:50%;background:white;color:#155b89;font:bold 14px sans-serif;cursor:pointer}
-:is(#comportamiento,#caracterizacion) .deal-question:is(:hover,:focus-visible){color:white;background:#155b89}
+:is(#comportamiento,#caracterizacion,#objetivos-mercadeo,#comparacion-tiempos) .deal-question{display:inline-grid;place-items:center;width:23px;height:23px;padding:0;border:1px solid #2773a3;border-radius:50%;background:white;color:#155b89;font:bold 14px sans-serif;cursor:pointer}
+:is(#comportamiento,#caracterizacion,#objetivos-mercadeo,#comparacion-tiempos) .deal-question:is(:hover,:focus-visible){color:white;background:#155b89}
 :is(#demand-explanation,.deal-note){margin:auto;width:min(390px,85vw);max-width:none;padding:20px;background:white;color:#173b56;border:1px solid #bdd5e4;border-radius:14px;box-shadow:0 8px 36px #1234;text-align:left;white-space:normal;font:normal 16px/1.5 system-ui}
 :is(#demand-explanation,.deal-note)::backdrop{background:#1234}
 :is(#demand-explanation,.deal-note) p{margin:10px 0 16px}
@@ -26,6 +26,11 @@
  const characteristics='Lee cada característica por separado. La fuente indica si se registró en la ficha, en notas o en un anuncio.';
  const target='La fracción indica casos en plazo sobre los evaluables. El signo + indica cuántos casos más tendrían que cumplir el plazo para alcanzar el porcentaje objetivo.';
  const guides={
+   geo:['','Los barrios alternativos se conservan juntos para contar cada búsqueda una sola vez.',search,percent,direct,inferred,ad,missing],
+   channels:['','Canal informado o medio provisional de la primera tarea del período.','Búsquedas con un único medio de primer contacto explícito en la API.','Búsquedas sin origen confirmado. Si hay conflicto quedan por conciliar.','Suma de confirmadas y provisionales del medio.',percent],
+   clients:['','Número de búsquedas diferentes de la misma persona en el período.','Personas con una clave anónima estable en esta categoría.','Total de búsquedas distintas realizadas por esas personas.'],
+   listings:['','Referencia con ficha única para la línea o modalidad mixta.','Ubicación de la ficha consultada. Puede diferir de la preferencia del cliente.','Categoría de la ficha publicada.','Se cuenta una vez cada pareja búsqueda e inmueble. Una búsqueda puede aparecer en varias referencias.'],
+
    business:['¿Cómo cambiaron las búsquedas y los negocios respecto al mismo mes del año anterior?'],
    months:['¿En qué meses se concentró la demanda?',month,search],
    pattern:['¿Se repiten los meses de mayor o menor demanda?',month,'Búsquedas del año anterior en el período comparable.','Búsquedas del año seleccionado en los mismos meses.','Búsquedas actuales menos las del año anterior. Una cifra negativa indica caída.','Diferencia ÷ búsquedas del año anterior × 100. Sin base positiva se muestra un guion.','Compara el mes con el promedio de cada año. Alta en ambos indica que superó los dos promedios. Un mes aislado no permite detectar un patrón.'],
@@ -53,7 +58,7 @@
    const key=table.dataset.guide,guide=guides[key];
    const head=table.tHead?.rows[0]||table.rows[0];
    if(!head||!guide)return;
-   if(!table.caption){
+   if(guide[0]&&!table.caption){
      const caption=table.createCaption();
      caption.textContent=guide[0];
      caption.style.cssText='text-align:left;color:#006d66;font-weight:600;padding:8px 0;white-space:normal';
