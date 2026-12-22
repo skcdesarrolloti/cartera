@@ -74,6 +74,8 @@ final class MarketInventory
                 'rent'=>$mode!=='venta'&&!$leased,'sale'=>$mode!=='arriendo','canon'=>$r['canon']??null,
                 'price'=>$r['precio_venta']??null,'area'=>$r['area_m2']??null,'queries'=>$r['consultas']['tareas']??null,
                 'days'=>empty($r['dias_publicado']['incierto'])?($r['dias_publicado']['dias']??null):null,
+                'age'=>InventoryStrategy::age($r,$date),
+                'stale'=>InventoryStrategy::elapsed($r['ficha_actualizada']??null,$date),
                 'route'=>$r['ruta']??null,'stratum'=>$r['estrato']??null];
         }
         if(!$seen)return [];
@@ -187,7 +189,11 @@ final class MarketInventory
             $priorStart=sprintf('%04d-%02d-01',$priorYear,$month?:1);
             $queries['prior']=['route'=>'reportes/oferta/cobertura','desde'=>$priorStart,'fecha_corte'=>$priorEnd,'incluir_inmuebles'=>1];
         }
+        $queries['inventoryPlan']=['route'=>'presupuestos/list','year'=>$year];
+        $queries['inventoryDeals']=['route'=>'ejecucion/mensual','year'=>$year-1,'tipo'=>'Numero de negocios',
+            'tipo_valor'=>'valor','area'=>'Arrendamientos','categoria'=>'Arriendo','incluir_detalle'=>1];
         $data=AdvisorReview::readSeries($queries);
+        $strategy=InventoryStrategy::build($data,$year,$month,$now->format('Y-m-d'));
         $current=self::inventory($data['current']??[]);
         if(($current['date']??'')!==$now->format('Y-m-d'))$current=[];
         $stock=$supply['inventory']??[];
@@ -283,7 +289,7 @@ final class MarketInventory
             $refs=self::inventory($data['rotation'],$options)['rentRefs']??[];
             $mix=self::allocation($refs,"$baseYear-01-01",$last,$current,$weekly['lines']['arriendo']['rows'],$options,$quota);
         }
-        return compact('mix','searchStats','options','baseYear','weekly','targets','reference','signals','current','stock','quotas','agents','counts','strata','byMonth','needs','media');
+        return compact('strategy','mix','searchStats','options','baseYear','weekly','targets','reference','signals','current','stock','quotas','agents','counts','strata','byMonth','needs','media');
     }
 
     /** Conserva las prioridades y reparte el resto por cierres de referencias únicas. */
