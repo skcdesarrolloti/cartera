@@ -36,7 +36,7 @@ strong{color:#00695f}.notice{background:#fff2cf;padding:12px}small{display:block
 <?php if($boardData['day']):
 $s=$boardData['stats'];?>
 <h2><?= $preview?'Simulación':'Corte' ?> · <?= $esc($boardData['day']) ?> · Todas las modalidades</h2>
-<p><?= $s['official'] ?> fechas oficiales · <?= $s['estimated'] ?> estimadas · <?= $s['missing'] ?> pendientes de fecha · <?= $s['unlinked'] ?> tareas sin vínculo utilizable.</p>
+<p><?= $s['official'] ?> fechas oficiales · <?= $s['estimated'] ?> estimadas · <?= $s['missing'] ?> pendientes de fecha · <?= $s['unlinked'] ?> tareas sin vínculo utilizable. <?= $s['duplicates']??0 ?> filas repetidas · <?= count($s['conflicts']??[]) ?> referencias apartadas por discrepancias.</p>
 <select id="state" aria-label="Estado"><option value="open">Por gestionar</option><option value="done">Con gestión</option><option value="old">Fuera del corte actual</option></select>
 <select id="mode" aria-label="Modalidad"><option value="">Todas</option><option value="arriendo">Arriendo</option><option value="venta">Venta</option><option value="mixta">Mixta</option></select>
 <input id="search" placeholder="Referencia, barrio o alerta" aria-label="Buscar ficha"> <strong id="total"></strong>

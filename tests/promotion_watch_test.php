@@ -13,6 +13,9 @@ foreach(range(1,10) as $id)$t[]=['id_busqueda'=>$id,'creada'=>'2027-03-30','dema
 $t[]=$t[0];
 $fast=['ref'=>'b','modalidad'=>'arriendo','intervalos'=>[['inicio'=>'2027-03-01','fin'=>'2027-03-30','motivo_fin'=>'Arrendado']]];
 $x=W::build($today,$p,[$u,$u,$fast],['arriendo'=>$t]);
+check($x['duplicates']===1);
+$z=W::build($today,$p,[$u,['tipo'=>'Otro']+$u,$fast],[]);
+check(isset($z['conflicts']['a'],$z['cases']['b'])&&!isset($z['cases']['a']));
 check(count($x['cases'])===2);
 $a=$x['cases']['a'];
 check(isset($a['actions']['due'],$a['actions']['manyarriendo'],$a['actions']['higharriendo'],$a['actions']['quietventa'],$a['actions']['plan']));

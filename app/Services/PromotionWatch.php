@@ -66,14 +66,24 @@ final class PromotionWatch
             }
             if(!$linked)$unlinked++;
         }
+        $unique=$conflicts=[];
+        $duplicates=0;
         foreach($units as $r){
             $ref=trim((string)($r['ref']??''));
             $mode=$r['modalidad']??'';
             if(!$ref||!in_array($mode,['mixta','arriendo','venta'],true))continue;
-            $signature=hash("sha256",serialize($r));
-            if(($seen[$ref]??null)===$signature)continue;
-            if(isset($seen[$ref]))throw new \RuntimeException('Referencia duplicada');
+            $signature=array_intersect_key($r,array_flip(['modalidad','barrio','tipo','canon','precio_venta','situacion_al_corte','estado_actual','fecha_validacion','promocion','intervalos','contrato_al_corte']));
+            if(isset($seen[$ref])){
+                $duplicates++;
+                if($seen[$ref]!=$signature)$conflicts[$ref]=true;
+                continue;
+            }
             $seen[$ref]=$signature;
+            $unique[$ref]=$r;
+        }
+        foreach(array_diff_key($unique,$conflicts) as $r){
+            $ref=trim((string)$r['ref']);
+            $mode=$r['modalidad'];
             $info=$r['promocion']??[];
             $code=$info['codigo']??$ref;
             $name=implode(' · ',[$r['tipo']??'Inmueble',$r['barrio']??'Sin barrio',$mode]);
@@ -166,6 +176,6 @@ final class PromotionWatch
             if(!$active)$draft='';
             $cases[$ref]=compact('ref','code','mode','name','start','deadline','dueText','priority','actions','draft','counts','signals','portalText','since','until');
         }
-        return compact('cases','missing','estimated','official','unlinked');
+        return compact('duplicates','conflicts','cases','missing','estimated','official','unlinked');
     }
 }
