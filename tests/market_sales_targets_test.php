@@ -20,6 +20,20 @@ $p=$all[2997]+['price'=>290000000,'buyers'=>2,'rotation'=>10,'share'=>72.2222,'i
 $totals=static fn($rows)=>array_map(fn($key)=>array_sum(array_column($rows,$key)),['budget','sales','buyers','marketing','captures']);
 verifySales($totals(Targets::calculate($p))===[6242000000,22,1100,795,220]);
 $pilot=Targets::calculate($p);
+$team=[['rows'=>$pilot,'ref'=>['channels'=>[67,10,15,9,3],'share'=>72.2222]]];
+$channels=Targets::portals($team,0);
+verifySales($channels['marketing']===[512,76,115,69,23]);
+verifySales($channels['digitalOffers']===[41,6,9,6,2]);
+foreach(['marketing','digitalOffers'] as $metric){
+    $sum=array_fill(0,5,0);
+    foreach($pilot as $n=>$row){
+        $monthPlan=Targets::portals($team,$n)[$metric];
+        verifySales(array_sum($monthPlan)===$row[$metric]);
+        foreach($monthPlan as $i=>$v)$sum[$i]+=$v;
+    }
+    verifySales($sum===$channels[$metric]);
+}
+verifySales(Targets::portals([['rows'=>$pilot,'ref'=>[]]],0)===[]);
 $annual=Targets::totals([['rows'=>$pilot]],0);
 verifySales([$annual['owners'],$annual['attributed'],$annual['offers'],$annual['digitalOffers']] === [126,88,88,64]);
 verifySales($pilot[1]['owners']===6&&$pilot[1]['attributed']===4&&$pilot[1]['digitalOffers']===3);

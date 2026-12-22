@@ -99,9 +99,14 @@ final class MarketSalesTargets
         $tickets=$history[$id]??[];
         $all=(int)($tickets['total_year']??0);
         $digital=$total=0;
+        $channels=array_fill(0,count(AdvisorReview::CHANNELS),0);
         foreach($tickets['por_medio']??[] as $row){
             $total+=(int)$row['total'];
-            if(MarketChannelPlan::channel($row['categoria'])!==null)$digital+=(int)$row['total'];
+            $channel=MarketChannelPlan::channel($row['categoria']);
+            if($channel!==null){
+                $channels[$channel]+=(int)$row['total'];
+                $digital+=(int)$row['total'];
+            }
         }
         $personal=count($tickets['por_funcionario']??[])===1&&(int)$tickets['por_funcionario'][0]['id_empleado']===$id;
         $share=$all>0&&$personal&&$all===$total?round(100*$digital/$all,4):null;
@@ -109,7 +114,34 @@ final class MarketSalesTargets
         $price=$sales?round(array_sum($values)/$sales):null;
         $stock=count($properties);
         $sold=count(array_filter($properties,static fn($s)=>$s==='Vendido'));
-        return compact('all','digital','share','sales','price','stock','sold');
+        return compact('all','digital','share','sales','price','stock','sold','channels');
+    }
+
+    /** Reparte primero el año y luego el saldo de cada canal sin volver a redondear el total. */
+    public static function portals(array $plans,int $month):array
+    {
+        $zero=array_fill(0,count(AdvisorReview::CHANNELS),0);
+        $out=['marketing'=>$zero,'digitalOffers'=>$zero,'history'=>$zero];
+        $included=0;
+        foreach($plans as $plan){
+            if($month&&!isset($plan['rows'][$month]))continue;
+            $weights=$plan['ref']['channels']??[];
+            if(!isset($plan['ref']['share'])||!array_sum($weights))return [];
+            $included++;
+            foreach($weights as $i=>$v)$out['history'][$i]+=$v;
+            foreach(['marketing','digitalOffers'] as $key){
+                $series=array_column($plan['rows'],$key);
+                if(in_array(null,$series,true))return [];
+                $balance=AdvisorReview::spread(array_sum($series),$weights);
+                foreach($plan['rows'] as $m=>$row){
+                    foreach(AdvisorReview::spread($row[$key],$balance) as $i=>$v){
+                        $balance[$i]-=$v;
+                        if(!$month||$m===$month)$out[$key][$i]+=$v;
+                    }
+                }
+            }
+        }
+        return $included?$out:[];
     }
 
     public static function calculate(array $p):array
