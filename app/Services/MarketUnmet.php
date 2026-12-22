@@ -1,0 +1,78 @@
+<?php
+declare(strict_types=1);
+namespace App\Services;
+
+final class MarketUnmet
+{
+    public const STATES=['lost'=>'Pérdidas registradas','later'=>'Postergadas','pending'=>'Por confirmar','won'=>'Con negocio','other'=>'Otras o abiertas'];
+    public const CAUSES=[
+        'inventario'=>'Falta de inventario','precio'=>'Precio','ubicacion'=>'Ubicación',
+        'caracteristicas'=>'Características insuficientes','desactualizado'=>'Inmueble desactualizado',
+        'demora'=>'Demora en la atención','seguimiento'=>'Falta de seguimiento',
+        'competencia'=>'Competencia','directa'=>'Contratación directa','requisitos'=>'Requisitos de contratación',
+        'desistimiento'=>'Desistimiento del cliente','pendiente'=>'Causa sin confirmar',
+    ];
+
+    private static function reason(array $closure):array
+    {
+        $confirmed=$closure['causa_confirmada_cliente']??null;
+        if(is_string($confirmed)&&isset(self::CAUSES[$confirmed])&&$confirmed!=='pendiente')return [$confirmed,'Cliente'];
+        $type=$closure['tipo_causa']??'';
+        $data=$type==='inferida'?($closure['causa_inferida']??[]):$closure;
+        $text=DistrictCoverage::key(str_replace('_',' ',implode(' ',array_filter([
+            $data['motivo']??null,$data['causa']??null
+        ],'is_string'))));
+        if($text===''&&$type==='inferida')$text=DistrictCoverage::key(str_replace('_',' ',(string)($closure['causa']??'')));
+        $source=match($type){'declarada'=>'Registrada por el equipo','inferida'=>'Inferida',default=>'Origen sin verificar'};
+        $code=$data['codigo_principal']??null;
+        if(is_string($code)&&isset(self::CAUSES[$code]))return [$code,$source];
+        $patterns=[
+            'desactualizado'=>'desactualiz|ya (se )?(arrendo|vendio)|publicacion vencida',
+            'directa'=>'contratacion directa|direct[oa](mente)? con (el )?(dueño|propietario)|arrendo directo|compro directo',
+            'competencia'=>'competencia|otra inmobiliaria|otra agencia',
+            'seguimiento'=>'sin seguimiento|falta de seguimiento|no (hubo|se hizo) seguimiento',
+            'demora'=>'demora en (la )?atencion|respuesta tardia|atencion tardia|demora en (la )?cotizacion',
+            'requisitos'=>'requisitos de (contratacion|arriendo)|fiador|codeudor|estudio rechazado',
+            'caracteristicas'=>'caracteristicas insuficientes|no cumple.*requisit.*inmueble|faltan habitaciones|sin parqueadero',
+            'ubicacion'=>'ubicacion|sector no deseado|barrio no deseado',
+            'precio'=>'precio alto|fuera de presupuesto|canon alto|muy caro|sobreprecio|^precio( precio)?$|excede.*presupuesto',
+            'inventario'=>'sin oferta|falta de (oferta|inventario)|sin inventario|sin disponibilidad|no hay inmuebles',
+            'desistimiento'=>'desisti|ya no (busca|necesita)|cambio de planes',
+        ];
+        $matches=[];
+        foreach($patterns as $key=>$regex){
+            if(preg_match('/'.$regex.'/u',$text))$matches[]=$key;
+        }
+        if(count($matches)===1)return [$matches[0],$source];
+        if(!$matches&&preg_match('/no respond|sin respuesta|no contesta|no se logr. contacto|dejo de responder/u',$text))return ['silent',$source];
+        return ['pendiente','Sin confirmar'];
+    }
+
+    // MarketDemandProfile llama una sola vez por id_busqueda, después de reunir sus tareas.
+    public static function record(array &$stats,array $row,string $outcome,array $cross,?float $price):void
+    {
+        $closure=$row['cierre']??[];
+        [$cause,$source]=self::reason($closure);
+        $state=match(true){
+            $outcome==='won'=>'won',
+            ($row['estado']['grupo']??'')==='postergada'=>'later',
+            ($row['estado']['grupo']??'')!=='perdida'=>'other',
+            $cause==='silent'=>'pending',
+            default=>'lost',
+        };
+        $stats['states'][$state]=($stats['states'][$state]??0)+1;
+        if($state!=='lost')return;
+        $month=(int)substr($row['creada'],5,2);
+        $stats['months'][$cause][$month]=($stats['months'][$cause][$month]??0)+1;
+        $stats['sources'][$source]=($stats['sources'][$source]??0)+1;
+        if($price!==null&&$cross['budget'][1]==='direct'){
+            $stats['money'][$cause]['sum']=($stats['money'][$cause]['sum']??0)+$price;
+            $stats['money'][$cause]['n']=($stats['money'][$cause]['n']??0)+1;
+        }
+        $cells=[self::CAUSES[$cause],$source,$cross['month'][0],$cross['area'][0],$cross['type'][0],
+            $cross['estratos_aceptados'][0]??'—',$cross['budget'][0],$row['responsable']['nombre']??'Sin asignar',$cross['medium'][0]];
+        $key=serialize($cells);
+        $stats['pivot'][$key]??=['cells'=>$cells,'n'=>0];
+        $stats['pivot'][$key]['n']++;
+    }
+}

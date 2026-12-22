@@ -45,8 +45,10 @@ final class MarketDemandProfile
                 $rows[$id]=array_intersect_key($row,array_flip(['creada','id_busqueda','estado','cierre','controles']));
                 if(!$volumeOnly)$rows[$id]+=array_intersect_key($row,['demanda'=>1,'medio'=>1]);
                 if($audit)$rows[$id]+=array_intersect_key($row,array_flip(['id','id_cliente_anonimo','medio_primer_contacto']));
-                if($audit&&!$sales){
+                if(!$volumeOnly){
                     $rows[$id]['responsable']=array_intersect_key($row['responsable']??[],['id_empleado'=>1,'nombre'=>1]);
+                }
+                if($audit&&!$sales){
                     $rows[$id]+=array_intersect_key($row,array_flip(['hitos','hitos_evidencia','conteos','oferta_al_solicitar']));
                     $rows[$id]['attempts']=$events===null?null:($events[$id]??[]);
                 }
@@ -133,7 +135,7 @@ final class MarketDemandProfile
 
     public static function profile(array $rows,bool $sales,?string $through=null,?array $index=null,?array $supply=null):array
     {
-        $latest=$chains=[];
+        $unmet=$latest=$chains=[];
         foreach($rows as $row){
             if(($row['estado']['grupo']??'')==='excluida')continue;
             $key=trim((string)($row['id_busqueda']??''));
@@ -206,6 +208,7 @@ final class MarketDemandProfile
             $cross['month']=[substr($row['creada'],0,7),'task'];
             $medium=$row['medio']??null;
             $cross['medium']=is_string($medium)&&trim($medium)!==''?[trim($medium),'task']:['—','missing'];
+            MarketUnmet::record($unmet,$row,$result,$cross,$price);
             if($supply!==null){
                 $cross['outcome']=[MarketSearchAudit::RESULTS[$result],'task'];
                 if(!$sales){
@@ -263,7 +266,7 @@ final class MarketDemandProfile
         }
         unset($district);
         usort($districts,static fn($a,$b)=>($b['direct']+$b['note'])<=>($a['direct']+$a['note']) ?: $order($a,$b) ?: strcasecmp($a['name'],$b['name']));
-        return ['behavior'=>$supply===null?[]:MarketBehavior::summarize($chains,$index??[]),'count'=>count($latest),'coverage'=>$index!==null,'scenario'=>DemandTimeScenario::calculate($simulationRows)]+compact('typed','located','open','priced','complete','segments','zones','sources','conflicts','districts','attributes','crosses','types','budgets','levels','directProfiles','outcomes','timingGroups');
+        return ['unmet'=>$unmet,'behavior'=>$supply===null?[]:MarketBehavior::summarize($chains,$index??[]),'count'=>count($latest),'coverage'=>$index!==null,'scenario'=>DemandTimeScenario::calculate($simulationRows)]+compact('typed','located','open','priced','complete','segments','zones','sources','conflicts','districts','attributes','crosses','types','budgets','levels','directProfiles','outcomes','timingGroups');
     }
 
     private static function cross(array $attrs,array $values,array $origin,array $segment,string $band,bool $sales):array

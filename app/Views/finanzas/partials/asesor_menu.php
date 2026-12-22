@@ -75,6 +75,7 @@ if($workArea==='month'){
     $tabs['Objetivos de Mercadeo']=(!empty($growthOnly)&&empty($reviewOnly)?'':$to('markets').'&focus=growth').'#objetivos-mercadeo';
     $tabs['2.1 Caracterización de la demanda']=(!empty($demandOnly)?'':$to('markets').'&focus=demand').'#caracterizacion';
     $tabs['2.2 Comportamiento de la demanda']=(isset($previousTrend)?'':$to('markets').'&focus=demand&trend=1').'#comportamiento';
+    $tabs['2.3 Demanda insatisfecha']=(!empty($demandOnly)?'':$to('markets').'&focus=demand').'#insatisfecha';
     $tabs['Demanda y oferta']=$markets.'#objetivo-oferta';
     $tabs['Gestión del inventario']=($markets&&empty($inventoryOnly)?$markets.'&focus=inventory':'').'#inventario';
     $tabs['Captación y propietarios']=$markets.'#origenes';
@@ -132,7 +133,7 @@ foreach($tabs as $label=>$dest):?>
    for(const a of sub.children) a===matched?a.setAttribute('aria-current','location'):a.removeAttribute('aria-current');
    reveal(sub,matched);
    const panel=matched?.hash.slice(1);
-   if(<?= json_encode(!empty($demandOnly)) ?>)year.form.querySelector('button').textContent=panel==='comportamiento'?'Actualizar datos del 2.2':panel==='caracterizacion'?submitLabel:'Actualizar';
+   if(<?= json_encode(!empty($demandOnly)) ?>)year.form.querySelector('button').textContent=panel==='insatisfecha'?'Actualizar datos del 2.3':panel==='comportamiento'?'Actualizar datos del 2.2':panel==='caracterizacion'?submitLabel:'Actualizar';
    if(<?= json_encode($view==='month'&&!$supervision&&!$sales&&empty($post)) ?>){
      const groups={actividad:'resumen',solicitudes:'evaluacion',desarrollo:'evaluacion'};
      document.querySelectorAll('[data-panel]').forEach(el=>{
@@ -196,6 +197,10 @@ foreach($tabs as $label=>$dest):?>
  form.addEventListener('submit',()=>{
 
    if(<?= json_encode($view==='markets') ?>&&document.getElementById(location.hash.slice(1))?.matches('main > section')){
+     if(location.hash==='#insatisfecha'){
+       const tab=document.createElement('input');tab.type='hidden';tab.name='tab23';
+       tab.value=document.querySelector('[data-unmet][aria-pressed=true]')?.dataset.unmet||'resumen';form.append(tab);
+     }
      if(['#comportamiento','#acciones-mercadeo'].includes(location.hash)){
        const trend=document.createElement('input');
        if(location.hash==='#comportamiento'){

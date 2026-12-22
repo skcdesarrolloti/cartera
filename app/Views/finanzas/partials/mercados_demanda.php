@@ -186,6 +186,7 @@ $attributesByPanel=['estrato'=>['estratos_aceptados'],'destino'=>['destinacion',
 </section>
 
 <?php require __DIR__.'/mercados_comportamiento.php'; ?>
+<?php require __DIR__.'/mercados_insatisfecha.php'; ?>
 <?php require __DIR__.'/mercados_acciones.php'; ?>
 
 <?php require __DIR__.'/mercados_ayudas_demanda.php'; ?>
