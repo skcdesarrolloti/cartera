@@ -1,12 +1,12 @@
 <?php
 $trend=$closed&&$search?\App\Services\MarketDemandTrend::summarize($search,$year,$m?:1,$m?:$cut):[];
 $calendar=[];
-$annualUrl='?'.http_build_query(['view'=>'markets','focus'=>'demand','line'=>$line,'year'=>$year,'month'=>0]).'#comportamiento';
+$annualUrl='?'.http_build_query(['view'=>'markets','focus'=>'demand','trend'=>1,'line'=>$line,'year'=>$year,'month'=>0]).'#comportamiento';
 ?>
 <section id="comportamiento" hidden>
 <nav aria-label="Operación del histórico">
 <?php foreach(['arriendo'=>'Arriendos','venta'=>'Ventas'] as $key=>$name):?>
-<a class="btn <?= $line===$key?'active':'' ?>" <?= $line===$key?'aria-current="page"':'' ?> href="?<?= $h(http_build_query(['view'=>'markets','focus'=>'demand','line'=>$key,'year'=>$year,'month'=>$m])) ?>#comportamiento"><?= $name ?></a>
+<a class="btn <?= $line===$key?'active':'' ?>" <?= $line===$key?'aria-current="page"':'' ?> href="?<?= $h(http_build_query(['view'=>'markets','focus'=>'demand','trend'=>1,'line'=>$key,'year'=>$year,'month'=>$m])) ?>#comportamiento"><?= $name ?></a>
 <?php endforeach ?>
 <?php if($m):?><a href="<?= $h($annualUrl) ?>">Comparar meses cerrados</a><?php endif ?>
 </nav>
@@ -33,7 +33,7 @@ $compare=count($series)>1;
 $n=$entry['n'];
 if($compare&&$n>$trend['mean']){
     $calendar[]=[($i===1?'Diciembre '.$year:$months[$i-1].' '.($year+1)),$months[$i].' '.($year+1),
-        ($sales?'Confirmar precio y disponibilidad con propietarios. Precalificar compradores y agendar visitas.':'Verificar disponibilidad y canon. Preparar anuncios y reservar horarios de visita con los consultores.').
+        ($sales?'Confirmar precio y disponibilidad con propietarios. Registrar presupuesto y forma de pago, precalificar compradores y agendar visitas.':'Confirmar tope de canon con el cliente y verificar disponibilidad. Preparar anuncios y reservar horarios de visita con los consultores.').
         ' Verificar en la tabla dinámica si coinciden '.$entry['type'].' y '.$entry['area'].' en '.$months[$i].' ('.$n.' búsquedas).',
         $sales?'Compradores calificados, visitas y ofertas':'Visitas, estudios y entregas'];
 }
