@@ -12,6 +12,21 @@ En enero a noviembre de 2026 el 2.1 identificó 1.736 búsquedas de Arriendo y 3
 
 La consulta de cobertura desde 2026-01-01 hasta 2026-11-30 devolvió 2.919 fichas. Son referencias inmobiliarias del período, no demanda, ni inventario disponible. Entre las columnas observadas están estrato, area_m2 y habitaciones. Faltan banos, parqueaderos y amoblado en esta respuesta. No todas las fichas están completas. No usar el precio publicado como presupuesto.
 
+## Control verificado en producción el 22 de diciembre de 2026
+
+Con meses cerrados de enero a noviembre, el cruce por búsqueda devuelve lo siguiente.
+
+| Campo y procedencia | Arriendos | Ventas |
+|---|---:|---:|
+| Destinación en ficha | 1.606 | 298 |
+| Uso en ficha | 1.673 | 320 |
+| Estrato observado | 891 | 196 |
+| Área observada | 1.076 | 206 |
+| Habitaciones observadas | 884 | 189 |
+| Urgencia en ficha | 1.476 | 0 |
+
+**Validación prioritaria de urgencia.** Los 1.476 casos de arriendo con plazo aparecen como inmediatos. Los otros 260 no tienen plazo. Verificar los valores por defecto del formulario y de la base, el origen de mudanza_inmediata y si fecha_mudanza se inicializa con la creación. Contrastar con casos donde el cliente sí indicó una fecha futura. Distinguir dato confirmado de valor automático y devolver null cuando falte evidencia. No usar esta concentración como señal de campaña hasta validar. También confirmar si destinacion y uso se heredan del anuncio.
+
 ## Contrato que ya lee Gestión Financiera
 
 GET reportes/tickets/conversion/detalle con tema Arriendo o Venta, compradores=1, rol=gerencia, year, month_from, month_to, limit=500 y cursor. Entregar filas[].demanda con estas claves. Enviar números JSON sin símbolos ni separadores. Las claves propuestas que aún no existen pueden incorporarse sin cambiar la pantalla si se respetan nombres, tipos y semántica.
