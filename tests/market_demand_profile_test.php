@@ -83,6 +83,13 @@ checkDemand(array_sum(array_column($s['crosses'],'count'))===3 && array_sum(arra
 $one=['id_busqueda'=>'a','creada'=>'2026-02-13','demanda'=>['barrios_pedidos'=>['Manga'],'tipo_inmueble'=>'Casa','anuncios_relacionados'=>[['ref'=>'a','relacion'=>'consultado']]]];
 $idx['a']+=['barrio'=>'Manga','tipo'=>'Casa'];
 $cross=Profile::profile([$one,$one],false,null,$idx)['crosses'][0];
+checkDemand($cross['level']==='partial');
+$declared=['id_busqueda'=>'declared','creada'=>'2026-02-20','demanda'=>$rows[0]['demanda']+['area_m2'=>78,'estratos_aceptados'=>[4,5],'habitaciones'=>2]];
+$mix=[$one,$one,$declared,$rows[2],$rows[3]];
+$review=Profile::profile($mix,false,null,$idx);
+checkDemand($review['levels']===['complete'=>1,'partial'=>1,'exploratory'=>1,'pending'=>1] && $review['directProfiles']===1);
+checkDemand(Profile::profile($mix,true,null,$idx)['levels']===['complete'=>0,'partial'=>2,'exploratory'=>1,'pending'=>1]);
+checkDemand(str_contains($html,'Niveles de caracterización') && str_contains($html,'id="cross-level"'));
 checkDemand($cross['area_m2']===['80 a < 120','ad'] && $cross['count']===1 && $cross['habitaciones']===['3','ad']);
 $one['demanda']['anuncios_relacionados'][]=['ref'=>'b','relacion'=>'consultado'];
 checkDemand(Profile::profile([$one],false,null,$idx)['crosses'][0]['habitaciones'][1]==='missing');

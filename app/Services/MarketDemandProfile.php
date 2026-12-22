@@ -127,6 +127,8 @@ final class MarketDemandProfile
             if(!isset($latest[$key]) || $row['creada']>=$latest[$key]['creada'])$latest[$key]=$row;
         }
         $segments=$zones=$districts=$attributes=$crosses=$types=$budgets=[];
+        $levels=['complete'=>0,'partial'=>0,'exploratory'=>0,'pending'=>0];
+        $directProfiles=0;
         $limits=OfferProjection::options()['bands'][$sales?'venta':'arriendo'];
         $sources=array_fill_keys(['type','area','price'],array_fill_keys(['direct','note','ad','missing'],0));
         $conflicts=0;
@@ -182,6 +184,8 @@ final class MarketDemandProfile
             $budgets[$band][$origin['price']]++;
             $budgets[$band]['count']++;
             $cross=self::cross($attrs,$values,$origin,$segments[$key],$band);
+            $levels[$cross['level']]++;
+            if($cross['level']==='complete' && $cross['direct'])$directProfiles++;
             $signature=serialize($cross);
             $crosses[$signature]??=$cross+['count'=>0];
             $crosses[$signature]['count']++;
@@ -229,13 +233,13 @@ final class MarketDemandProfile
         }
         unset($district);
         usort($districts,static fn($a,$b)=>($b['direct']+$b['note'])<=>($a['direct']+$a['note']) ?: $order($a,$b) ?: strcasecmp($a['name'],$b['name']));
-        return ['count'=>count($latest),'coverage'=>$index!==null]+compact('typed','located','open','priced','complete','segments','zones','sources','conflicts','districts','attributes','crosses','types','budgets');
+        return ['count'=>count($latest),'coverage'=>$index!==null]+compact('typed','located','open','priced','complete','segments','zones','sources','conflicts','districts','attributes','crosses','types','budgets','levels','directProfiles');
     }
 
     private static function cross(array $attrs,array $values,array $origin,array $segment,string $band):array
     {
         $unit=$attrs['unit'];
-        $areas=array_unique(array_map([DistrictCoverage::class,'key'],array_values($values['area'])));
+        $areas=isset($values['area']['*'])?['*']:array_unique(array_map([DistrictCoverage::class,'key'],array_values($values['area'])));
         $same=$unit && count($areas)===1 && count($values['type'])===1
             && in_array(DistrictCoverage::key($unit['barrio']??''),$areas,true)
             && DistrictCoverage::key($unit['tipo']??'')===DistrictCoverage::key($segment['type']);
@@ -249,6 +253,14 @@ final class MarketDemandProfile
             };
             $row[$field]=[$value,$source];
         }
+        $physical=array_map(static fn($key)=>$row[$key][1],['area','type','estratos_aceptados','area_m2','habitaciones']);
+        $row['direct']=$origin['price']==='direct' && !array_diff($physical,['direct']);
+        $row['level']=match(true){
+            !$areas || in_array('*',$areas,true) || !$values['type']=>'pending',
+            in_array('missing',$physical,true)=>'exploratory',
+            $origin['price']==='missing'=>'partial',
+            default=>'complete'
+        };
         return $row;
     }
 }

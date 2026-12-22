@@ -43,7 +43,23 @@ $attributesByPanel=['estrato'=>['estratos_aceptados'],'destino'=>['destinacion',
 <?php foreach($panels as $slug=>$title):?><button type="button" data-demand="<?= $slug ?>" aria-pressed="<?= $slug==='resumen'?'true':'false' ?>"><?= $title ?></button><?php endforeach ?>
 </nav>
 <div data-part="resumen">
-<p><?= $number($search['complete']) ?> búsquedas con tipo, ubicación y presupuesto declarados. Abre <strong>Cruce por barrio</strong> para ver las coincidencias.</p>
+<?php $levels=$search['levels'];$physicalTotal=$levels['complete']+$levels['partial']; ?>
+<details style="margin:12px 0;padding:12px;background:#eef6fa;border-radius:8px">
+<summary>Niveles de caracterización · <?= $number($physicalTotal) ?> con los cinco datos físicos · <?= $number($levels['complete']) ?> de ellas con presupuesto</summary>
+<p>Los cinco datos son barrio, tipo, estrato, área y habitaciones. Cada búsqueda aparece en una sola fila.</p>
+<div class="scroll"><table><thead><tr><th>Nivel</th><th>Datos disponibles</th><th>Búsquedas</th><th>% del total</th></tr></thead><tbody>
+<?php foreach([
+    'complete'=>['Completa','Cinco datos físicos y tope de presupuesto'],
+    'partial'=>['Parcial','Cinco datos físicos, falta el tope'],
+    'exploratory'=>['Exploratoria','Barrio y tipo identificados, faltan otros datos físicos'],
+    'pending'=>['Sin clasificar','Falta tipo o barrio específico, o se acepta cualquier zona']
+] as $code=>[$name,$description]):?>
+<tr><td><strong><?= $name ?></strong></td><td class="wrap"><?= $description ?></td><td><?= $number($levels[$code]) ?></td><td><?= number_format(100*$levels[$code]/$total,1,',','.') ?> %</td></tr>
+<?php endforeach ?>
+</tbody><tfoot><tr><th colspan="2">Búsquedas únicas</th><th><?= $number($total) ?></th><th>100 %</th></tr></tfoot></table></div>
+<p>De los <?= $number($levels['complete']) ?> perfiles completos, <?= $number($search['directProfiles']) ?> tienen los seis datos declarados. Los demás incluyen notas o anuncios. Puedes filtrar cada grupo en <strong>Cruce por barrio</strong>.</p>
+<?php if(!$search['coverage']):?><p class="warn">Cobertura de anuncios pendiente. Estos niveles pueden cambiar al recuperar las fichas.</p><?php endif ?>
+</details>
 <div class="scroll"><table>
 <thead><tr><th>Dato</th><th>Declarado por el cliente</th><th>Inferido de notas e historial</th><th>Observado en anuncios</th><th>Sin dato</th><th>Total</th></tr></thead>
 <tbody>

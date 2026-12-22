@@ -11,6 +11,10 @@
 <label>Tope en COP<select id="cross-budget"><option value="">Todos los rangos</option>
 <?php foreach($search['budgets'] as $name=>$_):?><option><?= $h($name) ?></option><?php endforeach ?>
 </select></label>
+<label>Caracterización<select id="cross-level"><option value="">Todos los niveles</option>
+<option value="physical">Cinco datos físicos con o sin tope</option>
+<option value="complete">Completa</option><option value="partial">Parcial</option>
+<option value="exploratory">Exploratoria</option><option value="pending">Sin clasificar</option></select></label>
 <button type="button" id="cross-reset">Limpiar</button>
 </nav>
 <div class="cards">
@@ -24,9 +28,9 @@
 <tbody>
 <?php foreach($search['crosses'] as $row):
     $keys=['area','type','estratos_aceptados','area_m2','habitaciones','budget'];
-    $full=!in_array('missing',array_map(static fn($key)=>$row[$key][1],$keys),true)&&!in_array('*',$row['districts'],true);
+    $full=$row['level']==='complete';
 ?>
-<tr data-zones="<?= $h(json_encode($row['districts']?:['__none'])) ?>" data-type="<?= $h($row['type'][0]) ?>" data-band="<?= $h($row['budget'][0]) ?>" data-count="<?= $row['count'] ?>" data-full="<?= (int)$full ?>" data-priced="<?= (int)($row['budget'][1]!=='missing') ?>">
+<tr data-level="<?= $row['level'] ?>" data-zones="<?= $h(json_encode($row['districts']?:['__none'])) ?>" data-type="<?= $h($row['type'][0]) ?>" data-band="<?= $h($row['budget'][0]) ?>" data-count="<?= $row['count'] ?>" data-full="<?= (int)$full ?>" data-priced="<?= (int)($row['budget'][1]!=='missing') ?>">
 <?php foreach($keys as $field):[$value,$source]=$row[$field];?>
 <td <?= $field==='area'?'class="wrap"':'' ?>><?= $h($value) ?><?php if($source!=='missing'):?><br><small><?= $labels[$source] ?></small><?php endif ?></td>
 <?php endforeach ?>
@@ -38,13 +42,14 @@
 <script>
 (()=>{
  const byId=id=>document.getElementById('cross-'+id);
- const filters=['zone','type','budget'].map(byId);
+ const filters=['zone','type','budget','level'].map(byId);
  const rows=Array.from(byId('table').tBodies[0].rows,r=>({r,d:r.dataset,z:JSON.parse(r.dataset.zones)}));
  function filter(){
-   const [zone,type,band]=filters.map(s=>s.value);
+   const [zone,type,band,level]=filters.map(s=>s.value);
    let count=0,full=0,priced=0;
    for(const {r,d,z} of rows){
-     r.hidden=!!((zone&&!z.includes(zone))||(type&&type!==d.type)||(band&&band!==d.band));
+     const matches=!level||(level==='physical'?['complete','partial'].includes(d.level):level===d.level);
+     r.hidden=!!(!matches||(zone&&!z.includes(zone))||(type&&type!==d.type)||(band&&band!==d.band));
      if(!r.hidden){count+=Number(d.count);full+=d.full*d.count;priced+=d.priced*d.count}
    }
    for(const [key,n] of Object.entries({count,full,priced}))byId(key).textContent=n.toLocaleString('es-CO');
