@@ -1,0 +1,31 @@
+<?php
+require __DIR__.'/../app/autoload.php';
+use App\Services\MarketSalesTargets as Targets;
+
+function verifySales($ok){if(!$ok)throw new RuntimeException('Fallo en metas de ventas');}
+$data=[];
+foreach([200,240,285,337,394,457,526,600,677,758,842,926] as $i=>$v){
+    $data[]=['id_empleado'=>2997,'month'=>$i+1,'year'=>2027,'area'=>'Ventas','id_tipo'=>26,'tipo_valor'=>'valor','amount'=>$v*1000000];
+}
+foreach([1223,1225] as $id)$data[]=array_replace($data[0],['id_empleado'=>$id,'amount'=>0]);
+$data[]=array_replace($data[0],['area'=>'Arriendos']);
+$all=Targets::plans($data,2027);
+verifySales(array_keys($all)===[2997]);
+$data[12]['amount']=500000000;
+verifySales(count(Targets::plans($data,2027))===2);
+$duplicate=false;
+try{Targets::plans([...$data,$data[0]],2027);}catch(RuntimeException){$duplicate=true;}
+verifySales($duplicate);
+$p=$all[2997]+['price'=>290000000,'buyers'=>2,'rotation'=>10,'share'=>72.2222,'inventory'=>0,'strict'=>false];
+$totals=static fn($rows)=>array_map(fn($key)=>array_sum(array_column($rows,$key)),['budget','sales','buyers','marketing','captures']);
+verifySales($totals(Targets::calculate($p))===[6242000000,22,1100,795,220]);
+$p['strict']=true;
+verifySales($totals(Targets::calculate($p))===[6242000000,27,1350,975,270]);
+$p['inventory']=15;
+verifySales($totals(Targets::calculate($p))[4]===255);
+$p['price']=null;
+verifySales(Targets::calculate($p)[1]['sales']===null);
+$deal=['_ID'=>1,'id_empleado'=>2997,'precio_venta'=>290000000];
+$ref=Targets::reference(['sale'=>['items'=>[['month'=>8,'detalle'=>[$deal,$deal]]]],2997=>['total_year'=>144,'por_funcionario'=>[['id_empleado'=>2997]],'por_medio'=>[['categoria'=>'Finca Raíz','total'=>104],['categoria'=>'Otro','total'=>40]]]],2997,11);
+verifySales($ref['sales']===1&&$ref['share']===72.2222);
+echo "OK ventas\n";

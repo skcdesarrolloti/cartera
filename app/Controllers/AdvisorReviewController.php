@@ -180,6 +180,14 @@ final class AdvisorReviewController
             $marketData=[];
             header('Cache-Control: private, no-store');
             ReportReadSteps::begin($area);
+            if($sales){
+                try{
+                    $salesTargets=\App\Services\MarketSalesTargets::load($year,(array)$r->query('scenario',[]));
+                }catch(\Throwable){$salesTargets=null;error_log('Presupuesto de ventas pendiente de conciliación');}
+                ReportReadSteps::finish();
+                require dirname(__DIR__).'/Views/finanzas/informe_asesores.php';
+                return;
+            }
             try{$marketData['growth']=\App\Services\MarketGrowth::load($year,$m,$cut);}
             catch(\Throwable){error_log('Objetivos de Mercadeo pendientes de conciliación');}
             $model=$actualChannels=$modelHistory=$channelAds=[];

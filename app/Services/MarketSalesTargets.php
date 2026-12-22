@@ -1,0 +1,112 @@
+<?php
+declare(strict_types=1);
+namespace App\Services;
+
+final class MarketSalesTargets
+{
+    public static function load(int $year,array $params):array
+    {
+        $prior=$year-1;
+        $cut=StrategicObjectivesService::closedMonth($prior);
+        $raw=AdvisorReview::readSeries(['plan'=>['route'=>'presupuestos/list','year'=>$year,'sin_cache'=>1]]);
+        $plans=self::plans($raw['plan']['presupuestos']??throw new \RuntimeException(),$year);
+        if(!$plans)return [];
+        $queries=[];
+        if($cut){
+            foreach(['sale'=>'Valores de negocios','stock'=>'Captaciones'] as $key=>$type)
+                $queries[$key]=['route'=>'ejecucion/mensual','year'=>$prior,'area'=>'Ventas','categoria'=>'Venta',
+                    'tipo'=>$type,'tipo_valor'=>$key==='sale'?'valor':'cantidad','incluir_detalle'=>1];
+            foreach($plans as $id=>$plan)$queries[$id]=['route'=>'reportes/tickets','year'=>$prior,'tema'=>'Venta',
+                'month_from'=>1,'month_to'=>$cut,'id_empleado'=>$id];
+        }
+        $history=$queries?AdvisorReview::readSeries($queries):[];
+        foreach($plans as $id=>&$plan){
+            $ref=self::reference($history,$id,$cut);
+            $edit=$params[$id]??[];
+            $number=static fn($v,$default,$max,$min=0)=>is_numeric($v)&&$v>=$min&&$v<=$max?(float)$v:$default;
+            $price=$number($edit['price']??null,$ref['price'],1e13,1);
+            $share=$number($edit['share']??null,$ref['share'],100);
+            $buyers=$number($edit['buyers']??null,2,100,0.01);
+            $rotation=$number($edit['rotation']??null,10,100,0.01);
+            $inventory=(int)$number($edit['inventory']??null,0,100000);
+            $strict=($edit['strict']??'')==='1';
+            $plan+=compact('ref','price','share','buyers','rotation','inventory','strict','cut');
+            $plan['rows']=self::calculate($plan);
+        }
+        unset($plan);
+        return $plans;
+    }
+
+    public static function plans(array $data,int $year):array
+    {
+        $plans=[];
+        foreach($data as $r){
+            $id=(int)($r['id_empleado']??0);
+            $month=(int)($r['month']??0);
+            if($id<=0||$month<1||$month>12||(int)$r['year']!==$year||$r['area']!=='Ventas'
+                ||(int)$r['id_tipo']!==26||$r['tipo_valor']!=='valor')continue;
+            $value=$r['amount']??$r['value']??null;
+            if(!is_numeric($value)||$value<0||isset($plans[$id]['budget'][$month]))throw new \RuntimeException();
+            $plans[$id]['name']=$r['nombre_funcionario']??"Asesor $id";
+            $plans[$id]['budget'][$month]=(int)round((float)$value);
+        }
+        ksort($plans);
+        return array_filter($plans,static fn($p)=>array_sum($p['budget'])>0);
+    }
+
+    public static function reference(array $history,int $id,int $cut):array
+    {
+        $values=$properties=[];
+        foreach(['sale','stock'] as $key)foreach($history[$key]['items']??[] as $month){
+            if((int)$month['month']>$cut)continue;
+            foreach($month['detalle']??[] as $row){
+                if((int)$row['id_empleado']!==$id||empty($row['_ID']))continue;
+                if($key==='sale'&&($row['precio_venta']??0)>0)$values[$row['_ID']]=(float)$row['precio_venta'];
+                if($key==='stock')$properties[$row['_ID']]=$row['estado']??'';
+            }
+        }
+        $tickets=$history[$id]??[];
+        $all=(int)($tickets['total_year']??0);
+        $digital=$total=0;
+        foreach($tickets['por_medio']??[] as $row){
+            $total+=(int)$row['total'];
+            if(MarketChannelPlan::channel($row['categoria'])!==null)$digital+=(int)$row['total'];
+        }
+        $personal=count($tickets['por_funcionario']??[])===1&&(int)$tickets['por_funcionario'][0]['id_empleado']===$id;
+        $share=$all>0&&$personal&&$all===$total?round(100*$digital/$all,4):null;
+        $sales=count($values);
+        $price=$sales?round(array_sum($values)/$sales):null;
+        $stock=count($properties);
+        $sold=count(array_filter($properties,static fn($s)=>$s==='Vendido'));
+        return compact('all','digital','share','sales','price','stock','sold');
+    }
+
+    public static function calculate(array $p):array
+    {
+        $rows=[];
+        $sum=$closed=$demand=$marketing=$captures=0;
+        foreach(range(1,12) as $m){
+            if(!isset($p['budget'][$m]))continue;
+            $budget=$p['budget'][$m];
+            $sum+=$budget;
+            $row=['budget'=>$budget,'sum'=>$sum,'sales'=>null,'buyers'=>null,'marketing'=>null,'captures'=>null];
+            if($p['price']>0){
+                $row['sales']=$p['strict']?(int)ceil($budget/$p['price']):(int)ceil($sum/$p['price'])-$closed;
+                $closed+=$row['sales'];
+                $needed=(int)ceil($closed*100/$p['buyers']);
+                $row['buyers']=$needed-$demand;
+                $demand=$needed;
+                if($p['share']!==null){
+                    $part=(int)ceil($needed*$p['share']/100);
+                    $row['marketing']=$part-$marketing;
+                    $marketing=$part;
+                }
+                $net=max(0,(int)ceil($closed*100/$p['rotation'])-$p['inventory']);
+                $row['captures']=$net-$captures;
+                $captures=$net;
+            }
+            $rows[$m]=$row;
+        }
+        return $rows;
+    }
+}

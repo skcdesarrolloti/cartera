@@ -19,6 +19,11 @@ $fmtGoal=static fn($n)=>$n===null?'—':number_format($n,0,',','.');
 #objetivos-mercadeo ul{line-height:1.55;padding-left:20px;margin:8px 0 0}
 #objetivos-mercadeo .growth-board td{vertical-align:middle}
 </style>
+<nav aria-label="Línea de objetivos" style="display:flex;gap:8px;margin-bottom:16px">
+<?php foreach(['arriendo'=>'Arrendamientos','venta'=>'Ventas'] as $codeLine=>$titleLine):?>
+<a class="btn <?= $line===$codeLine?'active':'' ?>" <?= $line===$codeLine?'aria-current="page"':'' ?> href="?view=markets&amp;focus=growth&amp;line=<?= $codeLine ?>&amp;year=<?= $year ?>&amp;periodo=<?= $m ?>&amp;advisor=0#objetivos-mercadeo"><?= $titleLine ?></a>
+<?php endforeach ?></nav>
+<?php if($sales){require __DIR__.'/mercados_metas_ventas.php';echo '</section>';return;} ?>
 <small>ARRENDAMIENTOS · <?= $h($goalPeriod) ?></small>
 <h2>1.1 Crecimiento y fortalecimiento comercial</h2>
 <?php

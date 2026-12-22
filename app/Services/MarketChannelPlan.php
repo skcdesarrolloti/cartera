@@ -4,7 +4,7 @@ namespace App\Services;
 
 final class MarketChannelPlan
 {
-    private static function channel(string $name):?int
+    public static function channel(string $name):?int
     {
         return match(str_replace([' ','í'],['','i'],mb_strtolower(trim($name)))){
             'fincaraiz'=>0,'sitioweb'=>1,'ciencuadras'=>2,'proppit'=>3,
