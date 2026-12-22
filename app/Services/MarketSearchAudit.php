@@ -71,6 +71,27 @@ final class MarketSearchAudit
         return $unknown?'Sin base':'Sin publicación ese día';
     }
 
+    public static function recordTiming(array &$groups,string $result,array $person,array $cross):void
+    {
+        if(!in_array($result,['won','silent'],true))return;
+        $name=trim($person['nombre']??'')?:'Sin asignar';
+        $id=(int)($person['id_empleado']??0);
+        $quote=$cross['quote'][0];
+        $follow=$cross['follow'][0];
+        $metrics=['n'=>1,'quote'=>(int)($quote==='En 2 h o menos'),'late'=>(int)($quote==='Más de 2 h'),
+            'missing'=>(int)($quote==='Sin cotización registrada'),'unverified'=>(int)($quote==='Sin hora verificable'),
+            'early'=>(int)in_array($follow,['Estudio previo','Estudio en plazo'],true),
+            'follow'=>(int)($follow==='En 8 h o menos'),'delayed'=>(int)($follow==='Más de 8 h'),
+            'absent'=>(int)($follow==='Sin retoma registrada'),
+            'both'=>(int)($quote==='En 2 h o menos'&&$follow==='En 8 h o menos')];
+        $metrics['eligible']=$metrics['follow']+$metrics['delayed']+$metrics['absent'];
+        $metrics['pending']=1-$metrics['early']-$metrics['eligible'];
+        foreach(['all'=>'Consolidado',($id?:'name:'.$name)=>$name] as $key=>$label){
+            $groups[$key]['name']=$label;
+            foreach($metrics as $metric=>$value)$groups[$key][$result][$metric]=($groups[$key][$result][$metric]??0)+$value;
+        }
+    }
+
     public static function measure(array $chain,array $cross,array $supply):array
     {
         usort($chain,static fn($a,$b)=>strcmp($a['creada'],$b['creada']));
