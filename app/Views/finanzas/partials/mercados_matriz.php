@@ -29,7 +29,7 @@ $matrix=[
     ['Negocios concretados',$goalText($rentPlan[9]['target']??null),$budgetOrPilot('closeGoal','sales'),$sumGoal($rentPlan[9]['target']??null,$totals['closeGoal']??$totals['sales'],isset($totals['closeGoal'])?'Presupuesto':'Incluye estimación')],
     ['Valor de negocios',$goalText($rentAmount,'Cánones presupuestados',true),$goalText($totals['budget'],'Ventas presupuestadas',true),'Ver por línea'],
     ['Inventario necesario',$pending,$pending,$pending],
-    ['Participación en portales',$pending,$pending,$pending],
+    ['Participación en portales',$pending,$pending,'100 % de uso<small>Propuesta · cupos simultáneos</small>'],
     ['Inversión publicitaria por línea',$pending,$pending,$pending],
 ];
 ?>
@@ -55,6 +55,10 @@ if(!empty($salesScenario))$query['scenario']=$salesScenario;
 <?php foreach(array_diff_key(SalesReview::EXTERNAL,$salesTargets) as $allyName):?> · <?= $h($allyName) ?> (sin presupuesto en pesos)<?php endforeach ?></p>
 <?php endif ?>
 <?php endif ?>
+<nav aria-label="Detalle de metas" style="gap:18px;margin-bottom:14px">
+<a href="#presupuesto-portales">Portales, cupos y publicidad ↓</a>
+<a href="?view=markets&amp;focus=review&amp;scope=<?= $h($scope) ?>&amp;year=<?= $year ?>&amp;periodo=<?= $m ?>#revision-mercadeo">Resultados, KPI y valoración →</a>
+</nav>
 <div class="scroll"><table class="growth-board" aria-label="Presupuesto comercial">
 <thead><tr><th>Indicador</th>
 <?php if($scope!=='venta'):?><th>Arriendos</th><?php endif ?>

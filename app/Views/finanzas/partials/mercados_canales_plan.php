@@ -70,6 +70,7 @@ $old=$basePlan['tasks'][$i][$j-1]??null;?>
 <td class="wrap" style="min-width:225px"><?= $h($monthlyActions[$j-1]) ?><?= $j===1&&$year===2027?' Pauta desde el 11.':'' ?></td></tr>
 <?php endforeach ?></tbody></table></div>
 <?php foreach(ChannelReview::CHANNELS as $i=>$name):?><p><strong><?= $h($name) ?></strong> · <?= $h($channelActions[$i]) ?></p><?php endforeach ?>
+<?php if(!empty($reviewOnly)):?>
 <h3>¿Funcionó la gestión?</h3>
 <p>Los lunes, Mercadeo revisa cupos usados y tareas válidas con Comercial. A 30 y 60 días, conciliar búsquedas, estudios y contratos por campaña. Si faltan tareas, revisar exposición. Si hay tareas sin avance, revisar disponibilidad, precio y atención antes de aumentar la pauta.</p>
 <div class="scroll"><table><thead><tr><th>Canal</th><th>Conversión base</th><th>Meta al corte</th><th>Tareas</th><th>Cumplimiento</th><th>Con estudio</th><th>Entregas</th><th>Conversión</th></tr></thead><tbody>
@@ -83,6 +84,7 @@ $won=$planSum($actualChannels['wins'][$i]??[],$closedRange);?>
 <td><?= $fmtGoal($expected) ?></td><td><?= $fmtGoal($done) ?></td><td><?= $done===null?'—':$planPct($done,$expected) ?></td><td><?= $fmtGoal($studied) ?></td><td><?= $fmtGoal($won) ?></td><td><?= $planPct($won,$done) ?></td></tr>
 <?php endforeach ?></tbody></table></div>
 <small>Solo meses cerrados. Entregas de las tareas del canal ÷ tareas. El embudo por medio aproxima la atribución. El costo real por negocio queda pendiente del gasto ejecutado y los contratos únicos atribuibles.</small>
+<?php endif ?>
 <?php endif ?>
 <details><summary>Cómo se calcula y qué cambió cada año</summary>
 <p>Desde 2028, al consultar el año, se usan los meses cerrados del año anterior (mínimo once) y el presupuesto de estudios de Arrendamientos. La base de 2027 conserva enero a noviembre de 2026. Fuente · Reportes Gerenciales, embudo por medio, estudios de aseguradoras y presupuestos.</p>

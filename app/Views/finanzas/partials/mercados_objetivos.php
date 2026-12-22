@@ -23,11 +23,13 @@ $fmtGoal=static fn($n)=>$n===null?'—':number_format($n,0,',','.');
 </style>
 <?php if(empty($reviewOnly)):
     require __DIR__.'/mercados_matriz.php';
+    require __DIR__.'/mercados_presupuesto_portales.php';
     if(($budgetScope??'total')==='venta')require __DIR__.'/mercados_metas_ventas.php';
     echo '</section>';
     return;
 endif ?>
 <a href="?view=markets&amp;year=<?= $year ?>&amp;periodo=<?= $m ?>#seguimiento">← Volver a Plan y seguimiento</a>
+<a style="margin-left:16px" href="?view=markets&amp;focus=growth&amp;scope=<?= $h($budgetScope??'total') ?>&amp;year=<?= $year ?>&amp;periodo=<?= $m ?>#objetivos-mercadeo">Volver al presupuesto 1.1</a>
 <h2>Resultados y valoración de Mercadeo</h2>
 <small>ARRENDAMIENTOS · <?= $h($goalPeriod) ?></small>
 <?php
@@ -97,18 +99,7 @@ $channelTotal=static function($series,$end)use($m){
 <?php endforeach ?></tr>
 <?php endforeach ?>
 </tbody></table></div>
-<p><b>Cupos de portales · último reporte disponible.</b> Meta propuesta de uso del 100 % de los cupos simultáneos contratados con inmuebles vigentes. La asignación interna requiere confirmación del portal.</p>
-<?php $slots=$promotionData['slots']??[]; if(!empty($slots['productos'])):?>
-<details><summary>Ver capacidad por portal y producto · <?= $h(substr((string)($slots['generado']??''),0,10)) ?></summary>
-<div class="scroll"><table><thead><tr><th>Portal</th><th>Producto</th><th>Unidad</th><th>Asignados internamente</th><th>Contratados</th><th>Consumidos</th></tr></thead><tbody>
-<?php foreach($slots['productos'] as $slot):?>
-<tr><td><?= $h($slot['portal']) ?></td><td><?= $h($slot['producto']) ?></td><td><?= $h(str_replace('_',' ',$slot['unidad'])) ?></td>
-<?php foreach(['asignados','contratados','consumidos'] as $field):?>
-<td><?= is_numeric($slot[$field]??null)?$fmtGoal($slot[$field]):'Pendiente' ?></td>
-<?php endforeach ?></tr>
-<?php endforeach ?></tbody></table></div>
-<small>El corte vigente es independiente del período seleccionado. Los ascensos se consumen por uso y se controlan aparte.</small></details>
-<?php else:?><small>Capacidad pendiente de reporte del proveedor.</small><?php endif ?>
+<?php require __DIR__.'/mercados_capacidad.php'; ?>
 <h3>Resultados de empresa · <?= $h($goalPeriod) ?></h3>
 <p>Los resultados compartidos dan contexto a la gestión. Las proyecciones de canales no son cuotas individuales.</p>
 <?php if(empty($growth['rows'])):?><p class="warn">Presupuesto no disponible. Reintenta la consulta antes de fijar prioridades.</p><?php endif ?>

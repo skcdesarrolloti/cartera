@@ -192,7 +192,10 @@ final class AdvisorReviewController
             $owners=[];
             $ownerActual=$promotionData=[];
             $marketToday=(new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota')))->format('Y-m-d');
-            if($reviewOnly)try{$promotionData=\App\Services\PromotionScore::load($year,$m,$cut);}
+            try{
+                $promotionData=$reviewOnly?\App\Services\PromotionScore::load($year,$m,$cut)
+                    :Review::readSeries(['slots'=>['route'=>'reportes/portales/cupos','rol'=>'gerencia']]);
+            }
             catch(\Throwable){error_log('Indicadores de Promoción pendientes');}
             if($reviewOnly&&$cut&&$m<=$cut){
                 if($year<2027){
