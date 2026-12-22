@@ -14,7 +14,7 @@ $score24=!empty($reviewOnly);
 <?php if($pilotStatus==='unavailable'): ?>
 <p>No se pudieron leer las metas guardadas. Vuelve a consultar.</p>
 <?php else: ?>
-<p>Metas por campaña · <?= $pilotVersion?'Versión '.$pilotVersion:'Propuesta inicial' ?> · <?= $goal24('days') ?> días · <?= $goal24('impressions') ?> impresiones · <?= $goal24('clients') ?> clientes y <?= $goal24('owners') ?> propietarios calificados · <?= $goal24('captures') ?> captaciones.</p>
+<p>Metas por campaña · <?= $pilotVersion?'Versión '.$pilotVersion:'Propuesta inicial' ?> · <?= $goal24('days') ?> días · <?= $goal24('impressions') ?> impresiones · <?= $goal24('clients') ?> clientes y <?= $goal24('owners') ?> propietarios calificados · <?= $goal24('captures') ?> <?= $pilotGoals['captures']===1?'captación':'captaciones' ?>.</p>
 <?php if(!$score24): ?>
 <?php if($pilotYear===MarketPilot::YEAR): ?>
 <div class="scroll"><table><thead><tr><th>Barrio</th><th>Tipo</th><th>Acción de Mercadeo</th></tr></thead><tbody>
