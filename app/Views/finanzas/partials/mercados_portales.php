@@ -139,6 +139,6 @@ $pt(['Portal','Inmueble','Variante','Deseado','Registrado','Observado','Motivo d
 <?php if($next>$portalCursor): ?><a class="btn" href="<?= $h($portalUrl('anuncios',$line,$next,$portalErrors)) ?>">Siguiente bloque</a><?php endif ?>
 <?php endif;endif ?>
 <hr>
-<a href="<?= $h($to('markets').'&focus=portal-history#portales') ?>">Diagnóstico anterior y PDF por tareas</a> ·
+<?php if(!empty($canDiagnose)): ?><a href="<?= $h($to('markets').'&focus=portal-history#portales') ?>">Diagnóstico anterior y PDF por tareas</a> ·<?php endif ?>
 <a href="<?= $h($to('marketing')) ?>">Plan de publicidad</a>
 </section>

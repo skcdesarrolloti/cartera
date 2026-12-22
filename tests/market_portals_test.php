@@ -6,6 +6,7 @@ $year=2026;$m=0;$portalCursor=0;$portalErrors=false;$selectedAdvisor=0;
 $h=static fn($s)=>htmlspecialchars((string)$s,ENT_QUOTES,'UTF-8');
 $to=static fn($view)=>'?view='.$view;
 $today='2026-12-22';
+foreach(['anuncios','lectura','conciliacion'] as $tab)verifyPortal(!P::allowed($tab,false)&&P::allowed($tab,true));
 foreach([false,true] as $sales){
     $line=$sales?'venta':'arriendo';
     foreach(P::TABS as $portalTab=>$label){

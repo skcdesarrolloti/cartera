@@ -10,6 +10,11 @@ final class MarketPortals
         'pendientes'=>'Pendientes',
     ];
 
+    public static function allowed(string $tab,bool $diagnose):bool
+    {
+        return isset(self::TABS[$tab])&&($diagnose||in_array($tab,['origen','cupos','resultados','pendientes'],true));
+    }
+
     public static function query(string $tab,int $year,int $month,bool $sales,int $cursor,bool $errors,string $today):array
     {
         if(!isset(self::TABS[$tab])||$tab==='pendientes')return [];

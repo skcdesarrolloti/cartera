@@ -85,7 +85,7 @@ if($workArea==='month'){
     $tabs['Captación y propietarios']=$markets.'#origenes';
     $tabs['Mercado y publicidad']=$view==='marketing'&&$year!==2027?'#historico':$markets.'#mercado-canales';
     if(!empty($portalOnly))$tabs['Mercado y publicidad']='#mercado-canales';
-    elseif(!empty($canDiagnose)&&$view==='markets'&&empty($legacyPortal))
+    elseif(!empty($mayUpdate)&&$view==='markets'&&empty($legacyPortal))
         $tabs['Mercado y publicidad']=$to('markets').'&focus=portals#mercado-canales';
     $tabs['Acciones de Mercadeo']=(isset($previousTrend)?'':$to('markets').'&focus=demand&trend=1').'#acciones-mercadeo';
     $tabs['Plan y seguimiento']=$view==='marketing'&&$year===2027?'#plan':$markets.'#seguimiento';
