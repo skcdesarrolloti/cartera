@@ -219,7 +219,7 @@ final class AdvisorReviewController
                     }finally{ReportReadSteps::finish();}
                 }
             }catch(\InvalidArgumentException $e){$error=$e->getMessage();}
-            catch(\Throwable $e){$error='No se completó la actualización. Se conserva el último corte disponible.';error_log('Control de promoción '.get_class($e).' '.$e->getLine());}
+            catch(\Throwable $e){$error='No se completó la actualización. Se conserva el último corte disponible.';if($manager)$error.=' Referencia de soporte '.basename($e->getFile(),'.php').'-'.$e->getLine().' '.get_class($e).'.';error_log('Control de promoción '.get_class($e).' '.$e->getLine());}
             require dirname(__DIR__).'/Views/finanzas/partials/mercados_promocion.php';
             return;
         }
