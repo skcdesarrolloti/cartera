@@ -4,6 +4,7 @@ namespace App\Services;
 
 final class MarketSalesTargets
 {
+    private const PILOT=['ownerShare'=>40,'ownerRate'=>70,'offerRate'=>25];
     public static function load(int $year,array $params,?array $budgets=null):array
     {
         $prior=$year-1;
@@ -33,6 +34,8 @@ final class MarketSalesTargets
             $rotation=$number($edit['rotation']??null,10,100,0.01);
             $inventory=(int)$number($edit['inventory']??null,0,100000);
             $strict=($edit['strict']??'')==='1';
+            foreach(self::PILOT as $key=>$default)
+                $plan[$key]=$number($edit[$key]??null,$default,100,$key==='ownerShare'?0:0.01);
             $plan+=compact('ref','price','share','buyers','rotation','inventory','strict','cut');
             $plan['rows']=self::calculate($plan);
         }
@@ -69,7 +72,7 @@ final class MarketSalesTargets
     public static function totals(array $plans,int $month):array
     {
         $totals=[];
-        foreach(['budget','sales','marketing','captures','pre','captureGoal','closeGoal'] as $key){
+        foreach(['budget','sales','marketing','captures','pre','captureGoal','closeGoal','owners','attributed','offers','digitalOffers'] as $key){
             $values=[];
             foreach($plans as $plan){
                 foreach($plan['rows'] as $n=>$row){
@@ -111,8 +114,11 @@ final class MarketSalesTargets
 
     public static function calculate(array $p):array
     {
+        $p+=self::PILOT;
+        $previous=['owners'=>0,'attributed'=>0,'offers'=>0,'digitalOffers'=>0];
         $rows=[];
         $sum=$closed=$demand=$marketing=$captures=0;
+        $captureBase=$salesBase=0;
         foreach(range(1,12) as $m){
             if(!isset($p['budget'][$m]))continue;
             $budget=$p['budget'][$m];
@@ -132,6 +138,18 @@ final class MarketSalesTargets
                 $net=max(0,(int)ceil($closed*100/$p['rotation'])-$p['inventory']);
                 $row['captures']=$net-$captures;
                 $captures=$net;
+            }
+            $goalCaptures=$p['captureGoal'][$m]??$row['captures'];
+            $goalSales=$p['closeGoal'][$m]??$row['sales'];
+            $captureBase+=$goalCaptures??0;
+            $salesBase+=$goalSales??0;
+            $attributed=$goalCaptures===null?null:(int)ceil($captureBase*$p['ownerShare']/100);
+            $owners=$attributed===null?null:(int)ceil($attributed*100/$p['ownerRate']);
+            $offers=$goalSales===null?null:(int)ceil($salesBase*100/$p['offerRate']);
+            $digitalOffers=$offers===null||$p['share']===null?null:(int)ceil($offers*$p['share']/100);
+            foreach(compact('owners','attributed','offers','digitalOffers') as $key=>$total){
+                $row[$key]=$total===null?null:$total-$previous[$key];
+                if($total!==null)$previous[$key]=$total;
             }
             $rows[$m]=$row;
         }
