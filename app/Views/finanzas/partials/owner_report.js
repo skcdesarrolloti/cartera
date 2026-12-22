@@ -31,6 +31,8 @@
      const f=fields.namedItem(k)
      if(f&&v!=null)f.value=v
    }
+   if(row.llamadas!=null&&!row.historyDay)fields.namedItem('historyDay').value=today
+   el('assignment').textContent='Consultor asignado · '+(row.advisor||'Por confirmar')+(row.llamadas!=null?' | Llamadas o interesados · '+row.llamadas+' registros hasta '+(row.historyDay||today):' | Historial pendiente')
    mode()
    fields.namedItem('code').readOnly=!!row.code
    el('title').textContent=row.code?'Revisar #'+row.code+(row.snapshot?' · Dashboard '+row.snapshot:'')+(row.estimated?' · Confirma la fecha estimada':''):'Preparar por código'
@@ -42,7 +44,7 @@
  function draw(){
    const all=new Map([...manual,...store])
    el('list').hidden=!form.hidden||!all.size
-   const rows=[...all.values()].filter(r=>(!el('mode').value||r.mode===el('mode').value)&&
+   const rows=[...all.values()].filter(r=>(!el('advisor').value||r.advisor===el('advisor').value)&&(!el('mode').value||r.mode===el('mode').value)&&
      (!el('due').value||state(r)===el('due').value)&&(r.code+' '+(r.barrio||'')).toLowerCase().includes(el('find').value.toLowerCase().trim()))
      .sort((a,b)=>a.due.localeCompare(b.due))
    const late=rows.filter(x=>x.due<=today).length
@@ -60,6 +62,10 @@
      btn.type='button'
      btn.textContent='Preparar PDF'
      btn.onclick=()=>edit(r)
+     const detail=document.createElement('small')
+     detail.style.display='block'
+     detail.textContent='Consultor · '+(r.advisor||'Por confirmar')+(r.llamadas!=null?' · '+r.llamadas+' registros de llamada':' · Historial pendiente')
+     label.append(detail)
      card.append(tag,label,btn)
      el('rows').append(card)
    }
@@ -88,7 +94,13 @@
      const data=await request('list')
      store.clear()
      for(const r of data.rows)store.set(r.code,r)
-     el('status').textContent=(data.offline?'API no disponible. ':'')+(data.fallback?'Dashboard Comercial · corte '+data.day+' · '+data.fallback+' fichas provisionales. Plazos calculados al día de hoy. Confirma vigencia antes de compartir. ': '')+(!store.size?'Sin fichas identificadas. Usa el listado del Dashboard o prepara por código.':'')+(store.size>data.fallback?(store.size-data.fallback)+' fichas desde la API.':'')
+     const advisor=el('advisor'),selected=advisor.value
+     advisor.replaceChildren(new Option('Todos los consultores',''))
+     for(const name of [...new Set(data.rows.map(r=>r.advisor).filter(Boolean))].sort())advisor.add(new Option(name,name))
+     advisor.value=selected
+     if(advisor.selectedIndex<0)advisor.selectedIndex=0
+     const history=data.rows.find(r=>r.historyDay)?.historyDay
+     el('status').textContent=(history?'Historial al '+history+'. ':'')+(data.offline?'API no disponible. ':'')+(data.fallback?'Dashboard Comercial · corte '+data.day+' · '+data.fallback+' fichas provisionales. Plazos calculados al día de hoy. Confirma vigencia antes de compartir. ': '')+(!store.size?'Sin fichas identificadas. Usa el listado del Dashboard o prepara por código.':'')+(store.size>data.fallback?(store.size-data.fallback)+' fichas desde la API.':'')
    }catch(err){store.clear();el('status').textContent=err.message+' Puedes preparar por código.'}
    finally{el('sync').disabled=false;draw()}
  }
@@ -118,9 +130,9 @@
  }
  el('new').onclick=()=>edit()
  el('close').onclick=()=>{invalidate();form.hidden=true;form.reset();draw();root.scrollIntoView()}
- el('sync').onclick=sync
+ el('sync').onclick=()=>{if(!form.hidden){if(!confirm('¿Volver a cargar el listado? Se descartarán los cambios de la ficha abierta.'))return;invalidate();form.hidden=true}sync()}
  el('more').onclick=()=>{limit+=10;draw()}
- for(const id of ['find','mode','due'])el(id).oninput=()=>{limit=10;draw()}
+ for(const id of ['find','mode','due','advisor'])el(id).oninput=()=>{limit=10;draw()}
  const shift=n=>new Date(Date.parse(today)+n*86400000).toISOString().slice(0,10)
  el('add').onclick=()=>{
    const text=el('paste').value
@@ -138,7 +150,7 @@
    if(n){invalidate();form.hidden=true}
    draw()
  }
- form.oninput=e=>{invalidate();if(e.target.name!=='check')fields.namedItem('check').checked=false;mode()}
+ form.oninput=e=>{invalidate();if(e.target.name==='desde'||e.target.name==='last'){fields.namedItem('llamadas').value='';fields.namedItem('historyDay').value='';el('assignment').textContent=el('assignment').textContent.split(' | ')[0]+' | Revalidar historial para las nuevas fechas'}if(e.target.name!=='check')fields.namedItem('check').checked=false;mode()}
  form.onsubmit=async e=>{
    e.preventDefault()
    invalidate()

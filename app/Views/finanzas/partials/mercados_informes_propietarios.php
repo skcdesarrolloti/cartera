@@ -17,7 +17,7 @@
 <div id="owner-report" hidden data-csrf="<?= $h($csrf??'') ?>" data-day="<?= $ownerToday ?>">
 <h3>Informes a propietarios · Por vencer y vencidos</h3>
 <p>Consulta del día · <?= $ownerToday ?> · Todas las modalidades. El período de estrategias se conserva al volver. No se envían mensajes ni se modifican inmuebles.</p>
-<button type="button" id="owner-sync">Actualizar desde la API</button>
+<button type="button" id="owner-sync">Actualizar informes y consultores</button>
 <button type="button" id="owner-new">Preparar por código</button>
 <p role="status" id="owner-status"></p>
 <details id="owner-import"><summary>Usar el listado de Actualizaciones del equipo</summary>
@@ -33,11 +33,13 @@
 <div id="owner-list" hidden><div class="fields">
 <input id="owner-find" type="search" aria-label="Buscar por código o barrio" placeholder="Código o barrio">
 <select id="owner-due" aria-label="Vigencia"><option value="">Todos los plazos</option><option>Por vencer</option><option>Vencido</option></select>
+<select id="owner-advisor" aria-label="Consultor asignado"><option value="">Todos los consultores</option></select>
 <select id="owner-mode" aria-label="Modalidad"><option value="">Todas las modalidades</option><option value="arriendo">Arriendo</option><option value="venta">Venta</option><option value="mixta">Mixta</option></select></div>
 <strong id="owner-total"></strong><div id="owner-rows"></div><button type="button" id="owner-more">Ver más</button></div>
 <form id="owner-form" method="post" hidden>
 <h3 id="owner-title">Revisar ficha</h3>
-<p>Contrasta los datos con el Dashboard. Deja en blanco lo que no esté confirmado. Un cero indica que verificaste que no hubo actividad.</p>
+<input type="hidden" name="llamadas"><p id="owner-assignment"></p><input type="hidden" name="historyDay">
+<p>Los registros de llamadas pueden corresponder a una misma persona. Las cotizaciones de mantenimiento se excluyen. Contrasta los datos con el Dashboard. Deja en blanco lo que no esté confirmado. Un cero indica que verificaste que no hubo actividad.</p>
 <div class="fields">
 <label>Código web<input name="code" inputmode="numeric" pattern="[0-9]{1,12}" required></label>
 <label>Modalidad<select name="mode"><option value="arriendo">Arriendo</option><option value="venta">Venta</option><option value="mixta">Mixta</option></select></label>
@@ -53,7 +55,7 @@
 <label>Vence la revisión<input type="date" name="due" required></label>
 <label>Actividad desde<input type="date" name="desde" required max="<?= $ownerToday ?>"></label>
 <label>Web de SKC<select name="web"><option value="">Por verificar</option><option value="si">Publicado</option></select></label>
-<?php foreach(\App\Services\OwnerReport::METRICS as $k=>$labelMetric):?>
+<?php foreach(\App\Services\OwnerReport::METRICS as $k=>$labelMetric): if($k==="llamadas")continue; ?>
 <label><?= $h($labelMetric) ?><input type="number" min="0" max="999999" name="<?= $k ?>" placeholder="Sin dato"></label>
 <?php endforeach ?>
 </div>

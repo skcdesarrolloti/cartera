@@ -5,8 +5,8 @@ namespace App\Services;
 final class OwnerReport
 {
     public const METRICS=['casos'=>'Casos de interés','cotizaciones'=>'Cotizaciones','contratos'=>'Contratos',
-        'portales'=>'Portales confirmados','leads'=>'Interesados únicos','toques'=>'Contactos','visitas'=>'Visitas realizadas',
-        'destacados'=>'Destacados activos','postergados'=>'Casos postergados'];
+        'portales'=>'Portales confirmados','leads'=>'Interesados únicos','toques'=>'Toques efectivos','visitas'=>'Visitas realizadas',
+        'destacados'=>'Destacados activos','postergados'=>'Casos postergados','llamadas'=>'Registros de llamada'];
 
     /** Lista operativa al día. No transferir contactos ni observaciones al navegador. */
     public static function listings(string $today,array $rules):array
@@ -19,7 +19,7 @@ final class OwnerReport
 
     public static function catalog(array $units,string $today,array $rules):array
     {
-        $rows=$conflicts=$unknown=$seen=$resolved=[];
+        $rows=$conflicts=$unknown=$seen=$resolved=$assigned=[];
         foreach($units as $i=>$u){
             if(DistrictCoverage::key($u['estado_actual']??'')!=='publico')continue;
             $p=$u['promocion']??[];
@@ -32,7 +32,10 @@ final class OwnerReport
                 $unknown[$ref]=true;
                 continue;
             }
-            $signature=[$ref,$last,$due,$mode,$u['tipo']??null,$u['barrio']??null,$u['canon']??null,$u['precio_venta']??null,$p];
+            $advisor=$p['consultor_asignado']??$u['consultor_asignado']??$u['asesor_nombre']??null;
+            if(is_array($advisor))$advisor=$advisor['nombre']??null;
+            if(is_string($advisor)&&trim($advisor)!=='')$assigned[$code]=trim($advisor);
+            $signature=[$advisor,$ref,$last,$due,$mode,$u['tipo']??null,$u['barrio']??null,$u['canon']??null,$u['precio_venta']??null,$p];
             if(isset($seen[$code])&&$seen[$code]!=$signature){$conflicts[$code]=true;continue;}
             $seen[$code]=$signature;
             if(InventoryStrategy::elapsed($last,$today)===null)$last='';
@@ -57,7 +60,7 @@ final class OwnerReport
             }
             $rows[$code]=$row;
         }
-        return ['rows'=>array_values(array_diff_key($rows,$conflicts)),'pending'=>count($unknown)+count($conflicts),'resolved'=>$resolved+$conflicts];
+        return ['rows'=>array_values(array_diff_key($rows,$conflicts)),'pending'=>count($unknown)+count($conflicts),'assigned'=>$assigned,'resolved'=>$resolved+$conflicts];
     }
 
     public static function importRows(array $rows,string $day,int $notice):array
@@ -77,6 +80,24 @@ final class OwnerReport
         return array_values($out);
     }
 
+    public static function attachHistory(array $batch,array $history,string $day):array
+    {
+        $cards=array_column($batch['rows']??[],null,'code');
+        if(!$cards||count($cards)!==count($history))throw new \InvalidArgumentException('La cantidad de historiales difiere del listado.');
+        $seen=[];
+        foreach($history as $h){
+            $code=$h['code']??'';
+            if(!is_string($code)||!isset($cards[$code])||isset($seen[$code])||$cards[$code]['last']!==($h['last']??null))
+                throw new \InvalidArgumentException('Código repetido o fecha distinta. Revisa el corte.');
+            $advisor=trim((string)($h['advisor']??''));
+            if(!preg_match("/^[\p{L}\p{M} .'-]{2,100}$/uD",$advisor))throw new \InvalidArgumentException('Revisa los nombres de consultores.');
+            $seen[$code]=['advisor'=>$advisor,'llamadas'=>self::number($h['llamadas']??null,999999),'last'=>$h['last']];
+        }
+        $batch['history']=$seen;
+        $batch['historyDay']=$day;
+        return $batch;
+    }
+
     public static function combine(array $api,array $batch):array
     {
         $rows=[];
@@ -85,6 +106,14 @@ final class OwnerReport
         }
         $fallback=count($rows);
         foreach($api['rows'] as $row)$rows[$row['code']]=$row;
+        foreach($rows as $code=>$row){
+            $h=$batch['history'][$code]??null;
+            $rows[$code]['advisor']=$api['assigned'][$code]??$h['advisor']??'Por confirmar';
+            if($h&&$h['last']===$row['last']&&($row['desde']??null)===$h['last']&&!isset($row['llamadas'])){
+                $rows[$code]['llamadas']=$h['llamadas'];
+                $rows[$code]['historyDay']=$batch['historyDay'];
+            }
+        }
         usort($rows,static fn($a,$b)=>[$a['due'],$a['code']]<=>[$b['due'],$b['code']]);
         return ['rows'=>$rows,'pending'=>$api['pending'],'fallback'=>$fallback,'day'=>$batch['day']??'','offline'=>!empty($api['offline'])];
     }
@@ -109,6 +138,12 @@ final class OwnerReport
         foreach(['canon','venta','habitaciones','banos','area'] as $k)$a[$k]=self::number($d[$k]??'',match($k){'area'=>9999999,'habitaciones','banos'=>999,default=>99999999999999},$k==='area');
         if(($a['mode']!=='venta'&&!$a['canon'])||($a['mode']!=='arriendo'&&!$a['venta']))throw new \InvalidArgumentException('Falta el precio de la modalidad indicada.');
         if(isset($a['postergados'],$a['casos'])&&$a['postergados']>$a['casos'])throw new \InvalidArgumentException('Hay más casos postergados que casos registrados.');
+        if(isset($a['llamadas'])){
+            $stamp=$d['historyDay']??'';
+            if(!is_string($stamp)||strlen($stamp)!==10||$stamp<$a['desde']||InventoryStrategy::elapsed($stamp,$today)===null)
+                throw new \InvalidArgumentException('Verifica el corte de llamadas.');
+            $a['historyDay']=$stamp;
+        }
         $a['base']=($d['base']??'')==='publicacion'?'publicacion':'actualizacion';
         $a['today']=$today;
         return $a;

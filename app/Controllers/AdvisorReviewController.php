@@ -211,7 +211,8 @@ final class AdvisorReviewController
                         $batch=json_decode((string)$r->post('batch'),true,12);
                         if(($batch['day']??null)!==$today||!is_array($batch['rows']??null))
                             throw new \InvalidArgumentException('Verifica la fecha del corte y las filas del Dashboard.');
-                        $ownerBoard->importListings($batch['rows'],$today,$actor);
+                        if(($batch['kind']??'')==='history')$ownerBoard->addHistory($batch['rows'],$today,$actor);
+                        else $ownerBoard->importListings($batch['rows'],$today,$actor);
                         echo json_encode(['count'=>count($batch['rows'])]);return;
                     }
                     if($r->post('action')==='list'){

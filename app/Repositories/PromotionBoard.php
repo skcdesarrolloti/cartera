@@ -32,6 +32,15 @@ final class PromotionBoard
             $this->db->commit();
         }catch(\Throwable $e){$this->db->rollback();throw $e;}
     }
+    public function addHistory(array $rows,string $day,int $actor):void
+    {
+        $this->change(function($data)use($rows,$day,$actor){
+            $data['ownerBatch']=\App\Services\OwnerReport::attachHistory($data['ownerBatch']??[],$rows,$day);
+            $data['ownerBatch']['historyActor']=$actor;
+            return $data;
+        });
+    }
+
     public function importListings(array $rows,string $day,int $actor):void
     {
         $this->change(function($data)use($rows,$day,$actor){

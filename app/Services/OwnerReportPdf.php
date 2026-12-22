@@ -39,6 +39,7 @@ final class OwnerReportPdf
         $text(30,244,'Actividad registrada del '.$date($a['desde']).' al '.$date($today),14,false,$gray);
         $extra=[];
         foreach(OwnerReport::METRICS as $k=>$label){
+            if($k==='llamadas')continue;
             if(in_array($k,['casos','cotizaciones','contratos'],true)){
                 $x=30+181*array_search($k,['casos','cotizaciones','contratos'],true);
                 $box($x,260,172,74,'0.93 0.96 0.98');
@@ -49,6 +50,7 @@ final class OwnerReportPdf
         if($a['web']==='si')array_unshift($extra,'Publicado en la web de SKC');
         if(!isset($a['portales']))$extra[]='Portales por verificar';
         foreach(array_chunk($extra,3) as $j=>$row)$text(30,355+17*$j,implode('    ·    ',$row),13,false,$gray);
+        if(isset($a['llamadas']))$text(30,406,'Llamadas o interesados al '.$date($a['historyDay']).' · '.$a['llamadas'].' registros. Una persona puede figurar varias veces.',12,true,$green);
         $due=$a['due'];$last=$a['last'];
         $late=InventoryStrategy::elapsed($due,$today);
         $left=InventoryStrategy::elapsed($today,$due);

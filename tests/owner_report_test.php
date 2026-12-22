@@ -26,3 +26,12 @@ $data=R::combine(['rows'=>[],'pending'=>0,'resolved'=>['20'=>true]],['rows'=>$ba
 if(count($data['rows'])!==1)throw new Exception('Retiro de ficha renovada');
 try{R::importRows([$input,$input],$day,10);throw new Exception('Repetido');}catch(InvalidArgumentException){}
 echo "Corte provisional y orden OK\n";
+$history=array_map(fn($r)=>['code'=>$r['code'],'advisor'=>'Nombre de prueba','last'=>$r['last'],'llamadas'=>5],$batch);
+$saved=R::attachHistory(['rows'=>$batch,'day'=>$day],$history,$day);
+$merged=R::combine($list,$saved);
+$card=$merged['rows'][0];
+if($card['llamadas']!==5||$card['advisor']!=='Nombre de prueba'||isset($card['leads']))throw new Exception('Historial mal atribuido');
+$doc=Pdf::render(R::validate($card+['check'=>'1'],$day,10));
+if(!str_contains($doc,'5 registros')||str_contains($doc,'Nombre de prueba'))throw new Exception('PDF de propietarios');
+if(isset($argv[1]))file_put_contents($argv[1].'/history.pdf',$doc);
+echo "Historial por código OK\n";
