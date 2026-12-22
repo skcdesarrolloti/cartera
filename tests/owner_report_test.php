@@ -18,3 +18,11 @@ foreach([$input,['mode'=>'mixta','venta'=>'1500000000','due'=>'2027-01-01','port
     if(isset($argv[1]))file_put_contents($argv[1]."/report-$i.pdf",$pdf);
 }
 echo "PDF, filtros y validación OK\n";
+$batch=R::importRows([$input,['code'=>'20','base'=>'publicacion','due'=>'2026-12-30']+$input],$day,10);
+if(isset($batch[0]['casos'])||$batch[1]['base']!=='publicacion')throw new Exception('Campos del corte');
+$data=R::combine($list,['rows'=>$batch,'day'=>$day]);
+if(array_column($data['rows'],'code')!==['108352','20','10']||$data['fallback']!==2)throw new Exception('Orden de vencimiento');
+$data=R::combine(['rows'=>[],'pending'=>0,'resolved'=>['20'=>true]],['rows'=>$batch,'day'=>$day]);
+if(count($data['rows'])!==1)throw new Exception('Retiro de ficha renovada');
+try{R::importRows([$input,$input],$day,10);throw new Exception('Repetido');}catch(InvalidArgumentException){}
+echo "Corte provisional y orden OK\n";

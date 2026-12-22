@@ -19,7 +19,7 @@ final class OwnerReport
 
     public static function catalog(array $units,string $today,array $rules):array
     {
-        $rows=$conflicts=$unknown=$seen=[];
+        $rows=$conflicts=$unknown=$seen=$resolved=[];
         foreach($units as $i=>$u){
             if(DistrictCoverage::key($u['estado_actual']??'')!=='publico')continue;
             $p=$u['promocion']??[];
@@ -42,6 +42,7 @@ final class OwnerReport
                 $estimated=true;
                 $due=PromotionWatch::shift($last,$rules[$mode]);
             }
+            $resolved[$code]=true;
             if($due>PromotionWatch::shift($today,$rules['notice']))continue;
             $row=compact('code','last','due','mode','estimated')+['tipo'=>$u['tipo']??'','barrio'=>$u['barrio']??'',
                 'canon'=>$u['canon']??null,'venta'=>$u['precio_venta']??null,'area'=>$u['area_m2']??null,
@@ -56,7 +57,36 @@ final class OwnerReport
             }
             $rows[$code]=$row;
         }
-        return ['rows'=>array_values(array_diff_key($rows,$conflicts)),'pending'=>count($unknown)+count($conflicts)];
+        return ['rows'=>array_values(array_diff_key($rows,$conflicts)),'pending'=>count($unknown)+count($conflicts),'resolved'=>$resolved+$conflicts];
+    }
+
+    public static function importRows(array $rows,string $day,int $notice):array
+    {
+        if(!array_is_list($rows)||!$rows||count($rows)>3000)throw new \InvalidArgumentException('Listado vacío o inválido.');
+        $out=[];
+        foreach($rows as $i=>$row){
+            if(!is_array($row)||empty($row['last']))throw new \InvalidArgumentException('Falta la fecha de la tarjeta.');
+            $row=array_intersect_key($row,array_flip(['code','mode','tipo','barrio','last','due','canon','venta','area','habitaciones','banos','base']));
+            try{
+                $clean=self::validate($row+['desde'=>$row['last'],'web'=>'si','check'=>'1'],$day,$notice);
+            }catch(\InvalidArgumentException $e){throw new \InvalidArgumentException('Fila '.($i+1).' · '.$e->getMessage());}
+            if(isset($out[$clean['code']]))throw new \InvalidArgumentException('Código duplicado en la fila '.($i+1));
+            unset($clean['today']);
+            $out[$clean['code']]=array_filter($clean,static fn($v)=>$v!==null);
+        }
+        return array_values($out);
+    }
+
+    public static function combine(array $api,array $batch):array
+    {
+        $rows=[];
+        foreach($batch['rows']??[] as $row){
+            if(!isset($api['resolved'][$row['code']]))$rows[$row['code']]=$row+['snapshot'=>$batch['day']];
+        }
+        $fallback=count($rows);
+        foreach($api['rows'] as $row)$rows[$row['code']]=$row;
+        usort($rows,static fn($a,$b)=>[$a['due'],$a['code']]<=>[$b['due'],$b['code']]);
+        return ['rows'=>$rows,'pending'=>$api['pending'],'fallback'=>$fallback,'day'=>$batch['day']??'','offline'=>!empty($api['offline'])];
     }
 
     public static function validate(array $d,string $today,int $notice):array
@@ -79,6 +109,7 @@ final class OwnerReport
         foreach(['canon','venta','habitaciones','banos','area'] as $k)$a[$k]=self::number($d[$k]??'',match($k){'area'=>9999999,'habitaciones','banos'=>999,default=>99999999999999},$k==='area');
         if(($a['mode']!=='venta'&&!$a['canon'])||($a['mode']!=='arriendo'&&!$a['venta']))throw new \InvalidArgumentException('Falta el precio de la modalidad indicada.');
         if(isset($a['postergados'],$a['casos'])&&$a['postergados']>$a['casos'])throw new \InvalidArgumentException('Hay más casos postergados que casos registrados.');
+        $a['base']=($d['base']??'')==='publicacion'?'publicacion':'actualizacion';
         $a['today']=$today;
         return $a;
     }

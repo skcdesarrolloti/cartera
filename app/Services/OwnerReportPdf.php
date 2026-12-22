@@ -60,7 +60,7 @@ final class OwnerReportPdf
             $term=InventoryStrategy::elapsed($last,$due);
             $box(30,441,535,10,$late?'0.93 0.66 0.25':'0.84 0.9 0.92');
             $box(30,441,(int)round(535*min($age,$term)/max($term,$age)),10,$green);
-            $text(30,472,'Actualización '.$date($last).'   ·   '.$age.' días transcurridos',13,true,$green,310);
+            $text(30,472,(($a['base']??'')==='publicacion'?'Publicación ':'Actualización ').$date($last).'   ·   '.$age.' días transcurridos',13,true,$green,310);
         }
         $text(359,472,'Revisión '.$date($due),13,true,$gray,199);
         $text(30,510,'Nuestra lectura',20,true,$green);

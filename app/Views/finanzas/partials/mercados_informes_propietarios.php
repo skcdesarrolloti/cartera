@@ -16,7 +16,7 @@
 </style>
 <div id="owner-report" hidden data-csrf="<?= $h($csrf??'') ?>" data-day="<?= $ownerToday ?>">
 <h3>Informes a propietarios · Por vencer y vencidos</h3>
-<p>Inventario de hoy · <?= $ownerToday ?> · Todas las modalidades. El período de estrategias se conserva al volver. No se envían mensajes ni se modifican inmuebles.</p>
+<p>Consulta del día · <?= $ownerToday ?> · Todas las modalidades. El período de estrategias se conserva al volver. No se envían mensajes ni se modifican inmuebles.</p>
 <button type="button" id="owner-sync">Actualizar desde la API</button>
 <button type="button" id="owner-new">Preparar por código</button>
 <p role="status" id="owner-status"></p>
@@ -24,6 +24,12 @@
 <p>Copia las filas de En alerta o Vencidos del Dashboard de hoy, con código, gestión, estado y días. Pega aquí el listado. Solo se toman el código, la modalidad y los plazos. Los datos se borran al recargar.</p>
 <textarea id="owner-paste" aria-label="Listado del Dashboard" rows="3"></textarea>
 <button type="button" id="owner-add">Incorporar al listado temporal</button></details>
+<?php if(!empty($manager)):?>
+<details id="owner-batch-panel"><summary>Administrar corte compartido del Dashboard</summary>
+<p>Solo para Gerencia. Carga completa de fichas verificadas de hoy, sin contactos. El nuevo corte sustituye el listado provisional anterior para Mercadeo. Conserva los registros de gestión.</p>
+<textarea id="owner-batch" aria-label="Corte de inmuebles sin contactos" rows="2" placeholder='{"day":"<?= $ownerToday ?>","rows":[…]}'></textarea>
+<button type="button" id="owner-save">Guardar corte compartido</button><span id="owner-saved" role="status"></span></details>
+<?php endif ?>
 <div id="owner-list" hidden><div class="fields">
 <input id="owner-find" type="search" aria-label="Buscar por código o barrio" placeholder="Código o barrio">
 <select id="owner-due" aria-label="Vigencia"><option value="">Todos los plazos</option><option>Por vencer</option><option>Vencido</option></select>
@@ -42,7 +48,8 @@
 <label>Área en m²<input name="area" type="number" step="0.01" min="1"></label>
 <label>Habitaciones<input name="habitaciones" type="number" min="0"></label>
 <label>Baños<input name="banos" type="number" min="0"></label>
-<label>Última actualización<input type="date" name="last" max="<?= $ownerToday ?>"></label>
+<label>Fecha de referencia<select name="base"><option value="actualizacion">Actualización</option><option value="publicacion">Publicación sin actualizar</option></select></label>
+<label>Fecha de la tarjeta<input type="date" name="last" max="<?= $ownerToday ?>"></label>
 <label>Vence la revisión<input type="date" name="due" required></label>
 <label>Actividad desde<input type="date" name="desde" required max="<?= $ownerToday ?>"></label>
 <label>Web de SKC<select name="web"><option value="">Por verificar</option><option value="si">Publicado</option></select></label>

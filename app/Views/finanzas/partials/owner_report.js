@@ -33,7 +33,7 @@
    }
    mode()
    fields.namedItem('code').readOnly=!!row.code
-   el('title').textContent=row.code?'Revisar #'+row.code+(row.estimated?' · Confirma la fecha estimada':''):'Preparar por código'
+   el('title').textContent=row.code?'Revisar #'+row.code+(row.snapshot?' · Dashboard '+row.snapshot:'')+(row.estimated?' · Confirma la fecha estimada':''):'Preparar por código'
    form.hidden=false
    el('list').hidden=true
    el('import').open=false
@@ -45,16 +45,22 @@
    const rows=[...all.values()].filter(r=>(!el('mode').value||r.mode===el('mode').value)&&
      (!el('due').value||state(r)===el('due').value)&&(r.code+' '+(r.barrio||'')).toLowerCase().includes(el('find').value.toLowerCase().trim()))
      .sort((a,b)=>a.due.localeCompare(b.due))
-   el('total').textContent=rows.length+' inmuebles'
+   const late=rows.filter(x=>x.due<=today).length
+   el('total').textContent=rows.length+' inmuebles · '+late+' vencidos · '+(rows.length-late)+' por vencer · Mayor retraso primero'
    el('rows').replaceChildren()
    for(const r of rows.slice(0,limit)){
      const card=document.createElement('div'),label=document.createElement('span'),btn=document.createElement('button')
      card.className='unit'
-     label.textContent=['#'+r.code,r.tipo,r.barrio,r.mode,state(r),r.due+(r.estimated?' (estimada)':'')].filter(Boolean).join(' · ')
+     const days=Math.round((Date.parse(today)-Date.parse(r.due))/86400000)
+     const unit=Math.abs(days)===1?' día':' días'
+     const tag=document.createElement('strong')
+     tag.textContent=days===0?'Vence hoy':days>0?days+unit+' de retraso':'Vence en '+(-days)+unit
+     tag.style.color=days>=0?'#a33813':'#006e63'
+     label.textContent=['#'+r.code,r.tipo,r.barrio,r.mode,r.due+(r.estimated?' (estimada)':'')].filter(Boolean).join(' · ')
      btn.type='button'
      btn.textContent='Preparar PDF'
      btn.onclick=()=>edit(r)
-     card.append(label,btn)
+     card.append(tag,label,btn)
      el('rows').append(card)
    }
    el('more').hidden=rows.length<=limit
@@ -62,6 +68,7 @@
  async function request(action){
    const data=new FormData()
    data.set('action',action)
+   if(action==='batch')data.set('batch',el('batch').value)
    data.set('csrf',root.dataset.csrf)
    if(action==='pdf')for(const [k,v] of new FormData(form))data.set('report['+k+']',v)
    const response=await fetch(endpoint,{method:'POST',body:data,cache:'no-store'})
@@ -81,7 +88,7 @@
      const data=await request('list')
      store.clear()
      for(const r of data.rows)store.set(r.code,r)
-     el('status').textContent=store.size+' fichas con plazo identificado · '+data.pending+' referencias pendientes de conciliación. '+(!store.size?'Usa el listado del Dashboard o prepara un informe por código.':'')
+     el('status').textContent=(data.offline?'API no disponible. ':'')+(data.fallback?'Dashboard Comercial · corte '+data.day+' · '+data.fallback+' fichas provisionales. Plazos calculados al día de hoy. Confirma vigencia antes de compartir. ': '')+(!store.size?'Sin fichas identificadas. Usa el listado del Dashboard o prepara por código.':'')+(store.size>data.fallback?(store.size-data.fallback)+' fichas desde la API.':'')
    }catch(err){store.clear();el('status').textContent=err.message+' Puedes preparar por código.'}
    finally{el('sync').disabled=false;draw()}
  }
@@ -100,6 +107,15 @@
    select(id==='reports')
  }
  document.addEventListener('DOMContentLoaded',()=>select(new URL(location.href).searchParams.get('actions')==='reports'))
+ if(el('save'))el('save').onclick=async()=>{
+   const b=el('save');b.disabled=true
+   try{
+     const data=await request('batch')
+     el('batch').value=''
+     el('saved').textContent=' Guardadas '+data.count+' fichas.'
+     invalidate();form.hidden=true;await sync()
+   }catch(e){el('saved').textContent=e.message}finally{b.disabled=false}
+ }
  el('new').onclick=()=>edit()
  el('close').onclick=()=>{invalidate();form.hidden=true;form.reset();draw();root.scrollIntoView()}
  el('sync').onclick=sync

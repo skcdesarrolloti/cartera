@@ -32,6 +32,15 @@ final class PromotionBoard
             $this->db->commit();
         }catch(\Throwable $e){$this->db->rollback();throw $e;}
     }
+    public function importListings(array $rows,string $day,int $actor):void
+    {
+        $this->change(function($data)use($rows,$day,$actor){
+            $batch=\App\Services\OwnerReport::importRows($rows,$day,$data['rules']['notice']);
+            $data['ownerBatch']=['day'=>$day,'actor'=>$actor,'rows'=>$batch];
+            return $data;
+        });
+    }
+
     public function configure(array $rules,int $actor):void
     {
         $this->change(function($data)use($rules,$actor){

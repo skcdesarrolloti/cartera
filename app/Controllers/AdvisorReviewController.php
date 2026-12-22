@@ -203,9 +203,21 @@ final class AdvisorReviewController
                 }
                 header('Content-Type: application/json; charset=UTF-8');
                 try{
-                    $rules=(new \App\Repositories\PromotionBoard($db,$area))->read()['rules'];
+                    $ownerBoard=new \App\Repositories\PromotionBoard($db,$area);
+                    $ownerData=$ownerBoard->read();
+                    $rules=$ownerData['rules'];
+                    if($r->post('action')==='batch'){
+                        if(!$manager){http_response_code(403);return;}
+                        $batch=json_decode((string)$r->post('batch'),true,12);
+                        if(($batch['day']??null)!==$today||!is_array($batch['rows']??null))
+                            throw new \InvalidArgumentException('Verifica la fecha del corte y las filas del Dashboard.');
+                        $ownerBoard->importListings($batch['rows'],$today,$actor);
+                        echo json_encode(['count'=>count($batch['rows'])]);return;
+                    }
                     if($r->post('action')==='list'){
-                        echo json_encode(\App\Services\OwnerReport::listings($today,$rules),JSON_THROW_ON_ERROR);
+                        try{$catalog=\App\Services\OwnerReport::listings($today,$rules);}
+                        catch(\Throwable){$catalog=['offline'=>true,'rows'=>[],'pending'=>null];}
+                        echo json_encode(\App\Services\OwnerReport::combine($catalog,$ownerData['ownerBatch']??[]),JSON_THROW_ON_ERROR);
                         return;
                     }
                     $downloadReport=$r->post('action')==='download';
