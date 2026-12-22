@@ -32,7 +32,7 @@
      if(f&&v!=null)f.value=v
    }
    if(row.llamadas!=null&&!row.historyDay)fields.namedItem('historyDay').value=today
-   el('assignment').textContent='Consultor asignado · '+(row.advisor||'Por confirmar')+(row.llamadas!=null?' | Llamadas o interesados · '+row.llamadas+' registros hasta '+(row.historyDay||today):' | Historial pendiente')
+   el('assignment').textContent='Consultor asignado · '+(row.advisor||'Por confirmar')+(row.llamadas!=null?' | Llamadas o interesados · '+row.llamadas+(row.llamadas===1?' registro hasta ':' registros hasta ')+(row.historyDay||today):' | Historial pendiente')
    mode()
    fields.namedItem('code').readOnly=!!row.code
    el('title').textContent=row.code?'Revisar #'+row.code+(row.snapshot?' · Dashboard '+row.snapshot:'')+(row.estimated?' · Confirma la fecha estimada':''):'Preparar por código'
@@ -64,7 +64,7 @@
      btn.onclick=()=>edit(r)
      const detail=document.createElement('small')
      detail.style.display='block'
-     detail.textContent='Consultor · '+(r.advisor||'Por confirmar')+(r.llamadas!=null?' · '+r.llamadas+' registros de llamada':' · Historial pendiente')
+     detail.textContent='Consultor · '+(r.advisor||'Por confirmar')+(r.llamadas!=null?' · '+r.llamadas+(r.llamadas===1?' registro de llamada':' registros de llamada'):' · Historial pendiente')
      label.append(detail)
      card.append(tag,label,btn)
      el('rows').append(card)

@@ -50,7 +50,7 @@ final class OwnerReportPdf
         if($a['web']==='si')array_unshift($extra,'Publicado en la web de SKC');
         if(!isset($a['portales']))$extra[]='Portales por verificar';
         foreach(array_chunk($extra,3) as $j=>$row)$text(30,355+17*$j,implode('    ·    ',$row),13,false,$gray);
-        if(isset($a['llamadas']))$text(30,406,'Llamadas o interesados al '.$date($a['historyDay']).' · '.$a['llamadas'].' registros. Una persona puede figurar varias veces.',12,true,$green);
+        if(isset($a['llamadas']))$text(30,406,'Llamadas o interesados al '.$date($a['historyDay']).' · '.$a['llamadas'].($a['llamadas']===1?' registro.':' registros.').' Una persona puede figurar varias veces.',12,true,$green);
         $due=$a['due'];$last=$a['last'];
         $late=InventoryStrategy::elapsed($due,$today);
         $left=InventoryStrategy::elapsed($today,$due);
