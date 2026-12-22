@@ -24,6 +24,12 @@ unset($data['tickets']['data'][1]);
 $pilot=PromotionScore::pilot([1=>[5=>60]],[['month'=>1,'ejecutado'=>37]],11,1,1);
 if($pilot['qualified']!==33||$pilot['published']!==23)throw new Exception('Piloto');
 if(PromotionScore::pilot([1=>[5=>60]],[],0,1,1))throw new Exception('Base incompleta');
+$weights=array_fill(1,12,[5=>80]);
+$weights[1]=[5=>60];
+foreach([2,3,4] as $n)$weights[$n]=[5=>100];
+$parts=array_map(fn($m)=>PromotionScore::ownerPlan(2027,$weights,$m),range(1,12));
+if(array_sum(array_column($parts,'qualified'))!==577||array_sum(array_column($parts,'captures'))!==400
+    ||PromotionScore::ownerPlan(2028,$weights,0)!==[])throw new Exception('Propuesta anual de propietarios');
 $testYear=(int)date('Y');
 $testData=['priorAssigned'=>['items'=>[['month'=>1,'ejecutado'=>161]]]];
 $ref=PromotionScore::build($testData,max(2027,$testYear),1,1)['rows'][5];

@@ -6,6 +6,27 @@ namespace App\Services;
 final class PromotionScore
 {
     private const PILOT_RATE=70;
+    // Propuesta de planeación por vigencia, independiente de Compensación.
+    private const OWNER_PLAN=[2027=>['qualified'=>577,'captures'=>400]];
+
+    public static function ownerPlan(int $year,array $goals,int $month,int $end=12):array
+    {
+        $annual=self::OWNER_PLAN[$year]??null;
+        if(!$annual)return [];
+        $weights=[];
+        for($n=1;$n<=12;$n++){
+            $v=$goals[$n][5]??null;
+            if(!is_numeric($v)||$v<0)return [];
+            $weights[]=(int)$v;
+        }
+        if(array_sum($weights)<$annual['captures'])return [];
+        $out=[];
+        foreach($annual as $key=>$amount){
+            $series=AdvisorReview::spread($amount,$weights);
+            $out[$key]=$month?$series[$month-1]:array_sum(array_slice($series,0,$end));
+        }
+        return $out+['annual'=>$annual];
+    }
 
     public static function load(int $year,int $month,int $cut):array
     {
@@ -121,8 +142,9 @@ final class PromotionScore
                 '',$pair?implode(' de ',$pair):'');
         }
         $pilot=$year>=2027?self::pilot($goals,$data['priorCaptures']['items']??[],StrategicObjectivesService::closedMonth($year-1),$month,$cut?:12):[];
-        $add('Propietarios calificados por Mercadeo',15,$pilot['qualified']??null,null,'','Falta atribución','',(bool)$pilot);
-        $add('Publicaciones originadas por Mercadeo',15,$pilot['published']??null,null,'','Falta atribución','',(bool)$pilot);
+        $proposal=self::ownerPlan($year,$goals,$month,$cut?:12);
+        $add('Propietarios calificados por Mercadeo',15,$proposal['qualified']??null,null,'','Falta atribución','',(bool)$proposal);
+        $add('Publicaciones originadas por Mercadeo',15,null,null,'','Sin meta de publicación');
         foreach(['assigned'=>['Tareas asignadas en arriendo',10,''],'value'=>['Valor de colocaciones · compartido',15,'$']] as $key=>[$name,$weight,$unit]){
             $values=[];
             foreach($data[$key]['items']??[] as $item){

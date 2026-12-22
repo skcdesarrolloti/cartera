@@ -1,5 +1,5 @@
 <?php
-use App\Services\{AdvisorReview,MarketSalesTargets,SalesReview,PromotionScore,StrategicObjectivesService};
+use App\Services\{AdvisorReview,MarketSalesTargets,SalesReview,PromotionScore};
 $totals=MarketSalesTargets::totals($salesTargets??[],$m);
 $rentPlan=$growth['rows']??[];
 $rentAmount=null;
@@ -8,7 +8,7 @@ try{
     $amounts=array_column($rentByMonth,'entryCop');
     $rentAmount=$m?($rentByMonth[$m]['entryCop']??null):(count($amounts)===12?array_sum($amounts):null);
 }catch(\RuntimeException){error_log('Valores de arriendo por conciliar');}
-$proposal=$year>=2027?PromotionScore::pilot($growth['monthlyGoals']??[],$promotionData['priorCaptures']['items']??[],StrategicObjectivesService::closedMonth($year-1),$m,12):[];
+$proposal=PromotionScore::ownerPlan($year,$growth['monthlyGoals']??[],$m);
 $digital=$model['months']??[];
 $digital=$m?($digital[$m-1]??null):(count($digital)===12?array_sum($digital):null);
 $goalText=static fn($v,$tag='Presupuesto',$cop=false)=>$v===null?'Pendiente':($cop?'$ ':'').$fmtGoal($v).'<small>'.$tag.'</small>';
@@ -18,7 +18,7 @@ $matrix=[
     ['Precaptaciones',$goalText($rentPlan[3]['target']??null),$goalText($totals['pre'])],
     ['Captaciones',$goalText($rentPlan[5]['target']??null),$budgetOrPilot('captureGoal','captures')],
     ['Oportunidades de propietarios de Mercadeo',$goalText($proposal['qualified']??null,'Propuesta · calificadas'),$pending],
-    ['Captaciones originadas por Mercadeo',$goalText($proposal['published']??null,'Propuesta · con primera publicación'),$pending],
+    ['Captaciones originadas por Mercadeo',$goalText($proposal['captures']??null,'Propuesta · incluidas en el total'),$pending],
     ['Oportunidades digitales de clientes',$goalText($digital,'Proyección · arrendatarios'),$goalText($totals['marketing'],'Estimación · compradores')],
     ['Estudios',$goalText($rentPlan[14]['target']??null),'No aplica'],
     ['Ofertas de compra','No aplica',$pending],
@@ -46,7 +46,7 @@ $matrix=[
 <?php endforeach ?></tbody></table></div>
 <details><summary>¿De dónde salen las metas y qué falta definir?</summary>
 <p>Reportes Gerenciales aporta los presupuestos del período. Las proyecciones y propuestas son referencias de trabajo. El aporte de Mercadeo forma parte del total de la empresa.</p>
-<?php if($proposal):?><p>Arriendos · La diferencia positiva de cada mes entre el presupuesto y las captaciones del año previo se usa como propuesta de primeras publicaciones adicionales. Se divide cada diferencia por el <?= $proposal['rate'] ?> % y se redondea hacia arriba para estimar oportunidades. <?= $proposal['estimated']?'Se estimó diciembre con el promedio de los once meses anteriores.':'' ?> La atribución a Mercadeo requiere comprobar el origen.</p><?php endif ?>
+<?php if($proposal):?><p>Arriendos · Propuesta anual de <?= $year ?>. Obtener <?= $proposal['annual']['captures'] ?> captaciones de <?= $proposal['annual']['qualified'] ?> oportunidades calificadas exige convertir el <?= number_format(100*$proposal['annual']['captures']/$proposal['annual']['qualified'],2,',','.') ?> %. Se distribuyen según el peso mensual del presupuesto de captaciones, conservando los totales anuales. La atribución requiere comprobar el origen. La publicación se mide aparte.</p><?php endif ?>
 <p>Ventas · El detalle por persona permite ajustar el precio, la conversión y el inventario disponible. La proporción digital de compradores no determina el aporte de propietarios de Mercadeo.</p>
 <?php foreach($salesTargets??[] as $person):
 $endMonth=$m?:12;
