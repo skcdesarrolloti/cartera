@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require __DIR__.'/../app/autoload.php';
 use App\Services\MarketDemandProfile as Profile;
+use App\Services\MarketDemandAttributes as Attributes;
 function checkDemand(bool $ok):void{if(!$ok)throw new RuntimeException('Perfil de demanda incorrecto');}
 $base=['tipo_inmueble'=>'Casa','barrios_aceptados'=>[['barrio'=>'Manga'],['barrio'=>'Centro'],['barrio'=>'Manga']],'canon_tope'=>2000000];
 $rows=[
@@ -47,6 +48,23 @@ foreach([false,true] as $sale){
 }
 $chain[1]['demanda']['extraidos_de_texto'][]=['campo'=>'canon_tope','valor'=>2000000];
 checkDemand(Profile::profile($chain,false)['conflicts']===1);
+$stock=['corte'=>['fecha'=>'2026-11-30','ventana_desde'=>'2026-01-01'],'inmuebles'=>[
+    ['ref'=>'a','modalidad'=>'mixta','estrato'=>'5','area_m2'=>90,'habitaciones'=>3],
+    ['ref'=>'b','modalidad'=>'arriendo','estrato'=>'2','banos'=>1],
+    ['ref'=>'c','modalidad'=>'venta','estrato'=>'6'],
+]];
+$idx=Attributes::index($stock,'2026-01-01','2026-11-30',false);
+checkDemand(array_keys($idx)===['a','b'] && Attributes::index($stock,'2026-01-01','2026-10-31',false)===null);
+$chain[1]['demanda']+=[
+    'fecha_mudanza'=>'2026-02-20','amoblado'=>false,'habitaciones'=>2,'canon_minimo'=>1400000,
+    'anuncios_relacionados'=>[['ref'=>'a','relacion'=>'consultado'],['ref'=>'a','relacion'=>'consultado'],['ref'=>'b','relacion'=>'cotizado']]
+];
+$chain[1]['demanda']['extraidos_de_texto'][]=['campo'=>'area_m2','valor'=>75];
+$attrs=Profile::profile($chain,false,'2026-11',$idx)['attributes'];
+checkDemand($attrs['estratos_aceptados']['values'][5]['ad']===1 && $attrs['banos']['missing']===2);
+checkDemand($attrs['habitaciones']['values'][2]['direct']===1 && $attrs['area_m2']['values'][75]['note']===1);
+checkDemand($attrs['urgencia_dias']['values']['16 a 30 días']['direct']===1 && $attrs['amoblado']['values']['Sin amoblar']['direct']===1);
+checkDemand(Profile::profile($chain,true)['attributes']['precio_compra_minimo']['missing']===2);
 $activity=['total_year'=>2,'serie_mensual'=>[['month'=>4,'total'=>2]],'por_uso'=>[['categoria'=>'Habitar','total'=>2]]];
 checkDemand(!Profile::activity($activity,5,5));
 $profile=Profile::activity($activity,4,4)+['search'=>$s];
@@ -59,6 +77,7 @@ require __DIR__.'/../app/Views/finanzas/partials/asesor_menu.php';
 require __DIR__.'/../app/Views/finanzas/partials/mercados.php';
 $html=ob_get_clean();
 checkDemand(str_contains($html,'Ver detalle de Manga') && str_contains($html,'$2.000.000 a menos de $3.000.000'));
+checkDemand(substr_count($html,'Actualizar todo el 2.1')===1 && str_contains($html,'Características, presupuesto mínimo'));
 checkDemand(str_contains($html,'value="demand"') && str_contains($html,'Centro o Manga') && str_contains($html,'line=venta&amp;year=2026&amp;month=4'));
 $cut=0;
 ob_start();

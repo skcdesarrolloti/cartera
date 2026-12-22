@@ -9,12 +9,16 @@ final class MarketDemandProfile
         $topic=$sales?'Venta':'Arriendo';
         $filter=['year'=>$year,'month_from'=>$from,'month_to'=>$to,'tema'=>$topic];
         $detail=['route'=>'reportes/tickets/conversion/detalle','rol'=>'gerencia','compradores'=>1,'limit'=>500]+$filter;
-        $queries=['summary'=>['route'=>'reportes/tickets']+$filter,'detail'=>$detail];
+        $start=sprintf('%04d-%02d-01',$year,$from);
+        $end=(new \DateTimeImmutable(sprintf('%04d-%02d-01',$year,$to)))->format('Y-m-t');
+        $queries=['summary'=>['route'=>'reportes/tickets']+$filter,'detail'=>$detail,
+            'stock'=>['route'=>'reportes/oferta/cobertura','desde'=>$start,'fecha_corte'=>$end,'incluir_inmuebles'=>1]];
         $result=$rows=[];
         $total=$unique=null;
         do{
             $batch=ReportesApi::many($queries,5,25);
             if(isset($queries['summary'])){
+                $index=MarketDemandAttributes::index(self::decode($batch['stock']??[]),$start,$end,$sales);
                 $summary=self::decode($batch['summary']??[]);
                 if((int)($summary['year']??0)===$year && ($summary['filters']['tema']??'')===$topic){
                     $result=self::activity($summary,$from,$to);
@@ -37,7 +41,7 @@ final class MarketDemandProfile
             if(!$page['filas'] || count($rows)>$total || $cursor<=($queries['detail']['cursor']??0))return $result;
             $queries=['detail'=>['cursor'=>$cursor]+$detail];
         }while(true);
-        $profile=self::profile($rows,$sales,sprintf('%04d-%02d',$year,$to));
+        $profile=self::profile($rows,$sales,sprintf('%04d-%02d',$year,$to),$index);
         if($profile && ($unique===null || $profile['count']===(int)$unique))$result['search']=$profile;
         return $result;
     }
@@ -112,7 +116,7 @@ final class MarketDemandProfile
         return $cop($low).' o más';
     }
 
-    public static function profile(array $rows,bool $sales,?string $through=null):array
+    public static function profile(array $rows,bool $sales,?string $through=null,?array $index=null):array
     {
         $latest=$chains=[];
         foreach($rows as $row){
@@ -122,12 +126,13 @@ final class MarketDemandProfile
             $chains[$key][]=$row;
             if(!isset($latest[$key]) || $row['creada']>=$latest[$key]['creada'])$latest[$key]=$row;
         }
-        $segments=$zones=$districts=[];
+        $segments=$zones=$districts=$attributes=[];
         $limits=OfferProjection::options()['bands'][$sales?'venta':'arriendo'];
         $sources=array_fill_keys(['type','area','price'],array_fill_keys(['direct','note','ad','missing'],0));
         $conflicts=0;
         $typed=$located=$open=$priced=$complete=0;
         foreach($latest as $id=>$row){
+            MarketDemandAttributes::record($attributes,$row,$chains[$id],$sales,$through,$index);
             [$notes,$ads,$prices]=self::signals($chains[$id],$sales,$through);
             $d=$row['demanda']??[];
             $type=trim((string)($d['tipo_inmueble']??''));
@@ -211,6 +216,6 @@ final class MarketDemandProfile
         }
         unset($district);
         usort($districts,static fn($a,$b)=>($b['direct']+$b['note'])<=>($a['direct']+$a['note']) ?: $order($a,$b) ?: strcasecmp($a['name'],$b['name']));
-        return ['count'=>count($latest)]+compact('typed','located','open','priced','complete','segments','zones','sources','conflicts','districts');
+        return ['count'=>count($latest),'coverage'=>$index!==null]+compact('typed','located','open','priced','complete','segments','zones','sources','conflicts','districts','attributes');
     }
 }

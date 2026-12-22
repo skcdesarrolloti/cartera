@@ -24,7 +24,7 @@ foreach($modules as $key=>$label){
 <br><?php endif ?><small>Inteligencia inmobiliaria · <?= $workArea==='markets'?'Mercadeo':($sales?'Ventas':'Arriendos') ?></small>
 <h1><?= $workLabels[$workArea] ?></h1></div>
 <form method="get" id="advisor-year">
-<?php if(!empty($demandOnly)):?><input type="hidden" name="focus" value="demand"><?php endif ?>
+<?php if(!empty($demandOnly)):?><input type="hidden" name="focus" value="demand"><input type="hidden" name="consulta" value="<?= bin2hex(random_bytes(8)) ?>"><?php endif ?>
 <?php if(!empty($inventoryOnly)):?><input type="hidden" name="focus" value="inventory"><?php endif ?>
 <?php if(!empty($growthOnly)):?><input type="hidden" name="focus" value="<?= !empty($reviewOnly)?'review':'growth' ?>"><input type="hidden" name="scope" value="<?= $h($budgetScope??'total') ?>"><?php endif ?>
 <?php if($view==='markets')foreach($projectionOptions??[] as $key=>$value)if(is_scalar($value)):?>
@@ -47,7 +47,7 @@ foreach($modules as $key=>$label){
 <?php foreach($weeks as $start=>$end):if($period&&(int)substr($start,5,2)!==$period&&(int)substr($end,5,2)!==$period)continue;?>
 <option value="<?= $start ?>" <?= $start===($weekKey??$from)?'selected':'' ?>><?= date('d/m',strtotime($start)) ?> – <?= date('d/m',strtotime($end)) ?></option><?php endforeach ?></select></label>
 <?php elseif(!empty($weekKey)):?><input type="hidden" name="week" value="<?= $weekKey ?>"><?php endif ?>
-<button><?= $sales&&$workArea!=='markets'?'Consultar y actualizar':'Aplicar' ?></button>
+<button><?= !empty($demandOnly)?'Actualizar todo el 2.1':($sales&&$workArea!=='markets'?'Consultar y actualizar':'Aplicar') ?></button>
 </form></div>
 <nav class="report-nav" aria-label="Secciones de <?= $workLabels[$workArea] ?>">
 <?php

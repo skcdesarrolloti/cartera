@@ -27,7 +27,7 @@ $budget=$sales?'Precio de compra':'Canon mensual';
 <?php elseif(!$profile):?>
 <p class="warn">Reportes no entregó una base verificable para este período. Vuelve a consultar.</p>
 <?php else:?>
-<p class="muted">Reportes Gerenciales · Tareas creadas en el período seleccionado. Solo se incluyen meses cerrados.</p>
+<p class="muted">Reportes Gerenciales · Consulta del <?= (new DateTimeImmutable('now',new DateTimeZone('America/Bogota')))->format('d/m/Y H:i') ?> en Bogotá. Actualizar vuelve a consultar todas las fuentes para esta línea y período. Solo meses cerrados.</p>
 <?php if($search): $total=$search['count'];?>
 <h3><?= $number($total) ?> búsquedas únicas · <?= $number($search['complete']) ?> con los tres datos declarados</h3>
 <?php if($total): $labels=['direct'=>'Declarado','note'=>'Inferido','ad'=>'Observado','missing'=>'Sin dato'];?>
@@ -43,6 +43,31 @@ $budget=$sales?'Precio de compra':'Canon mensual';
 <p class="muted">Lee cada fila por separado. Cada búsqueda cuenta una vez por dato, de izquierda a derecha. El precio del anuncio nunca se usa como presupuesto.</p>
 <?php if($search['open']):?><p>Ubicación declarada incluye <?= $search['open'] ?> búsquedas sin preferencia de barrio.</p><?php endif ?>
 <?php if($search['conflicts']):?><p class="warn"><?= $search['conflicts'] ?> búsquedas con varios topes en las notas. Quedan sin dato hasta confirmar el valor.</p><?php endif ?>
+<details><summary>Características, presupuesto mínimo y urgencia · ver cobertura y valores</summary>
+<p>Abre cada característica para ver su distribución. Cada búsqueda figura una sola vez por característica. Las alternativas se muestran juntas.</p>
+<?php if(!$search['coverage']):?><p class="warn">Cruce con las fichas de inmuebles pendiente. Se conservan los datos del ticket.</p><?php endif ?>
+<div class="scroll"><table>
+<thead><tr><th>Característica</th><th>Ficha de solicitud</th><th>Notas e historial</th><th>Anuncio consultado</th><th>Sin dato</th></tr></thead>
+<tbody>
+<?php foreach($search['attributes'] as $attribute):?>
+<tr><td>
+<?php if(!$attribute['values']):?><?= $h($attribute['title']) ?> · Pendiente
+<?php else: uasort($attribute['values'],static fn($a,$b)=>$b['count']<=>$a['count']);?>
+<details style="margin:0"><summary><?= $h($attribute['title']) ?></summary>
+<div style="max-height:235px;overflow:auto"><table>
+<tr><th>Valor</th><th>Ficha</th><th>Notas</th><th>Anuncio</th></tr>
+<?php foreach($attribute['values'] as $value=>$counts):?>
+<tr><td><?= $h($value) ?></td><td><?= $number($counts['direct']) ?></td><td><?= $number($counts['note']) ?></td><td><?= $number($counts['ad']) ?></td></tr>
+<?php endforeach ?>
+</table></div></details>
+<?php endif ?>
+</td>
+<?php foreach(['direct','note','ad','missing'] as $key):?><td><?= $number($attribute[$key]) ?></td><?php endforeach ?>
+</tr>
+<?php endforeach ?>
+</tbody></table></div>
+<p class="muted">Los anuncios se cruzan por referencia con la cobertura del período. Las fichas pueden haber cambiado desde la consulta. Un dato observado orienta la validación y no acredita un requisito. El plazo se mide desde la creación de la tarea.</p>
+</details>
 <?php require __DIR__.'/mercados_barrios_resumen.php'; ?>
 <details><summary>Perfiles de búsqueda · origen de cada dato</summary>
 <div class="scroll" style="max-height:320px"><table>
