@@ -6,6 +6,11 @@ $causes=MarketUnmet::CAUSES;
 $counts=[];
 foreach($causes as $code23=>$unused)$counts[$code23]=array_sum($loss['months'][$code23]??[]);
 arsort($counts);
+$bySource23=[];
+foreach($loss['pivot']??[] as $entry23){
+    [$label23,$origin23]=$entry23['cells'];
+    $bySource23[$label23][$origin23]=($bySource23[$label23][$origin23]??0)+$entry23['n'];
+}
 $explainer=static fn($text)=>'<button type="button" class="question23" aria-controls="help23" aria-expanded="false" aria-label="Ayuda. '.$h($text).'" title="'.$h($text).'">?</button>';
 $stateHelp23=[
  'lost'=>'La última tarea figura como perdida y no encontramos negocio en el período. Incluye pérdidas cuyo motivo se desconoce. Los cierres identificados solo por falta de respuesta se separan.',
@@ -76,7 +81,10 @@ if($lost): ?>
 <p>El mes corresponde a la creación de la última tarea del período. Un cero indica que no se identificaron casos con esa causa. Puede faltar información.</p>
 <div class="scroll23"><table><thead><tr><th>Causa principal <?= $explainer('Una por búsqueda. Las causas ambiguas o sin evidencia suficiente quedan sin confirmar.') ?></th><th>Total <?= $explainer('Suma de los meses visibles para esta causa, contando una vez cada búsqueda perdida.') ?></th><th>Participación <?= $explainer('Porcentaje de todas las pérdidas registradas, incluidas las de causa desconocida.') ?></th>
 <?php $span23=range($m?:1,$m?:$cut);foreach($span23 as $mo23): ?><th><?= $h($months[$mo23]) ?></th><?php endforeach ?></tr></thead><tbody>
-<?php foreach($counts as $k23=>$qty23): ?><tr><td><?= $causes[$k23] ?></td><td><?= $qty23 ?></td><td><?php if($lost): ?><progress max="<?= $lost ?>" value="<?= $qty23 ?>"></progress> <?= number_format(100*$qty23/$lost,1,',','.') ?> %<?php else: ?>—<?php endif ?></td>
+<?php foreach($counts as $k23=>$qty23): ?><tr><td><?= $causes[$k23] ?>
+<?php foreach($bySource23[$causes[$k23]]??[] as $origin23=>$nSource23): ?>
+<small style="display:block;color:#365574"><?= $h($origin23) ?> · <?= $number($nSource23) ?></small>
+<?php endforeach ?></td><td><?= $qty23 ?></td><td><?php if($lost): ?><progress max="<?= $lost ?>" value="<?= $qty23 ?>"></progress> <?= number_format(100*$qty23/$lost,1,',','.') ?> %<?php else: ?>—<?php endif ?></td>
 <?php foreach($span23 as $mo23): ?><td><?= $loss['months'][$k23][$mo23]??0 ?></td><?php endforeach ?></tr><?php endforeach ?>
 </tbody></table></div>
 </div>
