@@ -175,6 +175,18 @@ final class AdvisorReviewController
         $requests=[];
         $requestError='';
         $growthOnly=$view==='markets'&&$r->method()==='GET'&&in_array($r->query('focus'),['growth','review'],true)&&$r->query('portalPdf')===null;
+        $inventoryOnly=$view==='markets'&&$r->method()==='GET'&&$r->query('focus')==='inventory'&&$r->query('portalPdf')===null;
+        if($inventoryOnly){
+            $cut=StrategicObjectivesService::closedMonth($year);
+            $marketData=[];
+            header('Cache-Control: private, no-store');
+            ReportReadSteps::begin($area);
+            try{$marketData['market']=\App\Services\MarketInventory::load($year,$m,$cut,[],null,[],inventoryOnly:true);}
+            catch(\Throwable){error_log('Inventario pendiente de consulta');}
+            ReportReadSteps::finish();
+            require dirname(__DIR__).'/Views/finanzas/informe_asesores.php';
+            return;
+        }
         if($growthOnly){
             $reviewOnly=$r->query('focus')==='review';
             $budgetScope=in_array($r->query('scope'),['arriendo','venta'],true)?$r->query('scope'):'total';

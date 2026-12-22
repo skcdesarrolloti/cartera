@@ -163,7 +163,7 @@ final class MarketInventory
         return $rows;
     }
 
-    public static function load(int $year,int $month,int $cut,array $sales,?array $profiles,array $supply,array $options=[],?int $quota=null):array
+    public static function load(int $year,int $month,int $cut,array $sales,?array $profiles,array $supply,array $options=[],?int $quota=null,bool $inventoryOnly=false):array
     {
         $now=new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota'));
         $queries=['staff'=>['route'=>'funcionarios/list'],
@@ -180,7 +180,14 @@ final class MarketInventory
             $last=(new \DateTimeImmutable(sprintf('%d-%02d-01',$baseYear,$reference)))->format('Y-m-t');
             $queries['rotation']=['route'=>'reportes/oferta/cobertura','desde'=>"$baseYear-01-01",'fecha_corte'=>$last,'incluir_inmuebles'=>1];
         }
-        if($reference&&$month<=$reference){
+        if($inventoryOnly){
+            unset($queries['staff'],$queries['zones']);
+            if($cut&&$month<=$cut){
+                $start=sprintf('%04d-%02d-01',$year,$month?:1);
+                $end=(new \DateTimeImmutable(sprintf('%04d-%02d-01',$year,$month?:$cut)))->format('Y-m-t');
+                $queries['snapshot']=['route'=>'reportes/oferta/cobertura','desde'=>$start,'fecha_corte'=>$end,'incluir_inmuebles'=>1];
+            }
+        }elseif($reference&&$month<=$reference){
             $start=sprintf('%04d-%02d-01',$baseYear,$month?:1);
             $end=(new \DateTimeImmutable(sprintf('%04d-%02d-01',$baseYear,$month?:$reference)))->format('Y-m-t');
             if($baseYear!==$year||empty($supply['inventory'])||(!$month&&$cut!==$reference))
@@ -215,6 +222,11 @@ final class MarketInventory
             foreach($groups as $g)$strata[$g['categoria']][$k]=(int)$g['total'];
         }
         ksort($strata);
+        if($inventoryOnly){
+            if(isset($end)&&substr($data['snapshot']['corte']['fecha']??'',0,10)===$end)
+                $stock=self::inventory($data['snapshot']);
+            return compact('strategy','current','stock','counts','strata');
+        }
         if(($sales['filters']['tema']??'')==='Venta'){
             foreach($sales['serie_mensual']??[] as $r)$byMonth[(int)$r['month']]['sales']=(int)$r['total'];
             foreach($sales['por_medio']??[] as $r)$media[$r['categoria']]=(int)$r['total'];

@@ -7,6 +7,11 @@ $periodLabel=$m?$months[$m].' '.$year:($cut?'Enero a '.mb_strtolower($months[$cu
 if(!empty($marketData['through']))$periodLabel.=' · parcial al '.date('d/m/Y',strtotime($marketData['through']));
 $demandUrl=static fn($key)=>$base.\App\Controllers\RentalDemandController::PATH.'?'.http_build_query(['view'=>$key,'year'=>$year,'month'=>$m,'advisor'=>0,'origin'=>'markets','backAdvisor'=>$selectedAdvisor,'backLine'=>$line]);
 $insight=$marketData['market']??[];
+if(!empty($inventoryOnly)){
+    $insight+=['current'=>[],'stock'=>[]];
+    require __DIR__.'/mercados_inventario.php';
+    return;
+}
 if(!empty($growthOnly)){
     require __DIR__.'/mercados_objetivos.php';
     return;
