@@ -65,14 +65,14 @@ final class MarketBehavior
         $list=[];
         foreach($refs as $ref=>$n){
             if($n<2)break;
-            $list[]=['ref'=>$ref,'n'=>$n,'type'=>$index[$ref]['tipo']??'Sin dato','zone'=>$index[$ref]['barrio']??'Sin dato'];
+            $list[]=['ref'=>$ref,'code'=>$index[$ref]['codigo_inmueble']??null,'n'=>$n,'type'=>$index[$ref]['tipo']??'Sin dato','zone'=>$index[$ref]['barrio']??'Sin dato'];
         }
         $concentration=[];
         foreach($byZone as $zone){
             $n=max($zone['refs']);
             $top=array_keys($zone['refs'],$n,true);
             $concentration[]=['zone'=>$zone['zone'],'total'=>$zone['total'],'units'=>count($zone['refs']),
-                'ref'=>$top[0],'type'=>$index[$top[0]]['tipo']??'Sin dato','ties'=>count($top),'n'=>$n];
+                'code'=>$index[$top[0]]['codigo_inmueble']??null,'type'=>$index[$top[0]]['tipo']??'Sin dato','ties'=>count($top),'n'=>$n];
         }
         usort($concentration,static fn($a,$b)=>$b['total']<=>$a['total'] ?: strcmp($a['zone'],$b['zone']));
         return compact('concentration','clients','repeated','identified','first','media','withAds','linked','list')+['people'=>count($people),'properties'=>count($refs)];

@@ -26,7 +26,7 @@ $behavior=$search['behavior']??[];
 </tbody></table>
 <?php if(!empty($profile['recurring'])&&!$sales&&\App\Services\MarketRecurring::allowed($_SESSION['cartera_auth']??[])): ?>
 <details id="recurrentes-gerencia"><summary>Solo Gerencia · Revisar <?= count($profile['recurring']) ?> búsquedas recurrentes</summary>
-<p>El número de caso solo agrupa búsquedas de este corte. La referencia identifica el anuncio consultado. Una cotización adicional no acredita que el cliente haya pedido ese inmueble. El resultado de la búsqueda puede diferir del estado de su última tarea.</p>
+<p>El número de caso solo agrupa búsquedas de este corte. El código identifica el anuncio consultado. Una cotización adicional no acredita que el cliente haya pedido ese inmueble. El resultado de la búsqueda puede diferir del estado de su última tarea.</p>
 <div class="scroll"><table><thead><tr><th>Caso</th><th>Inicio en el período</th><th>Tareas</th><th>Consultado</th><th>Otros cotizados</th><th>Resultado</th><th>Última tarea</th></tr></thead><tbody>
 <?php foreach($profile['recurring'] as $caseRow): ?><tr><?php foreach($caseRow as $cell): ?><td><?= $h((string)$cell) ?></td><?php endforeach ?></tr><?php endforeach ?>
 </tbody></table></div>
@@ -43,8 +43,8 @@ $behavior=$search['behavior']??[];
 <?php endif ?>
 <?php if(empty($behavior['linked'])):?><p class="warn">Pendiente de conciliación · Faltan referencias consultadas o fichas compatibles de la API. No se puede medir repetición. <button type="button" class="deal-question" popovertarget="listing-help">?</button></p><div class="deal-note" id="listing-help" popover>Se requiere la referencia del anuncio consultado y una ficha única de la operación seleccionada o mixta. El mismo inmueble cuenta una vez por búsqueda.<p><button type="button" popovertarget="listing-help">Cerrar</button></p></div>
 <?php elseif($behavior['list']):?>
-<div class="scroll"><table data-guide="listings"><thead><tr><th>Referencia</th><th>Barrio</th><th>Tipo</th><th>Búsquedas distintas</th></tr></thead><tbody>
-<?php foreach($behavior['list'] as $unit):?><tr><td><?= $h($unit['ref']) ?></td><td><?= $h($unit['zone']) ?></td><td><?= $h($unit['type']) ?></td><td><?= $number($unit['n']) ?></td></tr><?php endforeach ?>
+<div class="scroll"><table data-guide="listings"><thead><tr><th>Código del inmueble</th><th>Barrio</th><th>Tipo</th><th>Búsquedas distintas</th></tr></thead><tbody>
+<?php foreach($behavior['list'] as $unit):?><tr><td><?= !empty($unit['code'])?'#'.$h($unit['code']):'Por verificar' ?></td><td><?= $h($unit['zone']) ?></td><td><?= $h($unit['type']) ?></td><td><?= $number($unit['n']) ?></td></tr><?php endforeach ?>
 </tbody></table></div>
 <?php endif ?>
 </div>

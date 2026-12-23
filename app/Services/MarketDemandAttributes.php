@@ -10,12 +10,19 @@ final class MarketDemandAttributes
         if(substr($data['corte']['fecha']??'',0,10)!==$to ||
            substr($data['corte']['ventana_desde']??'',0,10)!==$from ||
            !is_array($data['inmuebles']??null))return null;
-        $index=$duplicates=[];
+        $index=$duplicates=$codes=[];
         foreach($data['inmuebles'] as $unit){
             $ref=$unit['ref']??'';
             if(!$ref || !in_array($unit['modalidad']??'',[$sales?'venta':'arriendo','mixta'],true))continue;
             if(isset($index[$ref]))$duplicates[$ref]=true;
             $index[$ref]=array_intersect_key($unit,array_flip(['barrio','tipo','estrato','area_m2','habitaciones','banos','parqueaderos','amoblado','caracteristicas_especiales']));
+            $values=array_unique(array_filter(array_map(static fn($v)=>is_scalar($v)?trim((string)$v):'',
+                [$unit['promocion']['codigo']??null,$unit['codigo_inmueble']??null]),static fn($v)=>$v!==''));
+            $code=reset($values);
+            if(count($values)===1&&preg_match('/^[0-9]{1,12}$/D',$code)&&(int)$code>0)$codes[$code][$ref]=true;
+        }
+        foreach($codes as $code=>$refs){
+            if(count($refs)===1)$index[array_key_first($refs)]['codigo_inmueble']=(string)$code;
         }
         return array_diff_key($index,$duplicates);
     }

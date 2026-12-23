@@ -27,10 +27,10 @@
  const target='La fracción indica casos en plazo sobre los evaluables. El signo + indica cuántos casos más tendrían que cumplir el plazo para alcanzar el porcentaje objetivo.';
  const guides={
    geo:['','Los barrios alternativos se conservan juntos para contar cada búsqueda una sola vez.',search,percent,direct,inferred,ad,missing,'Tipo más frecuente en la fila. En caso de empate la cifra se aplica a cada tipo.'],
-   geoUnits:['','Barrio de la ficha consultada.','Búsquedas distintas con una ficha identificada en este barrio.','Referencias diferentes consultadas.','Identificador del anuncio con mayor número de búsquedas.','Tipo del anuncio líder.','Cada búsqueda cuenta una sola vez por anuncio.','Búsquedas del líder sobre las búsquedas con ficha en el barrio.'],
+   geoUnits:['','Barrio de la ficha consultada.','Búsquedas distintas con una ficha identificada en este barrio.','Referencias diferentes consultadas.','Código comercial del anuncio con más búsquedas. Si falta o es ambiguo, se presenta por verificar.','Tipo del anuncio líder.','Cada búsqueda cuenta una sola vez por anuncio.','Búsquedas del líder sobre las búsquedas con ficha en el barrio.'],
    channels:['','Canal informado o medio provisional de la primera tarea del período.','Búsquedas con un único medio de primer contacto explícito en la API.','Búsquedas sin origen confirmado. Si hay conflicto quedan por conciliar.','Suma de confirmadas y provisionales del medio.',percent],
    clients:['','Número de búsquedas diferentes de la misma persona en el período.','Personas con una clave anónima estable en esta categoría.','Total de búsquedas distintas realizadas por esas personas.'],
-   listings:['','Referencia con ficha única para la línea o modalidad mixta.','Ubicación de la ficha consultada. Puede diferir de la preferencia del cliente.','Categoría de la ficha publicada.','Se cuenta una vez cada pareja búsqueda e inmueble. Una búsqueda puede aparecer en varias referencias.'],
+   listings:['','Código comercial de la ficha de la línea o mixta.','Ubicación de la ficha consultada. Puede diferir de la preferencia del cliente.','Categoría de la ficha publicada.','Se cuenta una vez cada pareja búsqueda e inmueble. Una búsqueda puede aparecer en varias referencias.'],
 
    business:['¿Cómo cambiaron las búsquedas y los negocios respecto al mismo mes del año anterior?'],
    months:['¿En qué meses se concentró la demanda?',month,search],

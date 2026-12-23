@@ -40,7 +40,7 @@ final class MarketRecurring
                         if(!preg_match('/^[A-Za-z0-9_-]{1,24}$/D',$ref))continue;
                         if(($ad['relacion']??'')==='consultado'){
                             $unit=$index[$ref]??[];
-                            $refs[$ref]='#'.$ref.(!empty($unit)?' '.trim(($unit['tipo']??'').' '.($unit['barrio']??'')):'');
+                            $refs[$ref]=trim((!empty($unit['codigo_inmueble'])?'#'.$unit['codigo_inmueble']:'Código por verificar').(!empty($unit)?' '.trim(($unit['tipo']??'').' '.($unit['barrio']??'')):''));
                         }elseif(($ad['relacion']??'')==='cotizado')$quoted[$ref]=true;
                     }
                 }

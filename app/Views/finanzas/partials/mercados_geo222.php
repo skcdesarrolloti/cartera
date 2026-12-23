@@ -58,19 +58,19 @@ $geoPending=!$closed?'El período aún no tiene cierre.':(($search['count']??nul
 <?php endif ?>
 </div>
 <div id="geo222-map" data-panel222 hidden>
-<p>El mapa usa únicamente búsquedas con una zona. Las alternativas se conservan en Concentración geográfica. Una zona gris puede tener demanda sin identificar.</p>
+<p>El mapa usa únicamente búsquedas con una zona. Las alternativas se conservan en Concentración geográfica. Selecciona un rango para filtrar el mapa. Sin coincidencia muestra las zonas que faltan por ubicar.</p>
 <?php if($map222): ?>
 <div data-report-market="mapa" data-zones222="<?= $h(json_encode($map222,JSON_UNESCAPED_UNICODE)) ?>">Consultando cartografía de barrios…</div>
 <?php elseif($geoData): ?><p>Sin búsquedas de zona única para ubicar.</p><?php endif ?>
 </div>
 <div id="geo222-units" data-panel222 hidden>
 <p>¿Cuánto interés concentra el anuncio más consultado del barrio? <button type="button" class="deal-question" popovertarget="geo222-help" aria-label="Explicar concentración por inmueble">?</button></p>
-<div id="geo222-help" class="deal-note" popover>Búsquedas distintas del anuncio líder divididas por búsquedas que consultaron alguna ficha identificada en ese barrio. Se excluyen las cotizaciones sin consulta. Si hay empate se muestra un ejemplo. Una sola consulta da 100 % y aporta evidencia insuficiente.<p><button type="button" popovertarget="geo222-help">Cerrar</button></p></div>
+<div id="geo222-help" class="deal-note" popover>Búsquedas distintas del anuncio líder divididas por búsquedas que consultaron alguna ficha identificada en ese barrio. Se excluyen las cotizaciones sin consulta. Si hay empate se muestra un ejemplo. Por verificar indica un código comercial ausente o ambiguo. Una sola consulta da 100 % y aporta evidencia insuficiente.<p><button type="button" popovertarget="geo222-help">Cerrar</button></p></div>
 <p>Se usa el barrio de la ficha. Cada búsqueda cuenta una vez por barrio, aunque visite varios anuncios. Puede aparecer en más de un barrio. Las filas no se suman.</p>
 <?php if($geoUnits): ?>
-<div class="scroll"><table data-guide="geoUnits"><thead><tr><th>Barrio</th><th>Búsquedas con ficha</th><th>Inmuebles</th><th>Referencia líder</th><th>Tipo</th><th>Búsquedas del líder</th><th>Concentración</th></tr></thead><tbody>
+<div class="scroll"><table data-guide="geoUnits"><thead><tr><th>Barrio</th><th>Búsquedas con ficha</th><th>Inmuebles</th><th>Código del inmueble líder</th><th>Tipo</th><th>Búsquedas del líder</th><th>Concentración</th></tr></thead><tbody>
 <?php foreach($geoUnits as $g): ?>
-<tr><td><?= $h($g['zone']) ?></td><td><?= $number($g['total']) ?></td><td><?= $number($g['units']) ?></td><td><?= $h((string)$g['ref']) ?><?= $g['ties']>1?' · empate entre '.$g['ties']:'' ?></td><td><?= $h($g['type']) ?></td><td><?= $number($g['n']) ?></td><td><?= $shareOf($g['n'],$g['total']) ?><span class="geo-bar" style="width:<?= 100*$g['n']/$g['total'] ?>%"></span></td></tr>
+<tr><td><?= $h($g['zone']) ?></td><td><?= $number($g['total']) ?></td><td><?= $number($g['units']) ?></td><td><?= $g['code']!==null?'#'.$h($g['code']):'Por verificar' ?><?= $g['ties']>1?' · empate entre '.$g['ties']:'' ?></td><td><?= $h($g['type']) ?></td><td><?= $number($g['n']) ?></td><td><?= $shareOf($g['n'],$g['total']) ?><span class="geo-bar" style="width:<?= 100*$g['n']/$g['total'] ?>%"></span></td></tr>
 <?php endforeach ?>
 </tbody></table></div>
 <?php elseif($geoData): ?><p>Sin referencias conciliadas con barrio para calcular la concentración.</p><?php endif ?>

@@ -14,3 +14,13 @@ foreach([true,false] as $sales){
     if($b['identified']!==2||$b['people']!==1||$b['repeated']!==1||$b['linked']!==2||$b['properties']!==1||$b['list'][0]['n']!==2||$b['media']['Web']!==['first'=>1,'task'=>1]||$b['media']['Sin dato']['task']!==1||str_contains(json_encode($b),'stable-01'))throw new RuntimeException('Error de deduplicación');
 }
 echo "Comportamiento verificado en ambas líneas\n";
+
+$stock=['corte'=>['fecha'=>'2026-01-31','ventana_desde'=>'2026-01-01'],'inmuebles'=>[]];
+foreach([['i_a','123',null],['i_b','234','235'],['i_c',null,456],['i_d','777',null],['i_e','777',null],['i_f','i_f',null]] as [$ref,$code,$promo]){
+    $stock['inmuebles'][]=['ref'=>$ref,'codigo_inmueble'=>$code,'promocion'=>['codigo'=>$promo],'modalidad'=>'mixta','barrio'=>'Centro'];
+}
+$index=App\Services\MarketDemandAttributes::index($stock,'2026-01-01','2026-01-31',false);
+if(array_column($index,'codigo_inmueble')!==['123','456'])throw new RuntimeException('Código ambiguo');
+$ad=['demanda'=>['anuncios_relacionados'=>[['ref'=>'i_a','relacion'=>'consultado']]]];
+$codes=App\Services\MarketBehavior::summarize([[$ad],[$ad]],$index);
+if($codes['concentration'][0]['code']!=='123'||$codes['list'][0]['code']!=='123')throw new RuntimeException('Código comercial');
