@@ -27,6 +27,15 @@ if(isset($notice[$taskStatus??''])):?><p role="status" class="warn"><?= $notice[
 $controlYear=max($year,\App\Services\MarketUnmet::CONTROL_START);
 ?>
 <?php require __DIR__.'/mercados_acciones221.php'; ?>
+<?php if(!empty($now223)): ?>
+<details id="acciones223"><summary>2.2.3 · Estrategias por medio · <?= $h($label) ?> · <?= $year+1 ?></summary>
+<p>Referencia de <?= $h($range) ?> <?= $year ?>. Los medios provisionales requieren validación antes de asignar presupuesto.</p>
+<div class="scroll"><table><thead><tr><th>Estrategia</th><th>Acción de Mercadeo</th><th>Indicador</th></tr></thead><tbody>
+<tr><td>Convertir el volumen</td><td class="wrap">En el medio con más búsquedas, <?= $h($leader223($now223,0)) ?>, probar dos versiones de las fichas con <?= $sales?'precio de venta y opciones de financiación verificadas':'canon total, administración y disponibilidad confirmada' ?>.</td><td><?= $sales?'Ofertas y ventas':'Estudios y entregas' ?> por 100 búsquedas en cada versión</td></tr>
+<tr><td>Repetir lo que funciona</td><td class="wrap">Revisar el medio con más negocios, <?= $h($leader223($now223,1)) ?>. Identificar qué perfiles cerraron y probar el mismo segmento en otro medio con un grupo comparable.</td><td>Conversión y costo por cierre con origen confirmado</td></tr>
+<tr><td>Validar la procedencia</td><td class="wrap">Conciliar con Llamadas el primer contacto de los negocios provisionales. Conservar los demás portales como contactos secundarios.</td><td>Porcentaje de búsquedas con primer contacto identificado</td></tr>
+</tbody></table></div></details>
+<?php endif ?>
 <details id="intervenciones23"><summary>2.3 · Intervenciones de control desde <?= \App\Services\MarketUnmet::CONTROL_START ?> · <?= $sales?'Ventas':'Arriendos' ?></summary>
 <p>Mercadeo revisa las excepciones con Comercial. Usar la tarea de origen y dejar evidencia allí para evitar duplicarla. La detección automática está pendiente de validar con la API.</p>
 <div class="scroll"><table><thead><tr><th>Control</th><th>Intervención de Mercadeo</th><th>Meta</th></tr></thead><tbody>

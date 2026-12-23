@@ -5,9 +5,9 @@ namespace App\Services;
 final class MarketBehavior
 {
     /** Only aggregates leave the server. One chain per eligible search. */
-    public static function summarize(array $chains,array $index):array
+    public static function summarize(array $chains,array $index,bool $sales=false):array
     {
-        $people=$refs=$media=$byZone=[];
+        $wins=$people=$refs=$media=$byZone=[];
         $identified=$first=$linked=$withAds=$repeated=0;
         foreach($chains as $chain){
             $clients=$origins=$ads=[];
@@ -36,6 +36,8 @@ final class MarketBehavior
             }
             $media[$source]??=['first'=>0,'task'=>0];
             $media[$source][count($origins)===1?'first':'task']++;
+            $wins[$source]??=['first'=>0,'task'=>0];
+            if(MarketDemandTrend::outcome($chain,[],$sales)==='won')$wins[$source][count($origins)===1?'first':'task']++;
             if($ads)$withAds++;
             $matched=false;
             $seenZones=[];
@@ -75,6 +77,6 @@ final class MarketBehavior
                 'code'=>$index[$top[0]]['codigo_inmueble']??null,'type'=>$index[$top[0]]['tipo']??'Sin dato','ties'=>count($top),'n'=>$n];
         }
         usort($concentration,static fn($a,$b)=>$b['total']<=>$a['total'] ?: strcmp($a['zone'],$b['zone']));
-        return compact('concentration','clients','repeated','identified','first','media','withAds','linked','list')+['people'=>count($people),'properties'=>count($refs)];
+        return compact('concentration','clients','repeated','identified','first','media','wins','withAds','linked','list')+['people'=>count($people),'properties'=>count($refs)];
     }
 }

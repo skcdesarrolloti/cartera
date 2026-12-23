@@ -62,6 +62,7 @@ final class MarketDemandProfile
                     $date<sprintf('%04d-%02d',$year,$from) || $date>sprintf('%04d-%02d',$year,$to))return $result;
                 $rows[$id]=array_intersect_key($row,array_flip(['creada','id_busqueda','estado','cierre','controles','resultado_busqueda']));
                 if(!$volumeOnly)$rows[$id]+=array_intersect_key($row,['demanda'=>1,'medio'=>1]);
+                else $rows[$id]+=array_intersect_key($row,['id'=>1,'medio'=>1,'medio_primer_contacto'=>1]);
                 if($audit)$rows[$id]+=array_intersect_key($row,array_flip(['id','id_cliente_anonimo','medio_primer_contacto']));
                 if(!$volumeOnly){
                     $rows[$id]['responsable']=array_intersect_key($row['responsable']??[],['id_empleado'=>1,'nombre'=>1]);
@@ -88,7 +89,7 @@ final class MarketDemandProfile
         return $result;
     }
 
-    /** El comparativo solo requiere el mes y el desenlace de cada búsqueda. */
+    /** El comparativo requiere el mes, el medio y el desenlace de cada búsqueda. */
     public static function comparisonVolume(array $rows,bool $sales):array
     {
         $chains=$latest=$months=$outcomes=$crosses=[];
@@ -110,7 +111,7 @@ final class MarketDemandProfile
             $crosses[]=['month'=>[$date,'task'],'count'=>$n,'area'=>['','missing'],
                 'type'=>['','missing'],'budget'=>['','missing']];
         }
-        return ['count'=>count($latest),'outcomes'=>$outcomes,'crosses'=>$crosses];
+        return ['behavior'=>MarketBehavior::summarize($chains,[],$sales),'count'=>count($latest),'outcomes'=>$outcomes,'crosses'=>$crosses];
     }
 
     private static function decode(array $pair):array
@@ -328,7 +329,7 @@ final class MarketDemandProfile
         }
         unset($district);
         usort($districts,static fn($a,$b)=>($b['direct']+$b['note'])<=>($a['direct']+$a['note']) ?: $order($a,$b) ?: strcasecmp($a['name'],$b['name']));
-        return ['quality21'=>MarketQuality21::result($quality21),'unmet'=>$unmet,'behavior'=>$supply===null?[]:MarketBehavior::summarize($chains,$index??[]),'count'=>count($latest),'coverage'=>$index!==null,'scenario'=>DemandTimeScenario::calculate($simulationRows)]+compact('typed','located','open','priced','complete','segments','zones','sources','conflicts','districts','attributes','crosses','types','budgets','levels','directProfiles','outcomes','timingGroups');
+        return ['quality21'=>MarketQuality21::result($quality21),'unmet'=>$unmet,'behavior'=>$supply===null?[]:MarketBehavior::summarize($chains,$index??[],$sales),'count'=>count($latest),'coverage'=>$index!==null,'scenario'=>DemandTimeScenario::calculate($simulationRows)]+compact('typed','located','open','priced','complete','segments','zones','sources','conflicts','districts','attributes','crosses','types','budgets','levels','directProfiles','outcomes','timingGroups');
     }
 
     private static function cross(array $attrs,array $values,array $origin,array $segment,string $band,bool $sales):array

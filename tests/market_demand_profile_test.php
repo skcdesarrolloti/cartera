@@ -157,3 +157,11 @@ foreach(['arriendo'=>$trendHtml,'venta'=>$report] as $operation=>$rendered){
 }
 checkDemand(str_contains($report,'Contraste con Valores de negocios') && !str_contains(explode('id="acciones-mercadeo"',$report)[0],'Preparar la demanda de'));
 checkDemand(App\Services\MarketDemandTrend::outcome([],['estado'=>['grupo'=>'perdida'],'cierre'=>['causa_inferida'=>['motivo'=>'sin respuesta']]],false)==='silent');
+
+$previousBehavior=$profile['search']['behavior']=['first'=>1,'media'=>['Prueba'=>['first'=>1,'task'=>2]],'wins'=>['Prueba'=>['first'=>1,'task'=>0]]];
+$comparison=[1];$behavior=$previousBehavior;$search=['count'=>3];
+ob_start();
+require __DIR__.'/../app/Views/finanzas/partials/mercados_medios223.php';
+$render223=ob_get_clean();
+checkDemand(str_contains($render223,'Prueba (3)')&&str_contains($render223,'Prueba (1)')&&str_contains($render223,'● 0,0 %'));
+checkDemand(str_contains($signal223(2,1),'▼ -50,0 %')&&str_contains($signal223(1,2),'▲ +100,0 %')&&$signal223(null,2)==='—');

@@ -15,7 +15,7 @@ $annualUrl='?'.http_build_query(['view'=>'markets','focus'=>'demand','trend'=>1,
 <h2>2.2 Comportamiento de la demanda · <?= $label ?> · <?= $h($range) ?> <?= $year ?></h2>
 <div data-report-market="seguimiento" hidden></div>
 <?php
-$panels=['history'=>'2.2.1 Evolución y estacionalidad','geo'=>'2.2.2 Concentración geográfica','media'=>'Medios de procedencia','clients'=>'Clientes recurrentes','listings'=>'Inmuebles más consultados','pivot'=>'Tabla dinámica'];
+$panels=['history'=>'2.2.1 Evolución y estacionalidad','geo'=>'2.2.2 Concentración geográfica','media'=>'2.2.3 Medios de procedencia','clients'=>'Clientes recurrentes','listings'=>'Inmuebles más consultados','pivot'=>'Tabla dinámica'];
 $questions=['history'=>'¿Qué meses crecen o caen frente al año anterior?','geo'=>'¿Dónde se concentra la demanda?','media'=>'¿Qué medios originan búsquedas?','clients'=>'¿Cuántos clientes realizan varias búsquedas?','listings'=>'¿Qué inmuebles reciben consultas de distintas búsquedas?','pivot'=>'¿Cómo se relacionan las características y los resultados?'];
 ?>
 <style>
@@ -104,7 +104,7 @@ $changeLabel=static fn($a,$b)=>$a?($b>$a?'+':'').number_format(100*($b-$a)/$a,1,
  const root=document.getElementById('comportamiento');
  const buttons=root.querySelectorAll('[data-trend]');
  function select(button){
-   root.querySelector('[data-report-market="seguimiento"]').hidden=['history','geo'].includes(button.dataset.trend);
+   root.querySelector('[data-report-market="seguimiento"]').hidden=['history','geo','media'].includes(button.dataset.trend);
    const current=new URL(location.href);
    current.searchParams.set('tab22',button.dataset.trend);
    history.replaceState(history.state,'',current);

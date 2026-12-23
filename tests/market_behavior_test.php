@@ -38,3 +38,18 @@ foreach([false,true] as $sale){
     if($short['count']!==1736||count($short['crosses'])!==11||$summary($short)!=$summary($full))
         throw new RuntimeException('Diferencia en la comparación anual');
 }
+
+foreach([false,true] as $sales){
+    $win=['estado'=>['comercial'=>$sales?'Vendido':'Entregado']];
+    $sample=[
+        ['creada'=>'2026-01-02','id_busqueda'=>'a','medio'=>'Web']+$win,
+        ['creada'=>'2026-01-01','id_busqueda'=>'a','medio'=>'Portal']+$win,
+        ['creada'=>'2026-01-01','id_busqueda'=>'b','medio_primer_contacto'=>'Aviso']+$win,
+        ['creada'=>'2026-01-01','id_busqueda'=>'c','medio_primer_contacto'=>'Aviso'],
+        ['creada'=>'2026-01-02','id_busqueda'=>'c','medio_primer_contacto'=>'Web']+$win,
+    ];
+    $short=MarketDemandProfile::comparisonVolume($sample,$sales)['behavior'];
+    $full=MarketDemandProfile::profile($sample,$sales,null,null,[])['behavior'];
+    if($short['wins']!==$full['wins']||$short['wins']['Portal']['task']!==1||$short['wins']['Aviso']['first']!==1
+        ||$short['wins']['Por conciliar']['task']!==1||count($short['wins'])!==3)throw new RuntimeException('Medios por búsqueda');
+}

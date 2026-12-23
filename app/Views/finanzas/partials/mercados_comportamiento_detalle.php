@@ -5,15 +5,7 @@ $behavior=$search['behavior']??[];
 <?php require __DIR__.'/mercados_geo222.php'; ?>
 </div>
 <div id="trend-media" data-trend-panel hidden>
-<p>¿Qué medios aportan búsquedas? Cada búsqueda cuenta una vez. Si falta el origen, usamos el medio de la primera tarea del período como referencia provisional.</p>
-<?php if($behavior):?>
-<p>Primer contacto informado por la API en <strong><?= $number($behavior['first']) ?> de <?= $number($search['count']) ?></strong>. La columna provisional no permite atribuir inversión por portal.</p>
-<div class="scroll"><table data-guide="channels"><thead><tr><th>Medio</th><th>Primer contacto</th><th>Provisionales</th><th>Búsquedas</th><th>Del total</th></tr></thead><tbody>
-<?php foreach($behavior['media'] as $source=>$counts):?>
-<tr><td><?= $h($source) ?></td><td><?= $number($counts['first']) ?></td><td><?= $number($counts['task']) ?></td><td><?= $number(array_sum($counts)) ?></td><td><?= $shareOf(array_sum($counts),$search['count']) ?></td></tr>
-<?php endforeach ?></tbody></table></div>
-<p>La tabla dinámica usa el medio de la última tarea para analizar la gestión. Puede diferir del origen.</p>
-<?php else:?><p>Medios pendientes de consulta.</p><?php endif ?>
+<?php require __DIR__.'/mercados_medios223.php'; ?>
 </div>
 <div id="trend-clients" data-trend-panel hidden>
 <p>¿Cuántas personas registraron dos o más búsquedas distintas en esta línea y período?

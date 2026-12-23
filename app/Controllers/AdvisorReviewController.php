@@ -400,6 +400,7 @@ final class AdvisorReviewController
                     catch(\Throwable){$trendDeals=[];}
                     try{
                         $prior=\App\Services\MarketDemandProfile::load($year-1,$m?:1,$m?:$cut,$sales,true);
+                        $previousBehavior=$prior['search']['behavior']??[];
                         $previousTrend=\App\Services\MarketDemandTrend::summarize($prior['search']??[],$year-1,$m?:1,$m?:$cut);
                     }catch(\Throwable){error_log('Comparación interanual de demanda pendiente');}
                 }
