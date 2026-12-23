@@ -1,5 +1,5 @@
 <h3>2.2.3 · Medios de procedencia · <?= $h($label) ?> · <?= $h($range) ?> <?= $year ?></h3>
-<p>¿Qué medios atraen más búsquedas y cuáles aportan más <?= $sales?'ventas':'entregas' ?>? Comparamos los mismos meses cerrados de ambos años.</p>
+<?php $guide22('media',$sales); ?>
 <?php
 if(empty($behavior['wins'])){echo '<p>Medios pendientes de consulta.</p>';return;}
 $prev223=!empty($comparison)&&!empty($previousBehavior['wins'])?$previousBehavior:null;

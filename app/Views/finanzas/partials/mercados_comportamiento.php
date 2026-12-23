@@ -1,4 +1,5 @@
 <?php
+require __DIR__.'/mercados_guia22.php';
 $shareOf=static fn($n,$total)=>$total?number_format(100*$n/$total,1,',','.').' %':'—';
 $trend=$closed&&$search?\App\Services\MarketDemandTrend::summarize($search,$year,$m?:1,$m?:$cut):[];
 
@@ -29,7 +30,7 @@ $questions=['history'=>'¿Qué meses crecen o caen frente al año anterior?','ge
 <?php if(!$trend):?>
 <?php foreach($questions as $key=>$question):?>
 <div id="trend-<?= $key ?>" data-trend-panel <?= $key==='history'?'':'hidden' ?>>
-<?php if($key==='history')require __DIR__.'/mercados_contexto221.php';
+<?php $guide22($key,$sales);if($key==='history')require __DIR__.'/mercados_contexto221.php';
 if($key==='geo'):require __DIR__.'/mercados_geo222.php';else: ?>
 <p><?= $question ?> <button type="button" class="deal-question" popovertarget="empty-help-<?= $key ?>" aria-label="Explicar <?= $panels[$key] ?>">?</button></p>
 <div id="empty-help-<?= $key ?>" class="deal-note" popover>Selecciona un período cerrado y actualiza el 2.2. Solo se cuentan búsquedas verificadas de <?= $label ?>. Un período pendiente no equivale a cero.<p><button type="button" popovertarget="empty-help-<?= $key ?>">Cerrar</button></p></div>
@@ -93,7 +94,7 @@ $changeLabel=static fn($a,$b)=>$a?($b>$a?'+':'').number_format(100*($b-$a)/$a,1,
 </div>
 <?php require __DIR__.'/mercados_comportamiento_detalle.php'; ?>
 <div id="trend-pivot" data-trend-panel hidden>
-<p><?= $questions['pivot'] ?> Elige filas y columnas. Cada búsqueda cuenta una vez en el período.</p>
+<?php $guide22('pivot',$sales); ?>
 <?php if(isset($search['crosses'][0]['outcome'])):?>
 <?php $auditPivot=true;require __DIR__.'/mercados_perfiles_barrio.php';unset($auditPivot); ?>
 <?php else:?><p>Actualiza el 2.2 para cargar el detalle de resultados.</p><?php endif ?>

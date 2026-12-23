@@ -68,7 +68,17 @@ if(!empty($loss['resolved'])): ?>
 <?php endif;
 ?>
 <div data-section23="resumen">
-<p>Los porcentajes usan todas las búsquedas únicas de esta línea y período. Cada búsqueda queda en un solo estado.</p>
+<div style="padding:12px 14px;background:#f1f7fa;border-radius:8px;margin:12px 0">
+<strong>Generalidades · ¿Qué necesidades quedaron sin resolver en SKC?</strong>
+<p><b>Objetivo de SKC.</b> Distinguir las oportunidades perdidas de las que todavía pueden retomarse y saber qué evidencia respalda cada explicación.</p>
+<details><summary style="cursor:pointer;color:#006d66;font-weight:600">Definición, alcance y guía de lectura</summary>
+<p><b>Definición.</b> Estudiamos las necesidades registradas de <?= $sales?'compradores':'arrendatarios' ?> que SKC no logró concretar. El resumen incluye también las búsquedas con negocio y las abiertas para poder comparar los resultados.</p>
+<p><b>Alcance.</b> Cada búsqueda cuenta una sola vez en la línea y período, aunque tenga varias tareas. Si hay un negocio vinculado, prevalece sobre un cierre anterior. El desenlace puede actualizarse después del corte.</p>
+<p><b>Cómo interpretar los datos.</b> Los porcentajes de los cinco estados se calculan sobre todas las búsquedas únicas. Para conocer el peso de una causa, la base cambia a las pérdidas registradas. Separe los motivos confirmados de los indicios del equipo.</p>
+<p><b>Ejemplo ilustrativo.</b> De 100 búsquedas, 20 figuran como perdidas y en 5 se confirmó que el precio superaba el presupuesto. Esas 5 representan el 25 % de las pérdidas y el 5 % de la demanda total.</p>
+<p><b>Utilidad para Mercadeo.</b> Una postergación puede retomarse. Si el cliente dejó de responder y se desconoce el motivo, el caso queda por confirmar. Antes de atribuir una pérdida al precio o al inventario, compruebe qué pidió el cliente y qué se le ofreció.</p>
+</details>
+</div>
 <h3>¿Qué pasó con las <?= $number($base23) ?> búsquedas únicas? <?= $explainer('Se agrupan todas las tareas del mismo id de búsqueda dentro de la línea y período. Un negocio vinculado prevalece sobre un cierre anterior. Se usa el desenlace de Reportes cuando existe y la última tarea como respaldo.') ?></h3>
 <div class="cards23">
 <?php foreach(MarketUnmet::STATES as $id23=>$name23): ?>

@@ -8,6 +8,7 @@ $behavior=$search['behavior']??[];
 <?php require __DIR__.'/mercados_medios223.php'; ?>
 </div>
 <div id="trend-clients" data-trend-panel hidden>
+<?php $guide22('clients',$sales); ?>
 <p>¿Cuántas personas registraron dos o más búsquedas distintas en esta línea y período?
 <button class="deal-question" type="button" popovertarget="return-info" aria-label="Explicar cliente recurrente">?</button></p>
 <div class="deal-note" id="return-info" popover>Una persona con dos búsquedas distintas cuenta como recurrente. Varias tareas, barrios o inmuebles de una sola búsqueda cuentan una vez. Para medirlo hace falta una clave anónima estable por cliente.<p><button type="button" popovertarget="return-info" popovertargetaction="hide">Cerrar</button></p></div>
@@ -28,6 +29,7 @@ $behavior=$search['behavior']??[];
 <?php else:?><p class="warn">Pendiente de API · No se recibió una clave anónima utilizable para vincular búsquedas de una misma persona. La recurrencia se desconoce.</p><?php endif ?>
 </div>
 <div id="trend-listings" data-trend-panel hidden>
+<?php $guide22('listings',$sales); ?>
 <?php if(!empty($behavior['lookup'])&&!empty($mayUpdate)&&empty($personalLine))require __DIR__.'/mercados_ficha225.php'; ?>
 <p>¿Qué inmuebles atrajeron al menos dos búsquedas distintas? Se excluyen anuncios únicamente cotizados. Una búsqueda puede consultar varios inmuebles.</p>
 <?php if($behavior):?>
