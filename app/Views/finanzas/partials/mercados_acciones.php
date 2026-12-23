@@ -15,7 +15,8 @@
 <a href="#caracterizacion">Volver al 2.1</a>
 <a href="#comportamiento">Ver el 2.2</a>
 <a href="#insatisfecha">Ver el 2.3</a>
-<a href="#potencial">Ver el 2.4</a>
+<a href="#invisible24">2.4A Demanda invisible</a>
+<a href="#demostrado24">2.4B Potencial demostrado</a>
 <a href="<?= $h($to('markets','#acuerdos')) ?>">Seguimiento de compromisos</a>
 </nav>
 

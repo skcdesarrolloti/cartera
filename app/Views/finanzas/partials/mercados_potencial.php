@@ -1,29 +1,24 @@
 <?php $potential24=$profile['potential']??[]; ?>
-<section id="potencial" hidden>
+<section id="invisible24" hidden>
 <style>
-#potencial nav,#potencial .options24{display:flex;flex-wrap:wrap;gap:12px;margin:14px 0}
-#potencial .options24 input{max-width:150px;display:block}
-#potencial .heat24{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px}
-#potencial button{background:#edf4fa;color:#14395a;border:1px solid #c6dbe9;border-radius:8px;text-align:left;padding:12px}
-#potencial button[aria-pressed=true]{outline:2px solid #12578a}
-#potencial button small{display:block;margin-top:6px}
-#potencial .heat24 button:nth-child(1){background:#ffebce}
-#potencial .heat24 button:nth-child(2){background:#d8f4ef}
-#potencial .scroll{max-height:42vh;overflow:auto}
-#potencial th{position:sticky;top:0;background:#e9f3fa}
-#potencial summary{cursor:pointer;color:#165680}
+:is(#invisible24,#demostrado24) nav,:is(#invisible24,#demostrado24) .options24{display:flex;flex-wrap:wrap;gap:12px;margin:14px 0}
+:is(#invisible24,#demostrado24) .options24 input{max-width:150px;display:block}
+:is(#invisible24,#demostrado24) .heat24{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px}
+:is(#invisible24,#demostrado24) button{background:#edf4fa;color:#14395a;border:1px solid #c6dbe9;border-radius:8px;text-align:left;padding:12px}
+:is(#invisible24,#demostrado24) button[aria-pressed=true]{outline:2px solid #12578a}
+:is(#invisible24,#demostrado24) button small{display:block;margin-top:6px}
+:is(#invisible24,#demostrado24) .heat24 button:nth-child(1){background:#ffebce}
+:is(#invisible24,#demostrado24) .heat24 button:nth-child(2){background:#d8f4ef}
+:is(#invisible24,#demostrado24) .scroll{max-height:42vh;overflow:auto}
+:is(#invisible24,#demostrado24) th{position:sticky;top:0;background:#e9f3fa}
+:is(#invisible24,#demostrado24) summary{cursor:pointer;color:#165680}
 </style>
 <nav aria-label="Operación de demanda potencial">
 <?php foreach(['arriendo'=>'Arriendos','venta'=>'Ventas'] as $op24=>$label24): ?>
-<a class="btn <?= $line===$op24?'active':'' ?>" href="?<?= $h(http_build_query(['view'=>'markets','focus'=>'demand','line'=>$op24,'year'=>$year,'month'=>$m])) ?>#potencial"><?= $label24 ?></a>
+<a class="btn <?= $line===$op24?'active':'' ?>" href="?<?= $h(http_build_query(['view'=>'markets','focus'=>'demand','line'=>$op24,'year'=>$year,'month'=>$m])) ?>#invisible24"><?= $label24 ?></a>
 <?php endforeach ?>
 </nav>
-<h2>2.4 Demanda invisible y potencial · <?= $sales?'Ventas':'Arriendos' ?> · <?= $h($range) ?> <?= $year ?></h2>
-<nav aria-label="Perspectivas del 2.4">
-<button type="button" aria-controls="invisible24" aria-pressed="true">Demanda invisible</button>
-<button type="button" aria-controls="demostrado24" aria-pressed="false">Potencial comercial demostrado</button>
-</nav>
-<div id="invisible24">
+<h2>2.4A Demanda invisible · <?= $sales?'Ventas':'Arriendos' ?> · <?= $h($range) ?> <?= $year ?></h2>
 <p><b>¿Dónde tenemos poca presencia?</b> Compara la oferta al cierre con las búsquedas del período. Pocas consultas pueden reflejar poca exposición. El tamaño de la demanda aún no observada sigue por medir.</p>
 <a href="?view=markets&amp;focus=demand&amp;line=<?= $line ?>&amp;year=<?= max($year,\App\Services\MarketPilot::YEAR) ?>&amp;month=<?= $m ?>&amp;trend=1#campaigns24">Ver campañas piloto en Acciones de Mercadeo →</a>
 <?php if(!$closed): ?><p>Sin meses cerrados para esta selección. Elige un período cerrado.</p>
@@ -36,18 +31,19 @@
 <p>Cada búsqueda figura una sola vez en el total y una vez en cada barrio aceptado. No sumes las filas. Se prioriza el barrio pedido, luego la nota y finalmente el anuncio. El tipo más frecuente también puede inferirse. Sin señal significa que no se pudo asociar una búsqueda al barrio.</p>
 </details>
 <nav aria-label="Análisis del potencial">
-<button type="button" data-view24="map" aria-pressed="true">Potencial por barrio</button>
+<button type="button" data-view24="map" aria-pressed="true">Presencia por barrio</button>
 <button type="button" data-view24="value" aria-pressed="false">Estrato y <?= $sales?'precio':'canon' ?> por m²</button>
 </nav>
 <div class="options24">
 <label>Tipo de inmueble<select id="type24"><option value="">Todos</option></select></label>
 <label>Estrato<select id="stratum24"><option value="">Todos</option><option>3 y 4</option><option>5 y 6</option><?php foreach(range(1,6) as $e24): ?><option><?= $e24 ?></option><?php endforeach ?><option>Sin dato</option></select></label>
 <label>Amoblamiento<select id="furniture24"><option value="">Todos</option><option>Sin amoblar</option><option>Amoblado</option><option>Parcial</option><option>Sin confirmar</option></select></label>
+<label>Área (m²)<select data-filter24="area_m2"><option value="">Todas</option></select></label>
 <label>Buscar barrio<input id="find24" type="search" placeholder="Nombre"></label>
 <button type="button" id="reset24">Limpiar filtros</button>
 </div>
-<details><summary>Más filtros · Destinación, área, habitaciones, baños y parqueaderos</summary>
-<div class="options24"><?php foreach(['destinacion'=>'Destinación','area_m2'=>'Área (m²)','habitaciones'=>'Habitaciones','banos'=>'Baños','parqueaderos'=>'Parqueaderos'] as $key24=>$filter24): ?>
+<details><summary>Más filtros · Destinación, habitaciones, baños y parqueaderos</summary>
+<div class="options24"><?php foreach(['destinacion'=>'Destinación','habitaciones'=>'Habitaciones','banos'=>'Baños','parqueaderos'=>'Parqueaderos'] as $key24=>$filter24): ?>
 <label><?= $filter24 ?><select data-filter24="<?= $key24 ?>"><option value="">Todos</option></select></label>
 <?php endforeach ?></div>
 <p>Se comparan los valores registrados. Elegir un dato concreto excluye fichas sin ese dato. Las necesidades pueden incluir indicios de notas y anuncios.</p></details>
@@ -68,9 +64,9 @@
 <h3><?= $sales?'Precio de venta':'Canon mensual' ?> por m² de la oferta disponible · COP</h3>
 <p id="mix24"></p>
 <details><summary>? Cómo comparar segmentos y decidir dónde crecer</summary>
-<p>Compara el mismo tipo y amoblamiento. Se divide el <?= $sales?'precio de oferta':'canon de ficha' ?> entre el área en m² de cada inmueble con ambos valores positivos. La mediana es el valor central. La variación compara contra la mediana de estratos 3 y 4 del mismo tipo y amoblamiento en las zonas seleccionadas, antes del filtro de estrato. Exige tres valores por grupo. Los datos sin confirmar quedan separados.</p>
-<p>La participación usa todos los disponibles del tipo y amoblamiento en las zonas seleccionadas, incluidos los de estrato desconocido. Los valores de ficha pueden haber cambiado desde el corte. <?= $sales?'El precio final de venta':'El canon efectivamente contratado por m²' ?> está pendiente de conciliación. Un precio anunciado mayor por sí solo no garantiza mejor colocación.</p></details>
-<div class="scroll"><table><thead><tr><th>Tipo</th><th>Amoblamiento</th><th>Estrato</th><th>Disponibles</th><th>Participación</th><th>Con valor/m²</th><th>Mediana/m²</th><th>Vs. 3 y 4</th></tr></thead><tbody></tbody></table></div>
+<p>Compara el mismo tipo, destino, rango de área y amoblamiento. Se divide el <?= $sales?'precio de oferta':'canon de ficha' ?> entre el área en m² de cada inmueble con ambos valores positivos. La mediana es el valor central. La variación compara contra la mediana de estratos 3 y 4 del mismo tipo, destino, rango de área y amoblamiento en las zonas seleccionadas, antes del filtro de estrato. Exige tres valores por grupo. Los datos sin confirmar quedan separados.</p>
+<p>La participación usa todos los disponibles del tipo, destino, rango de área y amoblamiento en las zonas seleccionadas, incluidos los de estrato desconocido. Los valores de ficha pueden haber cambiado desde el corte. <?= $sales?'El precio final de venta':'El canon efectivamente contratado por m²' ?> está pendiente de conciliación. Un precio anunciado mayor por sí solo no garantiza mejor colocación.</p></details>
+<div class="scroll"><table><thead><tr><th>Tipo</th><th>Destino</th><th>Amoblamiento</th><th>Área m²</th><th>Estrato</th><th>Disponibles</th><th>Participación</th><th>Con valor/m²</th><th>Mediana/m²</th><th>Vs. 3 y 4</th></tr></thead><tbody></tbody></table></div>
 </div>
 <p><small>Reportes Gerenciales · Directorio de barrios, cobertura de oferta y detalle de conversión de tickets.</small></p>
 <script>
@@ -78,7 +74,7 @@
 const zones=<?= json_encode($potential24['zones'],JSON_HEX_TAG|JSON_INVALID_UTF8_SUBSTITUTE) ?>;
 const signals=<?= json_encode($potential24['signals'],JSON_HEX_TAG|JSON_INVALID_UTF8_SUBSTITUTE) ?>;
 const units=<?= json_encode($potential24['units'],JSON_HEX_TAG|JSON_INVALID_UTF8_SUBSTITUTE) ?>;
-const get=s=>document.querySelector('#potencial '+s)
+const get=s=>document.querySelector('#invisible24 '+s)
 const titles=['Poca oferta y pocas búsquedas','Poca oferta con interés','Oferta por confirmar','Mayor oferta y pocas búsquedas','Mayor oferta con interés']
 const notes=['Potencial por explorar. Sin evidencia suficiente para fijar captaciones.','Hay interés observable. Revisa cuántos pidieron la zona expresamente.','La disponibilidad incierta puede cambiar la clasificación.','Conviene distinguir falta de exposición de falta de interés.','Referencia para comparar con zonas de menor presencia.']
 let selected=0
@@ -110,6 +106,5 @@ render()
 })()
 </script>
 <?php endif ?>
-</div>
-<?php require __DIR__.'/mercados_demostrado.php'; ?>
 </section>
+<?php require __DIR__.'/mercados_demostrado.php'; ?>

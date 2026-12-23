@@ -80,7 +80,9 @@ if($workArea==='month'){
     $tabs['2.1 Caracterización de la demanda']=(!empty($demandOnly)?'':$to('markets').'&focus=demand').'#caracterizacion';
     $tabs['2.2 Comportamiento de la demanda']=(isset($previousTrend)?'':$to('markets').'&focus=demand&trend=1').'#comportamiento';
     $tabs['2.3 Demanda insatisfecha']=(!empty($demandOnly)?'':$to('markets').'&focus=demand').'#insatisfecha';
-    $tabs['2.4 Demanda invisible y potencial']=(!empty($demandOnly)?'':$to('markets').'&focus=demand').'#potencial';
+    $path24=!empty($demandOnly)?'':$to('markets').'&focus=demand';
+    $tabs['2.4A Demanda invisible']=$path24.'#invisible24';
+    $tabs['2.4B Potencial comercial demostrado']=$path24.'#demostrado24';
     $tabs['Demanda y oferta']=$markets.'#objetivo-oferta';
     $tabs['Gestión del inventario']=($markets&&empty($inventoryOnly)?$markets.'&focus=inventory':'').'#inventario';
     $tabs['Captación y propietarios']=$markets.'#origenes';
@@ -127,6 +129,12 @@ foreach($tabs as $label=>$dest):?>
  if(<?= json_encode(!empty($demandOnly)) ?> && !location.hash && new URLSearchParams(location.search).get("trend")==="1")history.replaceState(null,"","#comportamiento");
  const submitLabel=year.form.querySelector("button")?.textContent;
  const mark=()=>{
+   if(location.hash==='#potencial' && document.getElementById('invisible24')){
+     const legacy=new URL(location.href)
+     legacy.hash=legacy.searchParams.get('proof')==='1'?'demostrado24':'invisible24'
+     legacy.searchParams.delete('proof')
+     history.replaceState(history.state,'',legacy)
+   }
    const key=location.hash.slice(1);
    const aliases={score:'kpi',actividad:'resumen','detalle-mes':'indicadores',documentos:'evaluacion',cupos:'portales',acuerdos:'solicitudes'};
    if(<?= json_encode($workArea==='month'&&!$sales) ?>)Object.assign(aliases,{solicitudes:'evaluacion',desarrollo:'evaluacion'});
@@ -146,7 +154,7 @@ foreach($tabs as $label=>$dest):?>
    for(const a of sub.children) a===matched?a.setAttribute('aria-current','location'):a.removeAttribute('aria-current');
    reveal(sub,matched);
    const panel=matched?.hash.slice(1);
-   if(<?= json_encode(!empty($demandOnly)) ?>)year.form.querySelector('button').textContent=panel==='potencial'?'Actualizar datos del 2.4':panel==='insatisfecha'?'Actualizar datos del 2.3':panel==='comportamiento'?'Actualizar datos del 2.2':panel==='caracterizacion'?submitLabel:'Actualizar';
+   if(<?= json_encode(!empty($demandOnly)) ?>)year.form.querySelector('button').textContent=['invisible24','demostrado24'].includes(panel)?'Actualizar datos del 2.4':panel==='insatisfecha'?'Actualizar datos del 2.3':panel==='comportamiento'?'Actualizar datos del 2.2':panel==='caracterizacion'?submitLabel:'Actualizar';
    if(<?= json_encode($view==='month'&&!$supervision&&!$sales&&empty($post)) ?>){
      const groups={actividad:'resumen',solicitudes:'evaluacion',desarrollo:'evaluacion'};
      document.querySelectorAll('[data-panel]').forEach(el=>{
@@ -210,9 +218,6 @@ foreach($tabs as $label=>$dest):?>
  form.addEventListener('submit',()=>{
 
    if(<?= json_encode($view==='markets') ?>&&document.getElementById(location.hash.slice(1))?.matches('main > section')){
-     if(location.hash==='#potencial' && document.querySelector('#demostrado24:not([hidden])')){
-       const tab=document.createElement('input');tab.type='hidden';tab.name='proof';tab.value='1';form.append(tab);
-     }
      if(location.hash==='#insatisfecha'){
        const tab=document.createElement('input');tab.type='hidden';tab.name='tab23';
        tab.value=document.querySelector('[data-unmet][aria-pressed=true]')?.dataset.unmet||'resumen';form.append(tab);

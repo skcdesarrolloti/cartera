@@ -1,4 +1,4 @@
-const getAll=s=>getRoot.querySelectorAll(s),getRoot=document.querySelector('#potencial')
+const getAll=s=>getRoot.querySelectorAll(s),getRoot=document.querySelector('#invisible24')
 const typeField=get('#type24'),strField=get('#stratum24'),furField=get('#furniture24')
 const distinct=new Map()
 const extra=[...getAll('[data-filter24]')]
@@ -67,8 +67,8 @@ function calculate(query){
    if(u.available)available++
   }
   if(!u.available)continue
-  const key=JSON.stringify([norm(u.type),u.furniture])
-  const group=groups.get(key)||{type:u.type,fur:u.furniture,n:0,base:[],levels:new Map()}
+  const key=JSON.stringify([norm(u.type),u.furniture,u.area_m2,u.destinacion])
+  const group=groups.get(key)||{type:u.type,fur:u.furniture,area:u.area_m2,use:u.destinacion,n:0,base:[],levels:new Map()}
   const segment=group.levels.get(u.stratum)||{n:0,values:[]}
   segment.n++;group.n++
   if(u.rate>0){
@@ -83,11 +83,11 @@ function calculate(query){
   const base=median(g.base)
   for(const [level,v] of [...g.levels].sort(([a],[b])=>a.localeCompare(b))){
    if(!matchLevel(level))continue
-   const m=median(v.values),delta=base&&g.base.length>=3&&v.values.length>=3&&level!=='Sin dato'&&g.fur!=='Sin confirmar'&&g.type!=='Sin dato'?pct(100*(m/base-1)):'—'
+   const m=median(v.values),delta=base&&g.base.length>=3&&v.values.length>=3&&level!=='Sin dato'&&g.fur!=='Sin confirmar'&&g.type!=='Sin dato'&&g.use!=='Sin dato'&&g.area!=='Sin dato'?pct(100*(m/base-1)):'—'
    const tr=body.insertRow()
-   for(const cell of [g.type,g.fur,level,v.n,pct(100*v.n/g.n),v.values.length,m?'$ '+Math.round(m).toLocaleString('es-CO'):'—',delta])tr.insertCell().textContent=cell
+   for(const cell of [g.type,g.use,g.fur,g.area,level,v.n,pct(100*v.n/g.n),v.values.length,m?'$ '+Math.round(m).toLocaleString('es-CO'):'—',delta])tr.insertCell().textContent=cell
   }
  }
- get('#mix24').textContent=body.rows.length?'Compara estratos 5 y 6 con la base de 3 y 4. El guion indica datos insuficientes.':'Sin oferta disponible para esta combinación.'
+ get('#mix24').textContent=body.rows.length?'Cada fila representa un rango de área. La participación se calcula dentro del mismo tipo, destino, amoblamiento y rango. El guion indica datos insuficientes.':'Sin oferta disponible para esta combinación.'
  return map.values()
 }
