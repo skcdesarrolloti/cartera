@@ -120,7 +120,7 @@
        if(!body.crosses?.length||body.crosses.reduce((n,d)=>n+d.count,0)!==body.summary.counts[0])break;
 
        data=initial.concat(prepare(body.crosses,op,y));choices(body.districts);
-       status.textContent='Comparación de '+names[line]+' '+year+' con '+title+' · meses '+from+' a '+to+'. Revisa los filtros activos.'+(body.summary.coverage?'':' Cobertura de anuncios parcial.');
+       status.textContent='Comparación de '+names[line]+' '+year+' con '+title+ ' · '+<?= $jsonPivot($range) ?>+'. Revisa los filtros activos.'+(body.summary.coverage?'':' Cobertura de anuncios parcial.');
        render();return;
      }
    }catch{}

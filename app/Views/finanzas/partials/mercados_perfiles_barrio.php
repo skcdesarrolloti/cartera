@@ -170,10 +170,11 @@ $jsonPivot=static fn($data)=>json_encode($data,JSON_HEX_TAG|JSON_UNESCAPED_UNICO
    });
    const matrix=new Map(),cols=new Map();
    const split=extended && new Set(rows.map(d=>d.business[0]+' '+d.period[0])).size>1;
+   const separate=split?['business','period'].filter(k=>!keys.includes(k)&&new Set(rows.map(d=>d[k][0])).size>1):[];
    if(extended)el('scope').textContent=split?'Comparación por negocio y año. Las tarjetas suman búsquedas de los dos grupos, no personas únicas. Los porcentajes del total usan esa suma.':'';
    let count=0,full=0,priced=0;
    for(const d of rows){
-     const n=d.count,r=group(d,row.value),c=(split?d.business[0]+' '+d.period[0]+' · ':'')+group(d,col.value);
+     const n=d.count,r=group(d,row.value),c=[...separate.map(k=>d[k][0]),group(d,col.value)].join(' · ');
      count+=n;
      if(d.level==='complete')full+=n;
      if(d.budget[1]!=='missing')priced+=n;
