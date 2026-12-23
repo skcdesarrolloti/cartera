@@ -14,6 +14,8 @@ $ad=['codigo'=>'45','ruta'=>'Ruta 1','funcionario'=>'Contacto privado','estado'=
 $test=Sync::project('fachadas','fachadas',['data'=>[$ad,$ad,['codigo'=>'46','ruta'=>null,'funcionario'=>'','es_nuevo'=>1,'es_retoque'=>0]+$ad]],0);
 $check($test['total']===2&&$test['assigned']===1&&$test['Vencido']===1&&$test['Nuevo']===1&&$test['Sin funcionario']===1&&count($test['issues'])===2);
 $check(!str_contains(json_encode($test),'privado')&&!Sync::project('fachadas','fachadas',['data'=>[[]]],0));
+$catalog=Sync::project('fachadas','fachadas',['data'=>[['barrio'=>'MANGA']+$ad,['codigo'=>46,'barrio'=>'Líbano']+$ad]],0);
+$check($catalog['conflicts']===1&&$catalog['Barrio sin ruta en catálogo']===1);
 $today='2026-12-23';
 $polygon=[[[1,2],[2,3],[3,2],[1,2]]];
 $map=Sync::project('mapa','mapa',['features'=>[[

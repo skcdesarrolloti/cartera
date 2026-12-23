@@ -179,14 +179,17 @@ document.addEventListener('DOMContentLoaded',()=>{
      add(root,'strong','Promoción · Avisos en fachada · Empresa · Corte operativo actual · '+result.time+' Bogotá')
      if(!f){add(root,'p','Lectura pendiente. No se puede confirmar la asignación de los avisos.');return}
      const missing=f.total-f.assigned
+     const gap=add(root,'p','Catálogo del '+f.date+' · '+f.unmapped+' registros sin ruta en ese corte · Avisos actuales en barrios sin ruta '+(f['Barrio sin ruta en catálogo']||0)+' · Ruta distinta '+f.conflicts+' · Por verificar '+((f['Barrio por verificar']||0)+(f['Formato de ruta por verificar']||0)))
+     gap.style.color='#ab1826'
      const alert=add(root,'p',missing+' códigos con asignación incompleta · Sin ruta del aviso '+(f['Sin ruta del aviso']||0)+' · Sin funcionario '+(f['Sin funcionario']||0))
      if(missing)alert.style.color='#ab1826'
      add(root,'p','Con ruta y funcionario registrados '+f.assigned+' de '+f.total+' ('+txt(100*f.assigned/f.total)+' %) · Meta de control 100 % · Retoques vencidos '+(f.Vencido||0)+' de '+(f.Retoque||0)+' · Nuevos '+(f.Nuevo||0))
      const box=add(root,'details')
      add(box,'summary','Revisar códigos y cálculo · '+f.issues.length+' casos')
-     add(box,'p','Se cuenta cada código una vez. Puede tener varias alertas. Revisar primero los que carecen de asignación y después los vencidos y nuevos. El funcionario registrado requiere confirmación como responsable. Control diario sin puntaje ni filtro mensual.')
-     table(box,['Código','Barrio','Revisar'],f.issues.sort((a,b)=>Number(b[2].includes('Sin '))-Number(a[2].includes('Sin '))))
-     add(root,'small','Pendiente de conciliación con la ruta maestra de cada barrio, inmuebles que requieren aviso sin registro y contactos únicos por fachada. Una ruta en el aviso no garantiza que el barrio esté asignado.')
+     add(box,'p','Se cuenta cada código una vez. Puede tener varias alertas. Revisar primero los casos de asignación y catálogo y después los vencidos y nuevos. El funcionario registrado requiere confirmación como responsable. Control diario sin puntaje ni filtro mensual.')
+     const priority=row=>/sin |catálogo|verificar/i.test(row[2])?0:row[2].includes('Vencido')?1:2
+     table(box,['Código','Barrio','Revisar'],f.issues.sort((a,b)=>priority(a)-priority(b)))
+     add(root,'small','El catálogo de referencia es manual. Pendientes en la API la ruta maestra vigente, inmuebles que requieren aviso sin registro y contactos únicos por fachada. Una ruta en el aviso no garantiza que el barrio esté asignado.')
      return
    }
    if(k==='cierres'&&root.hasAttribute('data-recovery23')){
