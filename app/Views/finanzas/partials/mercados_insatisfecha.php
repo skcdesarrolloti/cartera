@@ -24,7 +24,7 @@ $stateHelp23=[
 <style>
 #insatisfecha [hidden]{display:none!important}
 #insatisfecha nav,#insatisfecha .axes23{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
-#insatisfecha [data-summary23],#insatisfecha [data-cause23],#insatisfecha [data-impact23]{background:#f2f7fa;color:#184777;border:0;padding:8px 12px;cursor:pointer}
+#insatisfecha [data-summary23],#insatisfecha [data-cause23],#insatisfecha [data-impact23],#insatisfecha [data-pivot23]{background:#f2f7fa;color:#184777;border:0;padding:8px 12px;cursor:pointer}
 #insatisfecha [data-unmet]{background:#edf4f8;color:#184777;border:0;padding:9px 14px}
 #insatisfecha [aria-pressed=true]{background:#006d66;color:white}
 #insatisfecha .question23{padding:0;border-radius:50%;width:24px;height:24px;background:white;color:#125685;border:1px solid;cursor:pointer}
@@ -118,11 +118,31 @@ $confirmed23=($loss['sources']['Cliente']??0)+($loss['sources']['Aseguradora']??
 <?php require __DIR__.'/mercados_impacto233.php'; ?>
 </div>
 <div data-section23="tabla" hidden>
+<nav aria-label="Detalle de tabla dinámica">
+<?php foreach(['guia'=>'2.3.4.1 Generalidades','cruces'=>'2.3.4.2 Cruces de pérdidas','lectura'=>'2.3.4.3 Guía de interpretación'] as $code234=>$name234): ?>
+<button type="button" data-pivot23="<?= $code234 ?>" aria-controls="pivot23-<?= $code234 ?>" aria-pressed="<?= $code234==='cruces'?'true':'false' ?>"><?= $name234 ?></button>
+<?php endforeach ?></nav>
+<div id="pivot23-guia" hidden>
+<h3>¿Dónde se repiten las pérdidas de <?= $sales?'ventas':'arriendos' ?>?</h3>
+<p><b>Definición.</b> La tabla dinámica agrupa las búsquedas perdidas según dos características elegidas. Su objetivo es localizar patrones que Mercadeo y Comercial puedan verificar antes de intervenir.</p>
+<p><b>Alcance.</b> Se cuenta una vez cada búsqueda perdida de la línea y período elegidos. Las alternativas de barrio se conservan juntas. Se excluyen casos abiertos, sin desenlace, postergados y con negocio. La columna Total incluye las causas sin confirmar.</p>
+<p><b>Fuente.</b> Reportes Gerenciales aporta el detalle de conversión de tickets. El mes corresponde a la creación de la última tarea. El medio y el consultor corresponden a esa tarea. Estos datos por sí solos no prueban quién originó el contacto ni quién causó la pérdida.</p>
+<p><b>Utilidad.</b> Compare los resultados con la demanda del 2.1 y los motivos del 2.3.2. Para estimar montos consulte el 2.3.3. El KPI de recuperación requiere negocio y recaudo verificados.</p>
+</div>
+<div id="pivot23-cruces">
 <h3>¿Dónde se concentran las pérdidas? <?= $explainer('Cada celda cuenta búsquedas únicas. Los barrios alternativos se mantienen juntos. El consultor y el medio corresponden a la última tarea, sin atribuir responsabilidad por la pérdida.') ?></h3>
 <p>Barrio, tipo, estrato y presupuesto pueden incluir indicios del 2.1. El impacto económico utiliza solo topes declarados.</p>
 <p>Prueba con <b>Causa</b> en filas y <b>Barrio o alternativas</b> en columnas para localizar las pérdidas. Filtra por origen para separar los indicios de los motivos registrados.</p>
-<div class="axes23"><label>Filas<select id="row23"></select></label><label>Columnas<select id="col23"></select></label><label>Origen de la causa<select id="source23"><option value="">Todos</option></select></label><?= $explainer('El origen indica quién informó el motivo o si fue inferido. El medio indica por dónde llegó la tarea. El total cambia al filtrar por origen.') ?></div>
-<div class="scroll23"><table id="pivot23"></table></div>
+<div class="axes23"><label>Filas <?= $explainer('Elija qué grupos desea comparar, por ejemplo las causas o los tipos de inmueble.') ?><select id="row23"></select></label><label>Columnas <?= $explainer('Elija una segunda variable. Cada celda cuenta las pérdidas que coinciden en ambas categorías.') ?><select id="col23"></select></label><label>Origen de la causa<select id="source23"><option value="">Todos</option></select></label><?= $explainer('El origen indica quién informó el motivo o si fue inferido. El medio indica por dónde llegó la tarea. El total cambia al filtrar por origen.') ?></div>
+<p id="total234" role="status"></p>
+<div class="scroll23"><table id="pivot23" aria-label="Búsquedas perdidas por cruce seleccionado"></table></div>
+</div>
+<div id="pivot23-lectura" hidden>
+<h3>¿Cómo interpretar un cruce?</h3>
+<p><b>1. Empiece por la evidencia.</b> Cruce Causa con Origen de la causa. Una inferencia es una hipótesis. Filtrar por Cliente muestra solo lo que esa fuente permite identificar.</p>
+<p><b>2. Localice la necesidad.</b> Cruce Tipo con Presupuesto. <?= $sales?'Revise los rangos del precio de compra y contraste la financiación antes de atribuir la pérdida al valor del inmueble.':'Verifique si el tope mensual incluye la administración antes de compararlo con el canon.' ?> El presupuesto puede incluir referencias inferidas. En 2.3.3 solo cuentan montos declarados.</p>
+<p><b>3. Compare proporciones.</b> Ejemplo ilustrativo con 10 pérdidas de 100 búsquedas en un barrio y 5 de 20 en otro. El primero tiene más pérdidas y el segundo una mayor tasa, 25 % frente al 10 %. Esta tabla cuenta pérdidas. Para obtener la tasa necesita las búsquedas totales del mismo segmento y período.</p>
+<p><b>4. Valide el total.</b> Sin filtro de origen debe coincidir con las pérdidas del 2.3.1. Un cero indica ausencia de casos registrados en ese cruce. Revise la cobertura antes de sacar conclusiones.</p>
 </div>
 <p><small>Fuente · Reportes Gerenciales SKC · Detalle de conversión de tickets · Meses cerrados. Consulta el año completo para evitar duplicados entre meses.</small></p>
 <?php endif ?>

@@ -31,6 +31,7 @@ if(initialSummary)openSummary(initialSummary)
 subnav23('[data-summary23]','summary23')
 subnav23('[data-cause23]','cause23')
 subnav23('[data-impact23]','impact23')
+subnav23('[data-pivot23]','pivot23')
 const scenario=root.querySelector('#impact23-simular')
 if(scenario){
   const [scope,rate,fee,months]=scenario.querySelectorAll('select,input')
@@ -105,7 +106,8 @@ function render(){
    totals.set(b,(totals.get(b)||0)+row.n)
    n+=row.n
  }
- const cols=[...totals.keys()].sort()
+ root.querySelector('#total234').textContent=n.toLocaleString('es-CO')+' de '+rows.reduce((sum,r)=>sum+r.n,0).toLocaleString('es-CO')+' pérdidas · '+(filter.value||'Todos los orígenes')
+ const cols=[...totals.keys()].sort((a,b)=>String(a).localeCompare(String(b),'es',{numeric:true}))
  function line(parent,values,tag='td'){
    const tr=parent.insertRow()
    for(const val of values){

@@ -2,6 +2,14 @@
 require __DIR__.'/../app/autoload.php';
 use App\Services\{MarketRefresh as Sync,ReportesApi,MarketDemandProfile};
 $check=static function($v){if(!$v)throw new RuntimeException('Consulta inválida '.debug_backtrace()[0]['line']);};
+$sampleRecovery=['estado'=>'conciliado','moneda'=>'COP','negocios'=>2,'ingreso_cop'=>960000,'id'=>'omitido'];
+foreach(['arriendo','venta'] as $opRec){
+    foreach(['conciliado','parcial'] as $stateRec){
+        $recData=['lineas'=>[['linea'=>$opRec,'total'=>['recuperacion_mercadeo'=>['estado'=>$stateRec]+$sampleRecovery]]]];
+        $recOut=Sync::project('cierres','cierres',$recData,1)[$opRec]['recuperacion_mercadeo']??null;
+        $check($recOut===($stateRec==='conciliado'?['negocios'=>2,'ingreso_cop'=>960000]:null));
+    }
+}
 $today='2026-12-23';
 $polygon=[[[1,2],[2,3],[3,2],[1,2]]];
 $map=Sync::project('mapa','mapa',['features'=>[[

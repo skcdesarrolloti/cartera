@@ -44,6 +44,20 @@ endif ?>
 <?php if($year>=2027)require __DIR__.'/mercados_calidad21.php'; ?>
 <?php if($year>=\App\Services\MarketPilot::YEAR)require __DIR__.'/mercados_piloto24.php'; ?>
 <?php if($year>=\App\Services\MarketUnmet::CONTROL_START): ?>
+<details id="recovery23"><summary>2.3.3 · Valor económico de los negocios recuperados · <?= $h($goalPeriod) ?></summary>
+<p>Ingreso bruto de SKC por negocios recuperados con intervención comprobada de Mercadeo. Se mide en pesos colombianos por fecha de recaudo. La meta queda por presupuestar, sin peso en Compensación.</p>
+<div class="scroll" data-report-market="cierres" data-recovery23>
+<table><thead><tr><th>Línea</th><th>Meta en COP</th><th>Negocios únicos</th><th>Ingreso recuperado en COP</th><th>Cumplimiento</th></tr></thead>
+<tbody><?php foreach(['arriendo'=>'Arriendos','venta'=>'Ventas'] as $opRec=>$labelRec): ?>
+<tr data-op23="<?= $opRec ?>"><td><?= $labelRec ?></td><td>Por presupuestar</td><td>—</td><td>Pendiente de conciliación</td><td>Sin evaluar</td></tr>
+<?php endforeach ?></tbody></table></div>
+<details><summary>¿De dónde sale este valor y cómo se calcula?</summary>
+<p><b>Origen.</b> Comercial debe vincular la búsqueda perdida o postergada con la intervención de Mercadeo, la reactivación y el negocio posterior. Financiera verifica el recaudo y los ajustes. Sin esa cadena el resultado queda pendiente. Un cero exige que se haya conciliado el período.</p>
+<p><b>Arriendos.</b> Sume los honorarios de administración que recibió SKC en el período por los contratos recuperados. Ejemplo ilustrativo con dos contratos de $2.000.000 de canon cada uno, tarifa del 8 % y tres meses cobrados por contrato. El ingreso es 2 × $2.000.000 × 8 % × 3 = $960.000.</p>
+<p><b>Ventas.</b> Sume la comisión efectivamente cobrada que corresponde a SKC. Si se vende en $300.000.000 y SKC recibe el 2 % completo, el ingreso es $6.000.000. Si solo ha cobrado la mitad, el período registra $3.000.000.</p>
+<p><b>Control.</b> Cada negocio se cuenta una vez por período y cada recaudo una sola vez. Se descuentan devoluciones y se excluyen impuestos y valores de terceros. Los negocios mensuales pueden repetirse entre meses. El acumulado anual cuenta contratos distintos.</p>
+<p>Las tarifas de ejemplo no son metas. El presupuesto del cliente y la simulación del 2.3.3 no se suman al KPI. Cuando se apruebe la meta, el cumplimiento será ingreso recuperado dividido entre meta positiva, multiplicado por 100.</p>
+</details></details>
 <details id="control23"><summary>2.3 · Control de cierres y postergaciones · <?= $h($goalPeriod) ?></summary>
 <p>Control mensual compartido con Comercial, separado para Arriendos y Ventas. Mercadeo concilia las excepciones y Comercial completa los registros. Sin peso en Compensación.</p>
 <div class="scroll"><table><thead><tr><th>Indicador</th><th>Meta</th><th>Cálculo × 100</th><th>Arriendos</th><th>Ventas</th></tr></thead><tbody>

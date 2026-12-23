@@ -94,6 +94,12 @@ final class MarketRefresh
                     $t=$r['total']??[];if(!$t)continue;
                     $k=strtolower($r['linea']);
                     if($group==='cierres'){
+                        $rec=$t['recuperacion_mercadeo']??null;
+                        if(is_array($rec)&&($rec['estado']??'')==='conciliado'&&($rec['moneda']??'')==='COP'
+                            && is_int($rec['negocios']??null)&&$rec['negocios']>=0
+                            && is_numeric($rec['ingreso_cop']??null)&&is_finite((float)$rec['ingreso_cop'])){
+                            $rows[$k]['recuperacion_mercadeo']=$take($rec,'negocios ingreso_cop');
+                        }
                         foreach(['cierres','postergaciones','perdidas'] as $name)$rows[$k][$name]=$take($t[$name]??[],'total cumplen no_cumplen por_comprobar estado perdidas sin_causa_sustentada');
                     }else{
                         $rows[$k]['total']=$take($t,'negocios observaciones mediana_m2 mediana_dias_desde_solicitud');

@@ -173,6 +173,15 @@ document.addEventListener('DOMContentLoaded',()=>{
  function show(root,k,result){
    const [y,m,op]=initial,topic=op==='venta'?'Venta':'Arriendo'
    const all=result.items
+   if(k==='cierres'&&root.hasAttribute('data-recovery23')){
+     for(const row of root.querySelectorAll('[data-op23]')){
+       const rec=all.cierres?.[row.dataset.op23]?.recuperacion_mercadeo
+       if(result.future||result.failed?.length||!rec)continue
+       row.cells[2].textContent=txt(rec.negocios)
+       row.cells[3].textContent='$ '+Number(rec.ingreso_cop).toLocaleString('es-CO',{maximumFractionDigits:2})
+     }
+     return
+   }
    if(k==='mapa'&&root.dataset.zones222){
      root.replaceChildren()
      if(!all.mapa?.rows?.length){add(root,'p','Cartografía pendiente. Consulta los barrios en Concentración geográfica.');return}
