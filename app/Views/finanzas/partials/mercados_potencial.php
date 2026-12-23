@@ -19,6 +19,11 @@
 <?php endforeach ?>
 </nav>
 <h2>2.4 Demanda invisible y potencial · <?= $sales?'Ventas':'Arriendos' ?> · <?= $h($range) ?> <?= $year ?></h2>
+<nav aria-label="Perspectivas del 2.4">
+<button type="button" aria-controls="invisible24" aria-pressed="true">Demanda invisible</button>
+<button type="button" aria-controls="demostrado24" aria-pressed="false">Potencial comercial demostrado</button>
+</nav>
+<div id="invisible24">
 <p><b>¿Dónde tenemos poca presencia?</b> Compara la oferta al cierre con las búsquedas del período. Pocas consultas pueden reflejar poca exposición. El tamaño de la demanda aún no observada sigue por medir.</p>
 <a href="?view=markets&amp;focus=demand&amp;line=<?= $line ?>&amp;year=<?= max($year,\App\Services\MarketPilot::YEAR) ?>&amp;month=<?= $m ?>&amp;trend=1#campaigns24">Ver campañas piloto en Acciones de Mercadeo →</a>
 <?php if(!$closed): ?><p>Sin meses cerrados para esta selección. Elige un período cerrado.</p>
@@ -105,4 +110,6 @@ render()
 })()
 </script>
 <?php endif ?>
+</div>
+<?php require __DIR__.'/mercados_demostrado.php'; ?>
 </section>

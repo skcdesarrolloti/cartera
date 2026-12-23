@@ -10,13 +10,27 @@ $goal24=static fn($k)=>isset($pilotGoals[$k])?number_format($pilotGoals[$k],is_f
 $score24=!empty($reviewOnly);
 ?>
 <details id="<?= $score24?'pilot24':'campaigns24' ?>">
-<summary>2.4 · <?= $score24?'KPI de campañas piloto':'Campañas piloto por barrio' ?> · <?= $pilotName ?> · <?= $pilotYear ?></summary>
+<summary>2.4 · <?= $score24?'KPI de campañas y colocación':'Campañas y estrategias por barrio' ?> · <?= $pilotName ?> · <?= $pilotYear ?></summary>
 <?php if($pilotStatus==='unavailable'): ?>
 <p>No se pudieron leer las metas guardadas. Vuelve a consultar.</p>
 <?php else: ?>
 <p>Metas por campaña · <?= $pilotVersion?'Versión '.$pilotVersion:'Propuesta inicial' ?> · <?= $goal24('days') ?> días · <?= $goal24('impressions') ?> impresiones · <?= $goal24('clients') ?> clientes y <?= $goal24('owners') ?> propietarios calificados · <?= $goal24('captures') ?> <?= $pilotGoals['captures']===1?'captación':'captaciones' ?>.</p>
 <?php if(!$score24): ?>
 <?php if($pilotYear===MarketPilot::YEAR): ?>
+<?php if(!$sales): ?>
+<h3>Potencial comercial demostrado · estrategias propuestas</h3>
+<div class="scroll"><table><thead><tr><th>Estrategia</th><th>Acción de Mercadeo</th><th>Seguimiento</th></tr></thead><tbody>
+<?php foreach([
+['Penetrar estratos altos','Probar Crespo y Manga en estrato 5. En Bocagrande, validar demanda y rotación de estrato 6 antes de ampliar.','Participación por estrato y días en vitrina'],
+['Elevar el canon por m²','Probar apartamentos de 47 a 60 m² en Manga y alrededor de 83 m² en Crespo. Verificar área, estrato y amoblamiento.','Canon contratado por m²'],
+['Sostener volumen','Buscar apartamentos en Ternera, El Campestre y Paseo Bolívar.','Entregas y canon mensual'],
+['Diversificar','Separar campañas de locales, oficinas y bodegas por uso y superficie.','Captaciones y negocios por tipo'],
+['Reducir días en vitrina','Generar contactos desde la publicación y revisar anuncios sin respuesta.','Días hasta entrega'],
+['Expandir cobertura','Contrastar barrios con poca exposición y zonas con entregas comparables antes de ampliar la pauta.','Oportunidades calificadas por campaña']
+] as $row24): ?><tr><?php foreach($row24 as $cell24): ?><td class="wrap"><?= $h($cell24) ?></td><?php endforeach ?></tr><?php endforeach ?>
+</tbody></table></div>
+<h3>Demanda invisible · campañas piloto</h3>
+<?php endif ?>
 <div class="scroll"><table><thead><tr><th>Barrio</th><th>Tipo</th><th>Acción de Mercadeo</th></tr></thead><tbody>
 <?php foreach(MarketPilot::CAMPAIGNS[$line] as [$zone24,$type24,$action24]): ?>
 <tr><td><?= $h($zone24) ?></td><td><?= $h($type24) ?></td><td class="wrap"><?= $h($action24) ?></td></tr>
@@ -49,18 +63,31 @@ $score24=!empty($reviewOnly);
 <?php if(!$sales): ?>
 <p><b>Control de valor</b> · Aumento de la mediana del canon contratado por m² frente al mismo período del año anterior, por tipo, estrato y amoblamiento. Meta <?= isset($pilotGoals['uplift'])?$goal24('uplift').' %':'por definir' ?>. Pendiente de vincular los contratos y las áreas del cierre.</p>
 <?php endif ?>
-<?php if(!empty($manager)&&!empty($actor)): ?>
+<?php $edit24=!empty($manager)&&!empty($actor); if($edit24): ?>
 <form method="post" action="<?= $h($pilotLink('review',$line,'pilot24')) ?>">
 <input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="pilotVersion" value="<?= $pilotVersion ?>">
 <h3>Editar metas de <?= $pilotName ?> · <?= $pilotYear ?></h3>
 <p>Aplica a todas las campañas piloto de esta línea en el año. Los campos opcionales vacíos quedan por definir.</p>
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:12px">
-<?php foreach($pilotGoals as $field24=>$value24):
+<?php foreach(array_intersect_key($pilotGoals,MarketPilot::FIELDS) as $field24=>$value24):
 [$label24,$default24,$max24]=MarketPilot::FIELDS[$field24];
 $step24=in_array($field24,['efficacy','conversion','uplift'],true)?'0.01':'1'; ?>
 <label><?= $h($label24) ?><?= $default24===null?' · opcional':'' ?><input style="display:block;width:100%" type="number" name="pilot24[<?= $field24 ?>]" value="<?= $h((string)$value24) ?>" min="<?= $step24 ?>" max="<?= $max24 ?>" step="<?= $step24 ?>" <?= $default24===null?'':'required' ?>></label>
 <?php endforeach ?>
-</div><button type="submit">Guardar metas · <?= $pilotName ?></button>
+</div>
+<?php endif ?>
+<?php if(!$sales): ?>
+<h3>Potencial demostrado · apartamentos para vivienda · <?= $pilotYear ?></h3>
+<p>Propuesta inicial basada en enero a noviembre de 2026. La participación suma los estratos 5 y 6 sobre todas las entregas residenciales de apartamentos. El 2.4 presenta cada estrato separado. En días, menor es mejor. Medición automática pendiente de la API.</p>
+<div class="scroll"><table><thead><tr><th>Indicador</th><th>Mínimo</th><th>Objetivo</th><th>Superior</th></tr></thead><tbody>
+<?php foreach(MarketPilot::LEASE_TARGETS as $id24=>$config24): ?>
+<tr><td><?= $h($config24[0]) ?></td>
+<?php foreach([1=>'Mínimo',2=>'Objetivo',3=>'Superior'] as $n24=>$level24): $key24=$id24.'_'.$n24; ?>
+<td><?php if($edit24): ?><input type="number" style="width:110px" aria-label="<?= $h($config24[0].' · '.$level24) ?>" name="pilot24[<?= $key24 ?>]" min="1" max="<?= $config24[4] ?>" required value="<?= (int)$pilotGoals[$key24] ?>"><?php else: ?><?= $goal24($key24) ?><?php endif ?></td>
+<?php endforeach ?></tr><?php endforeach ?>
+</tbody></table></div>
+<?php endif ?>
+<?php if($edit24): ?><button type="submit">Guardar metas · <?= $pilotName ?></button>
 </form>
 <?php endif ?>
 <?php endif ?>

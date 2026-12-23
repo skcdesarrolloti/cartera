@@ -28,4 +28,14 @@ foreach([false,true] as $sale){
  try{\App\Services\MarketPilot::goals($sale?'venta':'arriendo',$input);check24(false);}catch(InvalidArgumentException){}
 }
 check24(array_column(MarketUnmet::CONTROLS,1)===['100 %','100 %','Máximo 5 %']);
+$base24=\App\Services\MarketLeaseBaseline::ROWS;
+check24(count($base24)===153 && max(array_column($base24,6))===11);
+$apt24=array_filter($base24,fn($r)=>$r[1]==='Apartamento'&&$r[7]==='Vivienda');
+$counts24=array_count_values(array_column($apt24,2));
+ksort($counts24);
+check24($counts24===[2=>5,3=>52,4=>21,5=>10,6=>4]);
+check24(!isset(\App\Services\MarketPilot::goals('venta')['share_1']));
+$levels24=\App\Services\MarketPilot::goals('arriendo');
+$levels24['daysHigh_3']=90;
+try{\App\Services\MarketPilot::goals('arriendo',array_map('strval',$levels24));check24(false);}catch(InvalidArgumentException){}
 echo "OK controles, barrios alternativos, líneas y oferta mixta\n";

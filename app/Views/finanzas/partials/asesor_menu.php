@@ -210,6 +210,9 @@ foreach($tabs as $label=>$dest):?>
  form.addEventListener('submit',()=>{
 
    if(<?= json_encode($view==='markets') ?>&&document.getElementById(location.hash.slice(1))?.matches('main > section')){
+     if(location.hash==='#potencial' && document.querySelector('#demostrado24:not([hidden])')){
+       const tab=document.createElement('input');tab.type='hidden';tab.name='proof';tab.value='1';form.append(tab);
+     }
      if(location.hash==='#insatisfecha'){
        const tab=document.createElement('input');tab.type='hidden';tab.name='tab23';
        tab.value=document.querySelector('[data-unmet][aria-pressed=true]')?.dataset.unmet||'resumen';form.append(tab);
