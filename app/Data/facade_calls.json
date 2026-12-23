@@ -1,0 +1,274 @@
+{
+ "from": "2026-01-01",
+ "through": "2026-12-23",
+ "mixed": 1,
+ "byLine": {
+  "arriendo": {
+   "El Recreo": [
+    16,
+    6
+   ],
+   "Libano": [
+    0,
+    1
+   ],
+   "Buenos Aires": [
+    25,
+    1
+   ],
+   "El Country": [
+    3,
+    1
+   ],
+   "Bosque": [
+    5,
+    1
+   ],
+   "Manga": [
+    38,
+    1
+   ],
+   "sin código": [
+    113,
+    2
+   ],
+   "Providencia": [
+    4,
+    1
+   ],
+   "Blas de Lezo": [
+    46,
+    1
+   ],
+   "Villa Estrella": [
+    6,
+    1
+   ],
+   "Olaya": [
+    2
+   ],
+   "Pie de La Popa": [
+    11
+   ],
+   "Ternera": [
+    6
+   ],
+   "Zaragocilla": [
+    3
+   ],
+   "Serena del mar": [
+    2
+   ],
+   "San antonio": [
+    3
+   ],
+   "Centro Histórico": [
+    5
+   ],
+   "Chipre": [
+    2
+   ],
+   "La princesa": [
+    1
+   ],
+   "Santa Lucia": [
+    5
+   ],
+   "Barrio España": [
+    1
+   ],
+   "Los angeles": [
+    1
+   ],
+   "Alto Bosque": [
+    12
+   ],
+   "La Concepcion": [
+    3
+   ],
+   "Villa Sandra": [
+    2
+   ],
+   "Crespo": [
+    13
+   ],
+   "Bocagrande": [
+    3
+   ],
+   "Centro": [
+    4
+   ],
+   "Daniel Lemaitre": [
+    13
+   ],
+   "La Plazuela": [
+    3
+   ],
+   "Turbaco": [
+    4
+   ],
+   "La Carolina": [
+    6
+   ],
+   "La Boquilla": [
+    1
+   ],
+   "Camino del medio": [
+    2
+   ],
+   "Trece de Junio": [
+    3
+   ],
+   "Los cuatro vientos": [
+    1
+   ],
+   "Bruselas": [
+    2
+   ],
+   "Ceballos": [
+    1
+   ],
+   "sin barrio": [
+    3
+   ],
+   "Amberes": [
+    4
+   ],
+   "Contadora": [
+    8
+   ],
+   "Los Alpes": [
+    8
+   ],
+   "Pasacaballos": [
+    1
+   ],
+   "Canapote": [
+    2
+   ],
+   "Paseo Bolivar": [
+    24
+   ],
+   "Los Caracoles": [
+    1
+   ],
+   "Santa Monica": [
+    2
+   ],
+   "Torices": [
+    2
+   ],
+   "Nuevo Bosque": [
+    2
+   ],
+   "Martínez Martelo": [
+    2
+   ],
+   "San Pedro": [
+    1
+   ],
+   "El Socorro": [
+    10
+   ],
+   "Las Gaviotas": [
+    1
+   ],
+   "Alcibia": [
+    1
+   ],
+   "El Campestre": [
+    3
+   ],
+   "La castellana": [
+    3
+   ],
+   "Bellavista": [
+    1
+   ],
+   "Alameda La Victoria": [
+    1
+   ],
+   "Villa Rosita": [
+    1
+   ],
+   "Getsemani": [
+    1
+   ],
+   "La Victoria": [
+    2
+   ],
+   "Zona norte": [
+    1
+   ],
+   "Villas de la Candelaria": [
+    1
+   ],
+   "Juan 23": [
+    1
+   ],
+   "San Fernando": [
+    2
+   ]
+  },
+  "venta": {
+   "sin código": [
+    9,
+    2
+   ],
+   "Alto Bosque": [
+    2
+   ],
+   "Los cuatro vientos": [
+    3
+   ],
+   "Las Gaviotas": [
+    5
+   ],
+   "Alameda La Victoria": [
+    2
+   ],
+   "Zaragocilla": [
+    1
+   ],
+   "Villa Rosita": [
+    1
+   ],
+   "Almirante Colón": [
+    2
+   ],
+   "Los Alpes": [
+    1
+   ],
+   "Bruselas": [
+    2
+   ],
+   "Bosque": [
+    4
+   ],
+   "Serena del mar": [
+    3
+   ],
+   "Nuevo Bosque": [
+    1
+   ],
+   "sin barrio": [
+    3
+   ],
+   "El Country": [
+    1
+   ],
+   "Pie de La Popa": [
+    2
+   ],
+   "Crespo": [
+    1
+   ],
+   "Contadora": [
+    1
+   ],
+   "El Prado": [
+    1
+   ]
+  }
+ }
+}

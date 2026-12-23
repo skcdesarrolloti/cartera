@@ -62,6 +62,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  }
  function map(root,item,counts=null){
    const key=name=>String(name).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').replace(/^castillo grande$/,'castillogrande')
+   const facade=root.hasAttribute('data-facade-map'),unit=facade?'avisos':'búsquedas'
    const scale=['#e1e8ed','#95d9d1','#289997','#075576']
    const total=Object.values(counts||{}).reduce((a,b)=>a+b,0)
    const mapped=new Map(),resolved=new Set(),controls=[],features=[]
@@ -86,7 +87,7 @@ document.addEventListener('DOMContentLoaded',()=>{
        if(target!==source)matched.push(original+' → '+official.get(target)+' ('+txt(n)+')')
      }
      const located=[...mapped.values()].reduce((a,b)=>a+b,0)
-     add(root,'strong',txt(located)+' de '+txt(total)+' búsquedas de zona única ubicadas · '+txt(total-located)+' sin coincidencia cartográfica')
+     add(root,'strong',txt(located)+' de '+txt(total)+(facade?' avisos ubicados · ':' búsquedas de zona única ubicadas · ')+txt(total-located)+' sin coincidencia cartográfica')
      if(matched.length){
        const details=add(root,'details')
        add(details,'summary','Equivalencias aplicadas de Reportes ('+matched.length+')')
@@ -102,7 +103,7 @@ document.addEventListener('DOMContentLoaded',()=>{
      })
      result=add(root,'p');result.setAttribute('role','status')
      options=add(root,'div');options.style.cssText='max-height:145px;overflow:auto'
-     add(root,'small','Participación sobre todas las búsquedas con una sola zona. Pasa el cursor o toca el mapa para ver la cantidad.')
+     add(root,'small',facade?'Participación sobre los códigos de la línea. Selecciona un rango y toca un barrio.':'Participación sobre todas las búsquedas con una sola zona. Pasa el cursor o toca el mapa para ver la cantidad.')
    }
    const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg')
    const points=item.rows.flatMap(r=>r[1])
@@ -118,7 +119,7 @@ document.addEventListener('DOMContentLoaded',()=>{
      path.setAttribute('d','M'+pts.map(([x,y])=>x+','+(-y)).join('L')+'Z')
      path.setAttribute('stroke','#fff');path.setAttribute('stroke-width','0.7');path.setAttribute('vector-effect','non-scaling-stroke')
      const count=mapped.get(key(name)),pct=count*100/total
-     const text=counts?name+' · '+(count?txt(count)+(count===1?' búsqueda · ':' búsquedas · ')+pct.toLocaleString('es-CO',{maximumFractionDigits:1})+' %':'Sin coincidencia'):name
+     const text=counts?name+' · '+(count?txt(count)+(count===1?(facade?' aviso · ':' búsqueda · '):' '+unit+' · ')+pct.toLocaleString('es-CO',{maximumFractionDigits:1})+' %':'Sin coincidencia'):name
      const band=!count?0:pct<1?1:pct<3?2:3
      path.setAttribute('fill',counts?scale[band]:'#19887c')
      if(counts)features.push({path,band,name,pts,count})
@@ -156,12 +157,12 @@ document.addEventListener('DOMContentLoaded',()=>{
      const list=i===0?Object.entries(counts).filter(([k])=>!resolved.has(k)):[...matches.values()]
      list.sort((a,b)=>b[1]-a[1])
      const n=list.reduce((sum,r)=>sum+r[1],0)
-     result.textContent=(i===0?'Pendientes de ubicación':i===4?'Todas las zonas ubicadas':controls[i].textContent)+' · '+list.length+(list.length===1?' zona · ':' zonas · ')+txt(n)+(n===1?' búsqueda':' búsquedas')
+     result.textContent=(i===0?'Pendientes de ubicación':i===4?'Todas las zonas ubicadas':controls[i].textContent)+' · '+list.length+(list.length===1?' zona · ':' zonas · ')+txt(n)+(n===1?(facade?' aviso':' búsqueda'):' '+unit)
      if(i!==4)for(const [name,value] of list){
        const entry=add(options,'span',name+' ('+txt(value)+')')
        entry.style.cssText='display:inline-block;background:#eff5fa;padding:4px 8px;margin:2px;border-radius:4px'
      }
-     label.textContent=i===0?'Estas búsquedas se conservan en la tabla. Falta un polígono compatible para dibujarlas.':!n?'Sin búsquedas ubicadas en este rango.':'Pasa el cursor o toca un barrio para identificarlo.'
+     label.textContent=i===0&&facade?'Los avisos sin polígono permanecen en el listado.':i===0?'Estas búsquedas se conservan en la tabla. Falta un polígono compatible para dibujarlas.':!n?'Sin registros ubicados en este rango.':'Pasa el cursor o toca un barrio para identificarlo.'
      svg.style.display=i===0||!n?'none':'block'
      if(n&&i!==0)fit(focus.flat())
    }

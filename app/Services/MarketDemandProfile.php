@@ -186,7 +186,7 @@ final class MarketDemandProfile
 
     public static function profile(array $rows,bool $sales,?string $through=null,?array $index=null,?array $supply=null):array
     {
-        $labels225=$unmet=$latest=$chains=[];
+        $facade=$labels225=$unmet=$latest=$chains=[];
         foreach($rows as $row){
             if(($row['estado']['grupo']??'')==='excluida')continue;
             $key=trim((string)($row['id_busqueda']??''));
@@ -259,6 +259,12 @@ final class MarketDemandProfile
             $cross=self::cross($attrs,$values,$origin,$segments[$key],$band,$sales);
             $cross['month']=[substr($row['creada'],0,7),'task'];
             $medium=$row['medio']??null;
+            if(is_string($medium)&&mb_strtolower(trim($medium))==='aviso'){
+                $district=$segments[$key]['area'];
+                $facade[$district]??=[0,0];
+                $facade[$district][0]++;
+                if($result==='won')$facade[$district][1]++;
+            }
             $cross['medium']=is_string($medium)&&trim($medium)!==''?[trim($medium),'task']:['—','missing'];
             $lossRow=$row;
             $closureId=$row['resultado_busqueda']['id_cierre']??null;
@@ -330,7 +336,7 @@ final class MarketDemandProfile
         }
         unset($district);
         usort($districts,static fn($a,$b)=>($b['direct']+$b['note'])<=>($a['direct']+$a['note']) ?: $order($a,$b) ?: strcasecmp($a['name'],$b['name']));
-        return ['quality21'=>MarketQuality21::result($quality21),'unmet'=>$unmet,'behavior'=>$supply===null?[]:MarketBehavior::summarize($chains,$index??[],$sales,$labels225),'count'=>count($latest),'coverage'=>$index!==null,'scenario'=>DemandTimeScenario::calculate($simulationRows)]+compact('typed','located','open','priced','complete','segments','zones','sources','conflicts','districts','attributes','crosses','types','budgets','levels','directProfiles','outcomes','timingGroups');
+        return ['facade'=>$facade,'quality21'=>MarketQuality21::result($quality21),'unmet'=>$unmet,'behavior'=>$supply===null?[]:MarketBehavior::summarize($chains,$index??[],$sales,$labels225),'count'=>count($latest),'coverage'=>$index!==null,'scenario'=>DemandTimeScenario::calculate($simulationRows)]+compact('typed','located','open','priced','complete','segments','zones','sources','conflicts','districts','attributes','crosses','types','budgets','levels','directProfiles','outcomes','timingGroups');
     }
 
     private static function cross(array $attrs,array $values,array $origin,array $segment,string $band,bool $sales):array

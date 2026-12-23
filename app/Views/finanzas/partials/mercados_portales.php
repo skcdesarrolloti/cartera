@@ -25,7 +25,7 @@ $cardsPortal=static function($fields,$record)use($pn,$h){
     foreach($fields as $key=>$text)echo '<div class="card">'.$h($text).'<b>'.$pn($record[$key]??null).'</b></div>';
     echo '</div>';
 };
-$byLine=in_array($portalTab,['origen','campanas','resultados','conciliacion','anuncios'],true);
+$byLine=in_array($portalTab,['fachadas','origen','campanas','resultados','conciliacion','anuncios'],true);
 $opTitle=$sales?'Ventas':'Arriendos';
 ?>
 <section id="mercado-canales">
@@ -50,7 +50,7 @@ $opTitle=$sales?'Ventas':'Arriendos';
 <a class="btn <?= $portalTab===$key?'active':'' ?>" <?= $portalTab===$key?'aria-current="page"':'' ?> href="<?= $h($portalUrl($key)) ?>"><?= $title ?></a>
 <?php endforeach ?>
 </nav>
-<?php if($portalTab==='campanas'): ?>
+<?php if($portalTab==='fachadas'): require __DIR__.'/mercados_fachadas.php'; elseif($portalTab==='campanas'): ?>
 <h3>¿Qué negocios generó cada campaña?</h3>
 <p><b>Origen acreditado</b> · La primera interacción comprobable recibe el crédito. Los contactos posteriores son asistencias. Sin evidencia, el origen queda por confirmar.</p>
 <?php $cardsPortal(['busquedas'=>'Búsquedas','confirmadas'=>'Origen confirmado','sin_confirmar'=>'Por confirmar','entregas'=>'Entregas vinculadas'],$pd['total']??[]); ?>
