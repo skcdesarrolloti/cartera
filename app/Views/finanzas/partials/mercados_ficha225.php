@@ -31,7 +31,7 @@
    add('strong','#'+code+' · '+(type||'Tipo pendiente')+' · '+(zone||'Barrio pendiente')+' · '+<?= json_encode($label.' · '.$range.' '.$year,JSON_HEX_TAG) ?>)
    const info=[price>0?'<?= $sales?'Precio de venta':'Canon mensual' ?> '+money(price):'',area>0?area+' m²':'',stratum?'Estrato '+stratum:'',rooms?rooms+' hab.':'',furniture==='Sin confirmar'?'':furniture]
    if(info.some(Boolean))add('p','Ficha de referencia · '+info.filter(Boolean).join(' · '))
-   add('p',!n?'Sin búsquedas vinculadas a este código en la base consultada. Pueden existir consultas sin identificar.':n+' '+(n===1?'búsqueda distinta':'búsquedas distintas')+' · En '+only+' fue el único anuncio consultado registrado.'+(total?' Reunió el '+pct(n,total)+' de las '+total+' búsquedas con ficha en el barrio ('+count+' inmuebles consultados).':''))
+   add('p',!n?'Sin búsquedas vinculadas a este código en la base consultada. Pueden existir consultas sin identificar.':n+' '+(n===1?'búsqueda distinta':'búsquedas distintas')+' · Búsquedas en las que fue la única ficha consultada registrada: '+only+'.'+(total?' Reunió el '+pct(n,total)+' de las '+total+' búsquedas con ficha en el barrio ('+count+(count===1?' inmueble consultado).':' inmuebles consultados).'):''))
    if(n)add('p',known?'Primer medio identificado en '+known+' de '+n+'. '+(source.includes(' / ')?'Empate entre '+source+' ('+top+' por medio).':source+' encabeza el grupo con '+top+'.'):'Primer medio sin confirmar.')
    const hints=[]
    if(n>=2&&top>n/2)hints.push('La visibilidad en '+source+' podría explicar parte del interés. Este medio concentra más de la mitad de las búsquedas.')
