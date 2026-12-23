@@ -104,7 +104,11 @@ final class MarketBehavior
                 $history['first']=min($dates[$ref]);
                 if(!empty($history['end'])){
                     $history['after']=count(array_filter($dates[$ref],static fn($d)=>$d>$history['end']));
-                    $history['delay']=InventoryStrategy::elapsed($history['first'],$history['end']);
+                    if(isset($history['start'])){
+                        $history['before']=count(array_filter($dates[$ref],static fn($d)=>$d<$history['start']));
+                        $history['inside']=count($dates[$ref])-$history['before']-$history['after'];
+                    }
+                    if(empty($history['before']))$history['delay']=InventoryStrategy::elapsed($history['first'],$history['end']);
                 }
             }
             $lookup[$code]=[
@@ -143,7 +147,10 @@ final class MarketBehavior
         }
         $delivery=substr($unit['contrato_al_corte']['fecha_entrega']??'',0,10);
         if(!$sales&&$delivery>=$from&&InventoryStrategy::elapsed($delivery,$to)!==null)$result['delivery']=$delivery;
-        if(($unit['situacion_al_corte']??'')==='disponible')$result['available']=true;
+        if(($unit['situacion_al_corte']??'')==='disponible'){
+            $result['available']=true;
+            $result['age']=InventoryStrategy::age($unit,$to);
+        }
         return $result;
     }
 }

@@ -42,7 +42,8 @@
    }
    if(h.delivery)add('p','Entrega contractual registrada el '+date(h.delivery)+'.')
    if(!h.end)add('p',h.delivery?'Días en vitrina pendientes de confirmar.':'Sin cierre comprobado de esta operación en el período.')
-   if(h.available)add('p','Figura disponible al corte.')
+   if(h.available)add('p','Figura disponible al corte.'+(h.age!=null?' Días en vitrina del ciclo abierto al corte: '+h.age+'.':''))
+   if(h.before)add('p','De las búsquedas con fecha, '+h.before+' comenzaron antes de ese ciclo y '+h.inside+' durante el ciclo. El total del período incluye las anteriores.')
    if(h.first)add('p','Primera tarea con consulta del período · '+date(h.first)+(h.delay!=null?' · '+h.delay+' días hasta el cierre de vitrina.':'.')+(h.after?' Hay '+h.after+' búsquedas con primera consulta posterior a ese cierre.':''))
    if(n&&Object.keys(reasons).length){
      add('strong','¿Cómo terminaron las búsquedas?')

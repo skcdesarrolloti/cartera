@@ -69,3 +69,7 @@ $one['creada']='2026-01-05';
 $catalog['A']['history225']=$hist;
 $d=App\Services\MarketBehavior::summarize([[$one,$one]],$catalog,false,['Postergadas'])['lookup']['111'];
 if($d[14]['delay']!==5||$d[15]!==['Postergadas'=>1])throw new RuntimeException('Resultado de búsqueda por código');
+
+$one['creada']='2026-01-01';
+$d=App\Services\MarketBehavior::summarize([[$one]],$catalog,false)['lookup']['111'][14];
+if($d['before']!==1||$d['inside']!==0||isset($d['delay']))throw new RuntimeException('Consulta previa al ciclo');
