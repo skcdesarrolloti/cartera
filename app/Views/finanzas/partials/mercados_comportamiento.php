@@ -12,9 +12,9 @@ $annualUrl='?'.http_build_query(['view'=>'markets','focus'=>'demand','trend'=>1,
 <?php if($m):?><a href="<?= $h($annualUrl) ?>">Ver todo el año</a><?php endif ?>
 </nav>
 <h2>2.2 Comportamiento de la demanda · <?= $label ?> · <?= $h($range) ?> <?= $year ?></h2>
-<div data-report-market="seguimiento"></div>
+<div data-report-market="seguimiento" hidden></div>
 <?php
-$panels=['history'=>'Evolución y estacionalidad','geo'=>'Concentración geográfica','media'=>'Medios de procedencia','clients'=>'Clientes recurrentes','listings'=>'Inmuebles más consultados','pivot'=>'Tabla dinámica'];
+$panels=['history'=>'2.2.1 Evolución y estacionalidad','geo'=>'Concentración geográfica','media'=>'Medios de procedencia','clients'=>'Clientes recurrentes','listings'=>'Inmuebles más consultados','pivot'=>'Tabla dinámica'];
 $questions=['history'=>'¿Qué meses crecen o caen frente al año anterior?','geo'=>'¿Dónde se concentra la demanda?','media'=>'¿Qué medios originan búsquedas?','clients'=>'¿Cuántos clientes realizan varias búsquedas?','listings'=>'¿Qué inmuebles reciben consultas de distintas búsquedas?','pivot'=>'¿Cómo se relacionan las características y los resultados?'];
 ?>
 <style>
@@ -28,12 +28,14 @@ $questions=['history'=>'¿Qué meses crecen o caen frente al año anterior?','ge
 <?php if(!$trend):?>
 <?php foreach($questions as $key=>$question):?>
 <div id="trend-<?= $key ?>" data-trend-panel <?= $key==='history'?'':'hidden' ?>>
+<?php if($key==='history')require __DIR__.'/mercados_contexto221.php'; ?>
 <p><?= $question ?> <button type="button" class="deal-question" popovertarget="empty-help-<?= $key ?>" aria-label="Explicar <?= $panels[$key] ?>">?</button></p>
 <div id="empty-help-<?= $key ?>" class="deal-note" popover>Selecciona un período cerrado y actualiza el 2.2. Solo se cuentan búsquedas verificadas de <?= $label ?>. Un período pendiente no equivale a cero.<p><button type="button" popovertarget="empty-help-<?= $key ?>">Cerrar</button></p></div>
 <p class="warn"><?= !$closed?'El período aún no tiene cierre.':(($search['count']??null)===0?'Sin búsquedas en este período.':'Falta conciliar las búsquedas de la API.') ?></p></div>
 <?php endforeach ?>
 <?php else:?>
 <div id="trend-history" data-trend-panel>
+<?php require __DIR__.'/mercados_contexto221.php'; ?>
 <?php
 $series=$trend['series'];
 $extreme=static fn($n)=>implode(', ',array_intersect_key($months,array_filter($series,static fn($r)=>$r['n']===$n)));
@@ -42,7 +44,7 @@ $comparison=\App\Services\MarketDemandTrend::compare($trend,$previousTrend??[]);
 $priorTotal=array_sum(array_column($comparison,'before'));
 $changeLabel=static fn($a,$b)=>$a?($b>$a?'+':'').number_format(100*($b-$a)/$a,1,',','.').' %':'—';
 ?>
-<p><strong><?= $questions["history"] ?></strong> Reportes Gerenciales · Cada búsqueda se cuenta en el mes de su última tarea dentro del período. Solo meses cerrados.</p>
+<p><strong><?= $questions["history"] ?></strong> · Reportes Gerenciales · Meses cerrados</p>
 <div class="cards">
 <div class="card">Búsquedas únicas<b><?= $number($search['count']) ?></b></div>
 <?php if($compare):?>
@@ -53,6 +55,25 @@ $changeLabel=static fn($a,$b)=>$a?($b>$a?'+':'').number_format(100*($b-$a)/$a,1,
 <?php endif;endif ?>
 </div>
 <?php if($comparison):?>
+<?php if($compare): ?>
+<?php $signals221=\App\Services\MarketDemandTrend::patterns($comparison,$trendDeals??[],$year); ?>
+<div style="border-left:4px solid #008477;padding:10px 14px;background:#eef8f7">
+<strong>Lectura del período · <?= $changeLabel($priorTotal,$search['count']) ?> en búsquedas frente a <?= $year-1 ?></strong>
+<?php foreach(['high'=>'Sobre el promedio en ambos años','new'=>'Sobre el promedio solo en '.$year,'low'=>'Bajo el promedio en ambos años'] as $k221=>$name221): ?>
+<div><?= $h($name221) ?> · <?= $h(implode(', ',array_intersect_key($months,array_flip($signals221[$k221])))?:'Ningún mes') ?></div>
+<?php endforeach ?>
+</div>
+<div class="scroll" style="margin:12px 0"><div style="min-width:530px">
+<div><span style="color:#406491">■ <?= $year-1 ?></span> · <span style="color:#00766c">■ <?= $year ?></span> · Búsquedas únicas por mes</div>
+<div style="display:flex;gap:5px" role="img" aria-label="Búsquedas por mes en ambos años. Cifras exactas en la tabla siguiente.">
+<?php $peak221=max(1,$trend['max'],$previousTrend['max']);foreach($comparison as $i221=>$pair221): ?>
+<div style="flex:1;text-align:center"><div style="height:107px;display:flex;justify-content:center;align-items:end;gap:2px">
+<?php foreach(['before'=>'#406491','now'=>'#00766c'] as $when221=>$color221): ?>
+<div style="width:44%;font-size:12px;color:<?= $color221 ?>"><?= $pair221[$when221] ?><div style="height:<?= round(85*$pair221[$when221]/$peak221) ?>px;background:<?= $color221 ?>;border-radius:3px 3px 0 0"></div></div>
+<?php endforeach ?></div><?= $h(mb_substr($months[$i221],0,3)) ?></div>
+<?php endforeach ?>
+</div></div></div>
+<?php endif ?>
 <?php require __DIR__."/mercados_negocios.php"; ?><h3><?= $year-1 ?> frente a <?= $year ?> · <?= $h($range) ?></h3>
 <?php if($compare):?><p>Alta y baja indican si el mes superó o quedó por debajo del promedio de su propio año en el período comparable. Promedios de <?= number_format($previousTrend['mean'],1,',','.') ?> y <?= number_format($trend['mean'],1,',','.') ?> búsquedas. Dos años dan una señal preliminar.</p><?php endif ?>
 <div class="scroll"><table data-guide="pattern"><thead><tr><th>Mes</th><th><?= $year-1 ?></th><th><?= $year ?></th><th>Diferencia</th><th>Cambio interanual</th><th>Patrón</th></tr></thead><tbody>
@@ -80,6 +101,7 @@ $changeLabel=static fn($a,$b)=>$a?($b>$a?'+':'').number_format(100*($b-$a)/$a,1,
  const root=document.getElementById('comportamiento');
  const buttons=root.querySelectorAll('[data-trend]');
  function select(button){
+   root.querySelector('[data-report-market="seguimiento"]').hidden=button.dataset.trend==='history';
    const current=new URL(location.href);
    current.searchParams.set('tab22',button.dataset.trend);
    history.replaceState(history.state,'',current);

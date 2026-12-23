@@ -84,6 +84,22 @@ final class MarketDemandTrend
             default=>'unknown'
         };
     }
+    /** Cada prioridad se calcula con la misma ventana de meses cerrados. */
+    public static function patterns(array $comparison,array $deals,int $year):array
+    {
+        $groups=['high'=>[],'new'=>[],'low'=>[],'fall'=>[],'review'=>[]];
+        foreach($comparison as $month=>$pair){
+            $key=match($pair['signal']){
+                'Alta en ambos años'=>'high','Alta solo en el año elegido'=>'new','Baja en ambos años'=>'low',default=>null
+            };
+            if($key)$groups[$key][]=$month;
+            if($pair['delta']<0)$groups['fall'][]=$month;
+            if($pair['delta']>0 && isset($deals[$year][$month],$deals[$year-1][$month])
+                && $deals[$year][$month]<$deals[$year-1][$month])$groups['review'][]=$month;
+        }
+        return $groups;
+    }
+
     public static function compare(array $current,array $previous):array
     {
         if(!$previous || !$current || array_keys($current['series'])!==array_keys($previous['series']))return [];
