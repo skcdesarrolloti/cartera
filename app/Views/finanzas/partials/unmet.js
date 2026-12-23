@@ -30,6 +30,27 @@ if(initialSummary)openSummary(initialSummary)
 }
 subnav23('[data-summary23]','summary23')
 subnav23('[data-cause23]','cause23')
+subnav23('[data-impact23]','impact23')
+const scenario=root.querySelector('#impact23-simular')
+if(scenario){
+  const [scope,rate,fee,months]=scenario.querySelectorAll('select,input')
+  const result=scenario.querySelector('#estimate233')
+  function estimate(){
+    const base=Number(scope.value)
+    if(!base){result.textContent='Sin pérdidas clasificadas para simular.';return}
+    if(!rate.value||!rate.validity.valid){result.textContent='Ingrese una tasa entre 0 y 100 para simular.';return}
+    const expected=base*Number(rate.value)/100
+    const text=expected.toLocaleString('es-CO',{maximumFractionDigits:3})+' negocios adicionales esperados sobre '+base+' pérdidas. '
+    if(!fee.value||!fee.validity.valid||(months&&(!months.value||!months.validity.valid))){
+      result.textContent=text+'Ingreso pendiente de completar los supuestos válidos.';return
+    }
+    const amount=expected*Number(fee.value)*(months?Number(months.value):1)
+    result.textContent=text+'Ingreso bruto estimado de SKC en COP · $ '+amount.toLocaleString('es-CO',{maximumFractionDigits:0})
+  }
+  scenario.addEventListener('input',estimate)
+  scenario.addEventListener('change',estimate)
+  estimate()
+}
 const reason=root.querySelector('#reason232')
 if(reason){
   const choose=()=>{

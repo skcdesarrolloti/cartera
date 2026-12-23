@@ -24,7 +24,7 @@ $stateHelp23=[
 <style>
 #insatisfecha [hidden]{display:none!important}
 #insatisfecha nav,#insatisfecha .axes23{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
-#insatisfecha [data-summary23],#insatisfecha [data-cause23]{background:#f2f7fa;color:#184777;border:0;padding:8px 12px;cursor:pointer}
+#insatisfecha [data-summary23],#insatisfecha [data-cause23],#insatisfecha [data-impact23]{background:#f2f7fa;color:#184777;border:0;padding:8px 12px;cursor:pointer}
 #insatisfecha [data-unmet]{background:#edf4f8;color:#184777;border:0;padding:9px 14px}
 #insatisfecha [aria-pressed=true]{background:#006d66;color:white}
 #insatisfecha .question23{padding:0;border-radius:50%;width:24px;height:24px;background:white;color:#125685;border:1px solid;cursor:pointer}
@@ -115,13 +115,7 @@ $confirmed23=($loss['sources']['Cliente']??0)+($loss['sources']['Aseguradora']??
 <?php require __DIR__.'/mercados_causas232.php'; ?>
 </div>
 <div data-section23="impacto" hidden>
-<h3><?= $sales?'Precio máximo de compra':'Canon máximo mensual' ?> · COP <?= $explainer('Suma de los topes declarados en las búsquedas perdidas. Excluye montos inferidos de notas o anuncios. No representa ingresos, comisiones ni negocios garantizados.') ?></h3>
-<p><strong><?= $n23?'$ '.$number($sum23):'Sin base monetaria' ?></strong> · <?= $n23 ?> de <?= $lost ?> pérdidas con tope registrado. Quedan <?= $lost-$n23 ?> sin valorar.</p>
-<p>Este valor mide presupuesto potencial de clientes. El ingreso dejado de percibir sigue sin determinar.</p>
-<div class="scroll23"><table><thead><tr><th>Causa</th><th>Con tope / perdidas <?= $explainer('Búsquedas perdidas con presupuesto máximo declarado en pesos frente a todas las pérdidas de esa causa.') ?></th><th>Suma de topes <?= $explainer('Suma un máximo por búsqueda con dato. El guion indica que falta el valor.') ?></th><th>Promedio con dato <?= $explainer('Suma de topes dividida entre búsquedas con tope. Sirve para orientar el rango de precios solo de este grupo.') ?></th></tr></thead><tbody>
-<?php foreach($counts as $k23=>$qty23): if(!$qty23)continue;$v23=$money23[$k23]??null; ?>
-<tr><td><?= $causes[$k23] ?></td><td><?= $v23['n']??0 ?> / <?= $qty23 ?></td><td><?= $v23?'$ '.$number($v23['sum']):'—' ?></td><td><?= $v23?'$ '.$number($v23['sum']/$v23['n']):'—' ?></td></tr>
-<?php endforeach ?></tbody></table></div>
+<?php require __DIR__.'/mercados_impacto233.php'; ?>
 </div>
 <div data-section23="tabla" hidden>
 <h3>¿Dónde se concentran las pérdidas? <?= $explainer('Cada celda cuenta búsquedas únicas. Los barrios alternativos se mantienen juntos. El consultor y el medio corresponden a la última tarea, sin atribuir responsabilidad por la pérdida.') ?></h3>
