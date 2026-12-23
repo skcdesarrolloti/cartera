@@ -5,6 +5,27 @@ function closeAid(){
   note.hidden=true
   for(const b of aids)b.setAttribute('aria-expanded','false')
 }
+const summaries=root.querySelectorAll('[data-summary23]')
+function openSummary(active){
+  closeAid()
+  for(const button of summaries){
+    button.setAttribute('aria-pressed',String(button===active))
+    root.querySelector('#'+button.getAttribute('aria-controls')).hidden=button!==active
+  }
+  for(const link of root.querySelectorAll('nav a')){
+    const url=new URL(link.href)
+    url.searchParams.set('summary23',active.dataset.summary23)
+    link.href=url
+  }
+}
+for(const b of summaries)b.onclick=()=>{
+  openSummary(b)
+  const url=new URL(location.href)
+  url.searchParams.set('summary23',b.dataset.summary23)
+  history.replaceState(history.state,'',url)
+}
+const initialSummary=[...summaries].find(b=>b.dataset.summary23===new URL(location.href).searchParams.get('summary23'))
+if(initialSummary)openSummary(initialSummary)
 function show(tab){
   for(const b of tabs)b.setAttribute('aria-pressed',String(b===tab))
   for(const panel of root.querySelectorAll('[data-section23]'))panel.hidden=panel.dataset.section23!==tab.dataset.unmet
