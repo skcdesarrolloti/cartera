@@ -347,9 +347,11 @@ final class AdvisorReviewController
             if(!is_string($portalTab)||!isset(\App\Services\MarketPortals::TABS[$portalTab])){http_response_code(400);return;}
             $portalCursor=max(0,(int)$r->query('cursor',0));
             $portalErrors=$r->query('errors')==='1';
+            if($portalTab==='fachadas')ReportReadSteps::begin($area,false,!$m);
             $portalReport=\App\Services\MarketPortals::allowed($portalTab,\App\Services\MarketPortals::canInspect($auth))
                 ?\App\Services\MarketPortals::load($portalTab,$year,$m,$sales,$portalCursor,$portalErrors)
                 :['message'=>'El diagnóstico operativo está reservado a Gerencia, Mercadeo y Supervisión.'];
+            if($portalTab==='fachadas')ReportReadSteps::finish();
             require dirname(__DIR__).'/Views/finanzas/informe_asesores.php';
             return;
         }
