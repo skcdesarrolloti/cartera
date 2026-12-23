@@ -102,7 +102,8 @@ $confirmed23=($loss['sources']['Cliente']??0)+($loss['sources']['Aseguradora']??
 <p><b>Causa confirmada por cliente o aseguradora · <?= $number($confirmed23) ?> de <?= $number($lost) ?> pérdidas</b>. Las hipótesis del equipo se analizan aparte.</p>
 <p><b>Motivo identificado en <?= $number($lost-$counts['pendiente']) ?> de <?= $number($lost) ?> pérdidas</b> · <?= $number($counts['pendiente']) ?> sin causa clara. <?= $explainer('Incluye motivos registrados o inferidos. Cuando el motivo falta, es ambiguo o no corresponde a una categoría, queda sin confirmar. Consulta el origen en Resumen.') ?>
 <?php if($counts['pendiente']>$lost/2): ?>Se desconoce el motivo de la mayoría. Evita generalizar a partir de los casos clasificados.<?php endif ?></p>
-<h3>Origen de las causas de pérdida <?= $explainer('Solo se atribuye al cliente una confirmación explícita. Una causa inferida es una hipótesis. La ausencia de confirmación puede deberse a falta de integración.') ?></h3>
+<h3>Origen de los registros de pérdida <?= $explainer('Solo se atribuye al cliente una confirmación explícita. Una causa inferida es una hipótesis. La ausencia de confirmación puede deberse a falta de integración.') ?></h3>
+<p>Esta distribución incluye las <?= $number($lost) ?> pérdidas, incluso las que carecen de un motivo claro. Una inferencia puede quedar sin clasificar si admite varias explicaciones.</p>
 <?php foreach($loss['sources']??[] as $src23=>$num23): ?><span style="margin-right:18px"><?= $h($src23) ?> · <b><?= $number($num23) ?></b></span><?php endforeach ?>
 <?php if(empty($loss['sources']['Cliente'])): ?><p>Sin confirmaciones del cliente identificadas en el detalle recibido.</p><?php endif ?>
 

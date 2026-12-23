@@ -208,7 +208,9 @@ document.addEventListener('DOMContentLoaded',()=>{
    }
    if(k==='cierres'){
      const a=item.cierres,b=item.postergaciones,c=item.perdidas
-     summary.append(' · '+n(c.sin_causa_sustentada)+' pérdidas sin causa sustentada')
+     summary.append(' · Control operativo de Reportes')
+     add(box,'p','Este control de cierres usa una consulta distinta del resumen de búsquedas únicas. Los resultados aún están por conciliar. Para contar oportunidades perdidas use 2.3.1.2 y para evaluar sus motivos use 2.3.1.3.')
+     if(c.sin_causa_sustentada!=null)add(box,'p','Pérdidas sin causa sustentada según el control operativo · '+n(c.sin_causa_sustentada))
      table(box,['Control','Total','Cumplen','Por comprobar','Estado'],[['Cierres con motivo',a.total,a.cumplen,a.por_comprobar,a.estado],['Postergaciones con fecha',b.total,b.cumplen,b.por_comprobar,b.estado]])
      add(box,'p','Separa la fecha acordada de la pausa interna justificada. Un intento sin respuesta no acredita acuerdo. La causa se confirma con el cliente o, para el aseguramiento, con la aseguradora. Las hipótesis quedan por verificar.')
    }
