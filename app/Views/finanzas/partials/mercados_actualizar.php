@@ -96,7 +96,7 @@ document.addEventListener('DOMContentLoaded',()=>{
      path.setAttribute('d','M'+pts.map(([x,y])=>x+','+(-y)).join('L')+'Z')
      path.setAttribute('stroke','#fff');path.setAttribute('stroke-width','0.7');path.setAttribute('vector-effect','non-scaling-stroke')
      const count=mapped.get(key(name)),pct=count*100/total
-     const text=counts?name+' · '+(count?txt(count)+' búsquedas · '+pct.toLocaleString('es-CO',{maximumFractionDigits:1})+' %':'Sin coincidencia'):name
+     const text=counts?name+' · '+(count?txt(count)+(count===1?' búsqueda · ':' búsquedas · ')+pct.toLocaleString('es-CO',{maximumFractionDigits:1})+' %':'Sin coincidencia'):name
      const band=!count?0:pct<1?1:pct<3?2:3
      path.setAttribute('fill',counts?scale[band]:'#19887c')
      if(counts)features.push({path,band,name,pts,count})
@@ -122,7 +122,7 @@ document.addEventListener('DOMContentLoaded',()=>{
      const list=i===0?Object.entries(counts).filter(([k])=>!mapped.has(k)):[...matches.values()]
      list.sort((a,b)=>b[1]-a[1])
      const n=list.reduce((sum,r)=>sum+r[1],0)
-     result.textContent=(i===0?'Pendientes de ubicación':i===4?'Todas las zonas ubicadas':controls[i].textContent)+' · '+list.length+' zonas · '+txt(n)+' búsquedas'
+     result.textContent=(i===0?'Pendientes de ubicación':i===4?'Todas las zonas ubicadas':controls[i].textContent)+' · '+list.length+(list.length===1?' zona · ':' zonas · ')+txt(n)+(n===1?' búsqueda':' búsquedas')
      if(i!==4)for(const [name,value] of list){
        const entry=add(options,'span',name+' ('+txt(value)+')')
        entry.style.cssText='display:inline-block;background:#eff5fa;padding:4px 8px;margin:2px;border-radius:4px'
