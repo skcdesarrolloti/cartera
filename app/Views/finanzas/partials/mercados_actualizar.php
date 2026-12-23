@@ -64,12 +64,34 @@ document.addEventListener('DOMContentLoaded',()=>{
    const key=name=>String(name).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').replace(/^castillo grande$/,'castillogrande')
    const scale=['#e1e8ed','#95d9d1','#289997','#075576']
    const total=Object.values(counts||{}).reduce((a,b)=>a+b,0)
-   const mapped=new Map(),controls=[],features=[]
+   const mapped=new Map(),resolved=new Set(),controls=[],features=[]
    let result,options
    if(counts){
-     for(const [name] of item.rows)if(Object.hasOwn(counts,key(name)))mapped.set(key(name),counts[key(name)])
+     const official=new Map(),aliases=new Map(),matched=[]
+     for(const [name,,names=[]] of item.rows){
+       const target=key(name)
+       official.set(target,name)
+       for(const alias of names){
+         const source=key(alias)
+         if(!aliases.has(source))aliases.set(source,new Set())
+         aliases.get(source).add(target)
+       }
+     }
+     for(const [original,n] of Object.entries(counts)){
+       const source=key(original),candidates=aliases.get(source)
+       const target=official.has(source)?source:candidates?.size===1?[...candidates][0]:null
+       if(!target)continue
+       resolved.add(original)
+       mapped.set(target,(mapped.get(target)||0)+n)
+       if(target!==source)matched.push(original+' → '+official.get(target)+' ('+txt(n)+')')
+     }
      const located=[...mapped.values()].reduce((a,b)=>a+b,0)
      add(root,'strong',txt(located)+' de '+txt(total)+' búsquedas de zona única ubicadas · '+txt(total-located)+' sin coincidencia cartográfica')
+     if(matched.length){
+       const details=add(root,'details')
+       add(details,'summary','Equivalencias aplicadas de Reportes ('+matched.length+')')
+       add(details,'p',matched.join(' · '))
+     }
      const legend=add(root,'p')
      ;['Sin coincidencia','Menos del 1 %','Del 1 % a menos del 3 %','3 % o más','Todos'].forEach((s,i)=>{
        const tag=add(legend,'button',s)
@@ -131,7 +153,7 @@ document.addEventListener('DOMContentLoaded',()=>{
        f.path.setAttribute('tabindex',visible&&f.count?'0':'-1')
        if(f.count&&visible){matches.set(key(f.name),[f.name,f.count]);focus.push(f.pts)}
      }
-     const list=i===0?Object.entries(counts).filter(([k])=>!mapped.has(k)):[...matches.values()]
+     const list=i===0?Object.entries(counts).filter(([k])=>!resolved.has(k)):[...matches.values()]
      list.sort((a,b)=>b[1]-a[1])
      const n=list.reduce((sum,r)=>sum+r[1],0)
      result.textContent=(i===0?'Pendientes de ubicación':i===4?'Todas las zonas ubicadas':controls[i].textContent)+' · '+list.length+(list.length===1?' zona · ':' zonas · ')+txt(n)+(n===1?' búsqueda':' búsquedas')

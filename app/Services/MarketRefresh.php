@@ -104,10 +104,16 @@ final class MarketRefresh
                 return $rows;
             case 'mapa':
                 foreach($d['features']??[] as $f){
+                    $aliases=[];
+                    foreach($f['properties']['correspondencias']??[] as $match){
+                        if(!in_array($match['correspondencia']??'', ['nombre','equivalente'],true))continue;
+                        $alias=$match['barrio']??null;
+                        if(is_string($alias)&&trim($alias)!=='')$aliases[]=trim($alias);
+                    }
                     $g=$f['geometry']??[];$paths=[];
                     foreach(($g['type']??'')==='MultiPolygon'?($g['coordinates']??[]):[$g['coordinates']??[]] as $poly){
                         foreach($poly[0]??[] as $xy)if(is_numeric($xy[0]??null)&&is_numeric($xy[1]??null))$paths[]=[round($xy[0],5),round($xy[1],5)];
-                        if($paths)$rows[]=[$f['properties']['nombre']??'Barrio',$paths];
+                        if($paths)$rows[]=[$f['properties']['nombre']??'Barrio',$paths,array_values(array_unique($aliases))];
                         $paths=[];
                     }
                 }

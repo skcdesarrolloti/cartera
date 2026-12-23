@@ -3,6 +3,16 @@ require __DIR__.'/../app/autoload.php';
 use App\Services\{MarketRefresh as Sync,ReportesApi,MarketDemandProfile};
 $check=static function($v){if(!$v)throw new RuntimeException('Consulta inválida '.debug_backtrace()[0]['line']);};
 $today='2026-12-23';
+$polygon=[[[1,2],[2,3],[3,2],[1,2]]];
+$map=Sync::project('mapa','mapa',['features'=>[[
+    'properties'=>['nombre'=>'El Bosque','correspondencias'=>[
+        ['barrio'=>'Bosque','correspondencia'=>'equivalente'],
+        ['barrio'=>'Bosque','correspondencia'=>'equivalente'],
+        ['barrio'=>'Sector vecino','correspondencia'=>'aproximada']
+    ]],
+    'geometry'=>['type'=>'MultiPolygon','coordinates'=>[$polygon,$polygon]]
+]]],1);
+$check(count($map['rows'])===2&&array_column($map['rows'],2)===[['Bosque'],['Bosque']]);
 foreach(Sync::GROUPS as $g){
     $qs=Sync::queries($g,2026,1,$today,true);
     $check((bool)$qs);
