@@ -332,6 +332,10 @@ main>.advisor-menu{overflow:visible}
          if(tab.value==='geo'){
            const geo=document.createElement('input');geo.type='hidden';geo.name='geo222';
            geo.value=document.querySelector('[data-geo222][aria-pressed=true]')?.dataset.geo222||'context';form.append(geo);
+           const band=new URL(location.href).searchParams.get('geoRange');
+           if(geo.value==='map'&&band){
+             const range=document.createElement('input');range.type='hidden';range.name='geoRange';range.value=band;form.append(range);
+           }
          }
        }
        trend.type='hidden';trend.name='trend';trend.value='1';form.append(trend);

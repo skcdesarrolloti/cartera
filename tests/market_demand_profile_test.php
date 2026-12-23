@@ -148,7 +148,10 @@ ob_start();
 require __DIR__.'/../app/Views/finanzas/partials/mercados.php';
 $report=ob_get_clean();
 checkDemand(str_contains($report,'Fortalecer Ventas') && !str_contains($report,'4. Piloto de 90 días · Arriendos'));
-foreach([$trendHtml,$report] as $rendered){
+foreach(['arriendo'=>$trendHtml,'venta'=>$report] as $operation=>$rendered){
+    checkDemand(substr_count($rendered,'id="coverage222"')===1);
+    checkDemand(str_contains(html_entity_decode($rendered),'?tab=mapa_barrios&line='.$operation.'&year=2026&month=0&month_to=3'));
+    checkDemand(str_contains($rendered,'id="geo222-map"'));
     checkDemand(substr_count($rendered,'<button type="button" data-geo222=')===4);
     checkDemand(substr_count($rendered,'<strong>Replicar inmuebles atractivos</strong>')===1);
 }

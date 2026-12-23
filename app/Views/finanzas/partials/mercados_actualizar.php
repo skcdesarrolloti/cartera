@@ -75,7 +75,7 @@ document.addEventListener('DOMContentLoaded',()=>{
        const tag=add(legend,'button',s)
        tag.type='button'
        tag.style.cssText='padding:7px 10px;border-radius:5px;margin:4px;cursor:pointer;border:1px solid #b0cad6;background:'+(scale[i]||'#fff')+';color:'+(i===3?'white':'#123450')
-       tag.onclick=()=>filter(i)
+       tag.onclick=()=>filter(i,true)
        controls.push(tag)
      })
      result=add(root,'p');result.setAttribute('role','status')
@@ -105,7 +105,19 @@ document.addEventListener('DOMContentLoaded',()=>{
      svg.append(path)
    }
    root.append(svg);add(root,'small',item.source)
-   function filter(i){
+   const ranges=['unmatched','lt1','1to3','gte3','all']
+   function filter(i,save=false){
+     const links=document.querySelectorAll('#coverage222,#comportamiento nav a[href*="trend=1"]')
+     for(const a of links){
+       const url=new URL(a.href)
+       url.searchParams.set('geoRange',ranges[i])
+       a.href=url.href
+     }
+     if(save){
+       const url=new URL(location.href)
+       url.searchParams.set('geoRange',ranges[i])
+       history.replaceState(history.state,'',url)
+     }
      controls.forEach((btn,j)=>{
        btn.setAttribute('aria-pressed',String(i===j))
        btn.style.outline=i===j?'2px solid #173954':'none'
@@ -131,7 +143,10 @@ document.addEventListener('DOMContentLoaded',()=>{
      svg.style.display=i===0||!n?'none':'block'
      if(n&&i!==0)fit(focus.flat())
    }
-   if(counts)filter(4)
+   if(counts){
+     const selected=ranges.indexOf(new URL(location.href).searchParams.get('geoRange'))
+     filter(selected<0?4:selected)
+   }
  }
  function show(root,k,result){
    const [y,m,op]=initial,topic=op==='venta'?'Venta':'Arriendo'

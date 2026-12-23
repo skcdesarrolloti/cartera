@@ -40,12 +40,11 @@ $geoPending=!$closed?'El período aún no tiene cierre.':(($search['count']??nul
 <div><strong>¿Qué medimos?</strong>Cómo se distribuyen las búsquedas únicas entre barrios y grupos de barrios que el cliente acepta.</div>
 <div><strong>¿Para qué?</strong>Identificar dónde conviene revisar la oferta antes de invertir en publicidad o solicitar captaciones.</div>
 <div><strong>¿Qué incluye?</strong>La línea y los meses cerrados seleccionados. Se prioriza la ficha del cliente, luego las notas y por último el anuncio consultado.</div>
-<div><strong>¿Cómo lo usa Mercadeo?</strong>Compara los barrios con los anuncios que atraen el interés. Si destaca una única ficha, revisa sus características antes de ampliar la campaña.</div>
+<div><strong>¿Cómo lo usa Mercadeo?</strong>Permite distinguir si el interés se reparte entre varios inmuebles del barrio o se concentra en una sola ficha.</div>
 </div>
 <?php if($geoData): ?>
 <p><strong><?= $number($geoData['count']) ?> búsquedas únicas</strong> · <?= $number(array_sum($map222)) ?> con una zona · <?= $number($alt222) ?> con alternativas · <?= $number($unknown222) ?> sin zona específica.</p>
 <?php endif ?>
-<a href="#acciones-mercadeo">Ver estrategias en Acciones de Mercadeo →</a>
 </div>
 <div id="geo222-zones" data-panel222 hidden>
 <p>Una búsqueda cuenta una vez. Los barrios alternativos permanecen juntos. La ubicación del anuncio es una pista y requiere confirmación.</p>
@@ -59,6 +58,8 @@ $geoPending=!$closed?'El período aún no tiene cierre.':(($search['count']??nul
 </div>
 <div id="geo222-map" data-panel222 hidden>
 <p>El mapa usa únicamente búsquedas con una zona. Las alternativas se conservan en Concentración geográfica. Selecciona un rango para filtrar el mapa. Sin coincidencia muestra las zonas que faltan por ubicar.</p>
+<p><a id="coverage222" class="btn" target="_blank" rel="noopener noreferrer" href="https://sucasainmobiliaria.com.co/dashboard-comercial/public/index.php?<?= $h(http_build_query(['tab'=>'mapa_barrios','line'=>$line,'year'=>(int)$year,'month'=>(int)$m,'month_to'=>(int)($m?:$cut)])) ?>">Abrir Mapa de cobertura en Comercial ↗</a></p>
+<p><small>Acceso temporal en otra pestaña. Aquí se conservan la operación, el período y el rango de demanda. Comercial muestra el inventario actual con sus propios filtros.</small></p>
 <?php if($map222): ?>
 <div data-report-market="mapa" data-zones222="<?= $h(json_encode($map222,JSON_UNESCAPED_UNICODE)) ?>">Consultando cartografía de barrios…</div>
 <?php elseif($geoData): ?><p>Sin búsquedas de zona única para ubicar.</p><?php endif ?>
