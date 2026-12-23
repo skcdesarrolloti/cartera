@@ -149,6 +149,12 @@ require __DIR__.'/../app/Views/finanzas/partials/mercados.php';
 $report=ob_get_clean();
 checkDemand(str_contains($report,'Fortalecer Ventas') && !str_contains($report,'4. Piloto de 90 días · Arriendos'));
 foreach(['arriendo'=>$trendHtml,'venta'=>$report] as $operation=>$rendered){
+    foreach(['demand'=>5,'trend'=>6,'unmet'=>4] as $group=>$totalTabs){
+        $prefix=['demand'=>'2.1.','trend'=>'2.2.','unmet'=>'2.3.'][$group];
+        preg_match_all('/<button [^>]*data-'.$group.'="[^"]+"[^>]*>([^<]+)/u',$rendered,$tabs);
+        checkDemand(count($tabs[1])===$totalTabs);
+        foreach($tabs[1] as $pos=>$labelTab)checkDemand(str_starts_with($labelTab,$prefix.($pos+1).' '));
+    }
     checkDemand(substr_count($rendered,'id="coverage222"')===1);
     checkDemand(str_contains(html_entity_decode($rendered),'?tab=mapa_barrios&line='.$operation.'&year=2026&month=0&month_to=3'));
     checkDemand(str_contains($rendered,'id="geo222-map"'));

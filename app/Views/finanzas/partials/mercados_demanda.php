@@ -26,7 +26,7 @@ $budget=$sales?'Precio de compra':'Canon mensual';
 <?php endforeach ?>
 </nav>
 <h2>2.1 Caracterización de la demanda · <?= $label ?> · <?= $h($range) ?> <?= $year ?></h2>
-<?php $panels=['contexto'=>'Generalidades','resumen'=>'Resumen','historico'=>'Histórico y evolución','cruce'=>'Tabla dinámica','calidad'=>'Calidad de la información']; ?>
+<?php $panels=['contexto'=>'2.1.1 Generalidades','resumen'=>'2.1.2 Resumen','historico'=>'2.1.3 Histórico y evolución','cruce'=>'2.1.4 Tabla dinámica','calidad'=>'2.1.5 Calidad de la información']; ?>
 <nav class="demand-nav" aria-label="Componentes de la demanda">
 <?php foreach($panels as $slug=>$title):?><button type="button" data-demand="<?= $slug ?>" aria-pressed="<?= $slug==='resumen'?'true':'false' ?>"><?= $title ?></button><?php endforeach ?>
 </nav>

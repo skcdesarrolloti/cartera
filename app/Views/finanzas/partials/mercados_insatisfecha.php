@@ -46,7 +46,7 @@ $stateHelp23=[
 <div data-report-market="cierres"></div>
 <p><b>Objetivo</b> · Identificar qué búsquedas se perdieron, cuáles pueden retomarse y qué evidencia hay para revisar la oferta, el precio o la atención.</p>
 <nav aria-label="Apartados de demanda insatisfecha">
-<?php foreach(['resumen'=>'Resumen','causas'=>'Causas de pérdida','impacto'=>'Impacto económico','tabla'=>'Tabla dinámica'] as $key23=>$title23): ?>
+<?php foreach(['resumen'=>'2.3.1 Resumen','causas'=>'2.3.2 Causas de pérdida','impacto'=>'2.3.3 Impacto económico','tabla'=>'2.3.4 Tabla dinámica'] as $key23=>$title23): ?>
 <button type="button" data-unmet="<?= $key23 ?>"><?= $title23 ?></button>
 <?php endforeach ?>
 </nav>
