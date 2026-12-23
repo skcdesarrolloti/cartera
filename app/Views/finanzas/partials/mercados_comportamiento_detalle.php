@@ -1,21 +1,8 @@
 <?php
-$areas=[];
-foreach($search['crosses'] as $item){
-    [$zone,$origin]=$item['area'];
-    $areas[$zone]??=['direct'=>0,'note'=>0,'ad'=>0,'missing'=>0];
-    $areas[$zone][$origin]+=$item['count'];
-}
-uasort($areas,static fn($a,$b)=>array_sum($b)<=>array_sum($a));
 $behavior=$search['behavior']??[];
-$shareOf=static fn($n,$total)=>$total?number_format(100*$n/$total,1,',','.').' %':'—';
 ?>
 <div id="trend-geo" data-trend-panel hidden>
-<p>¿En qué zonas se concentra el interés? Las alternativas permanecen juntas. Un anuncio aporta una pista sobre ubicación, no una preferencia confirmada.</p>
-<div class="scroll"><table data-guide="geo"><thead><tr><th>Barrio o alternativas</th><th>Búsquedas</th><th>Del total</th><th>Declaradas</th><th>Por notas</th><th>Por anuncio</th><th>Sin dato</th></tr></thead><tbody>
-<?php foreach($areas as $zone=>$counts):?>
-<tr><td class="wrap"><?= $h($zone) ?></td><td><?= $number(array_sum($counts)) ?></td><td><?= $shareOf(array_sum($counts),$search['count']) ?></td>
-<?php foreach($counts as $qty):?><td><?= $number($qty) ?></td><?php endforeach ?></tr>
-<?php endforeach ?></tbody></table></div>
+<?php require __DIR__.'/mercados_geo222.php'; ?>
 </div>
 <div id="trend-media" data-trend-panel hidden>
 <p>¿Qué medios aportan búsquedas? Cada búsqueda cuenta una vez. Si falta el origen, usamos el medio de la primera tarea del período como referencia provisional.</p>

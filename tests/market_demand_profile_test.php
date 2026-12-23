@@ -116,7 +116,7 @@ ob_start();
 require __DIR__.'/../app/Views/finanzas/partials/mercados.php';
 $html=ob_get_clean();
 checkDemand(!str_contains($html,'id="cross-other"') && str_contains($html,'aún no tiene cierre'));
-checkDemand(str_contains($html,'7. ¿Qué debe hacer Mercadeo?') && str_contains($html,'Fortalecer Ventas'));
+checkDemand(str_contains($html,'7. ¿Qué debe hacer Mercadeo?') && str_contains($html,'El Campestre, Torices') && !str_contains($html,'Fortalecer Ventas'));
 checkDemand(str_contains($html,'75 de las 577') && str_contains($html,'54 de las 400'));
 checkDemand(str_contains($html,'#kpi-piloto') && !str_contains($html,'<strong>Eficacia</strong>'));
 $plan=\App\Services\PromotionScore::demandPilot(2027);
@@ -147,5 +147,10 @@ $profile=['search'=>Profile::profile($rows,true)];
 ob_start();
 require __DIR__.'/../app/Views/finanzas/partials/mercados.php';
 $report=ob_get_clean();
+checkDemand(str_contains($report,'Fortalecer Ventas') && !str_contains($report,'4. Piloto de 90 días · Arriendos'));
+foreach([$trendHtml,$report] as $rendered){
+    checkDemand(substr_count($rendered,'<button type="button" data-geo222=')===4);
+    checkDemand(substr_count($rendered,'<strong>Replicar inmuebles atractivos</strong>')===1);
+}
 checkDemand(str_contains($report,'Contraste con Valores de negocios') && !str_contains(explode('id="acciones-mercadeo"',$report)[0],'Preparar la demanda de'));
 checkDemand(App\Services\MarketDemandTrend::outcome([],['estado'=>['grupo'=>'perdida'],'cierre'=>['causa_inferida'=>['motivo'=>'sin respuesta']]],false)==='silent');

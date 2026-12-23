@@ -49,21 +49,27 @@ if(!empty($comparison)):?>
 $pilotPlan=\App\Services\PromotionScore::demandPilot($year) ?: \App\Services\PromotionScore::demandPilot($year+1);
 if($pilotPlan):
 $planYear=$pilotPlan['year'];
-$priorities=[
-    ['Incrementar el canon promedio','Campañas de propietarios en Manga y Crespo, explorando apartamentos de $3 a $4 millones.','Canon promedio de captaciones y colocaciones'],
-    ['Fortalecer el volumen','Campañas para apartamentos de dos y tres habitaciones en Bosque, Torices y Parque Heredia.','Oportunidades calificadas y negocios'],
-    ['Penetrar estratos altos','Explorar Bocagrande, Castillogrande, Manga, Crespo y otras zonas de estratos 5 y 6.','Participación de nuevas captaciones de estratos altos'],
-    ['Fortalecer Ventas','Campañas diferenciadas de apartamentos en Manga y casas en Las Gaviotas.','Compradores calificados, ofertas y cierres'],
-    ['Diversificar el portafolio','Campañas especializadas para propietarios de locales, oficinas y bodegas.','Captaciones comerciales calificadas'],
-    ['Mejorar la información','Formularios que identifiquen preferencias, presupuesto y urgencia.','Porcentaje de caracterización completa']
+$priorities=$sales?[
+    ['Fortalecer Ventas','Diferenciar apartamentos en Manga, Crespo y Pie de la Popa de casas en Las Gaviotas. Contrastar el interés por otras casas similares antes de ampliar la pauta.','Compradores calificados, ofertas y cierres por barrio y tipo'],
+    ['Expansión territorial','Probar apartamentos en Turbaco. Comparar consultas calificadas y costo con otras zonas antes de extender la campaña.','Compradores calificados y costo por oportunidad']
+]:[
+    ['Incrementar el canon promedio','Explorar apartamentos de $3 a $4 millones en Manga y Crespo. Comparar por área, estrato y amoblamiento antes de fijar el canon.','Canon promedio y canon por m² de captaciones y colocaciones'],
+    ['Fortalecer el volumen','Captar apartamentos de dos y tres habitaciones en El Campestre, Torices, Parque Heredia y Bosque.','Oportunidades calificadas, captaciones, entregas y conversión por zona'],
+    ['Penetrar estratos altos','Explorar Bocagrande, Castillogrande, Manga, Crespo y otras zonas de estratos 5 y 6.','Participación de nuevas captaciones por estrato'],
+    ['Diversificar el portafolio','Buscar bodegas en Bosque y locales y oficinas en Bosque, Manga y Pie de la Popa. Separar vivienda y comercio.','Captaciones comerciales calificadas, participación y valor de negocios'],
+    ['Recuperar demanda','En Blas de Lezo, contrastar disponibilidad, precio y seguimiento antes de ampliar la pauta. Probar alternativas con interesados vigentes.','Búsquedas recuperadas y conversión a entrega']
 ];
+$priorities[]=['Replicar inmuebles atractivos','Revisar precio, área y características de los anuncios líderes. Probar el interés por fichas similares antes de solicitar nuevas captaciones.','Inmuebles similares captados y '.($sales?'vendidos':'arrendados')];
+$priorities[]=['Mejorar la información','Confirmar barrio principal, alternativas aceptadas y flexibilidad de ubicación, además de preferencias, presupuesto y urgencia.','Porcentaje con ubicación declarada y caracterización completa'];
 ?>
 <h2 style="margin-top:22px">7. ¿Qué debe hacer Mercadeo?</h2>
-<p>Con estos resultados propongo seis líneas de actuación para <?= $planYear ?>.</p>
+<h3 id="acciones222">2.2.2 · Estrategias por zona · <?= $h($label) ?> · <?= $planYear ?></h3>
+<p>Propuestas del 2.1 y 2.2.2 integradas por objetivo. Validar con la oferta y la demanda del período antes de invertir.</p>
 <div class="scroll"><table><thead><tr><th>Estrategia</th><th>Acción de Mercadeo</th><th>Indicador de seguimiento</th></tr></thead>
 <tbody><?php foreach($priorities as [$goal,$action,$metric]):?>
 <tr><td class="wrap"><strong><?= $h($goal) ?></strong></td><td class="wrap"><?= $h($action) ?></td><td class="wrap"><?= $h($metric) ?></td></tr>
 <?php endforeach ?></tbody></table></div>
+<?php if(!$sales): ?>
 <h3>4. Piloto de 90 días · Arriendos · <?= $planYear ?></h3>
 <p>Metas propuestas para tres períodos de 30 días. Las oportunidades de propietarios se cuentan una sola vez según la estrategia principal.</p>
 <div class="scroll"><table><thead><tr><th>Estrategia</th><th>Foco del piloto</th><th>Mes 1</th><th>Mes 2</th><th>Mes 3</th><th>90 días</th></tr></thead>
@@ -82,6 +88,7 @@ $priorities=[
 <p><strong>Incluido en el 1.1</strong> · El piloto aporta <?= $pilotPlan['monthly']*$pilotPlan['cycles'] ?> de las <?= $pilotPlan['annual']['qualified'] ?> oportunidades y <?= $pilotPlan['captures']*$pilotPlan['cycles'] ?> de las <?= $pilotPlan['annual']['captures'] ?> captaciones anuales propuestas para Mercadeo. Ventas mantiene sus propias metas.</p>
 <p class="muted">El porcentaje de fichas completas se calcula sobre el conjunto de búsquedas del período. La prueba de volumen se concentra en Blas de Lezo dentro de la estrategia general.</p>
 <a class="btn" style="display:inline-block" href="?view=markets&amp;focus=review&amp;scope=arriendo&amp;line=arriendo&amp;year=<?= $planYear ?>&amp;month=0#kpi-piloto">5. Ver los cuatro indicadores en los KPI del cargo →</a>
+<?php endif ?>
 <?php endif ?>
 <h3 style="margin-top:22px">Propuestas por barrio · <?= $label ?> · <?= $h($range) ?> <?= $year ?></h3>
 <?php if($closed&&!empty($search['count'])):
@@ -111,7 +118,7 @@ foreach($search['districts'] as $district){
 <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
 <?php if(isset($priorities)):?>
 <label>Partir de una propuesta<select id="task-template"><option value="">Escribir otra acción</option>
-<?php foreach($priorities as [$goal,$action,$metric]):if(!$sales&&$goal==='Ventas')continue;?>
+<?php foreach($priorities as [$goal,$action,$metric]):?>
 <option value="<?= $h($action.' Indicador · '.$metric.'.') ?>"><?= $goal ?></option>
 <?php endforeach ?>
 <?php foreach($proposals as [$zone,$evidence,$action]):?>

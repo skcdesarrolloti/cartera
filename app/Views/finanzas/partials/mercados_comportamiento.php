@@ -1,4 +1,5 @@
 <?php
+$shareOf=static fn($n,$total)=>$total?number_format(100*$n/$total,1,',','.').' %':'—';
 $trend=$closed&&$search?\App\Services\MarketDemandTrend::summarize($search,$year,$m?:1,$m?:$cut):[];
 
 $annualUrl='?'.http_build_query(['view'=>'markets','focus'=>'demand','trend'=>1,'line'=>$line,'year'=>$year,'month'=>0]).'#comportamiento';
@@ -14,7 +15,7 @@ $annualUrl='?'.http_build_query(['view'=>'markets','focus'=>'demand','trend'=>1,
 <h2>2.2 Comportamiento de la demanda · <?= $label ?> · <?= $h($range) ?> <?= $year ?></h2>
 <div data-report-market="seguimiento" hidden></div>
 <?php
-$panels=['history'=>'2.2.1 Evolución y estacionalidad','geo'=>'Concentración geográfica','media'=>'Medios de procedencia','clients'=>'Clientes recurrentes','listings'=>'Inmuebles más consultados','pivot'=>'Tabla dinámica'];
+$panels=['history'=>'2.2.1 Evolución y estacionalidad','geo'=>'2.2.2 Concentración geográfica','media'=>'Medios de procedencia','clients'=>'Clientes recurrentes','listings'=>'Inmuebles más consultados','pivot'=>'Tabla dinámica'];
 $questions=['history'=>'¿Qué meses crecen o caen frente al año anterior?','geo'=>'¿Dónde se concentra la demanda?','media'=>'¿Qué medios originan búsquedas?','clients'=>'¿Cuántos clientes realizan varias búsquedas?','listings'=>'¿Qué inmuebles reciben consultas de distintas búsquedas?','pivot'=>'¿Cómo se relacionan las características y los resultados?'];
 ?>
 <style>
@@ -28,10 +29,12 @@ $questions=['history'=>'¿Qué meses crecen o caen frente al año anterior?','ge
 <?php if(!$trend):?>
 <?php foreach($questions as $key=>$question):?>
 <div id="trend-<?= $key ?>" data-trend-panel <?= $key==='history'?'':'hidden' ?>>
-<?php if($key==='history')require __DIR__.'/mercados_contexto221.php'; ?>
+<?php if($key==='history')require __DIR__.'/mercados_contexto221.php';
+if($key==='geo'):require __DIR__.'/mercados_geo222.php';else: ?>
 <p><?= $question ?> <button type="button" class="deal-question" popovertarget="empty-help-<?= $key ?>" aria-label="Explicar <?= $panels[$key] ?>">?</button></p>
 <div id="empty-help-<?= $key ?>" class="deal-note" popover>Selecciona un período cerrado y actualiza el 2.2. Solo se cuentan búsquedas verificadas de <?= $label ?>. Un período pendiente no equivale a cero.<p><button type="button" popovertarget="empty-help-<?= $key ?>">Cerrar</button></p></div>
-<p class="warn"><?= !$closed?'El período aún no tiene cierre.':(($search['count']??null)===0?'Sin búsquedas en este período.':'Falta conciliar las búsquedas de la API.') ?></p></div>
+<p class="warn"><?= !$closed?'El período aún no tiene cierre.':(($search['count']??null)===0?'Sin búsquedas en este período.':'Falta conciliar las búsquedas de la API.') ?></p>
+<?php endif ?></div>
 <?php endforeach ?>
 <?php else:?>
 <div id="trend-history" data-trend-panel>
@@ -101,7 +104,7 @@ $changeLabel=static fn($a,$b)=>$a?($b>$a?'+':'').number_format(100*($b-$a)/$a,1,
  const root=document.getElementById('comportamiento');
  const buttons=root.querySelectorAll('[data-trend]');
  function select(button){
-   root.querySelector('[data-report-market="seguimiento"]').hidden=button.dataset.trend==='history';
+   root.querySelector('[data-report-market="seguimiento"]').hidden=['history','geo'].includes(button.dataset.trend);
    const current=new URL(location.href);
    current.searchParams.set('tab22',button.dataset.trend);
    history.replaceState(history.state,'',current);

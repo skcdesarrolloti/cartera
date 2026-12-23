@@ -60,7 +60,22 @@ document.addEventListener('DOMContentLoaded',()=>{
    for(const col of cols)add(head,'th',col)
    for(const row of rows){const tr=body.insertRow();for(const value of row)add(tr,'td',value)}
  }
- function map(root,item){
+ function map(root,item,counts=null){
+   const key=name=>String(name).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').replace(/^castillo grande$/,'castillogrande')
+   const scale=['#e1e8ed','#95d9d1','#289997','#075576']
+   const total=Object.values(counts||{}).reduce((a,b)=>a+b,0)
+   const mapped=new Map()
+   if(counts){
+     for(const [name] of item.rows)if(Object.hasOwn(counts,key(name)))mapped.set(key(name),counts[key(name)])
+     const located=[...mapped.values()].reduce((a,b)=>a+b,0)
+     add(root,'strong',txt(located)+' de '+txt(total)+' búsquedas de zona única ubicadas · '+txt(total-located)+' sin coincidencia cartográfica')
+     const legend=add(root,'p')
+     ;['Sin coincidencia','Menos del 1 %','Del 1 % a menos del 3 %','3 % o más'].forEach((s,i)=>{
+       const tag=add(legend,'span',s)
+       tag.style.cssText='display:inline-block;padding:4px 8px;border-radius:4px;margin:3px;background:'+scale[i]+';color:'+(i>1?'white':'#123450')
+     })
+     add(root,'small','Participación sobre todas las búsquedas con una sola zona. Pasa el cursor o toca el mapa para ver la cantidad.')
+   }
    const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg')
    const points=item.rows.flatMap(r=>r[1]),xs=points.map(p=>p[0]),ys=points.map(p=>p[1])
    const min=a=>a.reduce((x,y)=>Math.min(x,y),Infinity),max=a=>a.reduce((x,y)=>Math.max(x,y),-Infinity)
@@ -70,7 +85,11 @@ document.addEventListener('DOMContentLoaded',()=>{
      const path=document.createElementNS(ns,'path')
      path.setAttribute('d','M'+pts.map(([x,y])=>x+','+(-y)).join('L')+'Z')
      path.setAttribute('stroke','#fff');path.setAttribute('stroke-width','0.7');path.setAttribute('vector-effect','non-scaling-stroke')
-     path.setAttribute('fill','#19887c');path.onclick=path.onmouseenter=()=>label.textContent=name
+     const count=mapped.get(key(name)),pct=count*100/total
+     const text=counts?name+' · '+(count?txt(count)+' búsquedas · '+pct.toLocaleString('es-CO',{maximumFractionDigits:1})+' %':'Sin coincidencia'):name
+     path.setAttribute('fill',counts?scale[!count?0:pct<1?1:pct<3?2:3]:'#19887c')
+     path.onclick=path.onmouseenter=()=>label.textContent=text
+     if(count){path.setAttribute('tabindex','0');path.setAttribute('aria-label',text);path.onfocus=path.onclick}
      svg.append(path)
    }
    root.append(svg);add(root,'small',item.source)
@@ -78,6 +97,12 @@ document.addEventListener('DOMContentLoaded',()=>{
  function show(root,k,result){
    const [y,m,op]=initial,topic=op==='venta'?'Venta':'Arriendo'
    const all=result.items
+   if(k==='mapa'&&root.dataset.zones222){
+     root.replaceChildren()
+     if(!all.mapa?.rows?.length){add(root,'p','Cartografía pendiente. Consulta los barrios en Concentración geográfica.');return}
+     map(root,all.mapa,JSON.parse(root.dataset.zones222))
+     return
+   }
    const box=add(root,'details'),summary=add(box,'summary',names[k])
    if(result.future){summary.append(' · Período futuro');return}
    const item=all[topic]??all[k]?.[op]??all[k]??all.metas

@@ -7,7 +7,7 @@ final class MarketBehavior
     /** Only aggregates leave the server. One chain per eligible search. */
     public static function summarize(array $chains,array $index):array
     {
-        $people=$refs=$media=[];
+        $people=$refs=$media=$byZone=[];
         $identified=$first=$linked=$withAds=$repeated=0;
         foreach($chains as $chain){
             $clients=$origins=$ads=[];
@@ -38,10 +38,18 @@ final class MarketBehavior
             $media[$source][count($origins)===1?'first':'task']++;
             if($ads)$withAds++;
             $matched=false;
+            $seenZones=[];
             foreach($ads as $ref=>$_){
                 if(!isset($index[$ref]))continue;
                 $matched=true;
                 $refs[$ref]=($refs[$ref]??0)+1;
+                $zone=trim((string)($index[$ref]['barrio']??''));
+                $key=DistrictCoverage::key($zone);
+                if(in_array($key,['','sin dato','por confirmar','sin barrio'],true))continue;
+                $byZone[$key]??=['zone'=>$zone,'total'=>0,'refs'=>[]];
+                if(!isset($seenZones[$key]))$byZone[$key]['total']++;
+                $seenZones[$key]=true;
+                $byZone[$key]['refs'][$ref]=$refs[$ref];
             }
             if($matched)$linked++;
         }
@@ -59,6 +67,14 @@ final class MarketBehavior
             if($n<2)break;
             $list[]=['ref'=>$ref,'n'=>$n,'type'=>$index[$ref]['tipo']??'Sin dato','zone'=>$index[$ref]['barrio']??'Sin dato'];
         }
-        return compact('clients','repeated','identified','first','media','withAds','linked','list')+['people'=>count($people),'properties'=>count($refs)];
+        $concentration=[];
+        foreach($byZone as $zone){
+            $n=max($zone['refs']);
+            $top=array_keys($zone['refs'],$n,true);
+            $concentration[]=['zone'=>$zone['zone'],'total'=>$zone['total'],'units'=>count($zone['refs']),
+                'ref'=>$top[0],'type'=>$index[$top[0]]['tipo']??'Sin dato','ties'=>count($top),'n'=>$n];
+        }
+        usort($concentration,static fn($a,$b)=>$b['total']<=>$a['total'] ?: strcmp($a['zone'],$b['zone']));
+        return compact('concentration','clients','repeated','identified','first','media','withAds','linked','list')+['people'=>count($people),'properties'=>count($refs)];
     }
 }
