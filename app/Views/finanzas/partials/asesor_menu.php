@@ -91,8 +91,8 @@ if($workArea==='month'){
             '2.4 Demanda invisible y potencial'=>$path24.'#invisible24'
         ]],
         'potencial'=>['Demanda invisible y potencial',[
-            '2.4A Demanda invisible'=>$path24.'#invisible24',
-            '2.4B Potencial comercial demostrado'=>$path24.'#demostrado24'
+            '2.4.1 Demanda invisible'=>$path24.'#invisible24',
+            '2.4.2 Potencial comercial demostrado'=>$path24.'#demostrado24'
         ]],
         'oferta'=>['Oferta',[
             'Gestión del inventario'=>$tabs['3. Oferta'],

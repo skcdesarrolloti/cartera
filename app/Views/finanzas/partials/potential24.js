@@ -15,11 +15,6 @@ function fits(row){
 }
 for(const label of [...units.map(u=>u.type),...signals.flatMap(s=>s.type)])distinct.set(norm(label),label)
 for(const [value,label] of [...distinct].sort())typeField.add(new Option(label,value))
-for(const b of getAll('[data-view24]'))b.onclick=()=>{
- for(const other of getAll('[data-view24]'))other.setAttribute('aria-pressed',String(b===other))
- get('#map24').hidden=b.dataset.view24!=='map'
- get('#value24').hidden=b.dataset.view24!=='value'
-}
 get('#reset24').onclick=()=>{
  for(const field of getAll('.options24 input,.options24 select'))field.value=field.defaultValue||''
  selected=0;render()

@@ -12,29 +12,69 @@
 :is(#invisible24,#demostrado24) .scroll{max-height:42vh;overflow:auto}
 :is(#invisible24,#demostrado24) th{position:sticky;top:0;background:#e9f3fa}
 :is(#invisible24,#demostrado24) summary{cursor:pointer;color:#165680}
+#invisible24 [hidden]{display:none!important}
+#invisible24 [data-view24][aria-pressed=true]{background:#006d66;color:#fff;outline:none}
+#invisible24 .ask241{border-radius:50%;padding:0;text-align:center;width:23px;height:23px;color:#155483;background:white;cursor:pointer}
+#invisible24 .help241{max-width:min(430px,90vw);border:1px solid #abc8de;border-radius:10px;padding:16px;color:#173858}
+#invisible24 .help241 button{display:block;padding:5px 12px;margin-top:10px}
 </style>
-<nav aria-label="Operación de demanda potencial">
+<nav aria-label="Operación de demanda invisible">
 <?php foreach(['arriendo'=>'Arriendos','venta'=>'Ventas'] as $op24=>$label24): ?>
 <a class="btn <?= $line===$op24?'active':'' ?>" href="?<?= $h(http_build_query(['view'=>'markets','focus'=>'demand','line'=>$op24,'year'=>$year,'month'=>$m])) ?>#invisible24"><?= $label24 ?></a>
 <?php endforeach ?>
 </nav>
-<h2>2.4A Demanda invisible · <?= $sales?'Ventas':'Arriendos' ?> · <?= $h($range) ?> <?= $year ?></h2>
-<div data-report-market="mapa"></div>
-<p><b>¿Dónde tenemos poca presencia?</b> Compara la oferta al cierre con las búsquedas del período. Pocas consultas pueden reflejar poca exposición. El tamaño de la demanda aún no observada sigue por medir.</p>
+<h2>2.4.1 Demanda invisible · <?= $sales?'Ventas':'Arriendos' ?> · <?= $h($range) ?> <?= $year ?></h2>
+<p><b>¿Dónde podría haber interés que SKC aún no alcanza a observar?</b> Esta consulta localiza zonas para investigar. Las búsquedas y los inmuebles son registros de SKC. La demanda que queda fuera de esos registros sigue sin cuantificar.</p>
+<nav aria-label="Apartados de demanda invisible">
+<?php foreach(['guide'=>'2.4.1.1 Generalidades','map'=>'2.4.1.2 Presencia por barrio','value'=>'2.4.1.3 Estrato y '.($sales?'precio':'canon').' por m²','coverage'=>'2.4.1.4 Cobertura y fuentes'] as $v241=>$t241): ?>
+<button type="button" data-view24="<?= $v241 ?>" aria-controls="<?= $v241 ?>24" aria-pressed="<?= $v241==='map'?'true':'false' ?>"><?= $h($t241) ?></button>
+<?php endforeach ?></nav>
+<div id="guide24" hidden>
+<h3>¿Qué significa demanda invisible para SKC?</h3>
+<p><b>Definición.</b> Son necesidades de <?= $sales?'compradores':'arrendatarios' ?> que podrían existir sin generar una consulta en nuestros canales. Una causa posible es que el cliente no encuentre anuncios de SKC que coincidan con su necesidad.</p>
+<p><b>Objetivo.</b> Distinguir los barrios donde tenemos poca oferta y pocas señales de aquellos donde ya se observa interés. En el 2.3 se estudian búsquedas registradas que se perdieron. El 2.4.2 utiliza evidencia de negocios concretados.</p>
+<p><b>Alcance.</b> Se comparan las búsquedas del período con el inventario disponible al corte. Esa fotografía puede diferir de lo que vio cada cliente. La duración de la consulta afecta los conteos. Compare períodos de igual extensión y use los mismos límites.</p>
+<p><b>Ejemplo ilustrativo.</b> Si dos barrios tienen un <?= $sales?'inmueble en venta':'inmueble en arriendo' ?> cada uno y en uno aparecen tres búsquedas de apartamentos en meses distintos, revise si el barrio fue pedido expresamente. En el barrio sin búsquedas todavía falta evidencia para valorar el interés.</p>
+<p><b>Utilidad para Mercadeo.</b> Una zona con señales repetidas permite formular una hipótesis. Antes de recomendar captaciones, contraste exposición, consultas calificadas y disponibilidad con una zona comparable. La prioridad expresa qué conviene investigar primero.</p>
 <a href="?view=markets&amp;focus=demand&amp;line=<?= $line ?>&amp;year=<?= max($year,\App\Services\MarketPilot::YEAR) ?>&amp;month=<?= $m ?>&amp;trend=1#campaigns24">Ver campañas piloto en Acciones de Mercadeo →</a>
+</div>
+<script>
+(()=>{
+ const root=document.getElementById('invisible24')
+ document.addEventListener('DOMContentLoaded',()=>{
+  const tabs=[...root.querySelectorAll('[data-view24]')]
+  function select(tab,save){
+   const key=tab.dataset.view24
+   for(const b of tabs){
+    b.setAttribute('aria-pressed',String(b===tab))
+    document.getElementById(b.getAttribute('aria-controls')).hidden=b!==tab
+   }
+   for(const el of root.querySelectorAll('[data-analysis241]'))el.hidden=!['map','value'].includes(key)
+   for(const link of root.querySelectorAll('nav a')){
+    const u=new URL(link.href);u.searchParams.set('tab241',key);link.href=u
+   }
+   if(save){const u=new URL(location.href);u.searchParams.set('tab241',key);history.replaceState(history.state,'',u)}
+  }
+  tabs.forEach(b=>b.onclick=()=>select(b,true))
+  select(tabs.find(b=>b.dataset.view24===new URL(location.href).searchParams.get('tab241'))||tabs[1],false)
+ })
+})()
+</script>
+<?php if(!$closed||!$potential24): ?>
 <?php if(!$closed): ?><p>Sin meses cerrados para esta selección. Elige un período cerrado.</p>
-<?php elseif(!$potential24): ?><p>Falta conciliar el directorio, el inventario al corte o las búsquedas. Usa Actualizar todo. No se estiman ceros.</p>
+<?php else: ?><p>Falta conciliar el directorio, el inventario al corte o las búsquedas. Usa Actualizar todo. No se estiman ceros.</p>
+<?php endif ?></div>
+<div id="map24"></div><div id="value24" hidden></div><div id="coverage24" hidden></div>
 <?php else: ?>
 <p><b><?= $number($potential24['linked']) ?> de <?= $number($search['count']) ?> búsquedas únicas</b> asociadas al directorio de Cartagena · <?= $number(count($potential24['zones'])) ?> zonas · Oferta al <?= $h($potential24['date']) ?>.</p>
-<details><summary>? Cómo interpretar el mapa de calor y sus límites</summary>
-<p>El mapa agrupa barrios por nivel de presencia. Los polígonos geográficos están pendientes. El directorio de Reportes puede incluir sectores y municipios vecinos. Quedaron fuera <?= $number($potential24['outside']) ?> referencias disponibles o inciertas sin coincidencia en el directorio. <?= $potential24['partial']?'La cobertura histórica completa está pendiente de validación.':'' ?></p>
-<p>Disponible significa que figuraba disponible al corte. Una ficha mixta participa una vez por línea. La oferta al cierre puede ser distinta a la del día de la solicitud. Los límites son exploratorios y se aplican al período seleccionado. Cambiarlos no modifica presupuestos.</p>
-<p>Cada búsqueda figura una sola vez en el total y una vez en cada barrio aceptado. No sumes las filas. Se prioriza el barrio pedido, luego la nota y finalmente el anuncio. El tipo más frecuente también puede inferirse. Sin señal significa que no se pudo asociar una búsqueda al barrio.</p>
-</details>
-<nav aria-label="Análisis del potencial">
-<button type="button" data-view24="map" aria-pressed="true">Presencia por barrio</button>
-<button type="button" data-view24="value" aria-pressed="false">Estrato y <?= $sales?'precio':'canon' ?> por m²</button>
-</nav>
+<div id="coverage24" hidden>
+<h3>¿Cuánta información se pudo asociar al directorio?</h3>
+<p><?= $number($search['count']-$potential24['linked']) ?> búsquedas sin vínculo con el directorio. Quedaron fuera <?= $number($potential24['outside']) ?> referencias disponibles o inciertas sin coincidencia. <?= $potential24['partial']?'La cobertura histórica completa está pendiente de validación.':'' ?></p>
+<p>Una búsqueda puede aceptar varios barrios y figura una vez en cada uno. El total de búsquedas únicas la cuenta una sola vez. Una ficha mixta participa una vez por línea. Evite sumar barrios o modalidades.</p>
+<p>El barrio se toma primero de la solicitud, luego de las notas y por último del anuncio consultado. El directorio identifica zonas por nombre. El mapa oficial es una referencia geográfica independiente. Sus polígonos pueden agrupar varios nombres.</p>
+<div data-report-market="mapa"></div>
+</div>
+<div data-analysis241>
 <div class="options24">
 <label>Tipo de inmueble<select id="type24"><option value="">Todos</option></select></label>
 <label>Estrato<select id="stratum24"><option value="">Todos</option><option>3 y 4</option><option>5 y 6</option><?php foreach(range(1,6) as $e24): ?><option><?= $e24 ?></option><?php endforeach ?><option>Sin dato</option></select></label>
@@ -49,15 +89,17 @@
 <?php endforeach ?></div>
 <p>Se comparan los valores registrados. Elegir un dato concreto excluye fichas sin ese dato. Las necesidades pueden incluir indicios de notas y anuncios.</p></details>
 <p id="scope24" aria-live="polite"></p>
+</div>
 <div id="map24">
-<details><summary>? ¿Cómo se estima el potencial?</summary>
+<details><summary>? ¿Cómo se asigna la prioridad de prueba?</summary>
 <p>Prioridad para probar interés en zonas de poca oferta. Alta con señales de un mismo tipo en dos o más meses y al menos una búsqueda de barrio único o un pedido explícito. Media con dos o más búsquedas. Inicial con una. Sin evidencia cuando no hay búsquedas. Si la oferta incierta puede cambiar el grupo, primero se debe confirmar. Es una hipótesis comercial, no una proyección de negocios.</p>
 <p>El mes es el de la tarea más reciente. Los filtros excluyen los datos desconocidos cuando se elige una característica concreta. La ausencia de coincidencias puede deberse a fichas incompletas. El estrato proviene de la búsqueda, nota o ficha asociada, nunca del nombre del barrio.</p></details>
 <div class="options24">
-<label>Poca oferta · hasta<input id="low24" type="number" min="0" value="1"></label>
-<label>Pocas búsquedas · hasta<input id="few24" type="number" min="0" value="3"></label>
+<label>Poca oferta · inmuebles hasta<input id="low24" type="number" min="0" value="1"></label>
+<label>Pocas búsquedas · total hasta<input id="few24" type="number" min="0" value="3"></label>
 </div>
 <div class="heat24" aria-label="Mapa de calor por zonas"></div>
+<p id="split241"></p>
 <h3 id="selection24" aria-live="polite"></h3>
 <div class="scroll"><table><thead><tr><th>Barrio</th><th>Prioridad de prueba</th><th>Tipo más frecuente</th><th>Disponibles</th><th>Inciertos</th><th>Búsquedas</th><th>Meses</th><th>Pedido</th><th>Nota</th><th>Anuncio</th></tr></thead><tbody></tbody></table></div>
 </div>
@@ -94,15 +136,28 @@ function render(){
  }
  buttons.forEach((b,i)=>{b.lastChild.textContent=groups[i].length+' zonas';b.setAttribute('aria-pressed',String(i===selected))})
  if(query&&!groups[selected].length&&groups.some(g=>g.length)){selected=groups.findIndex(g=>g.length);return render()}
+ const silent=groups[0].filter(z=>!z.count).length
+ get('#split241').textContent='Dentro de poca oferta y pocas búsquedas · '+silent+' zonas sin búsquedas asociadas y '+(groups[0].length-silent)+' con alguna señal. Los límites se aplican a todo el período.'
  const list=groups[selected].sort((a,b)=>b.rank-a.rank||b.direct-a.direct||b.count-a.count||a.name.localeCompare(b.name,'es'))
  get('#selection24').textContent=list.length?notes[selected]:'Sin barrios en este grupo y filtro.'
- const body=get('tbody');body.replaceChildren()
+ const body=get('#map24 tbody');body.replaceChildren()
  for(const z of list){
   const tr=body.insertRow()
   for(const value of [z.name,selected===2?'Validar':selected>2?'Referencia':['Sin evidencia','Inicial','Media','Alta'][z.rank],z.type,z.available,z.uncertain,z.count,z.months.size,z.direct,z.note,z.ad])tr.insertCell().textContent=value
  }
 }
 for(const field of getAll('.options24 input,.options24 select'))field.oninput=render
+const hints=[
+ ['Zona del directorio de Cartagena. Una búsqueda puede aparecer en varias zonas.','Alta si un tipo conocido se repite en dos o más meses y hay un pedido directo o una búsqueda de zona única para ese tipo. Media con dos o más búsquedas restantes, inicial con una.','Tipo más consultado. Los empates se muestran juntos. Puede provenir de un anuncio.','Inmuebles únicos disponibles al corte para la línea y filtros.','Fichas de disponibilidad incierta que podrían cambiar el grupo.','Búsquedas distintas que incluyen esta zona.','Meses distintos con señal según la última tarea de cada búsqueda.','Barrio registrado directamente en la solicitud.','Ubicación inferida de las observaciones.','Ubicación de la ficha consultada. Es una señal indirecta.'],
+ ['Tipo de inmueble de la oferta.','Uso registrado en la ficha.','Se separan amoblados, parciales y sin confirmar.','Rango de superficie de la ficha en metros cuadrados.','Nivel de la ficha, sin deducirlo del barrio.','Oferta disponible del segmento.','Porcentaje del estrato dentro del mismo tipo, destino, área y amoblamiento antes de filtrar el estrato.','Fichas con importe y área positivos.','Valor central de los importes anunciados por m². No equivale al valor de cierre.','Variación de la mediana frente a estratos 3 y 4 del mismo segmento. Requiere tres observaciones por grupo y datos comparables.']
+]
+;['map24','value24'].forEach((id,i)=>getAll('#'+id+' th').forEach((th,j)=>{
+ const b=document.createElement('button'),p=document.createElement('div'),c=document.createElement('button')
+ p.id='help241-'+i+'-'+j;p.className='help241';p.popover='auto';p.textContent=hints[i][j]
+ b.type=c.type='button';b.className='ask241';b.textContent='?';b.setAttribute('aria-label','Explicar '+th.textContent)
+ b.popoverTargetElement=c.popoverTargetElement=p;c.popoverTargetAction='hide';c.textContent='Cerrar'
+ p.append(c);getRoot.append(p);th.append(' ',b)
+}))
 render()
 })()
 </script>

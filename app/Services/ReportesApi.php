@@ -65,8 +65,8 @@ final class ReportesApi
     /** Dónde usa cartera cada ruta (para la página de documentación). */
     public const USOS=[
         'reportes/tickets/control-cierres'=>'2.3 · Cierres y retomas',
-        'barrios/poligonos'=>'2.4A · Mapa oficial',
-        'reportes/negocios/cerrados'=>'2.4B · Valor contratado',
+        'barrios/poligonos'=>'2.4.1 · Mapa oficial',
+        'reportes/negocios/cerrados'=>'2.4.2 · Valor contratado',
         'reportes/oferta/promocion'=>'Propietarios · Renovaciones',
         'reportes/demanda/caracterizacion'=>'2.1 · Ficha de demanda',
         'reportes/demanda/oferta'=>'2.2 · Oferta y seguimiento',

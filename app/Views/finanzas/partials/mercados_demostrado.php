@@ -8,7 +8,7 @@ $base24 = !$sales && $year===Base24::YEAR && $m<=Base24::THROUGH && $closed;
 <a class="btn <?= $line===$op24?'active':'' ?>" href="?<?= $h(http_build_query(['view'=>'markets','focus'=>'demand','line'=>$op24,'year'=>$year,'month'=>$m])) ?>#demostrado24"><?= $label24 ?></a>
 <?php endforeach ?>
 </nav>
-<h2>2.4B Potencial comercial demostrado · <?= $sales?'Ventas':'Arriendos' ?> · <?= $h($range) ?> <?= $year ?></h2>
+<h2>2.4.2 Potencial comercial demostrado · <?= $sales?'Ventas':'Arriendos' ?> · <?= $h($range) ?> <?= $year ?></h2>
 <div data-report-market="negocios"></div>
 <h3>¿Dónde se concretaron negocios y a qué valor?</h3>
 <?php if(!$base24): ?>
