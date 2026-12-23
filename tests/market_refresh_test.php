@@ -10,6 +10,10 @@ foreach(['arriendo','venta'] as $opRec){
         $check($recOut===($stateRec==='conciliado'?['negocios'=>2,'ingreso_cop'=>960000]:null));
     }
 }
+$ad=['codigo'=>'45','ruta'=>'Ruta 1','funcionario'=>'Contacto privado','estado'=>'Vencido','es_nuevo'=>0,'es_retoque'=>1];
+$test=Sync::project('fachadas','fachadas',['data'=>[$ad,$ad,['codigo'=>'46','ruta'=>null,'funcionario'=>'','es_nuevo'=>1,'es_retoque'=>0]+$ad]],0);
+$check($test['total']===2&&$test['assigned']===1&&$test['Vencido']===1&&$test['Nuevo']===1&&$test['Sin funcionario']===1&&count($test['issues'])===2);
+$check(!str_contains(json_encode($test),'privado')&&!Sync::project('fachadas','fachadas',['data'=>[[]]],0));
 $today='2026-12-23';
 $polygon=[[[1,2],[2,3],[3,2],[1,2]]];
 $map=Sync::project('mapa','mapa',['features'=>[[

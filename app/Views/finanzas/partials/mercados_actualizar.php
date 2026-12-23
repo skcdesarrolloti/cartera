@@ -10,7 +10,7 @@
 document.addEventListener('DOMContentLoaded',()=>{
  const form=document.getElementById('advisor-year'),btn=document.getElementById('market-update'),status=document.getElementById('market-progress')
  const initial=<?= json_encode([(int)$year,(int)$period,$line]) ?>;
- const names={objetivos:'Metas aprobadas',origenes:'Origen de oportunidades',fichas:'Ficha del cliente',seguimiento:'Oferta y atención',cierres:'Cierres y retomas',mapa:'Mapa oficial de barrios',negocios:'Valor contratado por m²',promocion:'Renovación y respuestas',portales:'Resultados de portales',anuncios:'Cupos y anuncios',cobertura:'Inventario de hoy'}
+ const names={fachadas:'Avisos en fachada',objetivos:'Metas aprobadas',origenes:'Origen de oportunidades',fichas:'Ficha del cliente',seguimiento:'Oferta y atención',cierres:'Cierres y retomas',mapa:'Mapa oficial de barrios',negocios:'Valor contratado por m²',promocion:'Renovación y respuestas',portales:'Resultados de portales',anuncios:'Cupos y anuncios',cobertura:'Inventario de hoy'}
  const groups=<?= json_encode(\App\Services\MarketRefresh::GROUPS) ?>;
  const storage='skc.market.status.'+initial.slice(0,2).join('-')
  function notify(s){status.textContent=s;status.hidden=false}
@@ -173,6 +173,22 @@ document.addEventListener('DOMContentLoaded',()=>{
  function show(root,k,result){
    const [y,m,op]=initial,topic=op==='venta'?'Venta':'Arriendo'
    const all=result.items
+   if(k==='fachadas'){
+     root.replaceChildren()
+     const f=all?.fachadas
+     add(root,'strong','Promoción · Avisos en fachada · Empresa · Corte operativo actual · '+result.time+' Bogotá')
+     if(!f){add(root,'p','Lectura pendiente. No se puede confirmar la asignación de los avisos.');return}
+     const missing=f.total-f.assigned
+     const alert=add(root,'p',missing+' códigos con asignación incompleta · Sin ruta del aviso '+(f['Sin ruta del aviso']||0)+' · Sin funcionario '+(f['Sin funcionario']||0))
+     if(missing)alert.style.color='#ab1826'
+     add(root,'p','Con ruta y funcionario registrados '+f.assigned+' de '+f.total+' ('+txt(100*f.assigned/f.total)+' %) · Meta de control 100 % · Retoques vencidos '+(f.Vencido||0)+' de '+(f.Retoque||0)+' · Nuevos '+(f.Nuevo||0))
+     const box=add(root,'details')
+     add(box,'summary','Revisar códigos y cálculo · '+f.issues.length+' casos')
+     add(box,'p','Se cuenta cada código una vez. Puede tener varias alertas. Revisar primero los que carecen de asignación y después los vencidos y nuevos. El funcionario registrado requiere confirmación como responsable. Control diario sin puntaje ni filtro mensual.')
+     table(box,['Código','Barrio','Revisar'],f.issues.sort((a,b)=>Number(b[2].includes('Sin '))-Number(a[2].includes('Sin '))))
+     add(root,'small','Pendiente de conciliación con la ruta maestra de cada barrio, inmuebles que requieren aviso sin registro y contactos únicos por fachada. Una ruta en el aviso no garantiza que el barrio esté asignado.')
+     return
+   }
    if(k==='cierres'&&root.hasAttribute('data-recovery23')){
      for(const row of root.querySelectorAll('[data-op23]')){
        const rec=all.cierres?.[row.dataset.op23]?.recuperacion_mercadeo

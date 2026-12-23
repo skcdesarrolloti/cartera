@@ -5,7 +5,7 @@ namespace App\Services;
 /** Solo lecturas. La sesión conserva resúmenes por corte, nunca contactos ni tickets. */
 final class MarketRefresh
 {
-    public const GROUPS=['objetivos','origenes','fichas','seguimiento','cierres','mapa','negocios','promocion','portales','anuncios','cobertura'];
+    public const GROUPS=['objetivos','origenes','fichas','seguimiento','cierres','mapa','negocios','promocion','portales','anuncios','cobertura','fachadas'];
     public static function queries(string $group,int $year,int $month,string $today,bool $inspect):array
     {
         $from=$month?:1;
@@ -15,6 +15,7 @@ final class MarketRefresh
         $out=[];
         if($group==='objetivos')$out['metas']=['route'=>'presupuestos/metas-aprobadas','year'=>$year];
         if($group==='mapa')$out['mapa']=['route'=>'barrios/poligonos','geometria'=>1];
+        if($group==='fachadas')$out['fachadas']=['route'=>'reportes/avisos-en-fachada/listar','action'=>'listar'];
         if($group==='cobertura')$out['cobertura']=['route'=>'reportes/oferta/cobertura','desde'=>$today,'fecha_corte'=>$today,'incluir_inmuebles'=>1];
         if($group==='anuncios'){
             foreach(['cupos',...($inspect?['anuncios','lectura','conciliacion']:[])] as $tab){
@@ -126,6 +127,8 @@ final class MarketRefresh
                 return $rows?['n'=>$d['resumen']['poligonos']??null,'source'=>$d['fuente']['atribucion']??$d['fuente']['nombre']??'Cartagena','rows'=>$rows]:[];
             case 'promocion':
                 return $take($d['total']??[],'vencimientos a_tiempo tarde sin_renovar arrendado_o_vendido retirado')+$take($d['avisos']??[],'mensajes respondieron renovados retirados');
+            case 'fachadas':
+                return FacadeControl::summary($d['data']??[]);
             case 'cobertura':
                 return isset($d['inmuebles'])?['fichas'=>count($d['inmuebles']),'promocion'=>count(array_filter(array_column($d['inmuebles'],'promocion')))]:[];
             default:
