@@ -330,6 +330,27 @@ final class AdvisorReviewController
             return;
         }
         if($demandOnly){
+            if($r->query('summary21')==='1'){
+                header('Cache-Control: private, no-store');
+                header('Content-Type: application/json; charset=utf-8');
+                if($personalLine||!$mayUpdate){http_response_code(403);return;}
+                $today21=new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota'));
+                $yr21=(int)$r->query('historyYear',0);
+                $from21=(int)$r->query('from21',0);
+                $to21=(int)$r->query('to21',0);
+                if($yr21<1900||$yr21*100+$to21>(int)$today21->format('Ym')||$from21<1||$to21<$from21||$to21>12){
+                    http_response_code(400);return;
+                }
+                ReportReadSteps::begin($area,true);
+                $summary21=null;
+                try{
+                    $loaded21=\App\Services\MarketDemandProfile::load($yr21,$from21,$to21,$sales,false,false,true);
+                    $summary21=\App\Services\MarketDemandProfile::indicators($loaded21['search']??null);
+                }catch(\Throwable){error_log('Resumen histórico de demanda pendiente');}
+                ReportReadSteps::finish();
+                echo json_encode(['summary'=>$summary21]);
+                return;
+            }
             if($r->query('trend')==='1')$previousTrend=[];
             $taskStatus=$r->query('task');
             $actionRows=[];

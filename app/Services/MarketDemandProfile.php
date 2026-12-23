@@ -4,16 +4,29 @@ namespace App\Services;
 
 final class MarketDemandProfile
 {
-    public static function load(int $year,int $from,int $to,bool $sales,bool $volumeOnly=false,bool $audit=false):array
+    public static function indicators(?array $search):?array
+    {
+        if(!isset($search['count'],$search['levels'],$search['sources'],$search['directProfiles']))return null;
+        $sources=$search['sources'];
+        return [
+            'counts'=>[$search['count'],$search['levels']['complete']+$search['levels']['partial'],
+                $search['levels']['complete'],$sources['price']['direct'],$sources['area']['missing']],
+            'direct'=>$search['directProfiles'],'coverage'=>!empty($search['coverage'])
+        ];
+    }
+
+    public static function load(int $year,int $from,int $to,bool $sales,bool $volumeOnly=false,bool $audit=false,bool $summaryOnly=false):array
     {
         $topic=$sales?'Venta':'Arriendo';
         $filter=['year'=>$year,'month_from'=>$from,'month_to'=>$to,'tema'=>$topic];
         $detail=['route'=>'reportes/tickets/conversion/detalle','rol'=>'gerencia','compradores'=>1,'limit'=>500]+$filter;
         $start=sprintf('%04d-%02d-01',$year,$from);
         $end=(new \DateTimeImmutable(sprintf('%04d-%02d-01',$year,$to)))->format('Y-m-t');
+        if($summaryOnly)$end=min($end,(new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota')))->format('Y-m-d'));
         $queries=['summary'=>['route'=>'reportes/tickets']+$filter,'detail'=>$detail,
             'stock'=>['route'=>'reportes/oferta/cobertura','desde'=>$start,'fecha_corte'=>$end,'incluir_inmuebles'=>1]];
-        if($volumeOnly)$queries=['detail'=>$detail];
+        if($summaryOnly)unset($queries['summary']);
+        elseif($volumeOnly)$queries=['detail'=>$detail];
         else $queries['zones24']=['route'=>'barrios/listar','detalle'=>1];
         $index=null;
         $supply=[];
@@ -22,11 +35,10 @@ final class MarketDemandProfile
         do{
             if($audit&&!$sales)$queries['history']=['route'=>'reportes/tickets/conversion/eventos','incluir_llamadas_sin_tarea'=>0]+$queries['detail'];
             $batch=ReportesApi::many($queries,5,25);
-            if(isset($queries['summary'])){
+            if(isset($queries['stock'])){
                 $stock=self::decode($batch['stock']??[]);
                 $index=MarketDemandAttributes::index($stock,$start,$end,$sales);
-                $directory24=self::decode($batch['zones24']??[]);
-                if($index!==null)$presence24=MarketPotential::stock($directory24,$stock,$sales);
+                if(!$summaryOnly&&$index!==null)$presence24=MarketPotential::stock(self::decode($batch['zones24']??[]),$stock,$sales);
                 if($audit&&!$sales&&$index!==null)$supply=MarketSearchAudit::supply($stock);
                 unset($stock);
                 $summary=self::decode($batch['summary']??[]);

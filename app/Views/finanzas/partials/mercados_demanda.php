@@ -26,23 +26,50 @@ $budget=$sales?'Precio de compra':'Canon mensual';
 <?php endforeach ?>
 </nav>
 <h2>2.1 Caracterización de la demanda · <?= $label ?> · <?= $h($range) ?> <?= $year ?></h2>
+<details style="margin:10px 0;padding:10px;background:#eef6fa;border-radius:8px">
+<summary><b>¿Qué es la caracterización de la demanda y para qué sirve?</b></summary>
+<p><b>Definición.</b> Identificamos qué inmueble busca cada cliente, dónde lo necesita, qué condiciones requiere y cuánto puede pagar.</p>
+<p><b>Alcance.</b> Incluimos búsquedas de arriendo y compra de los distintos medios, con o sin negocio. Una búsqueda puede tener varias tareas, anuncios y barrios alternativos. El resumen la cuenta una sola vez dentro de su línea y período.</p>
+<p><b>Objetivo.</b> Orientar la captación y las campañas hacia las necesidades de los clientes, anticipar plazos y reducir las oportunidades que perdemos por falta de opciones adecuadas.</p>
+<p><b>¿Por qué importa?</b> Mercadeo puede elegir a qué propietarios contactar y qué ofrecer a los interesados. El tipo, ubicación, estrato, área y distribución describen el inmueble. El presupuesto delimita el precio y la urgencia indica cuándo actuar. Verifica los indicios de notas y anuncios antes de decidir una inversión.</p>
+</details>
+<?php if(!$closed||empty($search['count']))require __DIR__.'/mercados_resumen21.php'; ?>
 <?php if(!$closed):?>
-<p class="warn">Este período aún no tiene cierre. Selecciona un mes cerrado para consultar la demanda registrada.</p>
+<p class="warn">El detalle por característica se habilita al cerrar el mes. En el resumen, un período futuro queda sin cifras y el mes en curso es provisional.</p>
 <?php elseif(!$profile):?>
 <p class="warn">Reportes no entregó una base verificable para este período. Vuelve a consultar.</p>
 <?php else:?>
-<p class="muted">Reportes Gerenciales · Consulta del <?= (new DateTimeImmutable('now',new DateTimeZone('America/Bogota')))->format('d/m/Y H:i') ?> en Bogotá. Actualizar vuelve a consultar todas las fuentes para esta línea y período. Solo meses cerrados.</p>
+<p class="muted">Reportes Gerenciales · Consulta del <?= (new DateTimeImmutable('now',new DateTimeZone('America/Bogota')))->format('d/m/Y H:i') ?> en Bogotá. Detalle de la línea seleccionada en meses cerrados.</p>
 <?php if($search): $total=$search['count'];?>
-<h3><?= $number($total) ?> búsquedas únicas</h3>
+
 <?php if($total): $labels=['direct'=>'Declarado','note'=>'Inferido','ad'=>'Observado','missing'=>'Sin dato'];?>
 <?php
-$panels=['resumen'=>'Resumen','cruce'=>'Tabla dinámica','tipo'=>'Tipo','barrios'=>'Barrios','estrato'=>'Estrato','destino'=>'Destinación y uso','precio'=>'Presupuesto','metros'=>'Área','habitaciones'=>'Habitaciones','banos'=>'Baños','parqueaderos'=>'Parqueaderos','muebles'=>'Amoblamiento','especiales'=>'Características especiales','plazo'=>'Urgencia','actividad'=>'Actividad'];
+$panels=['resumen'=>'Resumen','cruce'=>'Tabla dinámica','tipo'=>'Tipo','barrios'=>'Barrios','estrato'=>'Estrato','destino'=>'Destinación y uso','precio'=>'Presupuesto','metros'=>'Área','habitaciones'=>'Habitaciones','banos'=>'Baños','parqueaderos'=>'Parqueaderos','muebles'=>'Amoblamiento','especiales'=>'Características especiales','plazo'=>'Urgencia'];
 $attributesByPanel=['estrato'=>['estratos_aceptados'],'destino'=>['destinacion','uso'],'precio'=>[$sales?'precio_compra_minimo':'canon_minimo','forma_pago'],'metros'=>['area_m2','area_m2_minima','area_m2_maxima'],'habitaciones'=>['habitaciones'],'banos'=>['banos'],'parqueaderos'=>['parqueaderos'],'muebles'=>['amoblado'],'especiales'=>['caracteristicas_especiales'],'plazo'=>['urgencia_dias']];
 ?>
 <nav class="demand-nav" aria-label="Componentes de la demanda">
 <?php foreach($panels as $slug=>$title):?><button type="button" data-demand="<?= $slug ?>" aria-pressed="<?= $slug==='resumen'?'true':'false' ?>"><?= $title ?></button><?php endforeach ?>
 </nav>
+<?php
+$uses21=[
+ 'cruce'=>'Cruza preferencias para encontrar segmentos repetidos. Comprueba el origen de los datos antes de invertir.',
+ 'tipo'=>'Elige qué tipos de inmueble destacar en cada campaña.',
+ 'barrios'=>'Localiza las zonas solicitadas y sus alternativas sin sumar barrios como clientes distintos.',
+ 'estrato'=>'Distingue los estratos solicitados del estrato de un anuncio consultado.',
+ 'destino'=>'Diferencia mensajes para vivienda, comercio y otros usos.',
+ 'precio'=>'Ajusta la campaña al rango del cliente. Distingue canon mensual y valor de compra.',
+ 'metros'=>'Segmenta por tamaño para promocionar superficies compatibles.',
+ 'habitaciones'=>'Identifica qué distribuciones buscan los hogares.',
+ 'banos'=>'Valida los mínimos que podrían descartar una opción.',
+ 'parqueaderos'=>'Identifica cuándo conviene destacar el número de plazas.',
+ 'muebles'=>'Separa las campañas de inmuebles amoblados y sin amoblar.',
+ 'especiales'=>'Destaca los requisitos que se repiten, como ascensor o acceso sin escalones.',
+ 'plazo'=>'Prioriza las necesidades próximas y confirma la fecha con el cliente.'
+];
+?>
+<p id="use21" hidden></p>
 <div data-part="resumen">
+<?php require __DIR__.'/mercados_resumen21.php'; ?>
 <?php $levels=$search['levels'];$physicalTotal=$levels['complete']+$levels['partial']; ?>
 <details style="margin:12px 0;padding:12px;background:#eef6fa;border-radius:8px">
 <summary>Niveles de caracterización · <?= $number($physicalTotal) ?> con los cinco datos físicos · <?= $number($levels['complete']) ?> de ellas con presupuesto</summary>
@@ -60,7 +87,7 @@ $attributesByPanel=['estrato'=>['estratos_aceptados'],'destino'=>['destinacion',
 <p>De los <?= $number($levels['complete']) ?> perfiles completos, <?= $number($search['directProfiles']) ?> tienen los seis datos declarados. Los demás incluyen notas o anuncios. Puedes filtrar cada grupo en <strong>Tabla dinámica</strong>.</p>
 <?php if(!$search['coverage']):?><p class="warn">Cobertura de anuncios pendiente. Estos niveles pueden cambiar al recuperar las fichas.</p><?php endif ?>
 </details>
-<div class="scroll"><table data-guide="sources">
+<details><summary>Origen de los datos · ficha, notas y anuncios</summary><div class="scroll"><table data-guide="sources">
 <thead><tr><th>Dato</th><th>Declarado por el cliente</th><th>Inferido de notas e historial</th><th>Observado en anuncios</th><th>Sin dato</th><th>Total</th></tr></thead>
 <tbody>
 <?php foreach(['type'=>'Tipo de inmueble','area'=>'Ubicación','price'=>$budget] as $field=>$title):?>
@@ -72,6 +99,7 @@ $attributesByPanel=['estrato'=>['estratos_aceptados'],'destino'=>['destinacion',
 <p class="muted">Lee cada fila por separado. Cada búsqueda cuenta una vez por dato, de izquierda a derecha. El precio del anuncio nunca se usa como presupuesto.</p>
 <?php if($search['open']):?><p>Ubicación declarada incluye <?= $search['open'] ?> búsquedas sin preferencia de barrio.</p><?php endif ?>
 <?php if($search['conflicts']):?><p class="warn"><?= $search['conflicts'] ?> búsquedas con varios topes en las notas. Quedan sin dato hasta confirmar el valor.</p><?php endif ?>
+</details>
 <a href="#acciones-mercadeo">Ver acciones de Mercadeo →</a>
 </div>
 <div data-part="cruce" hidden><?php require __DIR__.'/mercados_perfiles_barrio.php'; ?></div>
@@ -95,7 +123,7 @@ $attributesByPanel=['estrato'=>['estratos_aceptados'],'destino'=>['destinacion',
 <tr><td>
 <?php if(!$attribute['values']):?><?= $h($attribute['title']) ?> · Pendiente
 <?php else: uasort($attribute['values'],static fn($a,$b)=>$b['count']<=>$a['count']);?>
-<details open style="margin:0"><summary><?= $h($attribute['title']) ?></summary>
+<details style="margin:0"><summary><?= $h($attribute['title']) ?></summary>
 <div style="max-height:235px;overflow:auto"><table data-guide="values">
 <tr><th>Valor</th><th>Ficha</th><th>Notas</th><th>Anuncio</th></tr>
 <?php foreach($attribute['values'] as $value=>$counts):?>
@@ -114,45 +142,20 @@ $attributesByPanel=['estrato'=>['estratos_aceptados'],'destino'=>['destinacion',
 <?php endforeach ?>
 <div data-part="barrios" hidden>
 <?php require __DIR__.'/mercados_barrios_resumen.php'; ?>
-<details><summary>Perfiles de búsqueda · origen de cada dato</summary>
-<div class="scroll" style="max-height:320px"><table data-guide="segments">
-<thead style="position:sticky;top:0"><tr><th>Tipo</th><th>Barrios</th><th>Búsquedas</th><th><?= $budget ?> · mediana del tope</th></tr></thead><tbody>
-<?php foreach($search['segments'] as $segment):?>
-<tr>
-<?php foreach(['type','area'] as $field):?><td class="wrap"><?= $h($segment[$field]) ?><?php if($segment['origin'][$field]!=='missing'):?><br><small><?= $labels[$segment['origin'][$field]] ?></small><?php endif ?></td><?php endforeach ?>
-<td><?= $number($segment['count']) ?></td><td><?= $money($segment['median']) ?><?php if($segment['priced']):?><br><small><?= $labels[$segment['origin']['price']] ?></small><?php endif ?></td></tr>
-<?php endforeach ?>
-</tbody></table></div>
-</details>
 <?php if($search['zones']):?>
 <details><summary>Barrios aceptados · una búsqueda puede mencionar varios</summary>
-<p>Los conteos por barrio se superponen. Usa el cuadro anterior para contar búsquedas.</p>
+<p>Los conteos por barrio se superponen. Usa la tabla dinámica para contar búsquedas únicas.</p>
 <div class="scroll" style="max-height:260px"><table data-guide="zones"><tr><th>Barrio</th><th>Búsquedas</th></tr>
 <?php foreach($search['zones'] as $zone):?><tr><td><?= $h($zone['name']) ?></td><td><?= $zone['count'] ?></td></tr><?php endforeach ?>
 </table></div></details>
 <?php endif ?>
 </div>
-<div data-part="actividad" hidden>
+
 <?php endif ?>
 <?php else:?>
-<p class="warn">Búsquedas únicas, barrios y presupuestos pendientes de verificar en el detalle de la API. Solo se muestra la actividad registrada.</p>
+<p class="warn">Búsquedas únicas, barrios y presupuestos pendientes de verificar en el detalle de la API. Consulta el desglose de tareas en la metodología.</p>
 <?php endif ?>
-<?php if(isset($profile['tasks'])): $tasks=$profile['tasks'];?>
-<h3>Actividad registrada · <?= $number($tasks) ?> tareas de <?= $sales?'venta':'arriendo' ?></h3>
-<p class="muted">Una búsqueda puede generar varias tareas. El tipo puede venir del anuncio. El medio corresponde al registro de la tarea.</p>
-<?php if($tasks):?>
-<div class="profile-grid">
-<?php foreach($profile['groups'] as $title=>$group):?>
-<article><h3><?= $h($title) ?></h3>
-<?php $rank=0;foreach($group as $category=>$n):if(++$rank===4):?><details><summary>Ver <?= count($group)-3 ?> más</summary><?php endif ?>
-<div class="metric"><span><?= $h($category) ?></span><strong><?= $number($n) ?> · <?= number_format(100*$n/$tasks,1,',','.') ?> %</strong></div>
-<progress aria-label="<?= $h($category) ?>" value="<?= $n ?>" max="<?= $tasks ?>"></progress>
-<?php endforeach; if($rank>3):?></details><?php endif ?>
-</article>
-<?php endforeach ?>
-</div>
-<?php endif; else:?><p>Actividad por tarea pendiente de conciliación.</p><?php endif ?>
-<?php if(!empty($search['count'])):?></div>
+<?php if(!empty($search['count'])):?>
 <script>
 (()=>{
  const root=document.getElementById('caracterizacion');
@@ -161,9 +164,13 @@ $attributesByPanel=['estrato'=>['estratos_aceptados'],'destino'=>['destinacion',
  const form=document.getElementById('advisor-year');
  const input=document.createElement('input');
  input.type='hidden';input.name='panel';form.append(input);
+ const uses=<?= json_encode($uses21,JSON_HEX_TAG) ?>;
+ const guide=root.querySelector('#use21');
  function pick(name){
    if(!tabs.some(b=>b.dataset.demand===name))name='resumen';
    input.value=name;
+   guide.hidden=!uses[name];
+   guide.textContent=uses[name]?'Para Mercadeo · '+uses[name]:'';
    for(const tab of tabs)tab.setAttribute('aria-pressed',String(tab.dataset.demand===name));
    for(const part of root.querySelectorAll('[data-part]'))part.hidden=part.dataset.part!==name;
    for(const link of root.querySelectorAll('nav a.btn')){
@@ -178,10 +185,26 @@ $attributesByPanel=['estrato'=>['estratos_aceptados'],'destino'=>['destinacion',
 })();
 </script>
 <?php endif ?>
-<details><summary>¿De dónde salen los datos?</summary>
+<details><summary>¿Cómo obtenemos y calculamos esta información?</summary>
 <p>El detalle de conversión excluye captaciones, recaptaciones y duplicados. Para cada búsqueda se prioriza la ficha de su tarea más reciente del período. Si falta un dato se usan los indicios extraídos por la API de las notas e historial de sus tareas y después los datos del inmueble consultado. Los barrios y tipos alternativos se agrupan en una sola fila. Una consulta no confirma una preferencia.</p>
 <p>La mediana separa topes declarados e inferidos en pesos. Solo se acepta un tope inferido distinto por búsqueda. En Ventas se exige un precio de compra identificable.</p>
-<p>El resumen de tickets incluye todos los estados del tema seleccionado. Cada porcentaje divide las tareas de la categoría entre el total de tareas de la línea. Solo se muestran distribuciones que suman ese total.</p></details>
+<p>El resumen de tickets incluye todos los estados del tema seleccionado. Cada porcentaje divide las tareas de la categoría entre el total de tareas de la línea. Solo se muestran distribuciones que suman ese total.</p>
+<?php if(isset($profile['tasks'])): $tasks=$profile['tasks'];?>
+<h3>Actividad registrada · <?= $number($tasks) ?> tareas de <?= $sales?'venta':'arriendo' ?></h3>
+<p class="muted">Una búsqueda puede generar varias tareas. El tipo puede venir del anuncio.</p>
+<?php if($tasks):?>
+<div class="profile-grid">
+<?php foreach($profile['groups'] as $title=>$group): if($title==='Medio de la tarea')continue; ?>
+<article><h3><?= $h($title) ?></h3>
+<?php $rank=0;foreach($group as $category=>$n):if(++$rank===4):?><details><summary>Ver <?= count($group)-3 ?> más</summary><?php endif ?>
+<div class="metric"><span><?= $h($category) ?></span><strong><?= $number($n) ?> · <?= number_format(100*$n/$tasks,1,',','.') ?> %</strong></div>
+<progress aria-label="<?= $h($category) ?>" value="<?= $n ?>" max="<?= $tasks ?>"></progress>
+<?php endforeach; if($rank>3):?></details><?php endif ?>
+</article>
+<?php endforeach ?>
+</div>
+<?php endif; else:?><p>Actividad por tarea pendiente de conciliación.</p><?php endif ?>
+</details>
 <?php endif ?>
 </section>
 

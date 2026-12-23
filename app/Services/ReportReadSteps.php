@@ -10,6 +10,7 @@ final class ReportReadSteps
     private static array $saved=[];
     private static float $deadline;
     private static int $step;
+    private static bool $json=false;
 
     public static function active():bool {return self::$key!=='';}
 
@@ -20,8 +21,9 @@ final class ReportReadSteps
         return hash('sha256',serialize($auth));
     }
 
-    public static function begin(int $area):void
+    public static function begin(int $area,bool $json=false):void
     {
+        self::$json=$json;
         if(session_status()!==PHP_SESSION_ACTIVE||($_SERVER['REQUEST_METHOD']??'')!=='GET')return;
         self::$identity=self::identity();
         self::$key=hash('sha256',serialize([$area,self::$identity,$_GET]));
@@ -51,6 +53,10 @@ final class ReportReadSteps
             $_SESSION['report_steps']=array_slice($_SESSION['report_steps'],-2,null,true);
             session_write_close();
             $step=self::$step+1;
+            if(self::$json){
+                header('Content-Type: application/json; charset=utf-8');
+                exit(json_encode(['step'=>$step]));
+            }
             require __DIR__.'/../Views/finanzas/partials/report_progress.php';
             exit;
         }
