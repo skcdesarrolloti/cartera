@@ -5,11 +5,11 @@ namespace App\Services;
 final class MarketBehavior
 {
     /** Only aggregates leave the server. One chain per eligible search. */
-    public static function summarize(array $chains,array $index,bool $sales=false):array
+    public static function summarize(array $chains,array $index,bool $sales=false,array $labels=[]):array
     {
-        $originsByRef=$exclusive=$wins=$people=$refs=$media=$byZone=[];
+        $reasons=$dates=$originsByRef=$exclusive=$wins=$people=$refs=$media=$byZone=[];
         $identified=$first=$linked=$withAds=$repeated=0;
-        foreach($chains as $chain){
+        foreach($chains as $searchId=>$chain){
             $clients=$origins=$ads=[];
             foreach($chain as $task){
                 $token=$task['id_cliente_anonimo']??null;
@@ -18,7 +18,10 @@ final class MarketBehavior
                 if(is_string($origin)&&trim($origin)!=='')$origins[trim($origin)]=true;
                 foreach($task['demanda']['anuncios_relacionados']??[] as $ad){
                     if(($ad['relacion']??'')!=='consultado'||empty($ad['ref']))continue;
-                    $ads[trim((string)$ad['ref'])]=true;
+                    $ref=trim((string)$ad['ref']);
+                    $ads[$ref]=true;
+                    $date=substr($task['creada']??'',0,10);
+                    if($date!==''&&(!isset($dates[$ref][$searchId])||$date<$dates[$ref][$searchId]))$dates[$ref][$searchId]=$date;
                 }
             }
             if(count($clients)===1){
@@ -44,6 +47,10 @@ final class MarketBehavior
             foreach($ads as $ref=>$_){
                 if(!isset($index[$ref]))continue;
                 $matched=true;
+                if(isset($labels[$searchId])){
+                    $reason=$labels[$searchId];
+                    $reasons[$ref][$reason]=($reasons[$ref][$reason]??0)+1;
+                }
                 $refs[$ref]=($refs[$ref]??0)+1;
                 if(count($ads)===1)$exclusive[$ref]=($exclusive[$ref]??0)+1;
                 if(count($origins)===1){
@@ -90,6 +97,16 @@ final class MarketBehavior
             $channels=$originsByRef[$ref]??[];
             arsort($channels);
             $topCount=reset($channels)?:0;
+            $history=$unit['history225']??[];
+            $breakdown=$reasons[$ref]??[];
+            arsort($breakdown);
+            if(!empty($dates[$ref])){
+                $history['first']=min($dates[$ref]);
+                if(!empty($history['end'])){
+                    $history['after']=count(array_filter($dates[$ref],static fn($d)=>$d>$history['end']));
+                    $history['delay']=InventoryStrategy::elapsed($history['first'],$history['end']);
+                }
+            }
             $lookup[$code]=[
                 $zone,trim((string)($unit['tipo']??'')),$refs[$ref]??0,$district['total']??0,
                 count($district['refs']??[]),$exclusive[$ref]??0,array_sum($channels),
@@ -98,9 +115,35 @@ final class MarketBehavior
                 is_numeric($unit['area_m2']??null)?(float)$unit['area_m2']:null,
                 is_numeric($unit['estrato']??null)?(int)$unit['estrato']:null,
                 is_numeric($unit['habitaciones']??null)?(int)$unit['habitaciones']:null,
-                InventoryStrategy::furnishing($unit['amoblado']??null)
+                InventoryStrategy::furnishing($unit['amoblado']??null),$history,$breakdown
             ];
         }
         return compact('lookup','concentration','clients','repeated','identified','first','media','wins','withAds','linked','list')+['people'=>count($people),'properties'=>count($refs)];
+    }
+
+    public static function searchLabel(array $row,string $outcome):string
+    {
+        [$state,$cause,$source]=MarketUnmet::classification($row,$outcome);
+        if($state==='won')return 'Con negocio · inmueble por conciliar';
+        if(($row['resultado_busqueda']['estado']??'')==='sin_respuesta'||$cause==='silent'||$outcome==='silent')return 'Sin respuesta registrada';
+        if($state==='lost')return MarketUnmet::CAUSES[$cause].($cause==='pendiente'?'':' · '.$source);
+        return MarketUnmet::STATES[$state];
+    }
+
+    public static function history(array $unit,string $from,string $to,bool $sales):array
+    {
+        $result=[];
+        foreach($unit['intervalos']??[] as $span){
+            $end=substr($span['fin']??'',0,10);
+            if(!empty($span['fin_desconocido'])||$end<$from||$end>$to||$end<=($result['end']??'')
+                ||InventoryStrategy::elapsed($end,$to)===null)continue;
+            if(DistrictCoverage::key($span['motivo_fin']??'')!==($sales?'vendido':'arrendado'))continue;
+            $days=empty($span['inicio_desconocido'])?InventoryStrategy::elapsed($span['inicio']??null,$end):null;
+            $result=['end'=>$end,'days'=>$days,'start'=>$days===null?null:substr($span['inicio'],0,10)];
+        }
+        $delivery=substr($unit['contrato_al_corte']['fecha_entrega']??'',0,10);
+        if(!$sales&&$delivery>=$from&&InventoryStrategy::elapsed($delivery,$to)!==null)$result['delivery']=$delivery;
+        if(($unit['situacion_al_corte']??'')==='disponible')$result['available']=true;
+        return $result;
     }
 }

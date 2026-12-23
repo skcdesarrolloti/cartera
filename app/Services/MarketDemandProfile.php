@@ -186,7 +186,7 @@ final class MarketDemandProfile
 
     public static function profile(array $rows,bool $sales,?string $through=null,?array $index=null,?array $supply=null):array
     {
-        $unmet=$latest=$chains=[];
+        $labels225=$unmet=$latest=$chains=[];
         foreach($rows as $row){
             if(($row['estado']['grupo']??'')==='excluida')continue;
             $key=trim((string)($row['id_busqueda']??''));
@@ -272,6 +272,7 @@ final class MarketDemandProfile
             }
             MarketUnmet::record($unmet,$lossRow,$result,$cross,$price);
             if($supply!==null){
+                $labels225[$id]=MarketBehavior::searchLabel($lossRow,$result);
                 $cross['outcome']=[MarketSearchAudit::RESULTS[$result],'task'];
                 if(!$sales){
                     $cross+=MarketSearchAudit::measure($chains[$id],$cross,$supply);
@@ -329,7 +330,7 @@ final class MarketDemandProfile
         }
         unset($district);
         usort($districts,static fn($a,$b)=>($b['direct']+$b['note'])<=>($a['direct']+$a['note']) ?: $order($a,$b) ?: strcasecmp($a['name'],$b['name']));
-        return ['quality21'=>MarketQuality21::result($quality21),'unmet'=>$unmet,'behavior'=>$supply===null?[]:MarketBehavior::summarize($chains,$index??[],$sales),'count'=>count($latest),'coverage'=>$index!==null,'scenario'=>DemandTimeScenario::calculate($simulationRows)]+compact('typed','located','open','priced','complete','segments','zones','sources','conflicts','districts','attributes','crosses','types','budgets','levels','directProfiles','outcomes','timingGroups');
+        return ['quality21'=>MarketQuality21::result($quality21),'unmet'=>$unmet,'behavior'=>$supply===null?[]:MarketBehavior::summarize($chains,$index??[],$sales,$labels225),'count'=>count($latest),'coverage'=>$index!==null,'scenario'=>DemandTimeScenario::calculate($simulationRows)]+compact('typed','located','open','priced','complete','segments','zones','sources','conflicts','districts','attributes','crosses','types','budgets','levels','directProfiles','outcomes','timingGroups');
     }
 
     private static function cross(array $attrs,array $values,array $origin,array $segment,string $band,bool $sales):array

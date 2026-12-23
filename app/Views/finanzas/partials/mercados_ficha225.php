@@ -27,12 +27,28 @@
    code=code.replace('#','')
    if(!Object.hasOwn(units,code)){add('p','Código #'+code+' sin ficha única en esta consulta. Verifica la operación, el período y el código. No se puede determinar cuántas búsquedas tuvo.');return}
    input.value=code
-   const [zone,type,n,total,count,only,known,source,top,price,area,stratum,rooms,furniture]=units[code]
+   const [zone,type,n,total,count,only,known,source,top,price,area,stratum,rooms,furniture,history225,reasons]=units[code]
    add('strong','#'+code+' · '+(type||'Tipo pendiente')+' · '+(zone||'Barrio pendiente')+' · '+<?= json_encode($label.' · '.$range.' '.$year,JSON_HEX_TAG) ?>)
    const info=[price>0?'<?= $sales?'Precio de venta':'Canon mensual' ?> '+money(price):'',area>0?area+' m²':'',stratum?'Estrato '+stratum:'',rooms?rooms+' hab.':'',furniture==='Sin confirmar'?'':furniture]
    if(info.some(Boolean))add('p','Ficha de referencia · '+info.filter(Boolean).join(' · '))
    add('p',!n?'Sin búsquedas vinculadas a este código en la base consultada. Pueden existir consultas sin identificar.':n+' '+(n===1?'búsqueda distinta':'búsquedas distintas')+' · Búsquedas en las que fue la única ficha consultada registrada: '+only+'.'+(total?' Reunió el '+pct(n,total)+' de las '+total+' búsquedas con ficha en el barrio ('+count+(count===1?' inmueble consultado).':' inmuebles consultados).'):''))
    if(n)add('p',known?'Primer medio identificado en '+known+' de '+n+'. '+(source.includes(' / ')?'Empate entre '+source+' ('+top+' por medio).':source+' encabeza el grupo con '+top+'.'):'Primer medio sin confirmar.')
+   const sale=<?= $sales?'true':'false' ?>;
+   const date=d=>d.split('-').reverse().join('/')
+   const h=history225||{}
+   add('strong','Resultado del inmueble en el período')
+   if(h.end){
+     add('p',(sale?'Venta':'Arriendo')+' registrado el '+date(h.end)+'. '+(h.start?'Publicado desde el '+date(h.start)+' · '+h.days+' días en vitrina en ese ciclo.':'Inicio de publicación sin confirmar.'))
+   }
+   if(h.delivery)add('p','Entrega contractual registrada el '+date(h.delivery)+'.')
+   if(!h.end)add('p',h.delivery?'Días en vitrina pendientes de confirmar.':'Sin cierre comprobado de esta operación en el período.')
+   if(h.available)add('p','Figura disponible al corte.')
+   if(h.first)add('p','Primera tarea con consulta del período · '+date(h.first)+(h.delay!=null?' · '+h.delay+' días hasta el cierre de vitrina.':'.')+(h.after?' Hay '+h.after+' búsquedas con primera consulta posterior a ese cierre.':''))
+   if(n&&Object.keys(reasons).length){
+     add('strong','¿Cómo terminaron las búsquedas?')
+     add('p',Object.entries(reasons).map(([label,value])=>label+' ('+value+')').join(' · '))
+     add('small','Estado de las búsquedas según los tickets consultados. Pueden incluir otras fichas o actualizarse después del período. Un negocio en la búsqueda no identifica por sí solo el inmueble contratado. El silencio del cliente no explica el motivo.')
+   }
    const hints=[]
    if(n>=2&&top>n/2)hints.push('La visibilidad en '+source+' podría explicar parte del interés. Este medio concentra más de la mitad de las búsquedas.')
    if(n>=2&&only>n/2)hints.push('La mayoría consultó solo esta referencia según los registros. Puede haber interés específico en la ficha.')

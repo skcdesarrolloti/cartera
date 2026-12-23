@@ -64,23 +64,8 @@ final class MarketUnmet
     // MarketDemandProfile llama una sola vez por id_busqueda, después de reunir sus tareas.
     public static function record(array &$stats,array $row,string $outcome,array $cross,?float $price):void
     {
-        $closure=$row['cierre']??[];
-        [$cause,$source]=self::reason($closure);
-        $resolution=$row['resultado_busqueda']??[];
-        $status=$resolution['estado']??'';
-        if($status)$stats['resolved']=($stats['resolved']??0)+1;
-        $state=match(true){
-            $status==='negocio'||($resolution['negocio_vinculado']??false)===true=>'won',
-            $status==='postergada'=>'later',
-            in_array($status,['sin_respuesta','por_aclarar'],true)=>'pending',
-            $status==='perdida'=>'lost',
-            in_array($status,['abierta','excluida'],true)=>'other',
-            $outcome==='won'=>'won',
-            ($row['estado']['grupo']??'')==='postergada'=>'later',
-            ($row['estado']['grupo']??'')!=='perdida'=>'other',
-            $cause==='silent'=>'pending',
-            default=>'lost',
-        };
+        [$state,$cause,$source]=self::classification($row,$outcome);
+        if(!empty($row['resultado_busqueda']['estado']))$stats['resolved']=($stats['resolved']??0)+1;
         $stats['states'][$state]=($stats['states'][$state]??0)+1;
         if($state!=='lost')return;
         if($cause==='silent')[$cause,$source]=['pendiente','Sin confirmar'];
@@ -96,5 +81,26 @@ final class MarketUnmet
         $key=serialize($cells);
         $stats['pivot'][$key]??=['cells'=>$cells,'n'=>0];
         $stats['pivot'][$key]['n']++;
+    }
+
+    public static function classification(array $row,string $outcome):array
+    {
+        $closure=$row['cierre']??[];
+        [$cause,$source]=self::reason($closure);
+        $resolution=$row['resultado_busqueda']??[];
+        $status=$resolution['estado']??'';
+        $state=match(true){
+            $status==='negocio'||($resolution['negocio_vinculado']??false)===true=>'won',
+            $status==='postergada'=>'later',
+            in_array($status,['sin_respuesta','por_aclarar'],true)=>'pending',
+            $status==='perdida'=>'lost',
+            in_array($status,['abierta','excluida'],true)=>'other',
+            $outcome==='won'=>'won',
+            ($row['estado']['grupo']??'')==='postergada'=>'later',
+            ($row['estado']['grupo']??'')!=='perdida'=>'other',
+            $cause==='silent'=>'pending',
+            default=>'lost',
+        };
+        return [$state,$cause,$source];
     }
 }

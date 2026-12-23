@@ -61,3 +61,11 @@ $two=['demanda'=>['anuncios_relacionados'=>[$ad,['ref'=>'B','relacion'=>'consult
 $lookup=App\Services\MarketBehavior::summarize([[$one,$one],[$two]],$catalog)['lookup'];
 if(array_slice($lookup['111'],2,7)!==[2,2,2,1,1,'Web',1]||$lookup['222'][2]!==1||$lookup['333'][2]!==0)
     throw new RuntimeException('Consulta por código y atribución');
+
+$u225=['intervalos'=>[['inicio'=>'2026-01-03','fin'=>'2026-01-10','motivo_fin'=>'Arrendado'],['inicio'=>'2026-01-11','fin'=>'2026-02-01','motivo_fin'=>'Arrendado']]];
+$hist=App\Services\MarketBehavior::history($u225,'2026-01-01','2026-01-31',false);
+if($hist['days']!==7||App\Services\MarketBehavior::history($u225,'2026-01-01','2026-01-31',true))throw new RuntimeException('Corte de vitrina');
+$one['creada']='2026-01-05';
+$catalog['A']['history225']=$hist;
+$d=App\Services\MarketBehavior::summarize([[$one,$one]],$catalog,false,['Postergadas'])['lookup']['111'];
+if($d[14]['delay']!==5||$d[15]!==['Postergadas'=>1])throw new RuntimeException('Resultado de búsqueda por código');
