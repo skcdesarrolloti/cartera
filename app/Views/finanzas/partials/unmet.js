@@ -5,7 +5,8 @@ function closeAid(){
   note.hidden=true
   for(const b of aids)b.setAttribute('aria-expanded','false')
 }
-const summaries=root.querySelectorAll('[data-summary23]')
+function subnav23(selector,param){
+const summaries=root.querySelectorAll(selector)
 function openSummary(active){
   closeAid()
   for(const button of summaries){
@@ -14,18 +15,29 @@ function openSummary(active){
   }
   for(const link of root.querySelectorAll('nav a')){
     const url=new URL(link.href)
-    url.searchParams.set('summary23',active.dataset.summary23)
+    url.searchParams.set(param,active.dataset[param])
     link.href=url
   }
 }
 for(const b of summaries)b.onclick=()=>{
   openSummary(b)
   const url=new URL(location.href)
-  url.searchParams.set('summary23',b.dataset.summary23)
+  url.searchParams.set(param,b.dataset[param])
   history.replaceState(history.state,'',url)
 }
-const initialSummary=[...summaries].find(b=>b.dataset.summary23===new URL(location.href).searchParams.get('summary23'))
+const initialSummary=[...summaries].find(b=>b.dataset[param]===new URL(location.href).searchParams.get(param))
 if(initialSummary)openSummary(initialSummary)
+}
+subnav23('[data-summary23]','summary23')
+subnav23('[data-cause23]','cause23')
+const reason=root.querySelector('#reason232')
+if(reason){
+  const choose=()=>{
+    for(const panel of root.querySelectorAll('[data-reason232]'))panel.hidden=panel.dataset.reason232!==reason.value
+  }
+  reason.addEventListener('change',choose)
+  choose()
+}
 function show(tab){
   for(const b of tabs)b.setAttribute('aria-pressed',String(b===tab))
   for(const panel of root.querySelectorAll('[data-section23]'))panel.hidden=panel.dataset.section23!==tab.dataset.unmet

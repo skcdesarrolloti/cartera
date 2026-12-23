@@ -24,7 +24,7 @@ $stateHelp23=[
 <style>
 #insatisfecha [hidden]{display:none!important}
 #insatisfecha nav,#insatisfecha .axes23{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
-#insatisfecha [data-summary23]{background:#f2f7fa;color:#184777;border:0;padding:8px 12px;cursor:pointer}
+#insatisfecha [data-summary23],#insatisfecha [data-cause23]{background:#f2f7fa;color:#184777;border:0;padding:8px 12px;cursor:pointer}
 #insatisfecha [data-unmet]{background:#edf4f8;color:#184777;border:0;padding:9px 14px}
 #insatisfecha [aria-pressed=true]{background:#006d66;color:white}
 #insatisfecha .question23{padding:0;border-radius:50%;width:24px;height:24px;background:white;color:#125685;border:1px solid;cursor:pointer}
@@ -112,16 +112,7 @@ $confirmed23=($loss['sources']['Cliente']??0)+($loss['sources']['Aseguradora']??
 </div>
 </div>
 <div data-section23="causas" hidden>
-<h3>¿Qué causas concentran las <?= $number($lost) ?> pérdidas registradas? <?= $explainer('Compara motivos para detectar dónde investigar. Un negocio con otra inmobiliaria se clasifica como competencia. Un acuerdo con el propietario se clasifica como contratación directa. Una demora registrada por sí sola no prueba que se perdió el negocio por ese motivo.') ?></h3>
-<p>El mes corresponde a la creación de la última tarea del período. Un cero indica que no se identificaron casos con esa causa. Puede faltar información.</p>
-<div class="scroll23"><table><thead><tr><th>Causa principal <?= $explainer('Una por búsqueda. Las causas ambiguas o sin evidencia suficiente quedan sin confirmar.') ?></th><th>Total <?= $explainer('Suma de los meses visibles para esta causa, contando una vez cada búsqueda perdida.') ?></th><th>Participación <?= $explainer('Porcentaje de todas las pérdidas registradas, incluidas las de causa desconocida.') ?></th>
-<?php $span23=range($m?:1,$m?:$cut);foreach($span23 as $mo23): ?><th><?= $h($months[$mo23]) ?></th><?php endforeach ?></tr></thead><tbody>
-<?php foreach($counts as $k23=>$qty23): ?><tr><td><?= $causes[$k23] ?>
-<?php foreach($bySource23[$causes[$k23]]??[] as $origin23=>$nSource23): ?>
-<small style="display:block;color:#365574"><?= $h($origin23) ?> · <?= $number($nSource23) ?></small>
-<?php endforeach ?></td><td><?= $qty23 ?></td><td><?php if($lost): ?><progress max="<?= $lost ?>" value="<?= $qty23 ?>"></progress> <?= number_format(100*$qty23/$lost,1,',','.') ?> %<?php else: ?>—<?php endif ?></td>
-<?php foreach($span23 as $mo23): ?><td><?= $loss['months'][$k23][$mo23]??0 ?></td><?php endforeach ?></tr><?php endforeach ?>
-</tbody></table></div>
+<?php require __DIR__.'/mercados_causas232.php'; ?>
 </div>
 <div data-section23="impacto" hidden>
 <h3><?= $sales?'Precio máximo de compra':'Canon máximo mensual' ?> · COP <?= $explainer('Suma de los topes declarados en las búsquedas perdidas. Excluye montos inferidos de notas o anuncios. No representa ingresos, comisiones ni negocios garantizados.') ?></h3>

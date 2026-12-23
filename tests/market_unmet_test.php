@@ -24,6 +24,8 @@ foreach([true,false] as $sales){
     $closed=true;$line=$sales?'venta':'arriendo';$m=0;$cut=2;$year=2026;$months=[1=>'Enero',2=>'Febrero'];$range='Enero a febrero';
     $h='htmlspecialchars';$number='strval';
     ob_start();require __DIR__.'/../app/Views/finanzas/partials/mercados_insatisfecha.php';$html=ob_get_clean();
+    expect23(substr_count($html,'data-reason232="')===count(\App\Services\MarketUnmet::CAUSES));
+    expect23(substr_count($html,'data-cause23="')===3 && str_contains($html,$sales?'el valor de venta':'el canon más administración'));
     expect23(substr_count($html,'data-section23="')===4 && str_contains($html,'1 de 3 pérdidas'));
     expect23(str_contains($html,'Motivo identificado en 2 de 3 pérdidas') && substr_count($html,'aria-controls="help23"')>=15);
     expect23(str_contains($html,'Cliente · 1</small>')&&str_contains($html,'Registrada por el equipo · 1</small>'));
