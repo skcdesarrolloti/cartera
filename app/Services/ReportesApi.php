@@ -16,6 +16,14 @@ final class ReportesApi
     public const URL='https://sucasainmobiliaria.com.co/reportesgerenciales/index.php';
     public const DOCS=self::URL.'?route=api/docs';
     public const RUTAS=[
+        'reportes/tickets/control-cierres'=>'GET',
+        'barrios/poligonos'=>'GET',
+        'reportes/negocios/cerrados'=>'GET',
+        'reportes/oferta/promocion'=>'GET',
+        'reportes/demanda/caracterizacion'=>'GET',
+        'reportes/demanda/oferta'=>'GET',
+        'reportes/mercadeo/origenes'=>'GET',
+        'presupuestos/metas-aprobadas'=>'GET',
         'reportes/mercadeo/oportunidades'=>'GET',
         'reportes/portales/cupos'=>'GET',
         'reportes/portales/origen'=>'GET',
@@ -56,6 +64,14 @@ final class ReportesApi
 
     /** Dónde usa cartera cada ruta (para la página de documentación). */
     public const USOS=[
+        'reportes/tickets/control-cierres'=>'2.3 · Cierres y retomas',
+        'barrios/poligonos'=>'2.4A · Mapa oficial',
+        'reportes/negocios/cerrados'=>'2.4B · Valor contratado',
+        'reportes/oferta/promocion'=>'Propietarios · Renovaciones',
+        'reportes/demanda/caracterizacion'=>'2.1 · Ficha de demanda',
+        'reportes/demanda/oferta'=>'2.2 · Oferta y seguimiento',
+        'reportes/mercadeo/origenes'=>'1.1 · Orígenes',
+        'presupuestos/metas-aprobadas'=>'1.1 · Metas aprobadas',
         'reportes/mercadeo/oportunidades'=>'Objetivos de Mercadeo 1.1 · cohortes de propietarios y conversión por canal',
         'reportes/portales/cupos'=>'Mercado y publicidad y 1.1 · contratos y cupos',
         'reportes/portales/origen'=>'Mercado y publicidad · primer canal por operación',

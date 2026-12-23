@@ -101,7 +101,11 @@ $doc=['success'=>true,'estado'=>['version'=>'1.0.0','huella'=>'abc123','al_dia'=
     'rutas'=>array_map(static fn($r,$m)=>['ruta'=>$r,'metodos'=>[$m],'descripcion'=>"Desc $r",'parametros'=>[['nombre'=>'year']]],array_keys(Api::RUTAS),Api::RUTAS)];
 $states=array_column(Api::check($doc),'estado');
 $check($states===array_fill(0,count(Api::RUTAS),'ok'),'Todas las rutas del contrato existen en la documentación');
-$doc2=$doc;array_shift($doc2['rutas']);$doc2['rutas'][0]['metodos']=['GET'];
+$doc2=$doc;
+foreach($doc2['rutas'] as $i=>$route){
+    if($route['ruta']==='presupuestos/list')unset($doc2['rutas'][$i]);
+    if($route['ruta']==='presupuestos/create')$doc2['rutas'][$i]['metodos']=['GET'];
+}
 $states=Api::check($doc2);
 $check($states['presupuestos/list']['estado']==='falta'&&$states['presupuestos/create']['estado']==='metodo','Se detecta una ruta quitada y un método cambiado');
 $check(count(Api::USOS)===count(Api::RUTAS)&&!array_diff_key(Api::RUTAS,Api::USOS),'Cada ruta del contrato dice dónde la usa cartera');

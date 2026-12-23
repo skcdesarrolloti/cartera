@@ -12,6 +12,7 @@ $annualUrl='?'.http_build_query(['view'=>'markets','focus'=>'demand','trend'=>1,
 <?php if($m):?><a href="<?= $h($annualUrl) ?>">Ver todo el año</a><?php endif ?>
 </nav>
 <h2>2.2 Comportamiento de la demanda · <?= $label ?> · <?= $h($range) ?> <?= $year ?></h2>
+<div data-report-market="seguimiento"></div>
 <?php
 $panels=['history'=>'Evolución y estacionalidad','geo'=>'Concentración geográfica','media'=>'Medios de procedencia','clients'=>'Clientes recurrentes','listings'=>'Inmuebles más consultados','pivot'=>'Tabla dinámica'];
 $questions=['history'=>'¿Qué meses crecen o caen frente al año anterior?','geo'=>'¿Dónde se concentra la demanda?','media'=>'¿Qué medios originan búsquedas?','clients'=>'¿Cuántos clientes realizan varias búsquedas?','listings'=>'¿Qué inmuebles reciben consultas de distintas búsquedas?','pivot'=>'¿Cómo se relacionan las características y los resultados?'];

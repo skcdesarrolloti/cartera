@@ -13,7 +13,8 @@ foreach([false,true] as $sales){
         $query=P::query($portalTab,$year,$m,$sales,0,false,$today);
         if($query)verifyPortal(str_contains(ReportesApi::url($query['route'],$query),'route='));
         if($portalTab==='origen')verifyPortal($query['tema']===($sales?'Venta':'Arriendo')&&$query['hasta']==='2026-12');
-        if($portalTab==='resultados')verifyPortal(!isset($query['tema']));
+        if($portalTab==='resultados')verifyPortal($query['tema']===($sales?'Venta':'Arriendo'));
+        if($portalTab==='anuncios')verifyPortal($query['operacion']===($sales?'venta':'arriendo'));
         $demo=['portal'=>'<portal>','nombre'=>'<portal>','operaciones'=>[['operacion'=>'venta'],['operacion'=>'arriendo']],
             'por_operacion'=>['venta'=>['coincide'=>15],'arriendo'=>['coincide'=>40]],'productos'=>[['contratados'=>20,'usados'=>10]]];
         $portalReport=P::report($query,['success'=>true,'canales'=>[['canal'=>'<portal>','primero'=>0]],'portales'=>[$demo],

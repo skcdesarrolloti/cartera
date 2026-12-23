@@ -23,6 +23,13 @@ final class MarketUnmet
     {
         $confirmed=$closure['causa_confirmada_cliente']??null;
         if(is_string($confirmed)&&isset(self::CAUSES[$confirmed])&&$confirmed!=='pendiente')return [$confirmed,'Cliente'];
+        $who=$closure['causa_dicha_por']??'';
+        $official=$closure['codigo_principal']??'';
+        if(is_string($official)&&isset(self::CAUSES[$official])&&$official!=='pendiente'
+            &&($closure['tipo_causa']??'')!=='inferida'){
+            if($who==='cliente')return [$official,'Cliente'];
+            if($who==='aseguradora'&&$official==='requisitos')return [$official,'Aseguradora'];
+        }
         $type=$closure['tipo_causa']??'';
         $data=$type==='inferida'?($closure['causa_inferida']??[]):$closure;
         $text=DistrictCoverage::key(str_replace('_',' ',implode(' ',array_filter([
@@ -59,7 +66,15 @@ final class MarketUnmet
     {
         $closure=$row['cierre']??[];
         [$cause,$source]=self::reason($closure);
+        $resolution=$row['resultado_busqueda']??[];
+        $status=$resolution['estado']??'';
+        if($status)$stats['resolved']=($stats['resolved']??0)+1;
         $state=match(true){
+            $status==='negocio'||($resolution['negocio_vinculado']??false)===true=>'won',
+            $status==='postergada'=>'later',
+            in_array($status,['sin_respuesta','por_aclarar'],true)=>'pending',
+            $status==='perdida'=>'lost',
+            in_array($status,['abierta','excluida'],true)=>'other',
             $outcome==='won'=>'won',
             ($row['estado']['grupo']??'')==='postergada'=>'later',
             ($row['estado']['grupo']??'')!=='perdida'=>'other',
@@ -68,6 +83,7 @@ final class MarketUnmet
         };
         $stats['states'][$state]=($stats['states'][$state]??0)+1;
         if($state!=='lost')return;
+        if($cause==='silent')[$cause,$source]=['pendiente','Sin confirmar'];
         $month=(int)substr($row['creada'],5,2);
         $stats['months'][$cause][$month]=($stats['months'][$cause][$month]??0)+1;
         $stats['sources'][$source]=($stats['sources'][$source]??0)+1;

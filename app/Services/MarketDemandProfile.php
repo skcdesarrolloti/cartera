@@ -57,7 +57,7 @@ final class MarketDemandProfile
                 $date=substr((string)($row['creada']??''),0,7);
                 if(!$id || isset($rows[$id]) || ($row['tema']??'')!==$topic ||
                     $date<sprintf('%04d-%02d',$year,$from) || $date>sprintf('%04d-%02d',$year,$to))return $result;
-                $rows[$id]=array_intersect_key($row,array_flip(['creada','id_busqueda','estado','cierre','controles']));
+                $rows[$id]=array_intersect_key($row,array_flip(['creada','id_busqueda','estado','cierre','controles','resultado_busqueda']));
                 if(!$volumeOnly)$rows[$id]+=array_intersect_key($row,['demanda'=>1,'medio'=>1]);
                 if($audit)$rows[$id]+=array_intersect_key($row,array_flip(['id','id_cliente_anonimo','medio_primer_contacto']));
                 if(!$volumeOnly){
@@ -226,7 +226,17 @@ final class MarketDemandProfile
             $cross['month']=[substr($row['creada'],0,7),'task'];
             $medium=$row['medio']??null;
             $cross['medium']=is_string($medium)&&trim($medium)!==''?[trim($medium),'task']:['—','missing'];
-            MarketUnmet::record($unmet,$row,$result,$cross,$price);
+            $lossRow=$row;
+            $closureId=$row['resultado_busqueda']['id_cierre']??null;
+            if($closureId!==null && $closureId!==''){
+                $lossRow['cierre']=[];
+                foreach($chains[$id] as $task){
+                    if((string)($task['cierre']['id_cierre']??'')===(string)$closureId){
+                        $lossRow['cierre']=$task['cierre'];break;
+                    }
+                }
+            }
+            MarketUnmet::record($unmet,$lossRow,$result,$cross,$price);
             if($supply!==null){
                 $cross['outcome']=[MarketSearchAudit::RESULTS[$result],'task'];
                 if(!$sales){

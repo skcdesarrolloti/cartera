@@ -45,6 +45,7 @@ $labels=['direct'=>'Declarado','note'=>'Inferido','ad'=>'Observado','missing'=>'
 ?>
 <div data-part="cruce" hidden><?php require __DIR__.'/mercados_perfiles_barrio.php'; ?></div>
 <div data-part="calidad" hidden>
+<div data-report-market="fichas"></div>
 <p class="muted">Reportes Gerenciales · Consulta del <?= (new DateTimeImmutable('now',new DateTimeZone('America/Bogota')))->format('d/m/Y H:i') ?> en Bogotá. Detalle de la línea seleccionada en meses cerrados.</p>
 <?php $levels=$search['levels'];$physicalTotal=$levels['complete']+$levels['partial']; ?>
 <h3>Niveles de caracterización · <?= $number($physicalTotal) ?> con los cinco datos físicos · <?= $number($levels['complete']) ?> de ellas con presupuesto</h3>

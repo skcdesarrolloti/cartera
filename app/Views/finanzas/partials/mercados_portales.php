@@ -25,7 +25,7 @@ $cardsPortal=static function($fields,$record)use($pn,$h){
     foreach($fields as $key=>$text)echo '<div class="card">'.$h($text).'<b>'.$pn($record[$key]??null).'</b></div>';
     echo '</div>';
 };
-$byLine=in_array($portalTab,['origen','conciliacion','anuncios'],true);
+$byLine=in_array($portalTab,['origen','campanas','resultados','conciliacion','anuncios'],true);
 $opTitle=$sales?'Ventas':'Arriendos';
 ?>
 <section id="mercado-canales">
@@ -50,9 +50,18 @@ $opTitle=$sales?'Ventas':'Arriendos';
 <a class="btn <?= $portalTab===$key?'active':'' ?>" <?= $portalTab===$key?'aria-current="page"':'' ?> href="<?= $h($portalUrl($key)) ?>"><?= $title ?></a>
 <?php endforeach ?>
 </nav>
-<?php if($portalTab==='pendientes'): ?>
+<?php if($portalTab==='campanas'): ?>
+<h3>¿Qué negocios generó cada campaña?</h3>
+<p><b>Origen acreditado</b> · La primera interacción comprobable recibe el crédito. Los contactos posteriores son asistencias. Sin evidencia, el origen queda por confirmar.</p>
+<?php $cardsPortal(['busquedas'=>'Búsquedas','confirmadas'=>'Origen confirmado','sin_confirmar'=>'Por confirmar','entregas'=>'Entregas vinculadas'],$pd['total']??[]); ?>
+<p class="pending">El origen identifica el medio. El gasto real y los negocios por campaña están pendientes del vínculo con Comercial. No se atribuye a una campaña el costo completo del portal.</p>
+<details><summary>¿Cómo se calcularán los resultados?</summary>
+<p>Una oportunidad por necesidad. Una campaña de origen por oportunidad. Una captación por inmueble y ciclo. Cada contrato y cada gasto se cuentan una sola vez.</p>
+<p>Separar propietarios, compradores y arrendatarios. Dividir la inversión ejecutada por las oportunidades calificadas o los cierres vinculados. Sin gasto verificable o sin denominador, el costo unitario queda pendiente.</p>
+<p>Revisar los resultados a 30, 60 y 90 días, también a 180 y 365 en ventas. Usar el margen de SKC, sin tomar el valor comercial del inmueble como ingreso. Las asistencias no reciben crédito adicional.</p></details>
+<?php elseif($portalTab==='pendientes'): ?>
 <h3>Pendientes de cierre · Validación con Mercadeo</h3>
-<p>Lista de seguimiento de la entrega 1.17.0. La confirmación de estos puntos requiere revisión del equipo.</p>
+<p>Control de archivos y contratos. La confirmación de estos puntos requiere revisión del equipo.</p>
 <ul>
 <li>Completar contratos históricos y valor de Ciencuadras para validar costos por entrega.</li>
 <li>Cargar los archivos de cada portal para medir visitas, contactos y costos.</li>
@@ -100,13 +109,18 @@ $pt(['Producto','Enviados','Confirmados','Rechazados','En revisión'],$rowsPorta
 </details>
 <?php elseif($portalTab==='resultados'): ?>
 <h3>¿Qué alcance y contactos acreditan los archivos de cada portal?</h3>
+<p>Los contactos se filtran por operación. Visitas e impresiones son de la empresa. El costo por contacto de la línea requiere inversión distribuida.</p>
 <?php $hasMetrics=false;
 foreach($pd['portales']??[] as $c){
+    $load=$c['carga']??[];
+    $missing=implode(', ',array_filter($load['pendientes']??[],'is_string'));
+    $status=$fmtPortal($load['estado']??null).($missing?' · '.$h($missing):'');
+    if(($load['estado']??null)==='sin_carga')$c=array_intersect_key($c,['portal'=>1,'nombre'=>1]);
     foreach(['impresiones','visitas','contactos','personas'] as $field)if(is_numeric($c[$field]??null))$hasMetrics=true;
-    $rowsPortal[]=[$fmtPortal($c['nombre']??$c['portal']??null),$pn($c['impresiones']??null),$pn($c['visitas']??null),$pn($c['contactos']??null),$pn($c['personas']??null),$pn($c['personas_en_otro_portal']??null),$pc($c['costo']??null),$pc($c['costo_por_contacto']??null)];
+    $rowsPortal[]=[$fmtPortal($c['nombre']??$c['portal']??null),$pn($c['impresiones']??null),$pn($c['visitas']??null),$pn($c['contactos']??null),$pn($c['personas']??null),$pn($c['personas_en_otro_portal']??null),$pc(!empty($c['costo_distribuido'])?($c['costo']??null):null),$pc(!empty($c['costo_distribuido'])?($c['costo_por_contacto']??null):null),$status];
 }
 if(!$hasMetrics)echo '<p class="warn">Pendiente de carga de archivos de los portales para este período. No equivale a cero contactos.</p>';
-if($rowsPortal)$pt(['Portal','Impresiones','Visitas web','Contactos','Personas','También en otro portal','Costo COP','COP / contacto'],$rowsPortal);
+if($rowsPortal)$pt(['Portal','Impresiones','Visitas web','Contactos','Personas','También en otro portal','Costo COP','COP / contacto','Carga y meses pendientes'],$rowsPortal);
 $cardsPortal(['personas'=>'Personas distintas','personas_en_varios_portales'=>'En varios portales'],$pd); ?>
 <?php elseif($portalTab==='lectura'): ?>
 <h3>¿Qué anuncios se pudieron verificar en cada portal?</h3>
@@ -128,11 +142,13 @@ $pt(['Portal','Estado','Último intento','Lectura válida','Cobertura','Anuncios
 $pt(['Portal','Clasificación','Cantidad','Registro','Última confirmación'],$rowsPortal,'Desglose de inventario pendiente.'); ?>
 <?php elseif($portalTab==='anuncios'): ?>
 <h3>¿Qué anuncios requieren revisión?</h3>
+<?php if(isset($pd['totales']))$cardsPortal(['empresa'=>'Empresa','arriendo'=>'Arriendo','venta'=>'Venta','sin_identificar'=>'Sin identificar'],$pd['totales']); ?>
+<small>Los mixtos figuran en ambas líneas. Usa el total de empresa para contar sin duplicarlos.</small>
 <nav><a class="btn <?= !$portalErrors?'active':'' ?>" href="<?= $h($portalUrl('anuncios')) ?>">Todos</a>
 <a class="btn <?= $portalErrors?'active':'' ?>" href="<?= $h($portalUrl('anuncios',$line,0,true)) ?>">Solo errores</a></nav>
 <?php [$items,$unknown]=MarketPortals::ads($pd['anuncios']??[],$line);
 $next=(int)($pd['paginacion']['siguiente_cursor']??0); ?>
-<p><?= count($items) ?> anuncios de <?= $opTitle ?> en este bloque de <?= count($pd['anuncios']??[]) ?> registros de empresa · <?= $unknown ?> sin operación verificable. El filtro de línea se aplica después de recibir cada bloque.</p>
+<p><?= count($items) ?> anuncios de <?= $opTitle ?> en este bloque de <?= count($pd['anuncios']??[]) ?> registros recibidos · <?= $unknown ?> sin operación verificable. Reportes filtra la operación antes de paginar.</p>
 <?php foreach($items as $c)$rowsPortal[]=[$fmtPortal($c['portal']??null),$fmtPortal($c['codigo']??$c['ref']??null),$fmtPortal($c['variante']??null),$fmtPortal($c['estado_deseado']??null),$fmtPortal($c['estado_registrado']??null),$fmtPortal($c['estado_observado']??null),$fmtPortal($c['causa_rechazo']??'—'),$fmtPortal($c['cambio_sin_enviar']??null),$fmtPortal($c['fecha_confirmacion']??null)];
 $pt(['Portal','Inmueble','Variante','Deseado','Registrado','Observado','Motivo de rechazo','Cambio sin enviar','Confirmación'],$rowsPortal,'Sin anuncios de esta línea en el bloque.'); ?>
 <?php if($portalCursor): ?><a class="btn" href="<?= $h($portalUrl('anuncios',$line,0,$portalErrors)) ?>">Primer bloque</a><?php endif ?>

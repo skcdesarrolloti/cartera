@@ -19,10 +19,11 @@
 <?php endforeach ?>
 </nav>
 <h2>2.4A Demanda invisible · <?= $sales?'Ventas':'Arriendos' ?> · <?= $h($range) ?> <?= $year ?></h2>
+<div data-report-market="mapa"></div>
 <p><b>¿Dónde tenemos poca presencia?</b> Compara la oferta al cierre con las búsquedas del período. Pocas consultas pueden reflejar poca exposición. El tamaño de la demanda aún no observada sigue por medir.</p>
 <a href="?view=markets&amp;focus=demand&amp;line=<?= $line ?>&amp;year=<?= max($year,\App\Services\MarketPilot::YEAR) ?>&amp;month=<?= $m ?>&amp;trend=1#campaigns24">Ver campañas piloto en Acciones de Mercadeo →</a>
 <?php if(!$closed): ?><p>Sin meses cerrados para esta selección. Elige un período cerrado.</p>
-<?php elseif(!$potential24): ?><p>Falta conciliar el directorio, el inventario al corte o las búsquedas. Actualiza el 2.4. No se estiman ceros.</p>
+<?php elseif(!$potential24): ?><p>Falta conciliar el directorio, el inventario al corte o las búsquedas. Usa Actualizar todo. No se estiman ceros.</p>
 <?php else: ?>
 <p><b><?= $number($potential24['linked']) ?> de <?= $number($search['count']) ?> búsquedas únicas</b> asociadas al directorio de Cartagena · <?= $number(count($potential24['zones'])) ?> zonas · Oferta al <?= $h($potential24['date']) ?>.</p>
 <details><summary>? Cómo interpretar el mapa de calor y sus límites</summary>

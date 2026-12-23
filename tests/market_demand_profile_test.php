@@ -84,7 +84,7 @@ checkDemand(str_contains($html,'Histórico y avance del año')&&!str_contains($h
 checkDemand(Profile::indicators(null)===null);
 checkDemand(Profile::indicators($s)['counts']===[3,0,0,2,0]);
 checkDemand(str_contains($html,'id="cross-other"') && str_contains($html,'$2.000.000 a menos de $3.000.000'));
-checkDemand(substr_count($html,'Actualizar todo el 2.1')===1 && !str_contains($html,'data-demand="metros"'));
+checkDemand(substr_count($html,'id="market-update"')===1 && !str_contains($html,'data-demand="metros"'));
 checkDemand(str_contains($html,'id="acciones-mercadeo"') && str_contains($html,'id="cross-zone"')&&!str_contains($html,'Guardar tarea'));
 checkDemand(array_sum(array_column($s['crosses'],'count'))===3 && array_sum(array_column($s['budgets'],'count'))===3);
 $one=['id_busqueda'=>'a','creada'=>'2026-02-13','demanda'=>['barrios_pedidos'=>['Manga'],'tipo_inmueble'=>'Casa','anuncios_relacionados'=>[['ref'=>'a','relacion'=>'consultado']]]];

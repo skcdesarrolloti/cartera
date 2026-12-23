@@ -52,8 +52,11 @@ foreach($modules as $key=>$label){
 <?php foreach($weeks as $start=>$end):if($period&&(int)substr($start,5,2)!==$period&&(int)substr($end,5,2)!==$period)continue;?>
 <option value="<?= $start ?>" <?= $start===($weekKey??$from)?'selected':'' ?>><?= date('d/m',strtotime($start)) ?> – <?= date('d/m',strtotime($end)) ?></option><?php endforeach ?></select></label>
 <?php elseif(!empty($weekKey)):?><input type="hidden" name="week" value="<?= $weekKey ?>"><?php endif ?>
-<button><?= !empty($portalOnly)?'Actualizar':(!empty($demandOnly)?'Actualizar todo el 2.1':($sales&&$workArea!=='markets'?'Consultar y actualizar':'Aplicar')) ?></button>
+<?php if($view==='markets'): ?>
+<button type="submit" id="market-update" title="Consultar Reportes para las dos líneas y volver al apartado actual">Actualizar todo</button>
+<?php else: ?><button><?= $sales&&$workArea!=='markets'?'Consultar y actualizar':'Aplicar' ?></button><?php endif ?>
 </form></div>
+<?php if($view==='markets')require __DIR__.'/mercados_actualizar.php'; ?>
 <nav class="report-nav" aria-label="Secciones de <?= $workLabels[$workArea] ?>">
 <?php
 $to=static fn($dest,$hash='')=>'?'.http_build_query(['view'=>$dest,'line'=>$line,'year'=>$year,'month'=>$period,'advisor'=>$selectedAdvisor]+(empty($weekKey)?[]:['week'=>$weekKey])).$hash;
@@ -219,7 +222,6 @@ main>.advisor-menu{overflow:visible}
  }
  const reveal=(bar,item)=>{if(item)bar.scrollLeft=item.offsetLeft-(bar.clientWidth-item.offsetWidth)/2};
  if(<?= json_encode(!empty($demandOnly)) ?> && !location.hash && new URLSearchParams(location.search).get("trend")==="1")history.replaceState(null,"","#comportamiento");
- const submitLabel=year.form.querySelector("button")?.textContent;
  const mark=()=>{
    if(location.hash==='#potencial' && document.getElementById('invisible24')){
      const legacy=new URL(location.href)
@@ -255,7 +257,6 @@ main>.advisor-menu{overflow:visible}
      for(const a of bar.children)a===active?a.setAttribute('aria-current','location'):a.removeAttribute('aria-current');
      if(!bar.hidden)reveal(bar,active);
    }
-   if(<?= json_encode(!empty($demandOnly)) ?>)year.form.querySelector('button').textContent=['invisible24','demostrado24'].includes(panel)?'Actualizar datos del 2.4':panel==='insatisfecha'?'Actualizar datos del 2.3':panel==='comportamiento'?'Actualizar datos del 2.2':panel==='caracterizacion'?submitLabel:'Actualizar';
    if(<?= json_encode($view==='month'&&!$supervision&&!$sales&&empty($post)) ?>){
      const groups={actividad:'resumen',solicitudes:'evaluacion',desarrollo:'evaluacion'};
      document.querySelectorAll('[data-panel]').forEach(el=>{

@@ -37,7 +37,7 @@ $matrix=[
 ?>
 <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
 <h2 style="margin:0">1.1 Crecimiento y fortalecimiento comercial · <?= $h($goalPeriod) ?></h2>
-<button form="advisor-year" type="submit" style="background:#006d65;color:white;padding:12px 18px;border:0;border-radius:8px;font-weight:700;cursor:pointer">↻ Actualizar metas</button>
+
 </div>
 <nav aria-label="Presupuesto por línea" style="display:flex;gap:8px;flex-wrap:wrap;margin:16px 0">
 <?php foreach(['total'=>'Consolidado','arriendo'=>'Arrendamientos','venta'=>'Ventas'] as $key=>$name):
@@ -47,6 +47,11 @@ if(!empty($salesScenario))$query['scenario']=$salesScenario;
 <a class="btn <?= $scope===$key?'active':'' ?>" <?= $scope===$key?'aria-current="page" style="background:#006d65;color:white"':'' ?> href="?<?= $h(http_build_query($query)) ?>#objetivos-mercadeo"><?= $name ?></a>
 <?php endforeach ?>
 </nav>
+<div data-report-market="objetivos"></div>
+<div data-report-market="origenes"></div>
+<details><summary>¿Qué cuenta como oportunidad calificada?</summary>
+<p>Contacto válido, intención confirmada, operación y siguiente gestión. Para propietarios, verificar autorización y propiedad identificable. Para arrendatarios y compradores, registrar zona o flexibilidad, presupuesto y plazo. Una nueva llamada sobre la misma necesidad no crea otra oportunidad.</p>
+<p>El primer medio comprobable recibe el origen. Quien la atiende puede ser diferente de quien la generó. Las proyecciones comerciales se mantienen separadas de las metas aprobadas por versión.</p></details>
 <?php if($scope==='total'):?>
 <p>Se suman metas por línea. Un inmueble mixto puede atender ambas, por lo que la suma de captaciones no representa inmuebles únicos. Los cánones mensuales y los precios de venta se muestran por separado.</p>
 <?php endif ?>

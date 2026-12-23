@@ -18,8 +18,9 @@
 </style>
 <div id="owner-report" hidden data-csrf="<?= $h($csrf??'') ?>" data-day="<?= $ownerToday ?>">
 <h3>Informes a propietarios · Por vencer y vencidos</h3>
+<div data-report-market="promocion"></div>
 <p>Consulta del día · <?= $ownerToday ?> · Todas las modalidades. El período de estrategias se conserva al volver. No se envían mensajes ni se modifican inmuebles.</p>
-<button type="button" id="owner-sync">Actualizar informes y consultores</button>
+<p><b>Revisión obligatoria de Mercadeo.</b> Comprueba los datos y aprueba el informe en el Panel Comercial antes del envío. Solo ese panel puede contactar al propietario y programar la revisión a los 15 días.</p>
 <button type="button" id="owner-new">Preparar por código</button>
 <p role="status" id="owner-status"></p>
 <details id="owner-import"><summary>Usar el listado de Actualizaciones del equipo</summary>

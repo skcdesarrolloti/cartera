@@ -95,10 +95,11 @@
    if(!response.ok)throw Error(result.error||'No se pudo completar la consulta.')
    return result
  }
+ let syncing=false
  async function sync(){
-   if(el('sync').disabled)return
+   if(syncing)return
    loaded=true
-   el('sync').disabled=true
+   syncing=true
    el('status').textContent='Consultando la cobertura de hoy…'
    try{
      const data=await request('list')
@@ -112,7 +113,7 @@
      const history=data.rows.find(r=>r.historyDay)?.historyDay
      el('status').textContent=(history?'Historial al '+history+'. ':'')+(data.offline?'API no disponible. ':'')+(data.fallback?'Dashboard Comercial · corte '+data.day+' · '+data.fallback+' fichas provisionales. Plazos calculados al día de hoy. Confirma vigencia antes de compartir. ': '')+(!store.size?'Sin fichas identificadas. Usa el listado del Dashboard o prepara por código.':'')+(store.size>data.fallback?(store.size-data.fallback)+' fichas desde la API.':'')
    }catch(err){store.clear();el('status').textContent=err.message+' Puedes preparar por código.'}
-   finally{el('sync').disabled=false;draw()}
+   finally{syncing=false;draw()}
  }
  function select(show){
    root.hidden=!show
@@ -140,7 +141,6 @@
  }
  el('new').onclick=()=>edit()
  el('close').onclick=()=>{invalidate();form.hidden=true;form.reset();draw();root.scrollIntoView()}
- el('sync').onclick=()=>{if(!form.hidden){if(!confirm('¿Volver a cargar el listado? Se descartarán los cambios de la ficha abierta.'))return;invalidate();form.hidden=true}sync()}
  el('more').onclick=()=>{limit+=10;draw()}
  for(const id of ['find','mode','due','advisor'])el(id).oninput=()=>{limit=10;draw()}
  const shift=n=>new Date(Date.parse(today)+n*86400000).toISOString().slice(0,10)

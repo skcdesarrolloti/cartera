@@ -43,6 +43,7 @@ $stateHelp23=[
 <?php endforeach ?>
 </nav>
 <h2>2.3 Demanda insatisfecha · <?= $sales?'Ventas':'Arriendos' ?> · <?= $h($range) ?> <?= $year ?></h2>
+<div data-report-market="cierres"></div>
 <p><b>Objetivo</b> · Identificar qué búsquedas se perdieron, cuáles pueden retomarse y qué evidencia hay para revisar la oferta, el precio o la atención.</p>
 <nav aria-label="Apartados de demanda insatisfecha">
 <?php foreach(['resumen'=>'Resumen','causas'=>'Causas de pérdida','impacto'=>'Impacto económico','tabla'=>'Tabla dinámica'] as $key23=>$title23): ?>
@@ -57,14 +58,18 @@ $base23=array_sum($loss['states']);
 $money23=$loss['money']??[];
 $n23=array_sum(array_column($money23,'n'));
 $sum23=array_sum(array_column($money23,'sum'));
-if($lost): ?>
+$confirmed23=($loss['sources']['Cliente']??0)+($loss['sources']['Aseguradora']??0);
+if(!empty($loss['resolved'])): ?>
+<small>Resultado actualizado de <?= $number($loss['resolved']) ?> búsquedas del período. Puede incluir desenlaces posteriores al corte. En las demás se usa el historial del período.</small>
+<?php endif; if($lost): ?>
+<p><b>Causa confirmada por cliente o aseguradora · <?= $number($confirmed23) ?> de <?= $number($lost) ?> pérdidas</b>. Las hipótesis del equipo se analizan aparte.</p>
 <p><b>Motivo identificado en <?= $number($lost-$counts['pendiente']) ?> de <?= $number($lost) ?> pérdidas</b> · <?= $number($counts['pendiente']) ?> sin causa clara. <?= $explainer('Incluye motivos registrados o inferidos. Cuando el motivo falta, es ambiguo o no corresponde a una categoría, queda sin confirmar. Consulta el origen en Resumen.') ?>
 <?php if($counts['pendiente']>$lost/2): ?>Se desconoce el motivo de la mayoría. Evita generalizar a partir de los casos clasificados.<?php endif ?></p>
 <?php endif;
 ?>
 <div data-section23="resumen">
 <p>Los porcentajes usan todas las búsquedas únicas de esta línea y período. Cada búsqueda queda en un solo estado.</p>
-<h3>¿Qué pasó con las <?= $number($base23) ?> búsquedas únicas? <?= $explainer('Se agrupan todas las tareas del mismo id de búsqueda dentro de la línea y período. Un negocio vinculado prevalece sobre un cierre anterior. Las demás se clasifican por su última tarea.') ?></h3>
+<h3>¿Qué pasó con las <?= $number($base23) ?> búsquedas únicas? <?= $explainer('Se agrupan todas las tareas del mismo id de búsqueda dentro de la línea y período. Un negocio vinculado prevalece sobre un cierre anterior. Se usa el desenlace de Reportes cuando existe y la última tarea como respaldo.') ?></h3>
 <div class="cards23">
 <?php foreach(MarketUnmet::STATES as $id23=>$name23): ?>
 <article><?= $name23 ?> <?= $explainer($stateHelp23[$id23]) ?><strong><?= $number($loss['states'][$id23]??0) ?></strong>

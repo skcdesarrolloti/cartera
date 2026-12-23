@@ -123,6 +123,28 @@ final class AdvisorReviewController
         if(!$sales&&!isset($team[$id])&&$isMarket)$id=0;
         $marketYears=range(2026,max(2027,(int)(new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota')))->format('Y')+1));
         if((!$isMarket&&$id!==0&&!isset($team[$id]))||!in_array($year,$view==='markets'?$marketYears:[2026,2027],true)||($m!==0&&!isset(Review::MONTHS[$m]))||!in_array($view,['annual','month','marketing','weekly','markets'],true)){http_response_code(400);echo 'Filtro inválido.';return;}
+        if($view==='markets'&&$r->method()==='GET'&&$r->query('marketSync')!==null){
+            if(!$mayUpdate||$personalLine){http_response_code(403);return;}
+            header('Cache-Control: private, no-store');
+            header('Content-Type: application/json; charset=utf-8');
+            $group=$r->query('marketSync');
+            $today=(new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota')))->format('Y-m-d');
+            if(!is_string($group)||!in_array($group,\App\Services\MarketRefresh::GROUPS,true)){http_response_code(400);return;}
+            $scope=hash('sha256',serialize([$area,$actor,$auth['cargo']??'', $year,$m,$today]));
+            $saved=$_SESSION['marketSync'][$scope][$group]??[];
+            if($r->query('force')!=='1'&&($saved['until']??0)>time()){
+                echo json_encode($saved['report']);return;
+            }
+            ReportReadSteps::begin($area,true);
+            try{
+                $report=\App\Services\MarketRefresh::load($group,$year,$m,$today,\App\Services\MarketPortals::canInspect($auth));
+            }catch(\Throwable $e){$report=['failed'=>[$group],'items'=>[]];}
+            ReportReadSteps::finish();
+            $report['time']=(new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota')))->format('d/m/Y H:i');
+            $_SESSION['marketSync'][$scope][$group]=['until'=>time()+900,'report'=>$report];
+            $_SESSION['marketSync']=array_slice($_SESSION['marketSync'],-3,null,true);
+            echo json_encode($report,JSON_INVALID_UTF8_SUBSTITUTE);return;
+        }
         if($view==='markets'&&$r->method()==='GET'&&$r->query('listingReview')==='1'){
             ReportReadSteps::begin($area);
             header('Cache-Control: private, no-store');

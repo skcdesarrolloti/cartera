@@ -9,12 +9,13 @@ $base24 = !$sales && $year===Base24::YEAR && $m<=Base24::THROUGH && $closed;
 <?php endforeach ?>
 </nav>
 <h2>2.4B Potencial comercial demostrado · <?= $sales?'Ventas':'Arriendos' ?> · <?= $h($range) ?> <?= $year ?></h2>
+<div data-report-market="negocios"></div>
 <h3>¿Dónde se concretaron negocios y a qué valor?</h3>
 <?php if(!$base24): ?>
-<p><?= $sales?'Pendiente de la API de ventas con precio de cierre, área y días en vitrina.':'Sin entregas conciliadas para este período. Pendiente de la API de contratos.' ?></p>
+<p>Consulta el corte de negocios cerrados arriba. El análisis histórico complementario solo cubre los períodos conciliados.</p>
 <?php if(!$sales): ?><a href="?view=markets&amp;focus=demand&amp;year=<?= Base24::YEAR ?>&amp;month=0&amp;line=arriendo#demostrado24">Consultar el histórico de <?= Base24::YEAR ?></a><?php endif ?>
 <?php else: ?>
-<p><b>Entregas de arriendo · <?= $m?$h($months[$m]):'Enero a '.$h(mb_strtolower($months[Base24::THROUGH])) ?> <?= Base24::YEAR ?></b> · Corte histórico conciliado de Reportes Gerenciales. Actualización automática pendiente de la API de cierres.</p>
+<p><b>Entregas de arriendo · <?= $m?$h($months[$m]):'Enero a '.$h(mb_strtolower($months[Base24::THROUGH])) ?> <?= Base24::YEAR ?></b> · Corte histórico conciliado de Reportes Gerenciales. El corte actualizado se presenta arriba.</p>
 <div class="options24">
 <label>Tipo <select id="proofType"></select></label>
 <label>Destinación <select id="proofUse"></select></label>

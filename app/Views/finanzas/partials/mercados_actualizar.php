@@ -1,0 +1,137 @@
+<div id="market-progress" role="status" hidden style="padding:6px 0;color:#105570"></div>
+<style>
+[data-report-market] details{padding:10px 12px;background:#f1f7fa;margin:8px 0;border-radius:7px}
+[data-report-market] summary{font-weight:600;cursor:pointer;color:#006961}
+[data-report-market] .scroll{max-height:340px;overflow:auto}
+[data-report-market] svg{background:#fff;display:block;width:100%;height:400px}
+[data-report-market] path:hover{fill:#fcba47}
+</style>
+<script>
+document.addEventListener('DOMContentLoaded',()=>{
+ const form=document.getElementById('advisor-year'),btn=document.getElementById('market-update'),status=document.getElementById('market-progress')
+ const initial=<?= json_encode([(int)$year,(int)$period,$line]) ?>;
+ const names={objetivos:'Metas aprobadas',origenes:'Origen de oportunidades',fichas:'Ficha del cliente',seguimiento:'Oferta y atención',cierres:'Cierres y retomas',mapa:'Mapa oficial de barrios',negocios:'Valor contratado por m²',promocion:'Renovación y respuestas',portales:'Resultados de portales',anuncios:'Cupos y anuncios',cobertura:'Inventario de hoy'}
+ const groups=<?= json_encode(\App\Services\MarketRefresh::GROUPS) ?>;
+ const storage='skc.market.status.'+initial.slice(0,2).join('-')
+ function notify(s){status.textContent=s;status.hidden=false}
+ try{const last=sessionStorage.getItem(storage);if(last){notify(last);sessionStorage.removeItem(storage)}}catch{}
+ const requests=new Map()
+ async function get(k,y,m,force=false){
+   const url=new URL(location.pathname,location.origin)
+   url.search=new URLSearchParams({view:'markets',marketSync:k,year:y,month:m,force:force?1:0})
+   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),32000)
+   try{
+     const r=await fetch(url,{cache:'no-store',signal:controller.signal})
+     if(!r.ok)throw Error()
+     const v=await r.json()
+     if(!v.items)throw Error()
+     return v
+   }catch{return {failed:[k],items:{}}}finally{clearTimeout(timer)}
+ }
+ let busy=false
+ form.addEventListener('submit',async e=>{
+   e.preventDefault()
+   if(busy)return
+   const opened=document.getElementById('owner-form')
+   if(opened&&!opened.hidden&&!confirm('La actualización recargará el informe abierto sin guardar los cambios. ¿Continuar?'))return
+   busy=true;btn.disabled=true
+   const y=form.elements.year.value,m=form.elements.periodo.value
+   const pending=[],future=[],partial=[]
+   await Promise.allSettled([...requests.values()])
+   for(const [i,k] of groups.entries()){
+     notify('Actualizando '+(i+1)+' de '+groups.length+' · '+names[k])
+     const v=await get(k,y,m,true)
+     if(v.future)future.push(k)
+     if(v.failed.length)pending.push(names[k]+' ('+v.failed.join(', ')+')')
+     if(v.pending?.length)partial.push(names[k])
+   }
+   const msg='Consulta '+y+' · '+(m==='0'?'año':form.elements.periodo.selectedOptions[0].text)+' · '+(groups.length-pending.length-future.length)+' de '+groups.length+' bloques consultados.'+
+       (pending.length?' Pendientes · '+pending.join(' / ')+'.':'')+(partial.length?' Con datos incompletos · '+partial.join(', ')+'.':'')+(future.length?' Sin período transcurrido · '+future.length+'.':'')
+   notify(msg)
+   try{sessionStorage.setItem('skc.market.status.'+[y,m].join('-'),msg)}catch{}
+   HTMLFormElement.prototype.submit.call(form)
+ })
+ const txt=v=>v==null?'Pendiente':typeof v==='number'?v.toLocaleString('es-CO',{maximumFractionDigits:2}):String(v).replaceAll('_',' ')
+ function add(root,tag,value){const a=document.createElement(tag);root.append(a);if(arguments.length>2)a.textContent=txt(value);return a}
+ function table(root,cols,rows){
+   if(!rows?.length)return
+   const div=add(root,'div');div.className='scroll'
+   const t=add(div,'table'),head=t.createTHead().insertRow(),body=t.createTBody()
+   for(const col of cols)add(head,'th',col)
+   for(const row of rows){const tr=body.insertRow();for(const value of row)add(tr,'td',value)}
+ }
+ function map(root,item){
+   const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg')
+   const points=item.rows.flatMap(r=>r[1]),xs=points.map(p=>p[0]),ys=points.map(p=>p[1])
+   const min=a=>a.reduce((x,y)=>Math.min(x,y),Infinity),max=a=>a.reduce((x,y)=>Math.max(x,y),-Infinity)
+   svg.setAttribute('viewBox',[min(xs),-max(ys),max(xs)-min(xs),max(ys)-min(ys)].join(' '))
+   const label=add(root,'p','Pasa el cursor o toca un barrio para identificarlo.')
+   for(const [name,pts] of item.rows){
+     const path=document.createElementNS(ns,'path')
+     path.setAttribute('d','M'+pts.map(([x,y])=>x+','+(-y)).join('L')+'Z')
+     path.setAttribute('stroke','#fff');path.setAttribute('stroke-width','0.7');path.setAttribute('vector-effect','non-scaling-stroke')
+     path.setAttribute('fill','#19887c');path.onclick=path.onmouseenter=()=>label.textContent=name
+     svg.append(path)
+   }
+   root.append(svg);add(root,'small',item.source)
+ }
+ function show(root,k,result){
+   const [y,m,op]=initial,topic=op==='venta'?'Venta':'Arriendo'
+   const all=result.items
+   const box=add(root,'details'),summary=add(box,'summary',names[k])
+   if(result.future){summary.append(' · Período futuro');return}
+   const item=all[topic]??all[k]?.[op]??all[k]??all.metas
+   if((!item&&k!=='origenes')||!Object.keys(all).length){summary.append(' · Pendiente de verificación');return}
+   const n=txt
+   if(result.failed?.length)add(box,'p','Lectura parcial · '+result.failed.join(', '))
+   if(k==='objetivos'){
+     summary.append(' · '+item.filter(a=>a[2]!=null).length+' con valor aprobado')
+     table(box,['Meta de empresa','Unidad','Aprobado','Estado','Versión'],item)
+     add(box,'p','Un cambio pendiente mantiene la última cifra aprobada. El presupuesto cargado se consulta por separado.')
+   }
+   if(k==='origenes'){
+     for(const [key,v] of Object.entries(all)){
+       add(box,'h4',key==='Captacion'?'Propietarios · incluye recaptaciones':key)
+       add(box,'p',n(v.total.casos)+' casos · '+n(v.total.con_origen)+' con origen · '+n(v.total.por_primer_contacto)+' por primer contacto')
+       table(box,['Origen','Casos',key==='Captacion'?'Captaciones':key==='Venta'?'Ventas':'Entregas'],v.rows)
+     }
+     add(box,'small','Son casos por origen. Para adjudicar un negocio a una campaña hace falta el vínculo comprobado.')
+   }
+   if(k==='fichas'){
+     summary.append(' · '+n(item.fichas)+' con ficha de '+n(item.n)+' búsquedas')
+     table(box,['Campo','Declarado','Indicio','Anuncio','Sin dato'],item.rows)
+   }
+   if(k==='seguimiento'){
+     summary.append(' · '+n(item.con_oferta)+' con oferta de '+n(item.busquedas)+' búsquedas')
+     table(box,['Sin oferta','Por verificar','Cotizadas','A tiempo','Por seguir','Con seguimiento','En plazo'],[[item.sin_oferta,item.por_verificar,item.cotizadas,item.cotizadas_a_tiempo,item.por_seguir,item.con_seguimiento,item.seguidas_a_tiempo]])
+   }
+   if(k==='cierres'){
+     const a=item.cierres,b=item.postergaciones,c=item.perdidas
+     summary.append(' · '+n(c.sin_causa_sustentada)+' pérdidas sin causa sustentada')
+     table(box,['Control','Total','Cumplen','Por comprobar','Estado'],[['Cierres con motivo',a.total,a.cumplen,a.por_comprobar,a.estado],['Postergaciones con fecha',b.total,b.cumplen,b.por_comprobar,b.estado]])
+     add(box,'p','Separa la fecha acordada de la pausa interna justificada. Un intento sin respuesta no acredita acuerdo. La causa se confirma con el cliente o, para el aseguramiento, con la aseguradora. Las hipótesis quedan por verificar.')
+   }
+   if(k==='negocios'){
+     const t=item.total
+     summary.append(' · '+n(t.negocios)+' negocios · '+(t.mediana_m2==null?'Mediana pendiente':'Mediana $'+n(t.mediana_m2)+'/m²'))
+     add(box,'p','Observaciones para el cálculo · '+n(t.observaciones)+'. Los segmentos sin muestra suficiente quedan pendientes.')
+     for(const [field,label] of [['por_tipo','Tipo'],['por_barrio','Barrio']])table(box,[label,'Negocios','Observaciones','Mediana COP/m²'],item[field])
+   }
+   if(k==='mapa'){summary.append(' · '+n(item.n)+' polígonos');box.addEventListener('toggle',()=>{if(box.open&&!box.querySelector('svg'))map(box,item)})}
+   if(k==='promocion'){
+     summary.append(' · '+n(item.a_tiempo)+' a tiempo de '+n(item.vencimientos)+' vencimientos')
+     table(box,['Tarde','Sin renovar','Retirados','Avisos','Respondieron','Renovados'],[[item.tarde,item.sin_renovar,item.retirado,item.mensajes,item.respondieron,item.renovados]])
+   }
+   add(box,'small','Reportes · '+(k==='mapa'?'Cartografía de referencia':y+' · '+(m?'mes '+m:'año al corte'))+' · Consulta '+result.time+' Bogotá. Los datos del mes abierto son provisionales.')
+ }
+ const observer=new ResizeObserver(entries=>{
+   for(const {target} of entries)if(!busy&&target.getClientRects().length&&!target.dataset.loaded){
+     target.dataset.loaded='1'
+     const k=target.dataset.reportMarket
+     if(!requests.has(k))requests.set(k,get(k,initial[0],initial[1]))
+     requests.get(k).then(result=>show(target,k,result)).catch(()=>target.textContent='Fuente pendiente de validación')
+   }
+ })
+ document.querySelectorAll('[data-report-market]').forEach(el=>observer.observe(el))
+})
+</script>

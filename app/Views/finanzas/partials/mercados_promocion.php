@@ -25,8 +25,8 @@ strong{color:#00695f}.notice{background:#fff2cf;padding:12px}small{display:block
 <h1>Revisión diaria de promoción y contacto con propietarios</h1>
 <?php if($error):?><p class="notice" role="alert"><?= $esc($error) ?></p><?php elseif($r->query('saved')):?><p role="status">Registro guardado.</p><?php endif ?>
 <?php if(!$live):?><p class="notice">El seguimiento inicia el 1 de enero de 2027. La simulación usa el inventario actual del <?= $esc($today) ?> y queda fuera de los KPI.</p><?php endif ?>
-<a class="btn" href="<?= $esc($self) ?>&amp;<?= $live?'refresh':'preview' ?>=1"><?= $live?'Actualizar corte de hoy':'Simular con el inventario de hoy' ?></a>
-<p>Primero verifica el vencimiento en el Dashboard. Revisa el borrador, contacta al propietario y registra el soporte. Solo el Dashboard confirma la disponibilidad para cotizar. Esta página no envía mensajes ni modifica anuncios.</p>
+<?php if(!$live): ?><a class="btn" href="<?= $esc($self) ?>&amp;preview=1">Simular con el inventario de hoy</a><?php endif ?>
+<p>Primero verifica el vencimiento en el Dashboard. Revisa el borrador, gestiona la aprobación y el contacto desde Comercial y registra el soporte. Solo el Dashboard confirma la disponibilidad para cotizar. Esta página no envía mensajes ni modifica anuncios.</p>
 <details><summary>Parámetros de las alertas · ¿Cómo se calculan?</summary>
 <p>Se cuenta una búsqueda por referencia y operación dentro de la publicación actual. Un mixto genera una sola ficha. El tiempo en vitrina parte de la publicación vigente. Si falta el vencimiento oficial, se estima sumando la vigencia a la última validación.</p>
 <p>Una consulta sin vínculo no se puede asignar. Revisa el expediente antes de concluir que faltó interés, estudio, oferta o cierre. Los destacados por sí solos no prueban publicación.</p>
