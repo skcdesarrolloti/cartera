@@ -63,7 +63,7 @@
 <?php if(!$closed||!$potential24): ?>
 <?php if(!$closed): ?><p>Sin meses cerrados para esta selección. Elige un período cerrado.</p>
 <?php else: ?><p>Falta conciliar el directorio, el inventario al corte o las búsquedas. Usa Actualizar todo. No se estiman ceros.</p>
-<?php endif ?></div>
+<?php endif ?>
 <div id="map24"></div><div id="value24" hidden></div><div id="coverage24" hidden></div>
 <?php else: ?>
 <p><b><?= $number($potential24['linked']) ?> de <?= $number($search['count']) ?> búsquedas únicas</b> asociadas al directorio de Cartagena · <?= $number(count($potential24['zones'])) ?> zonas · Oferta al <?= $h($potential24['date']) ?>.</p>

@@ -38,4 +38,21 @@ check24(!isset(\App\Services\MarketPilot::goals('venta')['share_1']));
 $levels24=\App\Services\MarketPilot::goals('arriendo');
 $levels24['daysHigh_3']=90;
 try{\App\Services\MarketPilot::goals('arriendo',array_map('strval',$levels24));check24(false);}catch(InvalidArgumentException){}
+// Empty periods must leave the following menu panels inside main.
+$year=2027;
+$m=0;
+$range='Todo el año';
+$h='htmlspecialchars';
+$profile=[];
+foreach([false,true] as $closed){
+ foreach(['arriendo','venta'] as $line){
+  $sales=$line==='venta';
+  ob_start();
+  require __DIR__.'/../app/Views/finanzas/partials/mercados_potencial.php';
+  $html=ob_get_clean();
+  foreach(explode('</section>', $html) as $panel){
+   check24(substr_count($panel,'<div')===substr_count($panel,'</div>'));
+  }
+ }
+}
 echo "OK controles, barrios alternativos, líneas y oferta mixta\n";
