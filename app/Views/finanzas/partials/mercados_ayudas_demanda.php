@@ -71,7 +71,7 @@
      const title=th.textContent.trim();
      let text=descriptions[i];
      if(key==='pivot'){
-       const axes=table.closest('[id$="-panel"]').querySelectorAll('.pivot-controls select');
+       const axes=table.closest('[id$="-panel"]').querySelectorAll('[data-axes] select');
        const unit=['Cada cifra cuenta búsquedas únicas.','El porcentaje usa como base el total de la fila.','El porcentaje usa como base todas las búsquedas filtradas.'][axes[2].selectedIndex];
        text=(i===0?'Cada celda combina la opción de la fila y la columna. ':i===headers.length-1?'Suma de todas las opciones de la fila. ':'Agrupa las búsquedas de «'+axes[1].selectedOptions[0].text+'» con valor «'+title+'». ')+unit;
      }

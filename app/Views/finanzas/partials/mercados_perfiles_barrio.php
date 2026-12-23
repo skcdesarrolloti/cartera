@@ -5,6 +5,10 @@ $dimensions=['area'=>'Barrio y alternativas','type'=>'Tipo de inmueble','budget'
     +\App\Services\MarketDemandAttributes::fields($sales)
     +['month'=>'Mes de la tarea más reciente','medium'=>'Medio de la tarea más reciente'];
 if(!empty($auditPivot))$dimensions=["outcome"=>"Resultado de la búsqueda"]+($sales?[]:["attention"=>"Primera gestión"]+\App\Services\MarketSearchAudit::FIELDS)+$dimensions;
+if(empty($auditPivot)){
+    $dimensions=['business'=>'Tipo de negocio','period'=>'Año','budget'=>'Presupuesto máximo (COP)','urgencia_dias'=>'Urgencia','forma_pago'=>'Forma de pago en compra']+$dimensions;
+    $dimensions+=['precio_compra_minimo'=>'Compra mínima','canon_minimo'=>'Canon mínimo'];
+}
 $levelNames=['complete'=>'Completa','partial'=>'Parcial','exploratory'=>'Exploratoria','pending'=>'Sin clasificar'];
 $sourceNames=$labels+['task'=>'Tarea'];
 $jsonPivot=static fn($data)=>json_encode($data,JSON_HEX_TAG|JSON_UNESCAPED_UNICODE|JSON_INVALID_UTF8_SUBSTITUTE);
@@ -26,7 +30,25 @@ $jsonPivot=static fn($data)=>json_encode($data,JSON_HEX_TAG|JSON_UNESCAPED_UNICO
 #<?= $prefix ?>-panel details{padding:10px 0}
 </style>
 <div id="<?= $prefix ?>-panel">
+<?php if(empty($auditPivot)): ?>
+<p>Combina hasta dos variables por eje. Cada búsqueda cuenta una vez en su tipo de negocio y año, aunque acepte varios barrios. Usa los filtros para seleccionar varios barrios o estratos. Los rangos de presupuesto corresponden al máximo.</p>
 <div class="pivot-controls">
+<label>Consulta frecuente<select id="cross-quick">
+<option value="">Personalizada</option>
+<option value="area,type">Barrio y tipo de inmueble</option>
+<option value="estratos_aceptados,budget">Estrato y presupuesto</option>
+<option value="area_m2,habitaciones">Área y habitaciones</option>
+<option value="destinacion,uso">Destinación y uso</option>
+<option value="business,type">Tipo de negocio y de inmueble</option>
+<option value="area,urgencia_dias">Barrio y urgencia</option>
+</select></label>
+<label>Comparar con el año<input type="number" min="1900" max="<?= $year-1 ?>" value="<?= $year-1 ?>" id="cross-year"></label>
+<button type="button" id="cross-compare">Comparar mismo período</button>
+<button type="button" id="cross-other">Incluir <?= $sales?'Arriendos':'Ventas' ?></button>
+</div>
+<p role="status" id="cross-status"></p>
+<?php endif ?>
+<div class="pivot-controls" data-axes>
 <?php foreach(['row'=>'Filas','col'=>'Columnas'] as $axis=>$caption):?>
 <label><?= $caption ?><select id="<?= $prefix ?>-<?= $axis ?>">
 <?php foreach($dimensions+['classification'=>'Nivel de caracterización'] as $key=>$name):?>
@@ -38,6 +60,15 @@ $jsonPivot=static fn($data)=>json_encode($data,JSON_HEX_TAG|JSON_UNESCAPED_UNICO
 <button type="button" id="<?= $prefix ?>-reset">Restablecer</button>
 </div>
 <?php if(!empty($auditPivot)):?><label>Grupo de búsquedas<select data-filter="outcome"><option value="">Todas</option></select></label><?php endif ?>
+<?php if(empty($auditPivot)): ?>
+<div class="pivot-controls">
+<label>Segunda fila<select id="cross-row2"></select></label>
+<label>Segunda columna<select id="cross-col2"></select></label>
+<button type="button" id="cross-save">Guardar consulta</button>
+<button type="button" id="cross-restore">Recuperar consulta</button>
+</div>
+<small>Guarda una configuración por tipo de negocio en este navegador, sin resultados ni datos de contacto. Restablecer vuelve al período y negocio iniciales.</small>
+<?php endif ?>
 <details id="<?= $prefix ?>-filters"><summary>Filtros <span id="<?= $prefix ?>-active"></span></summary>
 <div class="pivot-controls">
 <label>Barrio<select id="<?= $prefix ?>-zone"><option value="">Todos los barrios</option>
@@ -52,25 +83,26 @@ $jsonPivot=static fn($data)=>json_encode($data,JSON_HEX_TAG|JSON_UNESCAPED_UNICO
 <option value="physical">Cinco datos físicos con o sin tope</option>
 <?php foreach($levelNames as $key=>$name):?><option value="<?= $key ?>"><?= $name ?></option><?php endforeach ?>
 </select></label>
-<label>Fuentes de los dos ejes<select id="<?= $prefix ?>-source"><option value="">Todas</option><option value="known">Solo con ambos datos</option><option value="direct">Solo declarados</option><option value="note">Declarados o inferidos</option></select></label>
+<label>Fuentes de los ejes<select id="<?= $prefix ?>-source"><option value="">Todas</option><option value="known">Solo con ambos datos</option><option value="direct">Solo declarados</option><option value="note">Declarados o inferidos</option></select></label>
 </div>
 </details>
+<?php if(empty($auditPivot)): ?><p id="cross-scope"></p><?php endif ?>
 <div class="cards" aria-live="polite">
 <div class="card">Búsquedas<b id="<?= $prefix ?>-count"><?= $number($total) ?></b></div>
 <div class="card">Con los seis datos<b id="<?= $prefix ?>-full"></b></div>
 <div class="card">Con tope conocido o inferido<b id="<?= $prefix ?>-priced"></b></div>
 </div>
-<p class="muted">Cada búsqueda cuenta una vez. Las alternativas quedan juntas y puedes filtrar por cualquiera de los barrios. El color destaca las mayores cantidades o porcentajes de cada cruce.</p>
+<p class="muted">Cada búsqueda cuenta una vez por línea y año. Las alternativas quedan juntas y puedes filtrar por cualquiera de los barrios. El color destaca las mayores cantidades o porcentajes de cada cruce.</p>
 <div class="scroll"><table data-guide="pivot" id="<?= $prefix ?>-table"></table></div>
 <p id="<?= $prefix ?>-empty" hidden>Sin coincidencias. Cambia los filtros o pulsa Restablecer.</p>
 <details id="<?= $prefix ?>-detail"><summary>Ver perfiles y fuentes de los datos</summary>
-<p>Los anuncios aportan atributos si hay una sola referencia y coinciden barrio y tipo. El precio publicado no sustituye al presupuesto. El mes y el medio corresponden a la última tarea del período. Los totales de Actividad cuentan tareas y pueden diferir.</p>
+<p>Los anuncios aportan atributos si hay una sola referencia y coinciden barrio y tipo. El precio publicado no sustituye al presupuesto. El mes y el medio corresponden a la última tarea del período.</p>
 <div class="scroll"><table data-guide="profiles" id="<?= $prefix ?>-profiles"></table></div>
 </details>
 </div>
 <script>
 (()=>{
- const data=JSON.parse(document.getElementById("demand-series").textContent);
+ let data=JSON.parse(document.getElementById("demand-series").textContent);
  const labels=<?= $jsonPivot($sourceNames) ?>, levels=<?= $jsonPivot($levelNames) ?>;
  const el=id=>document.getElementById('<?= $prefix ?>-'+id);
  const [row,col,mode,zone,level,source]=['row','col','mode','zone','level','source'].map(el);
@@ -78,11 +110,16 @@ $jsonPivot=static fn($data)=>json_encode($data,JSON_HEX_TAG|JSON_UNESCAPED_UNICO
  const compare=new Intl.Collator('es',{numeric:true}).compare;
  const num=n=>n.toLocaleString('es-CO');
  const pct=n=>n.toLocaleString('es-CO',{style:'percent',maximumFractionDigits:1});
- for(const d of data){
+ const extended=<?= empty($auditPivot)?'true':'false' ?>;
+ let extra=()=>[],matches=(d,f)=>d[f.dataset.filter][0]===f.value;
+ let selectedValues=f=>[f.value].filter(Boolean);
+ let resetExtra=()=>{},group=(d,k)=>d[k][0];
+ <?php if(empty($auditPivot))require __DIR__.'/mercados_filtros21.php'; ?>
+ if(!extended)for(const d of data){
    d.classification=[levels[d.level],'computed'];
    if(!d.districts.length)d.districts=['__none'];
  }
- for(const f of filters){
+ if(!extended)for(const f of filters){
    const values=new Set(data.map(d=>d[f.dataset.filter][0]));
    for(const v of [...values].sort(compare))f.add(new Option(v==='—'?'Sin dato':v,v));
  }
@@ -97,7 +134,7 @@ $jsonPivot=static fn($data)=>json_encode($data,JSON_HEX_TAG|JSON_UNESCAPED_UNICO
    const table=el('profiles');
    table.replaceChildren();
    if(!el('detail').open||!rows.length)return;
-   const keys=new Set([row.value,col.value,'area','type','estratos_aceptados','area_m2','habitaciones','budget']);
+   const keys=new Set([row.value,col.value,...extra(),...(extended?['business','period']:[]),'area','type','estratos_aceptados','area_m2','habitaciones','budget']);
    const head=table.createTHead().insertRow();
    for(const key of keys)cell(head,dimension(key));
    cell(head,'Búsquedas');
@@ -115,15 +152,16 @@ $jsonPivot=static fn($data)=>json_encode($data,JSON_HEX_TAG|JSON_UNESCAPED_UNICO
      cell(tr,num(d.count),'td');
    }
  }
+ function axisName(axis){return [axis.value,extended?el(axis===row?'row2':'col2').value:''].filter(Boolean).map(dimension).join(' / ')}
  function render(){
-   const active=filters.filter(f=>f.value);
-   const selected=[zone,...active,level,source].filter(f=>f.value);
-   el('active').textContent=selected.length?'· '+selected.map(f=>f.selectedOptions[0].text).join(' · '):'· Todos';
-   const keys=[row.value,col.value];
+   const active=filters.filter(f=>selectedValues(f).length);
+   const selected=[zone,...active,level,source].filter(f=>selectedValues(f).length);
+   el('active').textContent=selected.length?'· '+selected.flatMap(f=>[...f.selectedOptions].filter(o=>o.value).map(o=>o.text)).join(' · '):'· Todos';
+   const keys=[row.value,col.value,...extra()];
    const rows=data.filter(d=>{
-     if(zone.value&&!d.districts.includes(zone.value))return false;
+     if(selectedValues(zone).length&&!selectedValues(zone).some(v=>d.districts.includes(v)))return false;
      if(level.value&&(level.value==='physical'?!['complete','partial'].includes(d.level):d.level!==level.value))return false;
-     if(active.some(f=>d[f.dataset.filter][0]!==f.value))return false;
+     if(active.some(f=>!matches(d,f)))return false;
      return keys.every(k=>{
        const s=d[k][1];
        if(!source.value||s==='computed'||s==='task')return true;
@@ -131,9 +169,11 @@ $jsonPivot=static fn($data)=>json_encode($data,JSON_HEX_TAG|JSON_UNESCAPED_UNICO
      });
    });
    const matrix=new Map(),cols=new Map();
+   const split=extended && new Set(rows.map(d=>d.business[0]+' '+d.period[0])).size>1;
+   if(extended)el('scope').textContent=split?'Comparación por negocio y año. Las tarjetas suman búsquedas de los dos grupos, no personas únicas. Los porcentajes del total usan esa suma.':'';
    let count=0,full=0,priced=0;
    for(const d of rows){
-     const n=d.count,r=d[row.value][0],c=d[col.value][0];
+     const n=d.count,r=group(d,row.value),c=(split?d.business[0]+' '+d.period[0]+' · ':'')+group(d,col.value);
      count+=n;
      if(d.level==='complete')full+=n;
      if(d.budget[1]!=='missing')priced+=n;
@@ -151,7 +191,7 @@ $jsonPivot=static fn($data)=>json_encode($data,JSON_HEX_TAG|JSON_UNESCAPED_UNICO
    table.replaceChildren();
    if(!count)return;
    const head=table.createTHead().insertRow();
-   cell(head,dimension(row.value)+' × '+dimension(col.value));
+   cell(head,axisName(row)+' × '+axisName(col));
    const columns=[...cols.keys()].sort(compare);
    for(const c of columns)cell(head,c==='—'?'Sin dato':c);
    cell(head,'Total');
@@ -179,16 +219,25 @@ $jsonPivot=static fn($data)=>json_encode($data,JSON_HEX_TAG|JSON_UNESCAPED_UNICO
  let axes=[row.value,col.value];
  function update(event){
    if(row.value===col.value){
-     if(event.target===row)col.value=axes[0];else row.value=axes[1];
+     if(event?.target===row)col.value=axes[0];else row.value=axes[1];
+   }
+   if(extended){
+     const used=new Set([row.value,col.value]);
+     for(const f of [el('row2'),el('col2')]){
+       if(used.has(f.value))f.value='';
+       used.add(f.value);
+     }
+     if(event?.target!==el('quick'))el('quick').value='';
    }
    axes=[row.value,col.value];
    render();
  }
- el('panel').addEventListener('change',update);
+ el('panel').addEventListener('change',e=>{if(e.target!==el('year'))update(e)});
  el('detail').addEventListener('toggle',render);
- el('swap').onclick=()=>{[row.value,col.value]=[col.value,row.value];update()};
+ el('swap').onclick=()=>{if(extended)[el('row2').value,el('col2').value]=[el('col2').value,el('row2').value];[row.value,col.value]=[col.value,row.value];update()};
  el('reset').onclick=()=>{
    for(const f of el('panel').querySelectorAll('select'))f.selectedIndex=0;
+   resetExtra();
    [row.value,col.value]=<?= $jsonPivot($axes) ?>;
    update();
  };

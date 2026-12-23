@@ -11,15 +11,15 @@ $questions21=[
  ['Sin ubicación identificada','Sin ubicación en la ficha, notas ni anuncios. Aceptar cualquier barrio es una respuesta válida y no se cuenta aquí. Indica cuántas búsquedas no se pueden orientar geográficamente.']
 ];
 ?>
-<div id="summary21">
+<div id="summary21" data-part="resumen">
 <style>
-#summary21 .controls21{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin:10px 0}
-#summary21 label{display:grid;gap:4px}
-#summary21 :is(select,input){padding:7px;width:auto;max-width:210px}
-#summary21 table :is(td,th):not(:first-child){text-align:right;white-space:nowrap}
-#summary21 small{color:#45617b}
-#summary21 .quality21{border-left:3px solid #008477;padding:9px 12px;background:#edf8f7}
-#summary21 summary{font-weight:600;cursor:pointer;color:#006d66}
+:is(#summary21,#history21) .controls21{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin:10px 0}
+:is(#summary21,#history21) label{display:grid;gap:4px}
+:is(#summary21,#history21) :is(select,input){padding:7px;width:auto;max-width:210px}
+:is(#summary21,#history21) table :is(td,th):not(:first-child){text-align:right;white-space:nowrap}
+:is(#summary21,#history21) small{color:#45617b}
+:is(#summary21,#history21) .quality21{border-left:3px solid #008477;padding:9px 12px;background:#edf8f7}
+:is(#summary21,#history21) summary{font-weight:600;cursor:pointer;color:#006d66}
 </style>
 <h3>¿Qué sabemos de las búsquedas? · <?= $h($range) ?> <?= $year ?></h3>
 <div class="scroll"><table>
@@ -33,18 +33,19 @@ $questions21=[
 </tbody></table></div>
 <small>Porcentajes sobre las búsquedas únicas de cada línea. Las filas se superponen y no se suman. El guion indica que falta una base verificable.</small>
 <p class="quality21" aria-live="polite"><b>Los seis datos registrados directamente en la ficha</b><br><span id="quality21-0"></span> · <span id="quality21-1"></span></p>
-<details id="history21">
-<summary>Histórico y avance del año · mes, acumulado y comparación</summary>
-<p>Elige un año con registros. Para incluir el mes en curso, selecciónalo en «Hasta». Esta consulta es independiente del detalle inferior. El acumulado cuenta búsquedas únicas desde enero, sin sumar meses.</p>
+</div>
+<div id="history21" data-part="historico" hidden>
+<h3>Histórico y avance del año · mes, acumulado y comparación</h3>
+<p>Elige un año con registros. Para incluir el mes en curso, selecciónalo en «Hasta». Esta consulta conserva los filtros generales del módulo. El acumulado cuenta búsquedas únicas desde enero, sin sumar meses.</p>
 <div class="controls21">
-<label>Línea<select id="line21"><option value="arriendo">Arriendos</option><option value="venta" <?= $sales?'selected':'' ?>>Ventas</option><option value="both">Ambas líneas</option></select></label>
+<label>Tipo de negocio<select id="line21"><option value="arriendo">Arriendos</option><option value="venta" <?= $sales?'selected':'' ?>>Ventas</option><option value="both">Ambas líneas</option></select></label>
 <label>Año<input id="year21" type="number" min="1900" max="<?= max($year,$nowYear21) ?>" value="<?= $year ?>" required></label>
 <label>Hasta<select id="month21"><?php foreach($months as $k21=>$month21): if($k21<1||$k21>12)continue; ?><option value="<?= (int)$k21 ?>" <?= $k21==$through21?'selected':'' ?>><?= $h($month21) ?></option><?php endforeach ?></select></label>
 <label>Comparar con<input id="prior21" type="number" min="1900" max="<?= $nowYear21 ?>" value="<?= $year-1 ?>" required></label>
 <button class="btn" type="button" id="load21">Consultar avance</button>
 </div>
 <p id="status21" aria-live="polite"></p><div id="results21"></div>
-</details>
+
 <script>
 (()=>{
  const root=document.getElementById('summary21'), by=id=>document.getElementById(id)
