@@ -28,6 +28,7 @@ $behavior=$search['behavior']??[];
 <?php else:?><p class="warn">Pendiente de API · No se recibió una clave anónima utilizable para vincular búsquedas de una misma persona. La recurrencia se desconoce.</p><?php endif ?>
 </div>
 <div id="trend-listings" data-trend-panel hidden>
+<?php if(!empty($behavior['lookup'])&&!empty($mayUpdate)&&empty($personalLine))require __DIR__.'/mercados_ficha225.php'; ?>
 <p>¿Qué inmuebles atrajeron al menos dos búsquedas distintas? Se excluyen anuncios únicamente cotizados. Una búsqueda puede consultar varios inmuebles.</p>
 <?php if($behavior):?>
 <p>De <?= $number($search['count']) ?> búsquedas, <?= $number($behavior['withAds']) ?> tienen referencia consultada y <?= $number($behavior['linked']) ?> coinciden con al menos una ficha de la línea o mixta.
@@ -36,7 +37,7 @@ $behavior=$search['behavior']??[];
 <?php if(empty($behavior['linked'])):?><p class="warn">Pendiente de conciliación · Faltan referencias consultadas o fichas compatibles de la API. No se puede medir repetición. <button type="button" class="deal-question" popovertarget="listing-help">?</button></p><div class="deal-note" id="listing-help" popover>Se requiere la referencia del anuncio consultado y una ficha única de la operación seleccionada o mixta. El mismo inmueble cuenta una vez por búsqueda.<p><button type="button" popovertarget="listing-help">Cerrar</button></p></div>
 <?php elseif($behavior['list']):?>
 <div class="scroll"><table data-guide="listings"><thead><tr><th>Código del inmueble</th><th>Barrio</th><th>Tipo</th><th>Búsquedas distintas</th></tr></thead><tbody>
-<?php foreach($behavior['list'] as $unit):?><tr><td><?= !empty($unit['code'])?'#'.$h($unit['code']):'Por verificar' ?></td><td><?= $h($unit['zone']) ?></td><td><?= $h($unit['type']) ?></td><td><?= $number($unit['n']) ?></td></tr><?php endforeach ?>
+<?php foreach($behavior['list'] as $unit):?><tr><td><?php if(isset($behavior['lookup'][$unit['code']])&&!empty($mayUpdate)&&empty($personalLine)): ?><button type="button" class="btn" data-code225="<?= $h($unit['code']) ?>">#<?= $h($unit['code']) ?></button><?php else: ?><?= !empty($unit['code'])?'#'.$h($unit['code']):'Por verificar' ?><?php endif ?></td><td><?= $h($unit['zone']) ?></td><td><?= $h($unit['type']) ?></td><td><?= $number($unit['n']) ?></td></tr><?php endforeach ?>
 </tbody></table></div>
 <?php endif ?>
 </div>

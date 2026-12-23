@@ -16,6 +16,7 @@ final class MarketDemandAttributes
             if(!$ref || !in_array($unit['modalidad']??'',[$sales?'venta':'arriendo','mixta'],true))continue;
             if(isset($index[$ref]))$duplicates[$ref]=true;
             $index[$ref]=array_intersect_key($unit,array_flip(['barrio','tipo','estrato','area_m2','habitaciones','banos','parqueaderos','amoblado','caracteristicas_especiales']));
+            $index[$ref]['importe']=$unit[$sales?'precio_venta':'canon']??null;
             $values=array_unique(array_filter(array_map(static fn($v)=>is_scalar($v)?trim((string)$v):'',
                 [$unit['promocion']['codigo']??null,$unit['codigo_inmueble']??null]),static fn($v)=>$v!==''));
             $code=reset($values);

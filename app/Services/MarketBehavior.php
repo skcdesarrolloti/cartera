@@ -7,7 +7,7 @@ final class MarketBehavior
     /** Only aggregates leave the server. One chain per eligible search. */
     public static function summarize(array $chains,array $index,bool $sales=false):array
     {
-        $wins=$people=$refs=$media=$byZone=[];
+        $originsByRef=$exclusive=$wins=$people=$refs=$media=$byZone=[];
         $identified=$first=$linked=$withAds=$repeated=0;
         foreach($chains as $chain){
             $clients=$origins=$ads=[];
@@ -45,6 +45,10 @@ final class MarketBehavior
                 if(!isset($index[$ref]))continue;
                 $matched=true;
                 $refs[$ref]=($refs[$ref]??0)+1;
+                if(count($ads)===1)$exclusive[$ref]=($exclusive[$ref]??0)+1;
+                if(count($origins)===1){
+                    $originsByRef[$ref][$source]=($originsByRef[$ref][$source]??0)+1;
+                }
                 $zone=trim((string)($index[$ref]['barrio']??''));
                 $key=DistrictCoverage::key($zone);
                 if(in_array($key,['','sin dato','por confirmar','sin barrio'],true))continue;
@@ -77,6 +81,26 @@ final class MarketBehavior
                 'code'=>$index[$top[0]]['codigo_inmueble']??null,'type'=>$index[$top[0]]['tipo']??'Sin dato','ties'=>count($top),'n'=>$n];
         }
         usort($concentration,static fn($a,$b)=>$b['total']<=>$a['total'] ?: strcmp($a['zone'],$b['zone']));
-        return compact('concentration','clients','repeated','identified','first','media','wins','withAds','linked','list')+['people'=>count($people),'properties'=>count($refs)];
+        $lookup=[];
+        foreach($index as $ref=>$unit){
+            $code=$unit['codigo_inmueble']??null;
+            if(!$code)continue;
+            $zone=trim((string)($unit['barrio']??''));
+            $district=$byZone[DistrictCoverage::key($zone)]??[];
+            $channels=$originsByRef[$ref]??[];
+            arsort($channels);
+            $topCount=reset($channels)?:0;
+            $lookup[$code]=[
+                $zone,trim((string)($unit['tipo']??'')),$refs[$ref]??0,$district['total']??0,
+                count($district['refs']??[]),$exclusive[$ref]??0,array_sum($channels),
+                $topCount?implode(' / ',array_keys($channels,$topCount,true)):'',$topCount,
+                is_numeric($unit['importe']??null)?(float)$unit['importe']:null,
+                is_numeric($unit['area_m2']??null)?(float)$unit['area_m2']:null,
+                is_numeric($unit['estrato']??null)?(int)$unit['estrato']:null,
+                is_numeric($unit['habitaciones']??null)?(int)$unit['habitaciones']:null,
+                InventoryStrategy::furnishing($unit['amoblado']??null)
+            ];
+        }
+        return compact('lookup','concentration','clients','repeated','identified','first','media','wins','withAds','linked','list')+['people'=>count($people),'properties'=>count($refs)];
     }
 }

@@ -53,3 +53,11 @@ foreach([false,true] as $sales){
     if($short['wins']!==$full['wins']||$short['wins']['Portal']['task']!==1||$short['wins']['Aviso']['first']!==1
         ||$short['wins']['Por conciliar']['task']!==1||count($short['wins'])!==3)throw new RuntimeException('Medios por búsqueda');
 }
+
+$catalog=['A'=>['codigo_inmueble'=>'111','barrio'=>'Centro','tipo'=>'Local'],'B'=>['codigo_inmueble'=>'222','barrio'=>'Centro'],'C'=>['codigo_inmueble'=>'333']];
+$ad=['ref'=>'A','relacion'=>'consultado'];
+$one=['medio_primer_contacto'=>'Web','demanda'=>['anuncios_relacionados'=>[$ad,$ad,['ref'=>'B','relacion'=>'cotizado']]]];
+$two=['demanda'=>['anuncios_relacionados'=>[$ad,['ref'=>'B','relacion'=>'consultado']]]];
+$lookup=App\Services\MarketBehavior::summarize([[$one,$one],[$two]],$catalog)['lookup'];
+if(array_slice($lookup['111'],2,7)!==[2,2,2,1,1,'Web',1]||$lookup['222'][2]!==1||$lookup['333'][2]!==0)
+    throw new RuntimeException('Consulta por código y atribución');
