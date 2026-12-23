@@ -37,6 +37,15 @@ $shareOf=static fn($n,$total)=>$total?number_format(100*$n/$total,1,',','.').' %
 <table data-guide="clients"><thead><tr><th>Frecuencia</th><th>Clientes</th><th>Búsquedas</th></tr></thead><tbody>
 <?php foreach($behavior['clients'] as $group=>[$persons,$qty]):?><tr><td><?= $group ?></td><td><?= $number($persons) ?></td><td><?= $number($qty) ?></td></tr><?php endforeach ?>
 </tbody></table>
+<?php if(!empty($profile['recurring'])&&!$sales&&\App\Services\MarketRecurring::allowed($_SESSION['cartera_auth']??[])): ?>
+<details id="recurrentes-gerencia"><summary>Solo Gerencia · Revisar <?= count($profile['recurring']) ?> búsquedas recurrentes</summary>
+<p>El número de caso solo agrupa búsquedas de este corte. La referencia identifica el anuncio consultado. Una cotización adicional no acredita que el cliente haya pedido ese inmueble. El resultado de la búsqueda puede diferir del estado de su última tarea.</p>
+<div class="scroll"><table><thead><tr><th>Caso</th><th>Inicio en el período</th><th>Tareas</th><th>Consultado</th><th>Otros cotizados</th><th>Resultado</th><th>Última tarea</th></tr></thead><tbody>
+<?php foreach($profile['recurring'] as $caseRow): ?><tr><?php foreach($caseRow as $cell): ?><td><?= $h((string)$cell) ?></td><?php endforeach ?></tr><?php endforeach ?>
+</tbody></table></div>
+<p>Contrastar el número de tarea en Llamadas para verificar la marca de comisionista. La recurrencia por sí sola no demuestra intermediación.</p>
+</details>
+<?php endif ?>
 <?php else:?><p class="warn">Pendiente de API · No se recibió una clave anónima utilizable para vincular búsquedas de una misma persona. La recurrencia se desconoce.</p><?php endif ?>
 </div>
 <div id="trend-listings" data-trend-panel hidden>

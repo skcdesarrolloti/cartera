@@ -15,7 +15,7 @@ final class MarketDemandProfile
         ];
     }
 
-    public static function load(int $year,int $from,int $to,bool $sales,bool $volumeOnly=false,bool $audit=false,bool $summaryOnly=false):array
+    public static function load(int $year,int $from,int $to,bool $sales,bool $volumeOnly=false,bool $audit=false,bool $summaryOnly=false,bool $recurring=false):array
     {
         $topic=$sales?'Venta':'Arriendo';
         $filter=['year'=>$year,'month_from'=>$from,'month_to'=>$to,'tema'=>$topic];
@@ -75,6 +75,7 @@ final class MarketDemandProfile
         }while(true);
         $profile=self::profile($rows,$sales,sprintf('%04d-%02d',$year,$to),$index,$audit?$supply:null);
         if($profile && ($unique===null || $profile['count']===(int)$unique)){
+            if($audit&&$recurring&&!$sales)$result['recurring']=MarketRecurring::detail($rows,$index??[]);
             $result['search']=$profile;
             if(!empty($presence24))$result['potential']=MarketPotential::join($presence24,$profile);
         }
