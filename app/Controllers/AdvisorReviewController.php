@@ -370,7 +370,7 @@ final class AdvisorReviewController
                     $summary21=\App\Services\MarketDemandProfile::indicators($loaded21['search']??null);
                 }catch(\Throwable){error_log('Resumen histórico de demanda pendiente');}
                 ReportReadSteps::finish();
-                $reply21=['summary'=>$summary21];
+                $reply21=['summary'=>$summary21,'quality'=>$loaded21['search']['quality21']??null];
                 if($summary21 && $r->query('pivot21')==='1'){
                     $reply21['crosses']=$loaded21['search']['crosses'];
                     $reply21['districts']=array_map(static fn($d)=>[\App\Services\DistrictCoverage::key($d['name']),$d['name']],array_values($loaded21['search']['districts']));

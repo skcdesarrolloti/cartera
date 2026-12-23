@@ -7,6 +7,7 @@ $dimensions=['area'=>'Barrio y alternativas','type'=>'Tipo de inmueble','budget'
 if(!empty($auditPivot))$dimensions=["outcome"=>"Resultado de la búsqueda"]+($sales?[]:["attention"=>"Primera gestión"]+\App\Services\MarketSearchAudit::FIELDS)+$dimensions;
 if(empty($auditPivot)){
     $dimensions=['business'=>'Tipo de negocio','period'=>'Año','budget'=>'Presupuesto máximo (COP)','urgencia_dias'=>'Urgencia','forma_pago'=>'Forma de pago en compra']+$dimensions;
+    $dimensions+=\App\Services\MarketQuality21::DIMENSIONS;
     $dimensions+=['precio_compra_minimo'=>'Compra mínima','canon_minimo'=>'Canon mínimo'];
 }
 $levelNames=['complete'=>'Completa','partial'=>'Parcial','exploratory'=>'Exploratoria','pending'=>'Sin clasificar'];
@@ -32,6 +33,10 @@ $jsonPivot=static fn($data)=>json_encode($data,JSON_HEX_TAG|JSON_UNESCAPED_UNICO
 <div id="<?= $prefix ?>-panel">
 <?php if(empty($auditPivot)): ?>
 <p>Combina hasta dos variables por eje. Cada búsqueda cuenta una vez en su tipo de negocio y año, aunque acepte varios barrios. Usa los filtros para seleccionar varios barrios o estratos. Los rangos de presupuesto corresponden al máximo.</p>
+<?php if(!empty($search['quality21']['pending'])): ?><small>Pendiente API · <?= $h(implode(', ',$search['quality21']['pending'])) ?></small><?php endif ?>
+<details><summary>¿Cómo interpretar los requisitos y los campos pendientes?</summary>
+<p>La fecha es la prevista para ocupar el inmueble. El presupuesto conserva el tope indicado por el cliente. La flexibilidad requiere confirmación. Un requisito deseable expresa una preferencia y no garantiza que el cliente acepte renunciar a ella.</p>
+<p>«Pendiente API» indica que el campo no llegó en ninguna búsqueda aplicable. «Sin dato» indica que falta la respuesta. «No aplica» excluye variables de otra operación o destinación. Los requisitos se agrupan por búsqueda y pueden filtrarse por separado.</p></details>
 <div class="pivot-controls">
 <label>Consulta frecuente<select id="cross-quick">
 <option value="">Personalizada</option>
@@ -41,6 +46,10 @@ $jsonPivot=static fn($data)=>json_encode($data,JSON_HEX_TAG|JSON_UNESCAPED_UNICO
 <option value="destinacion,uso">Destinación y uso</option>
 <option value="business,type">Tipo de negocio y de inmueble</option>
 <option value="area,urgencia_dias">Barrio y urgencia</option>
+<option value="fecha_mudanza,area">Ocupación y barrio</option>
+<option value="budget,canon_incluye_administracion">Presupuesto y administración</option>
+<option value="finalidad_compra,forma_pago">Finalidad y forma de pago</option>
+<option value="sector_economico,type">Sector y tipo de inmueble</option>
 </select></label>
 <label>Comparar con el año<input type="number" min="1900" max="<?= $year-1 ?>" value="<?= $year-1 ?>" id="cross-year"></label>
 <button type="button" id="cross-compare">Comparar mismo período</button>

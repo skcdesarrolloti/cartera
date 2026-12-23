@@ -41,6 +41,7 @@ endif ?>
 <a href="?view=markets&amp;year=<?= $year ?>&amp;periodo=<?= $m ?>#seguimiento">← Volver a Plan y seguimiento</a>
 <a style="margin-left:16px" href="?view=markets&amp;focus=growth&amp;scope=<?= $h($budgetScope??'total') ?>&amp;year=<?= $year ?>&amp;periodo=<?= $m ?>#objetivos-mercadeo">Volver al presupuesto 1.1</a>
 <h2>Resultados y valoración de Mercadeo</h2>
+<?php if($year>=2027)require __DIR__.'/mercados_calidad21.php'; ?>
 <?php if($year>=\App\Services\MarketPilot::YEAR)require __DIR__.'/mercados_piloto24.php'; ?>
 <?php if($year>=\App\Services\MarketUnmet::CONTROL_START): ?>
 <details id="control23"><summary>2.3 · Control de cierres y postergaciones · <?= $h($goalPeriod) ?></summary>

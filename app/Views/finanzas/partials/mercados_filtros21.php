@@ -14,14 +14,15 @@
    const second=k===row.value?r2.value:c2.value;
    return [k,second].filter(Boolean).map(key=>d[key][0]==='—'?'Sin dato':d[key][0]).join(' / ');
  };
- const prepare=(items,op,y)=>items.map(item=>{
+ const prepare=(items,op,y,pending)=>items.map(item=>{
    const d={...item,business:[names[op],'computed'],period:[String(y),'computed'],classification:[levels[item.level],'computed']};
+   for(const k of Object.keys(pending||{}))if(d[k]?.[1]==='missing')d[k]=['Pendiente API','missing'];
    if(!d.districts.length)d.districts=['__none'];
    if(d.budget[1]!=='missing')d.budget=[(op==='venta'?'Compra · ':'Canon mensual · ')+d.budget[0],d.budget[1]];
    for(const k of dims)if(!d[k])d[k]=['—','missing'];
    return d;
  });
- const initial=prepare(data,line,year);
+ const initial=prepare(data,line,year,<?= $jsonPivot($search["quality21"]["pending"]??[]) ?>);
  data=initial;
  const areas=[...zone.options].filter(o=>o.value).map(o=>[o.value,o.text]);
  const multi=[zone,...filters], boxes=new Map();
@@ -119,7 +120,7 @@
        if(body.step)continue;
        if(!body.crosses?.length||body.crosses.reduce((n,d)=>n+d.count,0)!==body.summary.counts[0])break;
 
-       data=initial.concat(prepare(body.crosses,op,y));choices(body.districts);
+       data=initial.concat(prepare(body.crosses,op,y,body.quality?.pending));choices(body.districts);
        status.textContent='Comparación de '+names[line]+' '+year+' con '+title+ ' · '+<?= $jsonPivot($range) ?>+'. Revisa los filtros activos.'+(body.summary.coverage?'':' Cobertura de anuncios parcial.');
        render();return;
      }

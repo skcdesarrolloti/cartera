@@ -163,6 +163,7 @@ final class MarketDemandProfile
         }
         $segments=$zones=$districts=$attributes=$crosses=$types=$budgets=[];
         $levels=['complete'=>0,'partial'=>0,'exploratory'=>0,'pending'=>0];
+        $quality21=['total'=>0,'complete'=>0];
         $directProfiles=0;
         $outcomes=$timingGroups=$simulationRows=[];
         $limits=OfferProjection::options()['bands'][$sales?'venta':'arriendo'];
@@ -247,6 +248,7 @@ final class MarketDemandProfile
             }
             $levels[$cross['level']]++;
             if($cross['level']==='complete' && $cross['direct'])$directProfiles++;
+            MarketQuality21::record($quality21,$cross,$d,$sales,$type!=='' && ($areas||$free) && $price!==null);
             $signature=serialize($cross);
             $crosses[$signature]??=$cross+['count'=>0];
             $crosses[$signature]['count']++;
@@ -294,7 +296,7 @@ final class MarketDemandProfile
         }
         unset($district);
         usort($districts,static fn($a,$b)=>($b['direct']+$b['note'])<=>($a['direct']+$a['note']) ?: $order($a,$b) ?: strcasecmp($a['name'],$b['name']));
-        return ['unmet'=>$unmet,'behavior'=>$supply===null?[]:MarketBehavior::summarize($chains,$index??[]),'count'=>count($latest),'coverage'=>$index!==null,'scenario'=>DemandTimeScenario::calculate($simulationRows)]+compact('typed','located','open','priced','complete','segments','zones','sources','conflicts','districts','attributes','crosses','types','budgets','levels','directProfiles','outcomes','timingGroups');
+        return ['quality21'=>MarketQuality21::result($quality21),'unmet'=>$unmet,'behavior'=>$supply===null?[]:MarketBehavior::summarize($chains,$index??[]),'count'=>count($latest),'coverage'=>$index!==null,'scenario'=>DemandTimeScenario::calculate($simulationRows)]+compact('typed','located','open','priced','complete','segments','zones','sources','conflicts','districts','attributes','crosses','types','budgets','levels','directProfiles','outcomes','timingGroups');
     }
 
     private static function cross(array $attrs,array $values,array $origin,array $segment,string $band,bool $sales):array
