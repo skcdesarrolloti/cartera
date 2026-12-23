@@ -15,7 +15,7 @@
 (()=>{
  const root=document.getElementById('trend-listings'),form=root.querySelector('#lookup225 form'),input=root.querySelector('#code225')
  const card=root.querySelector('#card225'),copy=root.querySelector('#copy225'),msg=root.querySelector('#msg225')
- const units=<?= json_encode((object)$behavior['lookup'],JSON_HEX_TAG|JSON_INVALID_UTF8_SUBSTITUTE) ?>
+ const units=<?= json_encode((object)$behavior['lookup'],JSON_HEX_TAG|JSON_INVALID_UTF8_SUBSTITUTE) ?>;
  const money=n=>'$'+Math.round(n).toLocaleString('es-CO')
  const pct=(a,b)=>(100*a/b).toLocaleString('es-CO',{maximumFractionDigits:1})+' %'
  const add=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;card.append(e)}
