@@ -76,16 +76,27 @@ if($workArea==='month'){
     }
 }elseif($workArea==='markets'){
     $markets=$view==='markets'&&empty($growthOnly)&&empty($inventoryOnly)&&empty($demandOnly)&&empty($portalOnly)?'':$to('markets');
-    $tabs['Objetivos de Mercadeo']=(!empty($growthOnly)&&empty($reviewOnly)?'':$to('markets').'&focus=growth').'#objetivos-mercadeo';
-    $tabs['2.1 Caracterización de la demanda']=(!empty($demandOnly)?'':$to('markets').'&focus=demand').'#caracterizacion';
-    $tabs['2.2 Comportamiento de la demanda']=(isset($previousTrend)?'':$to('markets').'&focus=demand&trend=1').'#comportamiento';
-    $tabs['2.3 Demanda insatisfecha']=(!empty($demandOnly)?'':$to('markets').'&focus=demand').'#insatisfecha';
+    $tabs['1. Objetivos de Mercadeo']=(!empty($growthOnly)&&empty($reviewOnly)?'':$to('markets').'&focus=growth').'#objetivos-mercadeo';
     $path24=!empty($demandOnly)?'':$to('markets').'&focus=demand';
-    $tabs['2.4A Demanda invisible']=$path24.'#invisible24';
-    $tabs['2.4B Potencial comercial demostrado']=$path24.'#demostrado24';
-    $tabs['Demanda y oferta']=$markets.'#objetivo-oferta';
-    $tabs['Gestión del inventario']=($markets&&empty($inventoryOnly)?$markets.'&focus=inventory':'').'#inventario';
-    $tabs['Captación y propietarios']=$markets.'#origenes';
+    $tabs['2. Demanda']=$path24.'#caracterizacion';
+    $tabs['3. Oferta']=($markets&&empty($inventoryOnly)?$markets.'&focus=inventory':'').'#inventario';
+    $marketGroups=[
+        'demanda'=>['Demanda',[
+            '2.1 Caracterización de la demanda'=>$tabs['2. Demanda'],
+            '2.2 Comportamiento de la demanda'=>(isset($previousTrend)?'':$to('markets').'&focus=demand&trend=1').'#comportamiento',
+            '2.3 Demanda insatisfecha'=>$path24.'#insatisfecha',
+            '2.4 Demanda invisible y potencial'=>$path24.'#invisible24'
+        ]],
+        'potencial'=>['Demanda invisible y potencial',[
+            '2.4A Demanda invisible'=>$path24.'#invisible24',
+            '2.4B Potencial comercial demostrado'=>$path24.'#demostrado24'
+        ]],
+        'oferta'=>['Oferta',[
+            'Gestión del inventario'=>$tabs['3. Oferta'],
+            'Demanda y oferta'=>$markets.'#objetivo-oferta',
+            'Captación y propietarios'=>$markets.'#origenes'
+        ]]
+    ];
     $tabs['Mercado y publicidad']=$view==='marketing'&&$year!==2027?'#historico':$markets.'#mercado-canales';
     if(!empty($portalOnly))$tabs['Mercado y publicidad']='#mercado-canales';
     elseif(!empty($mayUpdate)&&$view==='markets'&&empty($legacyPortal))
@@ -110,6 +121,20 @@ foreach($tabs as $label=>$dest):?>
 <a <?= str_starts_with($dest,'#')?'':'data-route' ?> href="<?= $h($dest) ?>"><?= $h($label) ?></a>
 <?php endforeach ?>
 </nav>
+<?php if(!empty($marketGroups)): ?>
+<style>
+.advisor-menu .report-nav[hidden]{display:none}
+.advisor-menu .report-nav[data-group]{margin:0;padding:3px 8px;font-size:.92em;background:#f6fafc}
+.advisor-menu .report-nav[data-group="potencial"]{background:white}
+#market-links:not(:has([data-tab]:not([hidden]))){display:none!important}
+</style>
+<?php foreach($marketGroups as $group=>[$title,$links]): ?>
+<nav hidden class="report-nav" data-group="<?= $group ?>" aria-label="<?= $h($title) ?>">
+<?php foreach($links as $label=>$dest): ?>
+<a <?= str_starts_with($dest,'#')?'':'data-route' ?> href="<?= $h($dest) ?>"><?= $h($label) ?></a>
+<?php endforeach ?>
+</nav>
+<?php endforeach; endif ?>
 <?php if($view==='markets'):?>
 <nav id="market-links" style="display:flex;flex-wrap:wrap;gap:6px 18px;padding:10px 4px;font-size:.9rem">
 <span data-tab="objetivo-oferta" hidden><a href="#objetivo-oferta">Necesidades futuras</a> · <a href="#invisible">Informe semanal de captación</a> · <a href="#estrategia">Solicitudes y cobertura</a> · <a href="#historico-demanda">Demanda histórica</a></span>
@@ -145,15 +170,25 @@ foreach($tabs as $label=>$dest):?>
    });
    const mapped=aliases[key]||key;
    if(['control23','pilot24','campaigns24'].includes(key)&&document.getElementById(key))document.getElementById(key).open=true;
-   const local=[...sub.querySelectorAll('a:not([data-route])')];
+   const local=[...header.querySelectorAll('.report-nav a:not([data-route])')];
    if(mapped==='mercado-canales'&&document.getElementById(mapped)&&!local.some(a=>a.hash==='#'+mapped)){
      const old=[...sub.children].find(a=>a.hash==='#'+mapped);
      if(old)local.push(old);
    }
    const matched=local.find(a=>a.hash==='#'+mapped)||local.find(a=>a.hash==='#'+key)||(key==='acuerdos'&&local.find(a=>a.hash==='#solicitudes'))||local[0]||sub.firstElementChild;
-   for(const a of sub.children) a===matched?a.setAttribute('aria-current','location'):a.removeAttribute('aria-current');
-   reveal(sub,matched);
    const panel=matched?.hash.slice(1);
+   const potential=['invisible24','demostrado24'].includes(panel);
+   const demand=potential||['caracterizacion','comportamiento','insatisfecha'].includes(panel);
+   const supply=['inventario','objetivo-oferta','origenes'].includes(panel);
+   for(const bar of header.querySelectorAll('.report-nav')){
+     const group=bar.dataset.group;
+     if(group)bar.hidden=!({demanda:demand,potencial:potential,oferta:supply})[group];
+     let active=group?[...bar.children].find(a=>a.hash===matched?.hash):matched;
+     if(!group && (demand||supply))active=[...bar.children].find(a=>a.hash===(demand?'#caracterizacion':'#inventario'));
+     if(group==='demanda'&&potential)active=bar.lastElementChild;
+     for(const a of bar.children)a===active?a.setAttribute('aria-current','location'):a.removeAttribute('aria-current');
+     if(!bar.hidden)reveal(bar,active);
+   }
    if(<?= json_encode(!empty($demandOnly)) ?>)year.form.querySelector('button').textContent=['invisible24','demostrado24'].includes(panel)?'Actualizar datos del 2.4':panel==='insatisfecha'?'Actualizar datos del 2.3':panel==='comportamiento'?'Actualizar datos del 2.2':panel==='caracterizacion'?submitLabel:'Actualizar';
    if(<?= json_encode($view==='month'&&!$supervision&&!$sales&&empty($post)) ?>){
      const groups={actividad:'resumen',solicitudes:'evaluacion',desarrollo:'evaluacion'};
