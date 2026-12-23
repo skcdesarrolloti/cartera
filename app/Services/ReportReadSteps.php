@@ -21,7 +21,7 @@ final class ReportReadSteps
         return hash('sha256',serialize($auth));
     }
 
-    public static function begin(int $area,bool $json=false):void
+    public static function begin(int $area,bool $json=false,bool $showProgress=false):void
     {
         self::$json=$json;
         if(session_status()!==PHP_SESSION_ACTIVE||($_SERVER['REQUEST_METHOD']??'')!=='GET')return;
@@ -31,6 +31,15 @@ final class ReportReadSteps
         $job=$jobs[self::$key]??[];
         unset($jobs[self::$key]);
         $_SESSION['report_steps']=$jobs;
+        // Mostrar la primera etapa antes de esperar la consulta anual de Reportes.
+        if($showProgress&&!$json&&!$job){
+            $_SESSION['report_steps'][self::$key]=['until'=>time()+180,'step'=>0,'data'=>[]];
+            $_SESSION['report_steps']=array_slice($_SESSION['report_steps'],-2,null,true);
+            session_write_close();
+            $step=1;
+            require __DIR__.'/../Views/finanzas/partials/report_progress.php';
+            exit;
+        }
         session_write_close();
         self::$saved=$job['data']??[];
         self::$step=($job['step']??0)+1;

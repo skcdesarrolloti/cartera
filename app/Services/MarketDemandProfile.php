@@ -40,18 +40,21 @@ final class MarketDemandProfile
                 $index=MarketDemandAttributes::index($stock,$start,$end,$sales);
                 if(!$summaryOnly&&$index!==null)$presence24=MarketPotential::stock(self::decode($batch['zones24']??[]),$stock,$sales);
                 if($audit&&!$sales&&$index!==null)$supply=MarketSearchAudit::supply($stock);
-                unset($stock);
+                unset($stock,$batch['stock'],$batch['zones24']);
                 $summary=self::decode($batch['summary']??[]);
                 if((int)($summary['year']??0)===$year && ($summary['filters']['tema']??'')===$topic){
                     $result=self::activity($summary,$from,$to);
                 }
+                unset($summary,$batch['summary']);
             }
             $page=self::decode($batch['detail']??[]);
+            unset($batch['detail']);
             $count=(int)($page['paginacion']['total']??-1);
             $total??=$count;
             $unique??=$page['resumen']['busquedas_unicas']??null;
             if(($page['tema']??'')!==$topic || $count<0 || $count!==$total || !is_array($page['filas']??null))return $result;
             $events=isset($queries['history'])?MarketSearchAudit::events(self::decode($batch['history']??[]),$page):null;
+            unset($batch);
             foreach($page['filas'] as $row){
                 $id=(int)($row['id']??0);
                 $date=substr((string)($row['creada']??''),0,7);
@@ -68,18 +71,46 @@ final class MarketDemandProfile
                     $rows[$id]['attempts']=$events===null?null:($events[$id]??[]);
                 }
             }
+            unset($events,$row);
             if(count($rows)===$total)break;
             $cursor=(int)($page['paginacion']['siguiente_cursor']??0);
             if(!$page['filas'] || count($rows)>$total || $cursor<=($queries['detail']['cursor']??0))return $result;
+            unset($page);
             $queries=['detail'=>['cursor'=>$cursor]+$detail];
         }while(true);
-        $profile=self::profile($rows,$sales,sprintf('%04d-%02d',$year,$to),$index,$audit?$supply:null);
+        unset($page);
+        $profile=$volumeOnly?self::comparisonVolume($rows,$sales):self::profile($rows,$sales,sprintf('%04d-%02d',$year,$to),$index,$audit?$supply:null);
         if($profile && ($unique===null || $profile['count']===(int)$unique)){
             if($audit&&$recurring&&!$sales)$result['recurring']=MarketRecurring::detail($rows,$index??[]);
             $result['search']=$profile;
             if(!empty($presence24))$result['potential']=MarketPotential::join($presence24,$profile);
         }
         return $result;
+    }
+
+    /** El comparativo solo requiere el mes y el desenlace de cada búsqueda. */
+    public static function comparisonVolume(array $rows,bool $sales):array
+    {
+        $chains=$latest=$months=$outcomes=$crosses=[];
+        foreach($rows as $row){
+            if(($row['estado']['grupo']??'')==='excluida')continue;
+            $id=trim((string)($row['id_busqueda']??''));
+            if(!$id)return [];
+            $chains[$id][]=$row;
+            if(!isset($latest[$id])||$row['creada']>=$latest[$id]['creada'])$latest[$id]=$row;
+        }
+        foreach($latest as $id=>$row){
+            $date=substr($row['creada'],0,7);
+            $month=(int)substr($date,5);
+            $months[$date]=($months[$date]??0)+1;
+            $state=MarketDemandTrend::outcome($chains[$id],$row,$sales);
+            $outcomes[$month][$state]=($outcomes[$month][$state]??0)+1;
+        }
+        foreach($months as $date=>$n){
+            $crosses[]=['month'=>[$date,'task'],'count'=>$n,'area'=>['','missing'],
+                'type'=>['','missing'],'budget'=>['','missing']];
+        }
+        return ['count'=>count($latest),'outcomes'=>$outcomes,'crosses'=>$crosses];
     }
 
     private static function decode(array $pair):array

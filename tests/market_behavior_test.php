@@ -24,3 +24,17 @@ if(array_column($index,'codigo_inmueble')!==['123','456'])throw new RuntimeExcep
 $ad=['demanda'=>['anuncios_relacionados'=>[['ref'=>'i_a','relacion'=>'consultado']]]];
 $codes=App\Services\MarketBehavior::summarize([[$ad],[$ad]],$index);
 if($codes['concentration'][0]['code']!=='123'||$codes['list'][0]['code']!=='123')throw new RuntimeException('Código comercial');
+
+foreach([false,true] as $sale){
+    $sample=[];
+    for($j=1;$j<=1736;$j++){
+        $sample[]=['id_busqueda'=>$j,'creada'=>sprintf('2026-%02d-05',1+$j%11),'estado'=>['grupo'=>$j%2?'perdida':'postergada']];
+    }
+    $sample[]=['id_busqueda'=>1,'creada'=>'2026-11-29','estado'=>['comercial'=>$sale?'Vendido':'Entregado']];
+    $sample[]=['id_busqueda'=>1737,'creada'=>'2026-11-30','estado'=>['grupo'=>'excluida']];
+    $short=MarketDemandProfile::comparisonVolume($sample,$sale);
+    $full=MarketDemandProfile::profile($sample,$sale);
+    $summary=static fn($s)=>App\Services\MarketDemandTrend::summarize($s,2026,1,11);
+    if($short['count']!==1736||count($short['crosses'])!==11||$summary($short)!=$summary($full))
+        throw new RuntimeException('Diferencia en la comparación anual');
+}
