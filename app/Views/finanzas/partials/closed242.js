@@ -26,7 +26,7 @@
  }
  const cols={n:'Negocios',share:'Participación',value:value+' mediano',sum:'Valor total',area:'Área mediana',rate:'COP/m² (n)',days:'Vitrina · días (n)',request:'Solicitud · días (n)',sample:'Lectura',ref:'Referencia/m²',delta:'Variación',flags:'Revisar'}
  const metrics=['n','value','sum','area','rate','days','request']
- const band=a=>!a?'Sin dato':a<50?'< 50':a<80?'50 a < 80':a<120?'80 a < 120':a<200?'120 a < 200':'200 o más'
+ const band=a=>!a?'Sin dato':a<10?'< 10':a<50?'10 a < 50':a<80?'50 a < 80':a<120?'80 a < 120':a<200?'120 a < 200':'200 o más'
  const cell=(r,k)=>+k===6?String(r[k]).padStart(2,'0'):r[k]
  const sort=(a,b)=>String(a).localeCompare(String(b),'es',{numeric:true})
  const select=(parent,title,entries)=>{
@@ -105,9 +105,9 @@
    s.sample=s.rates.length<3?'Muestra pequeña':g.filter(x=>valid(x[5])).length<3?'Revisar plazos':'Revisar comparables'
    if(rates){
     const same=data.filter(x=>[1,2,7,8,11].every(i=>x[i]===r[i])&&valid(x[9]))
-    const peers=same.filter(x=>x[0]!==r[0]&&x[0]!=='Sin dato')
+    const peers=same.filter(x=>(!filters.get(6).value||cell(x,6)===filters.get(6).value)&&x[0]!==r[0]&&x[0]!=='Sin dato')
     const ok=dims.every(i=>!['Sin dato','Sin confirmar'].includes(r[i])||(i===2&&r[7]==='Comercio'))
-    const ref=ok&&peers.length>=3?med(peers.map(x=>x[9])):null
+    const ref=ok&&s.rates.length>=3&&peers.length>=3?med(peers.map(x=>x[9])):null
     s.ref=money(ref);s.delta=ref&&s.rates.length>=3?fmt(100*(med(s.rates)/ref-1))+' %':'—'
     const v=same.map(x=>x[9]).sort((a,b)=>a-b),h=Math.floor(v.length/2),lo=med(v.slice(0,h)),hi=med(v.slice(-h)),margin=1.5*(hi-lo)
     s.flags=ok&&v.length>=8&&margin>0?s.rates.filter(x=>x<lo-margin||x>hi+margin).length:'—'
@@ -124,7 +124,7 @@
   const {item,future,time}=e.detail
   if(future)return
   if(!item?.total){status.textContent='Cierres pendientes de consulta. Use Actualizar todo. La falta de datos no equivale a cero.';return}
-  report=item;data=item.detail?.complete?item.detail.rows:[]
+  fields.replaceChildren();filters.clear();report=item;data=item.detail?.complete?item.detail.rows:[]
   for(const r of data)r[11]=band(r[4])
   for(const k of [7,1,0,2,11,8,6]){
    const values=[...new Set(data.map(r=>cell(r,k)))].sort(sort)
