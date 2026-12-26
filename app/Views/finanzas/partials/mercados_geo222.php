@@ -34,7 +34,7 @@ $geoPending=!$closed?'El período aún no tiene cierre.':(($search['count']??nul
 <button type="button" data-geo222="<?= $code222 ?>" aria-controls="geo222-<?= $code222 ?>" aria-pressed="<?= $code222==='context'?'true':'false' ?>"><?= $caption222 ?></button>
 <?php endforeach ?>
 </nav>
-<?php if(!$geoData): ?><p class="warn"><?= $geoPending ?></p><?php endif ?>
+<?php if(!$geoData && $closed): ?><p class="warn"><?= $geoPending ?></p><?php endif ?>
 <div id="geo222-context" data-panel222>
 <div class="geo-facts">
 <div><strong>¿Qué medimos?</strong>Cómo se distribuyen las búsquedas únicas entre barrios y grupos de barrios que el cliente acepta.</div>

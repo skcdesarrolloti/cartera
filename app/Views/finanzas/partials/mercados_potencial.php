@@ -20,7 +20,7 @@
 </style>
 <nav aria-label="Operación de demanda invisible">
 <?php foreach(['arriendo'=>'Arriendos','venta'=>'Ventas'] as $op24=>$label24): ?>
-<a class="btn <?= $line===$op24?'active':'' ?>" href="?<?= $h(http_build_query(['view'=>'markets','focus'=>'demand','line'=>$op24,'year'=>$year,'month'=>$m])) ?>#invisible24"><?= $label24 ?></a>
+<a class="btn <?= $line===$op24?'active':'' ?>" href="?<?= $h(http_build_query(['view'=>'markets','focus'=>'demand','line'=>$op24,'year'=>$year,'month'=>$m,'routes241'=>!empty($withRoutes241)?1:0])) ?>#invisible24"><?= $label24 ?></a>
 <?php endforeach ?>
 </nav>
 <h2>2.4.1 Demanda invisible · <?= $sales?'Ventas':'Arriendos' ?> · <?= $h($range) ?> <?= $year ?></h2>
@@ -61,7 +61,7 @@
 })()
 </script>
 <?php if(!$closed||!$potential24): ?>
-<?php if(!$closed): ?><p>Sin meses cerrados para esta selección. Elige un período cerrado.</p>
+<?php if(!$closed): ?><p>Sin meses cerrados para esta selección. <a class="btn" href="?<?= $h(http_build_query($refQuery+['routes241'=>!empty($canRoutes241)?1:0])) ?>#invisible24">Ver <?= $h($refLabel) ?> <?= $refYear ?><?= !empty($canRoutes241)?' con rutas y avisos actuales':'' ?></a></p>
 <?php else: ?><p>Falta conciliar el directorio, el inventario al corte o las búsquedas. Usa Actualizar todo. No se estiman ceros.</p>
 <?php endif ?>
 <div id="map24"></div><div id="value24" hidden></div><div id="coverage24" hidden></div>
@@ -98,6 +98,16 @@
 <label>Poca oferta · inmuebles hasta<input id="low24" type="number" min="0" value="1"></label>
 <label>Pocas búsquedas · total hasta<input id="few24" type="number" min="0" value="3"></label>
 </div>
+<?php if(!empty($canRoutes241)): ?>
+<?php if(empty($withRoutes241)): ?>
+<a class="btn" href="?<?= $h(http_build_query(['view'=>'markets','focus'=>'demand','year'=>$year,'month'=>$m,'line'=>$line,'routes241'=>1])) ?>#invisible24">Cruzar con rutas y avisos actuales</a>
+<?php elseif(empty($routes241)): ?>
+<p class="warn">Falta conciliar los avisos o su modalidad. Se muestra la consulta de barrios sin filtro de rutas.</p>
+<?php else: ?>
+<div class="options24"><label>Barrios sin aviso registrado · <?= $h($date241) ?><select id="route241"></select></label></div>
+<p id="summary241" aria-live="polite"></p>
+<small>La ruta corresponde al catálogo de avisos. Se excluyen barrios sin asignación o sin coincidencia. Los avisos son de la línea completa al día de consulta. Los filtros físicos y el período se aplican a la oferta y las búsquedas.</small>
+<?php endif;endif ?>
 <div class="heat24" aria-label="Mapa de calor por zonas"></div>
 <p id="split241"></p>
 <h3 id="selection24" aria-live="polite"></h3>
@@ -127,10 +137,26 @@ const buttons=titles.map((name,i)=>{
  b.onclick=()=>{selected=i;render()};get('.heat24').append(b);return b
 })
 <?php require __DIR__.'/potential24.js'; ?>
+const catalog241=<?= json_encode($routes241??[],JSON_HEX_TAG|JSON_INVALID_UTF8_SUBSTITUTE) ?>;
+const route241=get('#route241'),areas241=new Map(),routeNames=new Set()
+for(const [name,r,ads] of catalog241){
+ const k=norm(name)
+ routeNames.add(r)
+ areas241.set(k,areas241.has(k)?null:{r,ads})
+}
+if(route241){
+ route241.add(new Option('Todas las rutas',''))
+ for(const r of [...routeNames].sort((a,b)=>a.localeCompare(b,'es',{numeric:true})))route241.add(new Option(r,r))
+}
 function render(){
  const cap=Math.max(0,Math.floor(+get('#low24').value)),few=Math.max(0,Math.floor(+get('#few24').value))
  const groups=titles.map(()=>[]),query=norm(get('#find24').value)
  for(const z of calculate(query)){
+  if(route241){
+   const match=areas241.get(norm(z.name))
+   if(!match||match.ads||(route241.value&&match.r!==route241.value))continue
+   z.route=match.r
+  }
   const i=z.available<=cap?(z.available+z.uncertain>cap?2:((z.count||0)<=few?0:1)):((z.count||0)<=few?3:4)
   groups[i].push(z)
  }
@@ -138,12 +164,13 @@ function render(){
  if(query&&!groups[selected].length&&groups.some(g=>g.length)){selected=groups.findIndex(g=>g.length);return render()}
  const silent=groups[0].filter(z=>!z.count).length
  get('#split241').textContent='Dentro de poca oferta y pocas búsquedas · '+silent+' zonas sin búsquedas asociadas y '+(groups[0].length-silent)+' con alguna señal. Los límites se aplican a todo el período.'
+ if(route241)get('#summary241').textContent=groups.flat().length+' barrios sin aviso · '+groups[0].length+' con poca oferta y pocas búsquedas · '+groups[0].filter(z=>z.months.size>=2).length+' de estos con señales en dos o más meses.'
  const list=groups[selected].sort((a,b)=>b.rank-a.rank||b.direct-a.direct||b.count-a.count||a.name.localeCompare(b.name,'es'))
  get('#selection24').textContent=list.length?notes[selected]:'Sin barrios en este grupo y filtro.'
  const body=get('#map24 tbody');body.replaceChildren()
  for(const z of list){
   const tr=body.insertRow()
-  for(const value of [z.name,selected===2?'Validar':selected>2?'Referencia':['Sin evidencia','Inicial','Media','Alta'][z.rank],z.type,z.available,z.uncertain,z.count,z.months.size,z.direct,z.note,z.ad])tr.insertCell().textContent=value
+  for(const value of [z.route?z.route+' · '+z.name:z.name,selected===2?'Validar':selected>2?'Referencia':['Sin evidencia','Inicial','Media','Alta'][z.rank],z.type,z.available,z.uncertain,z.count,z.months.size,z.direct,z.note,z.ad])tr.insertCell().textContent=value
  }
 }
 for(const field of getAll('.options24 input,.options24 select'))field.oninput=render

@@ -5,6 +5,14 @@ $search=$profile['search']??null;
 $closed=$cut && $m<=$cut;
 $range=$m?$months[$m]:($cut && $cut<12?'Enero a '.mb_strtolower($months[$cut]):'Todo el año');
 $budget=$sales?'Precio de compra':'Canon mensual';
+if(!$closed){
+    $lastClose=(new \DateTimeImmutable('first day of this month',new \DateTimeZone('America/Bogota')))->modify('-1 month');
+    $refYear=(int)$lastClose->format('Y');
+    if($m>(int)$lastClose->format('n'))$refYear--;
+    $refMonth=$m?:($refYear===(int)$lastClose->format('Y')?(int)$lastClose->format('n'):12);
+    $refLabel=$m?$months[$m]:'Enero a '.mb_strtolower($months[$refMonth]);
+    $refQuery=['view'=>'markets','focus'=>'demand','line'=>$line,'year'=>$refYear,'month'=>$m];
+}
 ?>
 <section id="caracterizacion">
 <style>

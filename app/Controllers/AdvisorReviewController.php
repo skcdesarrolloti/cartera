@@ -394,8 +394,10 @@ final class AdvisorReviewController
             $cut=StrategicObjectivesService::closedMonth($year);
             $profile=[];
             header('Cache-Control: private, no-store');
+            $canRoutes241=$mayUpdate&&!$personalLine&&\App\Services\MarketPortals::allowed('fachadas',\App\Services\MarketPortals::canInspect($auth));
+            $withRoutes241=$canRoutes241&&$r->query('routes241')==='1';
             if($cut && $m<=$cut){
-                ReportReadSteps::begin($area,false,!$m&&$r->query('trend')==='1');
+                ReportReadSteps::begin($area,false,!$m&&($withRoutes241||$r->query('trend')==='1'));
                 try{$profile=\App\Services\MarketDemandProfile::load($year,$m?:1,$m?:$cut,$sales,false,$r->query('trend')==='1',false,
                     $mayUpdate&&!$personalLine&&\App\Services\MarketRecurring::allowed($auth));}
                 catch(\Throwable){error_log('Caracterización de demanda pendiente');}
@@ -409,6 +411,22 @@ final class AdvisorReviewController
                     }catch(\Throwable){error_log('Comparación interanual de demanda pendiente');}
                 }
                 unset($prior);
+                if($withRoutes241&&!empty($profile['potential'])){
+                    try{
+                        $date241=(new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota')))->format('Y-m-d');
+                        $y241=(int)substr($date241,0,4);
+                        $ads241=\App\Services\AdvisorReview::readSeries(\App\Services\MarketRefresh::queries('fachadas',$y241,0,$date241,true))['fachadas']['data']??[];
+                        $report241=\App\Services\FacadeReport::build($y241,0,$sales,$date241,$cut,$ads241,null);
+                        if($report241['live']&&!$report241['unknown']){
+                            $routes241=[];
+                            foreach($report241['rows'] as $row241){
+                                if(preg_match('/^R\d+$/',$row241['route']))
+                                    $routes241[]=[$row241['name'],$row241['route'],$row241['ads']];
+                            }
+                        }
+                        unset($ads241,$report241);
+                    }catch(\Throwable){error_log('Cruce de rutas pendiente');}
+                }
                 ReportReadSteps::finish();
             }
             require dirname(__DIR__).'/Views/finanzas/informe_asesores.php';

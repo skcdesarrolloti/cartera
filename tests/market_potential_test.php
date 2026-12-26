@@ -47,9 +47,14 @@ $profile=[];
 foreach([false,true] as $closed){
  foreach(['arriendo','venta'] as $line){
   $sales=$line==='venta';
+  $refYear=2026;
+  $refLabel='Enero a noviembre';
+  $refQuery=['line'=>$line,'year'=>$refYear,'month'=>0];
+  $canRoutes241=true;
   ob_start();
   require __DIR__.'/../app/Views/finanzas/partials/mercados_potencial.php';
   $html=ob_get_clean();
+  if(!$closed)check24(str_contains($html,'year=2026')&&str_contains($html,'routes241=1'));
   foreach(explode('</section>', $html) as $panel){
    check24(substr_count($panel,'<div')===substr_count($panel,'</div>'));
   }

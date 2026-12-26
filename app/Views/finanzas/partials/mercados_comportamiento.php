@@ -15,6 +15,10 @@ $annualUrl='?'.http_build_query(['view'=>'markets','focus'=>'demand','trend'=>1,
 </nav>
 <h2>2.2 Comportamiento de la demanda · <?= $label ?> · <?= $h($range) ?> <?= $year ?></h2>
 <div data-report-market="seguimiento" hidden></div>
+<?php if(!$closed): ?>
+<nav class="warn">Sin cierre para <?= $h($range) ?> de <?= $year ?>. Para planear, consulta el histórico de <?= $label ?>. El botón cambia el año y conserva la consulta.
+<a class="btn" href="?<?= $h(http_build_query($refQuery+['trend'=>1])) ?>#comportamiento">Ver <?= $h($refLabel) ?> <?= $refYear ?></a></nav>
+<?php endif ?>
 <?php
 $panels=['history'=>'2.2.1 Evolución y estacionalidad','geo'=>'2.2.2 Concentración geográfica','media'=>'2.2.3 Medios de procedencia','clients'=>'2.2.4 Clientes recurrentes','listings'=>'2.2.5 Inmuebles más consultados','pivot'=>'2.2.6 Tabla dinámica'];
 $questions=['history'=>'¿Qué meses crecen o caen frente al año anterior?','geo'=>'¿Dónde se concentra la demanda?','media'=>'¿Qué medios originan búsquedas?','clients'=>'¿Cuántos clientes realizan varias búsquedas?','listings'=>'¿Qué inmuebles reciben consultas de distintas búsquedas?','pivot'=>'¿Cómo se relacionan las características y los resultados?'];
@@ -34,7 +38,7 @@ $questions=['history'=>'¿Qué meses crecen o caen frente al año anterior?','ge
 if($key==='geo'):require __DIR__.'/mercados_geo222.php';else: ?>
 <p><?= $question ?> <button type="button" class="deal-question" popovertarget="empty-help-<?= $key ?>" aria-label="Explicar <?= $panels[$key] ?>">?</button></p>
 <div id="empty-help-<?= $key ?>" class="deal-note" popover>Selecciona un período cerrado y actualiza el 2.2. Solo se cuentan búsquedas verificadas de <?= $label ?>. Un período pendiente no equivale a cero.<p><button type="button" popovertarget="empty-help-<?= $key ?>">Cerrar</button></p></div>
-<p class="warn"><?= !$closed?'El período aún no tiene cierre.':(($search['count']??null)===0?'Sin búsquedas en este período.':'Falta conciliar las búsquedas de la API.') ?></p>
+<?php if($closed): ?><p class="warn"><?= ($search['count']??null)===0?'Sin búsquedas en este período.':'Falta conciliar las búsquedas de la API.' ?></p><?php endif ?>
 <?php endif ?></div>
 <?php endforeach ?>
 <?php else:?>
