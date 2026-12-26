@@ -174,6 +174,10 @@ document.addEventListener('DOMContentLoaded',()=>{
  function show(root,k,result){
    const [y,m,op]=initial,topic=op==='venta'?'Venta':'Arriendo'
    const all=result.items
+   if(k==='negocios'&&root.id==='closed242'){
+     root.dispatchEvent(new CustomEvent('deals242',{detail:{item:all.negocios?.[op],future:result.future,time:result.time}}))
+     return
+   }
    if(k==='fachadas'){
      root.replaceChildren()
      const f=all?.fachadas

@@ -8,14 +8,10 @@ $base24 = !$sales && $year===Base24::YEAR && $m<=Base24::THROUGH && $closed;
 <a class="btn <?= $line===$op24?'active':'' ?>" href="?<?= $h(http_build_query(['view'=>'markets','focus'=>'demand','line'=>$op24,'year'=>$year,'month'=>$m])) ?>#demostrado24"><?= $label24 ?></a>
 <?php endforeach ?>
 </nav>
-<h2>2.4.2 Potencial comercial demostrado · <?= $sales?'Ventas':'Arriendos' ?> · <?= $h($range) ?> <?= $year ?></h2>
-<div data-report-market="negocios"></div>
-<h3>¿Dónde se concretaron negocios y a qué valor?</h3>
-<?php if(!$base24): ?>
-<p>Consulta el corte de negocios cerrados arriba. El análisis histórico complementario solo cubre los períodos conciliados.</p>
-<?php if(!$sales): ?><a href="?view=markets&amp;focus=demand&amp;year=<?= Base24::YEAR ?>&amp;month=0&amp;line=arriendo#demostrado24">Consultar el histórico de <?= Base24::YEAR ?></a><?php endif ?>
-<?php else: ?>
-<p><b>Entregas de arriendo · <?= $m?$h($months[$m]):'Enero a '.$h(mb_strtolower($months[Base24::THROUGH])) ?> <?= Base24::YEAR ?></b> · Corte histórico conciliado de Reportes Gerenciales. El corte actualizado se presenta arriba.</p>
+<?php require __DIR__.'/mercados_cierres242.php'; ?>
+<?php if($base24): ?>
+<details id="baseline242" hidden><summary>Referencia histórica de arriendos · corte anterior, separado de la API</summary>
+<p><b>Entregas de arriendo · <?= $m?$h($months[$m]):'Enero a '.$h(mb_strtolower($months[Base24::THROUGH])) ?> <?= Base24::YEAR ?></b> · Corte histórico conciliado de Reportes Gerenciales. No sume este histórico al corte actualizado.</p>
 <div class="options24">
 <label>Tipo <select id="proofType"></select></label>
 <label>Destinación <select id="proofUse"></select></label>
@@ -33,6 +29,7 @@ $base24 = !$sales && $year===Base24::YEAR && $m<=Base24::THROUGH && $closed;
 <details><summary>? ¿Qué casos se deben revisar?</summary>
 <p>Con 8 o más valores comparables se señalan los que quedan a más de 1,5 veces el rango intercuartílico por debajo del primer cuartil o por encima del tercero. Se conserva el negocio. Sin suficiente muestra o dispersión se indica «Sin base». Verifica superficie, unidad, administración, amoblamiento y estado de la ficha antes de ajustar un precio. Esta señal estadística es independiente de los bloqueos de publicación del Dashboard Comercial.</p></details>
 <div class="scroll"><table><thead><tr><th>Barrio</th><th>Tipo</th><th>Destino</th><th>Estrato</th><th>Rango m²</th><th>Negocios</th><th>Área mediana</th><th>Canon COP</th><th>COP/m² (n)</th><th>Días (n)</th><th>Referencia/m² (n)</th><th>Variación</th><th>Revisar</th></tr></thead><tbody id="proofDetail"></tbody></table></div>
+</details>
 <?php endif ?>
 </section>
 <script>

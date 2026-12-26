@@ -25,7 +25,7 @@ final class MarketRefresh
         }
         if($start<=$today){
             $dates=['desde'=>$start,'hasta'=>min($today,(new \DateTimeImmutable(sprintf('%04d-%02d-01',$year,$end)))->format('Y-m-t'))];
-            if($group==='negocios')$out['negocios']=['route'=>'reportes/negocios/cerrados','incluir_negocios'=>0]+$range;
+            if($group==='negocios')$out['negocios']=['route'=>'reportes/negocios/cerrados','incluir_negocios'=>1]+$range;
             if($group==='cierres')$out['cierres']=['route'=>'reportes/tickets/control-cierres','incluir_eventos'=>0]+$range;
             if($group==='promocion')$out['promocion']=['route'=>'reportes/oferta/promocion']+$range;
             if($group==='origenes')$out['Captacion']=['route'=>'reportes/mercadeo/origenes','tema'=>'Captacion']+$dates;
@@ -56,7 +56,7 @@ final class MarketRefresh
                     if(isset($q[$field],$got)&&strcasecmp((string)$q[$field],(string)$got)!==0)$d=[];
                 }
                 if(!$d||in_array($d['estado']??'',['sin_tablas','sin_calcular'],true))throw new \UnexpectedValueException();
-                $item=self::project($group,$key,$d,$month);
+                $item=self::project($group,$key,$d,$month,$year);
                 if(!$item)throw new \UnexpectedValueException();
                 $items[$key]=$item;
                 if(str_starts_with($key,'resultados')){
@@ -69,7 +69,7 @@ final class MarketRefresh
         return ['items'=>$items,'failed'=>$failed,'pending'=>array_values(array_unique($pending))];
     }
 
-    public static function project(string $group,string $key,array $d,int $month):array
+    public static function project(string $group,string $key,array $d,int $month,?int $year=null):array
     {
         $take=static fn($a,$list)=>array_intersect_key((array)$a,array_flip(explode(' ',$list)));
         $rows=[];
@@ -103,6 +103,7 @@ final class MarketRefresh
                         }
                         foreach(['cierres','postergaciones','perdidas'] as $name)$rows[$k][$name]=$take($t[$name]??[],'total cumplen no_cumplen por_comprobar estado perdidas sin_causa_sustentada');
                     }else{
+                        $rows[$k]['detail']=MarketClosedDeals::project($r,$k==='venta',$month,$year);
                         $rows[$k]['total']=$take($t,'negocios observaciones mediana_m2 mediana_dias_desde_solicitud');
                         foreach(['por_barrio'=>'barrio','por_tipo'=>'tipo'] as $list=>$label)
                             foreach($r[$list]??[] as $b)$rows[$k][$list][]=[$b[$label]??'Sin dato',$b['negocios']??null,$b['observaciones']??null,($b['muestra_suficiente']??false)?($b['mediana_m2']??null):null];
