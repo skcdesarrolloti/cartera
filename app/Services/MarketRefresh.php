@@ -5,7 +5,7 @@ namespace App\Services;
 /** Solo lecturas. La sesión conserva resúmenes por corte, nunca contactos ni tickets. */
 final class MarketRefresh
 {
-    public const GROUPS=['objetivos','origenes','fichas','seguimiento','cierres','mapa','negocios','promocion','portales','anuncios','cobertura','fachadas'];
+    public const GROUPS=['objetivos','origenes','fichas','seguimiento','cierres','mapa','negocios','promocion','portales','anuncios','cobertura','fachadas','red'];
     public static function queries(string $group,int $year,int $month,string $today,bool $inspect):array
     {
         $from=$month?:1;
@@ -25,6 +25,11 @@ final class MarketRefresh
         }
         if($start<=$today){
             $dates=['desde'=>$start,'hasta'=>min($today,(new \DateTimeImmutable(sprintf('%04d-%02d-01',$year,$end)))->format('Y-m-t'))];
+            if($group==='red'){
+                $out['club']=['route'=>'reportes/club-pph']+$range;
+                foreach(['Arriendo','Venta','Captacion','Recaptacion','Arriendo o venta'] as $reason)
+                    $out[$reason]=['route'=>'llamadas/estadisticas','motivo'=>$reason,'ligero'=>1,'include_advanced'=>0]+$range;
+            }
             if($group==='negocios')$out['negocios']=['route'=>'reportes/negocios/cerrados','incluir_negocios'=>1]+$range;
             if($group==='cierres')$out['cierres']=['route'=>'reportes/tickets/control-cierres','incluir_eventos'=>0]+$range;
             if($group==='promocion')$out['promocion']=['route'=>'reportes/oferta/promocion']+$range;
@@ -74,6 +79,7 @@ final class MarketRefresh
         $take=static fn($a,$list)=>array_intersect_key((array)$a,array_flip(explode(' ',$list)));
         $rows=[];
         switch($group){
+            case 'red':return MarketNetwork::summary($key,$d);
             case 'objetivos':
                 foreach($d['metas']??[] as $v){
                     $entry=$v;

@@ -7,7 +7,7 @@ final class MarketPortals
     public const TABS=[
         'origen'=>'Primer contacto','cupos'=>'Contratos y cupos','resultados'=>'Resultados y costos',
         'lectura'=>'Lectura diaria','conciliacion'=>'Inventario por línea','anuncios'=>'Anuncios y errores',
-        'campanas'=>'Campañas y atribución','fachadas'=>'Avisos en fachada y rutas operativas','pendientes'=>'Pendientes',
+        'campanas'=>'Campañas y atribución','fachadas'=>'Avisos en fachada y rutas operativas','red'=>'Red de relaciones y oportunidades comerciales','pendientes'=>'Pendientes',
     ];
 
     public static function canInspect(array $auth):bool
@@ -20,12 +20,12 @@ final class MarketPortals
 
     public static function allowed(string $tab,bool $diagnose):bool
     {
-        return isset(self::TABS[$tab])&&($diagnose||in_array($tab,['origen','cupos','resultados','campanas','fachadas','pendientes'],true));
+        return isset(self::TABS[$tab])&&($diagnose||in_array($tab,['origen','cupos','resultados','campanas','fachadas','red','pendientes'],true));
     }
 
     public static function query(string $tab,int $year,int $month,bool $sales,int $cursor,bool $errors,string $today):array
     {
-        if(!isset(self::TABS[$tab])||in_array($tab,['pendientes','fachadas'],true))return [];
+        if(!isset(self::TABS[$tab])||in_array($tab,['pendientes','fachadas','red'],true))return [];
         $route='reportes/portales/'.($tab==='campanas'?'origen':$tab);
         $query=['route'=>$route,'rol'=>'gerencia'];
         if(in_array($tab,['origen','resultados','campanas'],true)){
@@ -44,6 +44,7 @@ final class MarketPortals
     public static function load(string $tab,int $year,int $month,bool $sales,int $cursor,bool $errors):array
     {
         $today=(new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota')))->format('Y-m-d');
+        if($tab==='red')return [];
         if($tab==='fachadas')return FacadeReport::load($year,$month,$sales,$today);
         $query=self::query($tab,$year,$month,$sales,$cursor,$errors,$today);
         if(!$query)return ['message'=>'Período futuro. Los resultados se habilitarán cuando comience.'];

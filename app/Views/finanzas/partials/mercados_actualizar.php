@@ -10,7 +10,7 @@
 document.addEventListener('DOMContentLoaded',()=>{
  const form=document.getElementById('advisor-year'),btn=document.getElementById('market-update'),status=document.getElementById('market-progress')
  const initial=<?= json_encode([(int)$year,(int)$period,$line]) ?>;
- const names={fachadas:'Avisos en fachada',objetivos:'Metas aprobadas',origenes:'Origen de oportunidades',fichas:'Ficha del cliente',seguimiento:'Oferta y atención',cierres:'Cierres y retomas',mapa:'Mapa oficial de barrios',negocios:'Valor contratado por m²',promocion:'Renovación y respuestas',portales:'Resultados de portales',anuncios:'Cupos y anuncios',cobertura:'Inventario de hoy'}
+ const names={red:'Red de relaciones',fachadas:'Avisos en fachada',objetivos:'Metas aprobadas',origenes:'Origen de oportunidades',fichas:'Ficha del cliente',seguimiento:'Oferta y atención',cierres:'Cierres y retomas',mapa:'Mapa oficial de barrios',negocios:'Valor contratado por m²',promocion:'Renovación y respuestas',portales:'Resultados de portales',anuncios:'Cupos y anuncios',cobertura:'Inventario de hoy'}
  const groups=<?= json_encode(\App\Services\MarketRefresh::GROUPS) ?>;
  const storage='skc.market.status.'+initial.slice(0,2).join('-')
  function notify(s){status.textContent=s;status.hidden=false}
@@ -174,6 +174,10 @@ document.addEventListener('DOMContentLoaded',()=>{
  function show(root,k,result){
    const [y,m,op]=initial,topic=op==='venta'?'Venta':'Arriendo'
    const all=result.items
+   if(root.dataset.networkSource){
+     root.dispatchEvent(new CustomEvent('networkReport',{detail:result}))
+     return
+   }
    if(k==='negocios'&&root.id==='closed242'){
      root.dispatchEvent(new CustomEvent('deals242',{detail:{item:all.negocios?.[op],future:result.future,time:result.time}}))
      return
