@@ -54,6 +54,8 @@ foreach([false,true] as $closed){
   ob_start();
   require __DIR__.'/../app/Views/finanzas/partials/mercados_potencial.php';
   $html=ob_get_clean();
+  check24(substr_count($html,'id="strategy24"')===1&&str_contains($html,'aria-controls="strategy24"'));
+  check24(str_contains($html,'data-line="'.$line.'"')&&substr_count($html,'data-strategy="')===6);
   if(!$closed)check24(str_contains($html,'year=2026')&&str_contains($html,'routes241=1'));
   foreach(explode('</section>', $html) as $panel){
    check24(substr_count($panel,'<div')===substr_count($panel,'</div>'));

@@ -26,9 +26,10 @@
 <h2>2.4.1 Demanda invisible · <?= $sales?'Ventas':'Arriendos' ?> · <?= $h($range) ?> <?= $year ?></h2>
 <p><b>¿Dónde podría haber interés que SKC aún no alcanza a observar?</b> Esta consulta localiza zonas para investigar. Las búsquedas y los inmuebles son registros de SKC. La demanda que queda fuera de esos registros sigue sin cuantificar.</p>
 <nav aria-label="Apartados de demanda invisible">
-<?php foreach(['guide'=>'2.4.1.1 Generalidades','map'=>'2.4.1.2 Presencia por barrio','value'=>'2.4.1.3 Estrato y '.($sales?'precio':'canon').' por m²','coverage'=>'2.4.1.4 Cobertura y fuentes'] as $v241=>$t241): ?>
+<?php foreach(['guide'=>'2.4.1.1 Generalidades','map'=>'2.4.1.2 Presencia por barrio','value'=>'2.4.1.3 Estrato y '.($sales?'precio':'canon').' por m²','coverage'=>'2.4.1.4 Cobertura y fuentes','strategy'=>'2.4.1.5 Mercados de interés estratégico'] as $v241=>$t241): ?>
 <button type="button" data-view24="<?= $v241 ?>" aria-controls="<?= $v241 ?>24" aria-pressed="<?= $v241==='map'?'true':'false' ?>"><?= $h($t241) ?></button>
 <?php endforeach ?></nav>
+<?php require __DIR__.'/mercados_estrategicos241.php'; ?>
 <div id="guide24" hidden>
 <h3>¿Qué significa demanda invisible para SKC?</h3>
 <p><b>Definición.</b> Son necesidades de <?= $sales?'compradores':'arrendatarios' ?> que podrían existir sin generar una consulta en nuestros canales. Una causa posible es que el cliente no encuentre anuncios de SKC que coincidan con su necesidad.</p>
@@ -50,7 +51,7 @@
     document.getElementById(b.getAttribute('aria-controls')).hidden=b!==tab
    }
    for(const el of root.querySelectorAll('[data-analysis241]'))el.hidden=!['map','value'].includes(key)
-   for(const link of root.querySelectorAll('nav a')){
+   for(const link of root.querySelectorAll('nav a, a[data-history241]')){
     const u=new URL(link.href);u.searchParams.set('tab241',key);link.href=u
    }
    if(save){const u=new URL(location.href);u.searchParams.set('tab241',key);history.replaceState(history.state,'',u)}
@@ -61,7 +62,7 @@
 })()
 </script>
 <?php if(!$closed||!$potential24): ?>
-<?php if(!$closed): ?><p>Sin meses cerrados para esta selección. <a class="btn" href="?<?= $h(http_build_query($refQuery+['routes241'=>!empty($canRoutes241)?1:0])) ?>#invisible24">Ver <?= $h($refLabel) ?> <?= $refYear ?><?= !empty($canRoutes241)?' con rutas y avisos actuales':'' ?></a></p>
+<?php if(!$closed): ?><p>Sin meses cerrados para esta selección. <a data-history241 class="btn" href="?<?= $h(http_build_query($refQuery+['routes241'=>!empty($canRoutes241)?1:0])) ?>#invisible24">Ver <?= $h($refLabel) ?> <?= $refYear ?><?= !empty($canRoutes241)?' con rutas y avisos actuales':'' ?></a></p>
 <?php else: ?><p>Falta conciliar el directorio, el inventario al corte o las búsquedas. Usa Actualizar todo. No se estiman ceros.</p>
 <?php endif ?>
 <div id="map24"></div><div id="value24" hidden></div><div id="coverage24" hidden></div>
@@ -137,6 +138,7 @@ const buttons=titles.map((name,i)=>{
  b.onclick=()=>{selected=i;render()};get('.heat24').append(b);return b
 })
 <?php require __DIR__.'/potential24.js'; ?>
+<?php require __DIR__.'/strategy241.js'; ?>
 const catalog241=<?= json_encode($routes241??[],JSON_HEX_TAG|JSON_INVALID_UTF8_SUBSTITUTE) ?>;
 const route241=get('#route241'),areas241=new Map(),routeNames=new Set()
 for(const [name,r,ads] of catalog241){
