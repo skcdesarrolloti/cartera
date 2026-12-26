@@ -115,21 +115,34 @@
    }catch(err){store.clear();el('status').textContent=err.message+' Puedes preparar por código.'}
    finally{syncing=false;draw()}
  }
- function select(show){
-   root.hidden=!show
-   document.getElementById('action-strategies').hidden=show
-   document.getElementById('action-reports').setAttribute('aria-pressed',String(show))
-   document.getElementById('action-strategy').setAttribute('aria-pressed',String(!show))
-   if(show&&!loaded)sync()
+ function select(id){
+   const reports=id==='reports',club=id==='club'
+   root.hidden=!reports
+   document.getElementById('club-plan').hidden=!club
+   document.getElementById('action-strategies').hidden=reports||club
+   for(const key of ['reports','strategy','club'])document.getElementById('action-'+key).setAttribute('aria-pressed',String(key===id))
+   const year=document.getElementById('advisor-year')
+   if(year){
+     let input=year.querySelector('input[name="actions"]')
+     if(!input){input=document.createElement('input');input.type='hidden';input.name='actions';year.append(input)}
+     input.value=id;input.disabled=id==='strategy'
+   }
+   if(reports&&!loaded)sync()
  }
- for(const id of ['reports','strategy'])document.getElementById('action-'+id).onclick=()=>{
+ for(const id of ['reports','strategy','club'])document.getElementById('action-'+id).onclick=()=>{
    const url=new URL(location.href)
-   if(id==='reports')url.searchParams.set('actions','reports')
-   else url.searchParams.delete('actions')
+   if(id==='strategy')url.searchParams.delete('actions')
+   else url.searchParams.set('actions',id)
+   url.hash='acciones-mercadeo'
    history.replaceState(history.state,'',url)
-   select(id==='reports')
+   select(id)
  }
- document.addEventListener('DOMContentLoaded',()=>select(new URL(location.href).searchParams.get('actions')==='reports'))
+ function selectAction(){
+   const id=new URL(location.href).searchParams.get('actions')
+   select(location.hash==='#campaigns24'?'strategy':['club','reports'].includes(id)?id:'strategy')
+ }
+ document.addEventListener('DOMContentLoaded',selectAction)
+ window.addEventListener('hashchange',()=>{if(['#acciones-mercadeo','#campaigns24'].includes(location.hash))selectAction()})
  if(el('save'))el('save').onclick=async()=>{
    const b=el('save');b.disabled=true
    try{
