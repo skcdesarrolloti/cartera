@@ -174,6 +174,20 @@ final class AdvisorReviewController
         $context=['year'=>$year,'advisor'=>$id,'periodo'=>$m];
         if($weekKey)$context['week']=$weekKey;
         $csrf=$_SESSION['advisor_review_csrf']??=bin2hex(random_bytes(32));
+        if($r->method()==='POST'&&$r->post('saveBenefit')==='1'){
+            header('Cache-Control: no-store');
+            header('Content-Type: application/json; charset=utf-8');
+            if($view!=='markets'||$r->query('focus')!=='demand'||!$mayUpdate||$personalLine||!$actor||!hash_equals($csrf,(string)$r->post('csrf',''))){
+                http_response_code(403);return;
+            }
+            try{
+                $board=new \App\Repositories\PromotionBoard($db,$area);
+                echo json_encode(['rows'=>$board->saveBenefit((array)$r->post('benefit'),$actor)],JSON_THROW_ON_ERROR);
+            }catch(\InvalidArgumentException $e){
+                http_response_code(422);echo json_encode(['error'=>$e->getMessage()]);
+            }catch(\Throwable){http_response_code(500);}
+            return;
+        }
         if($view==='markets'&&in_array($r->query('focus'),['review','demand'],true)&&$mayUpdate&&!$personalLine){
             $pilotYear=max(\App\Services\MarketPilot::YEAR,$year);
             $pilotStatus=$r->query('pilotStatus');
@@ -189,7 +203,9 @@ final class AdvisorReviewController
                     $pilotRepo->pilotGoals($year,$line,(array)$r->post('pilot24'),$actor,(int)$r->post('pilotVersion',-1));
                     $pilotStatus='saved';
                 }else{
-                    $pilotRecord=$pilotRepo->read()['pilot24'][$pilotYear][$line]??[];
+                    $pilotBoard=$pilotRepo->read();
+                    $benefitRows=$pilotBoard['benefits']??[];
+                    $pilotRecord=$pilotBoard['pilot24'][$pilotYear][$line]??[];
                     $pilotGoals=($pilotRecord['values']??[])+$pilotGoals;
                     $pilotVersion=$pilotRecord['version']??0;
                 }

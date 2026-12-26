@@ -26,19 +26,13 @@ $clubLink='?view=markets&year=2027&month=0&line='.($line==='venta'?'venta':'arri
 </style>
 <div class="pphPlan">
 <?php if(empty($reviewOnly)): ?>
-<h3>Club PPH · Tus puntos y el siguiente paso para canjearlos</h3>
-<p><b>Plan piloto 2027 · Empresa · 30 días desde la aprobación</b> · En preparación, sin envíos. Es una sola campaña para ambas líneas. El filtro del informe no modifica la base inicial.</p>
+<h3>Club PPH · Actualización de datos</h3>
+<p><b>Piloto 2027 · 30 días desde la aprobación</b> · En preparación, sin envíos. La base de revisión es común a ambas líneas.</p>
 <div class="note"><b>¿Qué gana el aliado?</b>
-<p>Propuesta para validar con el Club antes de invitar a participar</p>
-«Revisemos juntos tus puntos. Te contamos qué puedes canjear hoy o cuánto te falta para el premio que te interesa. Si alguna recomendación tuya no aparece, te ayudamos a revisarla y te dejamos un número de seguimiento».</div>
-<div class="blocks">
-<div><b>Con puntos</b>Verificar la identidad en privado. Entregar saldo, movimientos y una opción del catálogo vigente con su costo y los puntos que faltan. Confirmar disponibilidad antes de ofrecer un canje.</div>
-<div><b>Sin puntos</b>Ofrecer una guía para registrar su primera recomendación por el canal oficial, comprobar que quede a su nombre y consultar su avance sin divulgar datos de terceros.</div>
-<div><b>Con una novedad</b>Revisar tarjeta, conjunto y referidos pendientes. Dejar responsable y fecha de respuesta. Propuesta de servicio inicial en dos días hábiles, por validar con el Club.</div>
-</div>
-<p>El aliado conserva sus beneficios aunque rechace publicidad. No se ofrecen bonos, puntos adicionales ni premios garantizados. La revisión del saldo requiere verificar identidad y acceso al historial.</p>
+<p>Validar su vínculo y elegir un beneficio que le sirva. Por ejemplo, una guía para comparar opciones de vivienda según su presupuesto. La actualización y el acceso al beneficio son independientes del permiso para recibir publicidad.</p>
+<button type="button" onclick="document.getElementById('action-benefits').click()">Revisar beneficios por actor</button></div>
 <h3>Meta de cierre · Revisar las <?= $clubBase ?> fichas</h3>
-<p>Mercadeo coordina el piloto. El responsable del Club valida el catálogo, los saldos, el canal para reclamaciones y la capacidad de respuesta antes de iniciar.</p>
+<p>Mercadeo valida el beneficio, los recursos y el plazo de entrega antes de iniciar. Las fichas pendientes de revisión no equivalen a destinatarios autorizados.</p>
 <div class="blocks">
 <?php foreach($clubAreas as $zoneClub=>[$foundClub,$flagClub]): ?>
 <div><b><?= $zoneClub ?> · <?= $flagClub ?> revisiones</b><?= $flagClub ?> de <?= $foundClub ?> registros con alerta. <?= match($zoneClub){'Parque Heredia'=>'Confirmar conjunto y su relación con Ternera.','Manga'=>'Revisar los registros de otros barrios y los inactivos.',default=>'Unificar las dos grafías sin repetir aliados.'} ?></div>
@@ -47,8 +41,8 @@ $clubLink='?view=markets&year=2027&month=0&line='.($line==='venta'?'venta':'arri
 <small>Club PPH · Búsqueda por texto del 26/12/2026 · 246 coincidencias. Son fichas para revisión. La cantidad de personas autorizadas sigue pendiente.</small>
 <details open><summary>¿Qué hace Mercadeo en los 30 días?</summary>
 <ol>
-<li><b>Días 1 a 5.</b> Conciliar el listado inicial por ID con Comercial. Separar duplicados, inactivos, bajas y datos compartidos. Habilitar la consulta de puntos y validar el procedimiento de atención.</li>
-<li><b>Días 6 a 25.</b> En interacciones permitidas, confirmar cargo, copropiedad, barrio y canal vigente. Ofrecer la revisión de beneficios. Derivar discrepancias al Club. No exigir datos opcionales para entregar la información.</li>
+<li><b>Días 1 a 5.</b> Conciliar el listado inicial por ID con Comercial. Separar duplicados, inactivos, bajas y datos compartidos. Validar el beneficio según el perfil del aliado.</li>
+<li><b>Días 6 a 25.</b> En interacciones permitidas, confirmar cargo, copropiedad, barrio y canal vigente. Presentar solo beneficios aprobados para ese perfil. Derivar discrepancias al Club. No exigir datos opcionales para entregar la información.</li>
 <li><b>Días 26 a 30.</b> Conciliar corregidas, verificadas sin cambio, duplicadas, inactivas y pendientes. Documentar motivo y próxima acción. El aliado sin respuesta queda pendiente de verificación.</li>
 </ol>
 <p>Ante una negativa, registrar y tramitar la restricción en Comercial. Respetar los permisos y exclusiones antes de cualquier contacto. No convertir una actualización en una autorización de publicidad.</p>

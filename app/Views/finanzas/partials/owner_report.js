@@ -119,8 +119,9 @@
    const reports=id==='reports',club=id==='club'
    root.hidden=!reports
    document.getElementById('club-plan').hidden=!club
-   document.getElementById('action-strategies').hidden=reports||club
-   for(const key of ['reports','strategy','club'])document.getElementById('action-'+key).setAttribute('aria-pressed',String(key===id))
+   document.getElementById('benefit-plan').hidden=id!=='benefits'
+   document.getElementById('action-strategies').hidden=reports||club||id==='benefits'
+   for(const key of ['reports','strategy','club','benefits'])document.getElementById('action-'+key).setAttribute('aria-pressed',String(key===id))
    const year=document.getElementById('advisor-year')
    if(year){
      let input=year.querySelector('input[name="actions"]')
@@ -129,7 +130,7 @@
    }
    if(reports&&!loaded)sync()
  }
- for(const id of ['reports','strategy','club'])document.getElementById('action-'+id).onclick=()=>{
+ for(const id of ['reports','strategy','club','benefits'])document.getElementById('action-'+id).onclick=()=>{
    const url=new URL(location.href)
    if(id==='strategy')url.searchParams.delete('actions')
    else url.searchParams.set('actions',id)
@@ -139,7 +140,7 @@
  }
  function selectAction(){
    const id=new URL(location.href).searchParams.get('actions')
-   select(location.hash==='#campaigns24'?'strategy':['club','reports'].includes(id)?id:'strategy')
+   select(location.hash==='#campaigns24'?'strategy':['club','reports','benefits'].includes(id)?id:'strategy')
  }
  document.addEventListener('DOMContentLoaded',selectAction)
  window.addEventListener('hashchange',()=>{if(['#acciones-mercadeo','#campaigns24'].includes(location.hash))selectAction()})

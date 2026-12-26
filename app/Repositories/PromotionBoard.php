@@ -50,6 +50,16 @@ final class PromotionBoard
         });
     }
 
+    public function saveBenefit(array $input,int $actor):array
+    {
+        $rows=[];
+        $this->change(function($data)use($input,$actor,&$rows){
+            $rows=$data['benefits']=\App\Services\MarketBenefits::save($data['benefits']??[],$input,$actor);
+            return $data;
+        });
+        return $rows;
+    }
+
     public function pilotGoals(int $year,string $line,array $input,int $actor,int $version):void
     {
         $values=\App\Services\MarketPilot::goals($line,$input);

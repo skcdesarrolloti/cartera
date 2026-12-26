@@ -5,7 +5,9 @@
 <a href="?view=markets&amp;focus=promotion&amp;year=<?= $year ?>&amp;month=<?= $m ?>&amp;line=<?= $line ?>">Revisión diaria</a>
 <button type="button" id="action-reports" aria-pressed="false">Informes a propietarios · PDF</button>
 <button type="button" id="action-club" aria-pressed="false" aria-controls="club-plan">Club PPH · Actualización de datos</button>
+<button type="button" id="action-benefits" aria-pressed="false" aria-controls="benefit-plan">Beneficios por actor</button>
 </nav>
+<div id="benefit-plan" hidden><?php require __DIR__.'/mercados_beneficios.php'; ?></div>
 <div id="club-plan" hidden><?php require __DIR__.'/mercados_club.php'; ?></div>
 <?php require __DIR__.'/mercados_informes_propietarios.php'; ?>
 <div id="action-strategies">
