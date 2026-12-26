@@ -110,7 +110,8 @@ for(const a of all('[data-network-source]'))a.addEventListener('networkReport',e
  red=d.items||{}
  for(const [name] of red.club?.barrios||[])if(![...fields.Barrio.options].some(o=>o.value===name))fields.Barrio.add(new Option(name))
  }else orig=d.items||{}
- a.textContent=(club?'Llamadas y Club PPH':'Orígenes')+' · '+(d.future?'Período futuro':(d.time||'Corte pendiente')+(d.failed?.length?' · Pendiente '+d.failed.join(', '):''))
+ const missing=(d.failed||[]).filter(t=>!['Venta','Arriendo'].includes(t)||t===topic).map(t=>t==='club'?'Club PPH':t)
+ a.textContent=(club?'Llamadas y Club PPH':'Orígenes')+' · '+(d.future?'Período futuro':(d.time||'Corte pendiente')+(missing.length?' · Pendiente '+missing.join(', '):''))
  draw()
 })
 list();draw()
