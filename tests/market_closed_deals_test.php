@@ -9,4 +9,7 @@ foreach([[7,2026],[0,2025]] as [$m,$y])if(Deals::project($line,true,$m,$y)['comp
 $line['linea']='arriendo';
 $r=Deals::project($line,false,0,2026);
 if(!$r['complete']||count($r['rows'])!==2||$r['rows'][0][3]!=1500000)throw new RuntimeException('Arriendos');
+$all=['lineas'=>[['linea'=>'venta','total'=>['negocios'=>1]],['linea'=>'arriendo','total'=>['negocios'=>1]]],'negocios'=>[['linea'=>'venta']+$deal,['linea'=>'arriendo']+$deal]];
+$out=App\Services\MarketRefresh::project('negocios','negocios',$all,0,2026);
+foreach($out as $op)if(!$op['detail']['complete']||count($op['detail']['rows'])!==1)throw new RuntimeException('Detalle global');
 echo "OK 2.4.2\n";

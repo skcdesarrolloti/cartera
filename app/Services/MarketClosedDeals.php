@@ -33,7 +33,7 @@ final class MarketClosedDeals
                 InventoryStrategy::furnishing($deal['amoblado']??null),$rate,$days($deal['dias_desde_solicitud']??null)];
         }
         $total=$line['total']['negocios']??null;
-        return ['rows'=>$rows,'complete'=>is_numeric($total)&&count($seen)===(int)$total&&!$missing,
+        return ['received'=>count($line['negocios']??[]),'rows'=>$rows,'complete'=>is_numeric($total)&&count($seen)===(int)$total&&!$missing,
             'unconfirmed'=>$unconfirmed,'missing'=>$missing,
             'reconciliation'=>array_intersect_key($line['conciliacion']??[],array_flip(['propias_confirmadas','propias_por_confirmar','externas','pendientes','anuladas','no_vendidas']))];
     }

@@ -132,7 +132,7 @@ final class AdvisorReviewController
             if(!is_string($group)||!in_array($group,\App\Services\MarketRefresh::GROUPS,true)){http_response_code(400);return;}
             $scope=hash('sha256',serialize([$area,$actor,$auth['cargo']??'', $year,$m,$today]));
             $saved=$_SESSION['marketSync'][$scope][$group]??[];
-            if($group==='negocios'&&!isset($saved['report']['items']['negocios']['arriendo']['detail']))$saved=[];
+            if($group==='negocios'&&!isset($saved['report']['items']['negocios']['arriendo']['detail']['received']))$saved=[];
             if($group==='fachadas'&&!isset($saved['report']['items']['fachadas']['date']))$saved=[];
             if($group==='mapa'&&!isset($saved['report']['items']['mapa']['rows'][0][2]))$saved=[];
             if($r->query('force')!=='1'&&($saved['until']??0)>time()){

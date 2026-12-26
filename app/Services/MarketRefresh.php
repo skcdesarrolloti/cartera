@@ -103,6 +103,9 @@ final class MarketRefresh
                         }
                         foreach(['cierres','postergaciones','perdidas'] as $name)$rows[$k][$name]=$take($t[$name]??[],'total cumplen no_cumplen por_comprobar estado perdidas sin_causa_sustentada');
                     }else{
+                        if(is_array($d['negocios']??null)){
+                            $r['negocios']=array_filter($d['negocios'],static fn($n)=>strtolower($n['linea']??'')===$k);
+                        }
                         $rows[$k]['detail']=MarketClosedDeals::project($r,$k==='venta',$month,$year);
                         $rows[$k]['total']=$take($t,'negocios observaciones mediana_m2 mediana_dias_desde_solicitud');
                         foreach(['por_barrio'=>'barrio','por_tipo'=>'tipo'] as $list=>$label)

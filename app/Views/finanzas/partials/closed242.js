@@ -78,7 +78,7 @@
   foot.textContent='Los importes están en COP. Entre paréntesis, cantidad de datos válidos. Con menos de tres observaciones, use el resultado solo como indicio.'
   if(!detail?.complete){
    context.textContent='El detalle no concilia con el total de Reportes. El cruce queda pendiente. Se conserva el resumen de la fuente.'
-   fields.hidden=axes.hidden=true;q('[data-count]').textContent=fmt(report.total.negocios)+' registros en Reportes · Sin validar para el análisis'
+   fields.hidden=axes.hidden=true;q('[data-count]').textContent=fmt(report.total.negocios)+' en Reportes · '+fmt(detail?.received)+' filas recibidas · '+fmt(detail?.missing)+' sin identificar o fuera de corte'
    table('Resumen de la API por tipo',[1,'n',['Con valor/m²','rate'],'rate'],(report.por_tipo||[]).map(r=>[r[0],r[1],r[2],money(r[3])]))
    return
   }
