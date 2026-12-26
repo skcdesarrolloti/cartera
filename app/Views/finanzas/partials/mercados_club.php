@@ -77,10 +77,10 @@ $clubLink='?view=markets&year=2027&month=0&line='.($line==='venta'?'venta':'arri
 <p role="status">Complete las cifras disponibles. Un guion indica falta de base.</p></form>
 <script>
 ;(()=>{
- const f=document.getElementById('pphSim'),out=f.querySelector('[role=status]'),n=<?= $clubBase ?>
+ const f=document.getElementById('pphSim'),out=f.querySelector('[role=status]'),n=<?= $clubBase ?>;
  function calc(){
  const [a,b,c,d,e,j]=[...f.querySelectorAll('input')].map(i=>i.value===''?null:i.valueAsNumber)
- if(!f.checkValidity()||(a!==null&&b>a)||(d!==null&&e>d)||(b>0&&c===0)||(a>0&&j===0)){out.textContent='Revise los valores. Las resueltas y confirmadas no pueden superar las revisadas. Verifique los activos, el tiempo y las jornadas.';return}
+ if(!f.checkValidity()||(a!==null&&b>a)||(d!==null&&e>d)||(b>0&&c===0)||(a>0&&j===0)){out.textContent='Revise los valores. Las resueltas no pueden superar las revisadas ni los confirmados superar los activos. Verifique el tiempo y las jornadas.';return}
  const ratio=(x,y,k=1)=>x===null||!y?'—':(x*k/y).toLocaleString('es-CO',{maximumFractionDigits:2})
  out.textContent='Eficacia (%) · '+ratio(a,n,100)+' | Eficiencia (min/ficha) · '+ratio(c,b)+' | Efectividad (%) · '+ratio(e,d,100)+' | Productividad (fichas/jornada) · '+ratio(a,j)
  }
