@@ -25,6 +25,7 @@
 <label>Diagnóstico<select id="stock-choice315"><option value="">Todos</option><option>Recuperar</option><option>Ajustar precio</option><option>Ajustar promoción</option><option>Evaluar retiro</option></select></label>
 <label>Código del inmueble<input id="stock-code315" type="search" placeholder="#"></label>
 <a class="btn" id="stock-owner315">Informes a propietarios</a>
+<a id="stock-calendar315">Calendario de comunicación</a>
 </div>
 <details><summary>¿Cómo se decide y qué confirmar con el propietario?</summary>
 <p>Los totales corresponden a toda la selección de tipo, barrio y estrato. El código y el diagnóstico filtran el detalle. Solo se analizan publicaciones con más de 180 días. El resumen de antigüedad incluye también las de exactamente 180. Las consultas son tareas del período, no personas únicas. En mixtos el dato sin desglose no se atribuye a ninguna línea. Los portales, cotizaciones y visitas corresponden a la ficha. En mixtos pueden incluir ambas líneas. Una cotización puede existir sin una consulta directa. No se acredita exposición continua. Un guion indica información pendiente.</p>

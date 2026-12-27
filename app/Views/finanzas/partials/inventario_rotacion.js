@@ -41,6 +41,10 @@ function draw315(){
   const link=new URL($('reports313').href)
   link.searchParams.set('line',line31==='venta'?'venta':'arriendo')
   $('owner315').href=link.href
+  link.searchParams.delete('actions')
+  link.searchParams.set('year',String(Math.max(2027,Number(link.searchParams.get('year')))))
+  link.hash='acciones315'
+  $('calendar315').href=link.href
   if(!now)return
  }
  for(const [line,list] of Object.entries(data)){

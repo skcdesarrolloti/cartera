@@ -9,10 +9,16 @@ final class InventoryAvailability
         'prevent'=>['Renovar antes del vencimiento','Usar las alertas de Revisión diaria y el informe al propietario. Confirmar disponibilidad antes del plazo y escalar silencios al consultor. Registrar una sola gestión por mixto.','Alertas con nueva validación y cotización confirmadas antes del vencimiento ÷ alertas cuyo plazo ya llegó en el mes.'],
         'ready'=>['Controlar la oferta cotizable','Conciliar con Comercial contratos, bloqueos y casos sin confirmar. Revisar la disponibilidad antes de pautar y al cierre mensual.','Referencias cotizables ÷ referencias públicas del último corte registrado del mes, incluidas las pendientes en la base.']
     ];
+    public const OWNER_RULES=[
+        'reports'=>['Informes periódicos a propietarios','','Propietarios elegibles con todos sus informes programados enviados por Comercial ÷ propietarios autorizados con informe previsto en el mes.'],
+        'valid'=>['Validación vigente','','Fichas al día o en alerta sin vencer ÷ fichas públicas del último corte mensual. Incluye en la base las pendientes de verificar.'],
+        'diagnosis'=>['Diagnóstico de más de 180 días','','Fichas de más de 180 días con diagnóstico revisado en el mes ÷ fichas de más de 180 días al corte.'],
+        'reply'=>['Respuesta de propietarios','','Propietarios únicos que respondieron al informe antes del cierre ÷ propietarios con informe entregado en el mes.']
+    ];
     public static function goals(string $line,?array $input=null):array
     {
         if(!in_array($line,['arriendo','venta'],true))throw new \InvalidArgumentException();
-        $values=['restore'=>50,'prevent'=>95,'ready'=>$line==='venta'?80:97];
+        $values=['restore'=>70,'prevent'=>95,'reports'=>100,'valid'=>95,'diagnosis'=>100,'reply'=>85,'ready'=>$line==='venta'?80:97];
         if($input===null)return $values;
         foreach($values as $key=>$value){
             $n=$input[$key]??null;
@@ -27,11 +33,12 @@ final class InventoryAvailability
     {
         $month=substr($day,0,7);
         foreach(['arriendo','venta'] as $line){
-            $n=$ready=0;
+            $n=$ready=$valid=0;
             foreach($rows as $ref=>$r){
                 if($r['mode']!==$line&&$r['mode']!=='mixta')continue;
                 $n++;
                 if(!empty($r['conflict']))continue;
+                if(in_array($r['state'],['alerta','al_dia'],true)&&(!isset($r['due'])||$r['due']===''||substr($r['due'],0,10)>=$day))$valid++;
                 $ok=$r['ok']===true&&$r['stock']==='disponible'&&in_array($r['state'],['alerta','al_dia'],true)
                     &&!($line==='arriendo'&&$r['leased']);
                 $ready+=(int)$ok;
@@ -43,6 +50,7 @@ final class InventoryAvailability
                 }
             }
             if(!$n)continue;
+            $ledger[$month][$line]['valid']=[$valid,$n];
             $ledger[$month][$line]['ready']=[$ready,$n,$day];
             foreach(array_keys($ledger) as $period){
                 if($period<$month)continue;

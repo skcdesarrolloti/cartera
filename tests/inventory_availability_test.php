@@ -18,3 +18,11 @@ verify313(A::results($ledger['2027-01']['venta'])===['restore'=>[1,2],'prevent'=
 verify313(A::results($ledger['2027-01']['arriendo'])['ready']===[0,1]);
 try{A::goals('venta',['ready'=>101]+A::goals('venta'));verify313(false);}catch(InvalidArgumentException){}
 verify313(A::goals('arriendo')['ready']!==A::goals('venta')['ready']);
+verify313($ledger['2027-01']['arriendo']['valid']===[1,1]);
+verify313($ledger['2027-01']['venta']['valid']===[2,2]);
+foreach(['arriendo','venta'] as $line){
+    $goals=A::goals($line);
+    verify313(count($goals)===7&&$goals['restore']===70&&$goals['reports']===100&&$goals['prevent']===95&&$goals['valid']===95&&$goals['diagnosis']===100&&$goals['reply']===85);
+    verify313(A::goals($line,['reply'=>'84.25']+$goals)['reply']===84.25);
+    try{A::goals($line,['reports'=>'100.01']+$goals);verify313(false);}catch(InvalidArgumentException){}
+}
