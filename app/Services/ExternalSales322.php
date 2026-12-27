@@ -13,10 +13,19 @@ final class ExternalSales322
           'closed'=>['route'=>'reportes/negocios/cerrados','linea'=>'venta','year'=>$year,'month_from'=>1,'month_to'=>$last,'incluir_negocios'=>1],
           'coverage'=>['route'=>'reportes/oferta/cobertura','desde'=>"$year-01-01",'fecha_corte'=>$end,'incluir_inmuebles'=>1]
         ]);
-        return self::rows($data['closed']??[],$data['coverage']??[],"$year-01-01",$end);
+        $names=$wide=[];
+        foreach($data['staff']['funcionarios']??[] as $emp){
+            if(!empty($emp['id_empleado'])&&!empty($emp['nombre']))$names[$emp['id_empleado']]=$emp['nombre'];
+        }
+        if(substr($data['wide']['corte']['fecha']??'',0,10)===$end){
+            foreach($data['wide']['inmuebles']??[] as $unit){
+                if(!empty($unit['ref']))$wide[$unit['ref']]=array_key_exists($unit['ref'],$wide)?[]:($unit['promocion']??[]);
+            }
+        }
+        return self::rows($data['closed']??[],$data['coverage']??[],"$year-01-01",$end,$names,$wide);
     }
 
-    public static function rows(array $closed,array $stock,string $from,string $end):array
+    public static function rows(array $closed,array $stock,string $from,string $end,array $names=[],array $wide=[]):array
     {
         $line=[];
         foreach($closed['lineas']??[] as $l)if(strtolower($l['linea']??'')==='venta')$line=$l;
@@ -68,6 +77,28 @@ final class ExternalSales322
                 $row[4]='Manga';$row[7]=2800000000;
                 $row[3]='Ficha manual · tipo por verificar';
             }
+            $id=(int)($c['id_empleado']??0);
+            $current=$p['consultor_asignado']??[];
+            $row[]=$id?($names[$id]??((int)($current['id']??0)===$id&&!empty($current['nombre'])?$current['nombre']:'Empleado #'.$id)):'Sin identificar';
+            $row[]=$current['nombre']??null;
+            $long=$wide[$u['ref']??'']??[];
+            $same=$cycle&&substr($long['hasta']??'',0,10)===$date&&
+                (!empty($p['ciclo_id'])&&$p['ciclo_id']===($long['ciclo_id']??null)||
+                 !empty($p['inicio_ciclo'])&&$p['inicio_ciclo']===($long['inicio_ciclo']??null));
+            $scope=$same?$long:$p;
+            $portals=$scope['portales']??null;
+            $row[]=$cycle&&is_array($portals)?array_values(array_unique(array_filter($portals,'is_string'))):null;
+            $row[]=$cycle?substr($scope['desde']??'',0,10):null;
+            foreach(['leads','cotizaciones','visitas','toques','llamadas','retoques'] as $key){
+                $q=$scope['calidad'][$key]??[];
+                $row[]=$cycle&&($q['estado']??'')==='completo'&&is_numeric($scope[$key]??null)?(int)$scope[$key]:null;
+                $observed=$q['observadas']??$scope[$key]??null;
+                $row[]=$cycle&&is_numeric($observed)?(int)$observed:null;
+            }
+            $row[]=$cycle?substr($p['inicio_ciclo']??'',0,10):null;
+            $row[]=$same;
+            $row[]=$cycle?($scope['calidad']['portales']['estado']??null):null;
+            $row[]=$cycle?($scope['calidad']['portales']['fiable_desde']??null):null;
             $out[]=$row;
         }
         return compact('total','valid','out');
