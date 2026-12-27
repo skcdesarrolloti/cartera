@@ -12,8 +12,10 @@
 <button type="button" data-part316="cases">Situaciones y días en vitrina</button>
 <button type="button" data-part316="silent">Sin consultas ni cotizaciones · más de 180 días</button>
 <button type="button" data-part316="detail">Por inmueble</button>
+<button type="button" data-part316="quality">Calidad de nuevas captaciones</button>
 <button type="button" data-part316="goals">Metas propuestas 2027</button>
 </div>
+<?php require __DIR__.'/inventario_calidad316.php'; ?>
 <div id="stock-filters316" class="nav31">
 <label>Fichas<select id="stock-mode316"><option value="own">Exclusivas de la línea</option><option value="mixed">Mixtas · actividad compartida</option></select></label>
 <label id="stock-stateLabel316">Estado<select id="stock-state316"><option value="">Todo el período</option><option value="on">Disponibles al corte</option><option value="off">Otras publicadas</option></select></label>

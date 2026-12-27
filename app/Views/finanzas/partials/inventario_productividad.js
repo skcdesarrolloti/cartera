@@ -52,11 +52,21 @@ function draw316(){
  ref.searchParams.set('line31',line31)
  $('ref316').href=ref.href
  $('ref316').hidden=!!p?.rows&&p.from==='2026-01-01'&&p.end>='2026-12-01'
- $('body316').hidden=!p?.rows
+ const quality=part316==='quality'
+ $('body316').hidden=false
+ $('quality316').hidden=!quality
+ $('filters316').hidden=goal||quality||!p?.rows
+ for(const b of $('nav316').querySelectorAll('button')){
+  b.hidden=!p?.rows&&b.dataset.part316!=='quality'
+  b.setAttribute('aria-pressed',String(b.dataset.part316===part316))
+ }
  scope.textContent='Sin corte de productividad. Consulte el histórico 2026 para planear 2027.'
+ if(quality){
+  scope.textContent=lineNames31[line31]+' · Criterios de ingreso y metas propuestas para 2027'
+  drawQuality316()
+  return
+ }
  if(!p?.rows)return
- for(const b of $('nav316').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.part316===part316))
- $('filters316').hidden=goal
  $('mode316').disabled=all
  if(all&&!$('mode316').querySelector('[value="all"]'))$('mode316').add(new Option('Todas sin duplicar','all'))
  if(all)$('mode316').value='all'
