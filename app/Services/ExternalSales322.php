@@ -11,19 +11,23 @@ final class ExternalSales322
         $end="$year-".($last===11?'11-30':'12-31');
         $data=AdvisorReview::readSeries([
           'staff'=>['route'=>'funcionarios/list','include_inactive'=>1],
-          'wide'=>['route'=>'reportes/oferta/cobertura','desde'=>'2020-01-01','fecha_corte'=>$end,'incluir_inmuebles'=>1],
+          'wide'=>['route'=>'reportes/oferta/cobertura','desde'=>($year-3).'-01-01','fecha_corte'=>$end,'incluir_inmuebles'=>1,'tipo_negocio'=>'Venta'],
+        ]);
+        $queries=[
           'closed'=>['route'=>'reportes/negocios/cerrados','linea'=>'venta','year'=>$year,'month_from'=>1,'month_to'=>$last,'incluir_negocios'=>1],
           'coverage'=>['route'=>'reportes/oferta/cobertura','desde'=>"$year-01-01",'fecha_corte'=>$end,'incluir_inmuebles'=>1]
-        ]);
+        ];
         $names=$wide=[];
         foreach($data['staff']['funcionarios']??[] as $emp){
             if(!empty($emp['id_empleado'])&&!empty($emp['nombre']))$names[$emp['id_empleado']]=$emp['nombre'];
         }
         if(substr($data['wide']['corte']['fecha']??'',0,10)===$end){
             foreach($data['wide']['inmuebles']??[] as $unit){
-                if(!empty($unit['ref']))$wide[$unit['ref']]=array_key_exists($unit['ref'],$wide)?[]:($unit['promocion']??[]);
+                if(!empty($unit['ref']))$wide[$unit['ref']]=array_key_exists($unit['ref'],$wide)?[]:array_intersect_key($unit['promocion']??[],array_flip(['desde','hasta','ciclo_id','inicio_ciclo','leads','cotizaciones','visitas','toques','llamadas','retoques','calidad','portales']));
             }
         }
+        unset($data,$unit);
+        $data=AdvisorReview::readSeries($queries);
         return self::rows($data['closed']??[],$data['coverage']??[],"$year-01-01",$end,$names,$wide);
     }
 
