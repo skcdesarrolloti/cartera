@@ -129,12 +129,30 @@ document.getElementById('projection-reset').onclick=()=>{
 </nav>
 <?php if(!$targets):?>
 <p class="warn">Estimación pendiente. Revisa el inventario, el período cerrado y el mínimo de <?= $forecastParams['min'] ?> consultas por segmento.</p>
-<?php else:?>
+<?php endif ?>
+<?php
+$catalog32=$insight['catalog32']??[];
+$raw32=[];
+foreach($catalog32['profiles']??[] as $p32){
+    $raw32[]=['op'=>$p32['op'],'zone'=>$p32['zone'],'type'=>$p32['type'],'stratum'=>$p32['stratum']??'Pendiente','price'=>$bandLabel($p32['low'],$p32['high']),'hits'=>$p32['hits']];
+}
+$catalog32['profiles']=$raw32;
+?>
+<div data-sub32="balance" hidden>
+<nav class="nav32 subnav32" aria-label="Consultar el plan anual">
+<a id="annual32" class="btn" href="#objetivo-oferta">Ver plan 2027 · Todo el año</a>
+<button id="recoverLink32" type="button">3.2.3 Ver recuperables</button>
+<button id="validateLink32" type="button">3.2.6 Por validar</button>
+<button id="netLink32" type="button">3.2.7 Ver faltantes por barrio</button>
+</nav>
+</div>
 <div id="segment-filters" hidden>
 <?php foreach(['zone'=>'Barrio','type'=>'Tipo','stratum'=>'Estrato o uso','price'=>'Precio en COP'] as $field=>$title):?>
 <label><?= $title ?><select data-field="<?= $field ?>"><option value="">Todos</option></select></label>
 <?php endforeach ?>
 <button id="segment-reset" type="button">Limpiar filtros</button>
+<div style="flex-basis:100%"><div class="explanation" id="filterHint32" aria-live="polite"></div>
+<details id="below32" hidden><summary id="belowTitle32"></summary><div id="belowList32"></div></details></div>
 </div>
 <div data-sub32="balance" hidden>
 <p id="status32" aria-live="polite"></p><p class="explanation" id="explain32" hidden aria-live="polite"></p>
@@ -286,7 +304,6 @@ $action=match(true){
 <?php endforeach;endforeach ?>
 
 </div>
-<?php endif ?>
 <div data-sub32="requests" hidden>
 <?php require __DIR__.'/captacion_solicitudes32.php'; ?>
 <p data-source="venta" class="warn" hidden>Las solicitudes de compra por cliente aún no están conciliadas. Revise las tareas en Balance por tipo y los tickets en Cobertura histórica.</p>
@@ -307,6 +324,8 @@ $action=match(true){
    help.hidden=!show;
    help.textContent=button.dataset.explain;
  });
+ const catalog32=<?= json_encode($catalog32,JSON_HEX_TAG|JSON_INVALID_UTF8_SUBSTITUTE) ?>;
+ const min32=<?= (int)$forecastParams['min'] ?>;
  const planQty=<?= json_encode($planQty) ?>;
  const exits32=<?= json_encode($exit32,JSON_HEX_TAG|JSON_INVALID_UTF8_SUBSTITUTE) ?>;
  <?php require __DIR__.'/captacion32.js'; ?>
@@ -337,8 +356,8 @@ $action=match(true){
      const cell=group(summary,type,items),button=document.createElement('button');
      button.type='button';
      const filter=box.querySelector('[data-field="type"]');
-     button.textContent=filter.value?'Ver todos':'Ver barrios';
-     button.onclick=()=>{page32='6';filter.value=filter.value?'':type;render(filters.indexOf(filter))};
+     button.textContent='Ver barrios';
+     button.onclick=()=>{page32='6';filter.value=type;render(filters.indexOf(filter))};
      cell.append(button);
    }
    if(valid.length)group(foot,'Total',valid);
@@ -364,15 +383,39 @@ $action=match(true){
  const render=(changed=-1)=>{
    box.querySelector('#forecast-line').textContent='· '+op.selectedOptions[0].text;
    box.querySelectorAll('[data-source]').forEach(el=>el.hidden=el.dataset.source!==op.value);
-   let list=rows.filter(r=>r.dataset.op===op.value);
+   let list=rows.filter(r=>r.dataset.op===op.value)
+   let raw=catalog32.profiles.filter(d=>d.op===op.value)
+   const norm=s=>String(s).trim().toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g,'')
    filters.forEach((f,i)=>{
-     const key=f.dataset.field;
+     const key=f.dataset.field
+     const fields=key==='zone'?catalog32.zones:key==='type'?catalog32.types:[]
      if(i>changed){
-       const options=[...new Set(list.map(r=>r.dataset[key]))].sort((a,b)=>a.localeCompare(b,'es',{numeric:true}));
-       f.replaceChildren(new Option('Todos',''),...options.map(s=>new Option(s,s)));
+       const previous=changed>=0&&key==='type'?f.value:''
+       const options=new Map()
+       for(const s of [...(fields||[]),...raw.map(r=>r[key]),...list.map(r=>r.dataset[key])])if(s)options.set(norm(s),String(s))
+       const sorted=[...options.values()].sort((a,b)=>a.localeCompare(b,'es',{numeric:true}))
+       f.replaceChildren(new Option('Todos',''),...sorted.map(s=>new Option(s,s)))
+       if(previous&&options.has(norm(previous)))f.value=options.get(norm(previous))
      }
-     if(f.value)list=list.filter(r=>r.dataset[key]===f.value);
-   });
+     if(f.value){
+       list=list.filter(r=>norm(r.dataset[key])===norm(f.value))
+       raw=raw.filter(r=>norm(r[key])===norm(f.value))
+     }
+   })
+   const below=raw.filter(d=>d.hits<min32)
+   const unit=op.value==='venta'?'tareas':'búsquedas'
+   const details=q32('below32')
+   details.hidden=!below.length
+   q32('belowTitle32').textContent='Ver '+below.length+' perfiles por debajo del mínimo · '+below.reduce((n,d)=>n+d.hits,0)+' '+unit
+   q32('belowList32').replaceChildren()
+   if(below.length)table32(q32('belowList32'),['Barrio','Tipo','Estrato o uso','Precio COP',op.value==='venta'?'Tareas':'Búsquedas'],below.sort((x,y)=>y.hits-x.hits).map(d=>[d.zone,d.type,d.stratum,d.price,d.hits]))
+   q32('filterHint32').textContent='El balance exige al menos '+min32+' '+unit+' por combinación de barrio, tipo, estrato o uso y precio. '+(!list.length?(raw.length?'Los perfiles seleccionados no alcanzan el mínimo.':'Sin consultas vinculadas a esta combinación en la base disponible. No implica ausencia de demanda.'):'Los filtros incluyen también barrios y tipos sin estimación.')
+   const annual=new URL(location.href)
+   for(const k of [...annual.searchParams.keys()])if(['zone','type','price','stratum','sub32','consulta'].includes(k)||k.startsWith('projection['))annual.searchParams.delete(k)
+   for(const [k,v] of Object.entries({view:'markets',year:2027,month:0,line:op.value,operation:op.value,tab32:2,periodo:0}))annual.searchParams.set(k,v)
+   annual.hash='objetivo-oferta'
+   q32('annual32').href=annual.href
+   q32('annual32').hidden=<?= (int)$year ?>===2027&&<?= (int)$m ?>===0&&filters.every(f=>!f.value)&&!location.search.includes('projection')
    const visible=new Set(list);
    rows.forEach(r=>r.hidden=!visible.has(r));
    const totals=items=>{
@@ -416,6 +459,13 @@ $action=match(true){
    for(const f of filters)f.value?url.searchParams.set(f.dataset.field,f.value):url.searchParams.delete(f.dataset.field);
    if(location.hash==='#objetivo-oferta')history.replaceState(history.state,'',url);
  };
+ q32('recoverLink32').onclick=()=>{page32='3';showExtra323=false;display32()}
+ q32('validateLink32').onclick=()=>{
+   page32='6';display32()
+   const panel=q32('validate-label').closest('details')
+   panel.open=true;panel.scrollIntoView({block:'center'})
+ }
+ q32('netLink32').onclick=()=>{page32='7';netView32='net';display32()}
  op.onchange=()=>render();
  filters.forEach((f,i)=>f.onchange=()=>render(i));
  if(q32('segment-reset'))q32('segment-reset').onclick=()=>render();

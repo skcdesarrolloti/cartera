@@ -382,7 +382,21 @@ final class MarketInventory
             $refs=self::inventory($data['rotation'],$options)['rentRefs']??[];
             $mix=self::allocation($refs,"$baseYear-01-01",$last,$current,$weekly['lines']['arriendo']['rows'],$options,$quota);
         }
-        return compact('strategy','mix','searchStats','options','baseYear','weekly','targets','reference','signals','current','stock','quotas','agents','counts','strata','byMonth','needs','media');
+        // El catálogo se consulta incluso cuando la demanda no alcanza el mínimo del modelo.
+        $catalog32=['zones'=>[],'types'=>[],'profiles'=>[]];
+        foreach($data['zones']['items']??[] as $z){
+            if(($z['ciudad']??'')==='Cartagena'&&!empty($z['barrio']))$catalog32['zones'][]=$z['barrio'];
+        }
+        foreach([$history,$current] as $inventory)foreach($inventory['units']??[] as $u){
+            $catalog32['zones'][]=$u['zone'];
+            $catalog32['types'][]=$u['type'];
+        }
+        $catalog32['zones']=array_values(array_unique($catalog32['zones']));
+        $catalog32['types']=array_values(array_unique($catalog32['types']));
+        foreach($history['segments']??[] as $s){
+            $catalog32['profiles'][]=array_intersect_key($s,array_flip(['op','zone','type','stratum','low','high','hits']));
+        }
+        return compact('catalog32','strategy','mix','searchStats','options','baseYear','weekly','targets','reference','signals','current','stock','quotas','agents','counts','strata','byMonth','needs','media');
     }
 
     /** Conserva las prioridades y reparte el resto por cierres de referencias únicas. */
