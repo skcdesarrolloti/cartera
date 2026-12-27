@@ -71,6 +71,18 @@ final class PromotionBoard
         });
     }
 
+    public function inventoryValue(string $line,array $input,int $actor,int $version):void
+    {
+        if($actor<=0)throw new \InvalidArgumentException();
+        $values=\App\Services\InventoryValue::validate($line,$input);
+        $year=\App\Services\InventoryValue::YEAR;
+        $this->change(function($data)use($line,$year,$values,$version,$actor){
+            if(($data['value314'][$year][$line]['version']??0)!==$version)throw new \RuntimeException();
+            $data['value314'][$year][$line]=['values'=>$values,'version'=>$version+1,'actor'=>$actor,'updated'=>date('c')];
+            return $data;
+        });
+    }
+
     public function inventoryMix(string $line,array $input,int $actor,int $version):void
     {
         if(!in_array($line,['arriendo','venta'],true)||$actor<=0)throw new \InvalidArgumentException();

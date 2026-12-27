@@ -67,6 +67,7 @@ $periodName=$m?$months[$m].' '.$year:(string)$year;
 <div id="stock-goals"></div></details>
 </div>
 </div>
+<?php require __DIR__.'/inventario_valor.php'; ?>
 <div <?= $selectedUnits===null?'hidden':'' ?>>
 <div class="cards" id="stock-tabs" role="group" aria-label="Modalidad del inmueble">
 <?php foreach(['all'=>'Consolidado','arriendo'=>'Arriendo exclusivo','venta'=>'Venta exclusiva','mixta'=>'Arriendo y venta'] as $modeKey=>$label):?>
@@ -87,7 +88,7 @@ $periodName=$m?$months[$m].' '.$year:(string)$year;
 </details>
 <p id="stock-summary" aria-live="polite"></p>
 <div hidden id="stock-validity"></div>
-<div class="stock-box" data-panel31="4" hidden>
+<div class="stock-box" id="stock-list314" data-panel31="4" hidden>
 <h3>3.1.4 · ¿Cuánto vale la oferta anunciada?</h3>
 <p>Arriendos suma el canon mensual de ficha. Ventas suma los precios pedidos. El valor potencial anunciado no equivale al ingreso de SKC. Los mixtos participan en cada línea sin sumar canon y precio de venta.</p>
 <label>Base de valoración<select id="stock-pricebase"><option value="catalog">Inventario del corte</option>
@@ -189,7 +190,9 @@ const strategy=<?= json_encode($strategy,JSON_HEX_TAG|JSON_INVALID_UTF8_SUBSTITU
 <?php require __DIR__.'/inventario_plan.js'; ?>
 <?php require __DIR__.'/inventario_retos.js'; ?>
 const defaultLine31=<?= json_encode($sales?'venta':'arriendo') ?>;
-<?php require __DIR__.'/inventario_vigencia.js';require __DIR__.'/inventario_31.js'; ?>
+const valueInfo314=<?= json_encode(['segments'=>\App\Services\InventoryValue::SEGMENTS,'metrics'=>\App\Services\InventoryValue::METRICS,'base'=>\App\Services\InventoryValue::BASE,'cut'=>$windowEnd,'readable'=>isset($valueRecords)],JSON_HEX_TAG) ?>;
+<?php require __DIR__.'/inventario_vigencia.js';require __DIR__.'/inventario_31.js';require __DIR__.'/inventario_valor.js'; ?>
+select31(false);
 const mixGroups31=<?= json_encode(\App\Services\InventoryMix::GROUPS,JSON_HEX_TAG) ?>;
 const mixConfig31=<?= json_encode(['preview'=>!$windowEnd&&$year===2027&&!$m&&!empty($live['date'])&&!empty($live['units']),'date'=>$live['date']??null,'cut'=>$windowEnd,'readable'=>isset($mixRecords)],JSON_HEX_TAG) ?>;
 <?php require __DIR__.'/inventario_composicion.js'; ?>

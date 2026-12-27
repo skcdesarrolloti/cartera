@@ -175,23 +175,33 @@ final class AdvisorReviewController
         if($weekKey)$context['week']=$weekKey;
         $csrf=$_SESSION['advisor_review_csrf']??=bin2hex(random_bytes(32));
         if($view==='markets'&&$mayUpdate&&!$personalLine){
+            $saveValue=$r->method()==='POST'&&$r->post('saveValue314')==='1';
             $saveMix=$r->method()==='POST'&&$r->post('saveMix31')==='1';
             $mixYear=\App\Services\InventoryMix::YEAR;
-            if($saveMix&&(!$manager||!$actor||$r->query('focus')!=='inventory'||!hash_equals($csrf,(string)$r->post('csrf','')))){
+            if(($saveMix||$saveValue)&&(!$manager||!$actor||$r->query('focus')!=='inventory'||!hash_equals($csrf,(string)$r->post('csrf','')))){
                 http_response_code(403);return;
             }
-            if($saveMix||($r->method()==='GET'&&in_array($r->query('focus',''),['','inventory'],true))){
+            if($saveValue||$saveMix||($r->method()==='GET'&&in_array($r->query('focus',''),['','inventory'],true))){
                 $mixRecords=null;
                 $mixNotice=$r->query('mixNotice','');
+                $valueNotice=$r->query('valueNotice','');
                 try{
                     $mixRepo=new \App\Repositories\PromotionBoard($db,$area);
-                    if($saveMix){
+                    if($saveValue){
+                        $mixRepo->inventoryValue($line,(array)$r->post('value314'),$actor,(int)$r->post('version314',-1));
+                        $mixNotice='saved';
+                    }elseif($saveMix){
                         $mixRepo->inventoryMix($line,(array)$r->post('mix31'),$actor,(int)$r->post('version31',-1));
                         $mixNotice='saved';
-                    }else $mixRecords=$mixRepo->read()['mix31'][$mixYear]??[];
-                }catch(\Throwable){$mixNotice=$saveMix?'failed':'unavailable';}
-                if($saveMix){
-                    header('Location: '.$url.'?'.http_build_query(['view'=>'markets','focus'=>'inventory','line'=>$line,'year'=>$year,'month'=>$m,'tab31'=>7,'mixNotice'=>$mixNotice]).'#inventario',true,303);
+                    }else{
+                        $board31=$mixRepo->read();
+                        $mixRecords=$board31['mix31'][$mixYear]??[];
+                        $valueRecords=$board31['value314'][\App\Services\InventoryValue::YEAR]??[];
+                        unset($board31);
+                    }
+                }catch(\Throwable){$mixNotice=($saveMix||$saveValue)?'failed':'unavailable';}
+                if($saveValue||$saveMix){
+                    header('Location: '.$url.'?'.http_build_query(['view'=>'markets','focus'=>'inventory','line'=>$line,'year'=>$year,'month'=>$m,'tab31'=>7,($saveValue?'valueNotice':'mixNotice')=>$mixNotice]).'#inventario',true,303);
                     return;
                 }
             }

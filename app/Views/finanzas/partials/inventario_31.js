@@ -30,6 +30,7 @@ function select31(save){
  for(const el of inventory31.querySelectorAll('[data-panel31]'))el.hidden=el.dataset.panel31!==part31
  for(const id of ['filterbox','tabs','balance','summary'])$(id).hidden=part31==='3'||part31==='7'||(part31==='1'&&id==='filterbox')
  if(part31==='3')availability31()
+ valuePanel314()
  if(save){
    const u=new URL(location.href)
    u.searchParams.set('tab31',part31)
@@ -50,7 +51,6 @@ periodForm31?.addEventListener('formdata',e=>{
  e.formData.set('tab31',part31);e.formData.set('line31',line31)
  if(line31!=='all')e.formData.set('line',line31)
 })
-select31(false)
 function report31(rows,base,bandOf){
  const fresh=Number($('fresh').value),limit=Number($('limit').value)
  const pct=(n,d)=>d?(100*n/d).toLocaleString('es-CO',{maximumFractionDigits:1})+' %':'—'

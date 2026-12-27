@@ -94,6 +94,7 @@ final class MarketInventory
                 'price'=>$r['precio_venta']??null,'area'=>$r['area_m2']??null,'queries'=>$r['consultas']['tareas']??null,
                 'days'=>empty($r['dias_publicado']['incierto'])?($r['dias_publicado']['dias']??null):null,
                 'age'=>InventoryStrategy::age($r,$date),
+                'areaReview'=>(string)($r['codigo_inmueble']??$r['promocion']['codigo']??'')==='32302'&&(float)($r['area_m2']??0)===29.0,
                 'privateArea'=>$r['area_privada_m2']??null,'rooms'=>$r['habitaciones']??null,
                 'admin'=>$r['administracion']??null,'validated'=>$r['fecha_validacion']??null,
                 'features'=>array_intersect_key($r,array_flip(['parqueaderos','banos','piso','ascensor','vista','estado_fisico',
