@@ -134,6 +134,8 @@ $periodName=$m?$months[$m].' '.$year:(string)$year;
 <h3 id="stock-now"></h3>
 <p>La cotización requiere habilitación de Comercial y disponibilidad en el corte actual. Un contrato vigente excluye el arriendo, pero permite evaluar la venta de un mixto. El consolidado cuenta una referencia una sola vez si se puede ofrecer en alguna línea.</p>
 <p id="stock-ready"></p><p id="stock-reasons"></p>
+<nav><a class="btn" id="stock-reports313" href="?view=markets&amp;focus=demand&amp;trend=1&amp;actions=reports&amp;year=<?= (int)$year ?>&amp;month=<?= (int)$m ?>&amp;line=<?= $sales?'venta':'arriendo' ?>#acciones-mercadeo">Revisar informes a propietarios · PDF</a>
+<a href="https://sucasainmobiliaria.com.co/dashboard-comercial/public/index.php?tab=inmuebles&amp;property_subtab=avisos_propietario">Aprobación y respuestas en Comercial</a></nav>
 <details id="stock-directory"><summary>Consultar inmuebles y motivos por código</summary>
 <label>Estado<select id="stock-state"><option value="off">Bloqueados</option><option value="check">Por confirmar</option><option value="alerta">Por vencer</option><option value="on">Cotizables</option><option value="">Todos</option></select></label>
 <label>Código o barrio<input id="stock-find" type="search" style="width:175px"></label>
@@ -191,7 +193,7 @@ const strategy=<?= json_encode($strategy,JSON_HEX_TAG|JSON_INVALID_UTF8_SUBSTITU
 <?php require __DIR__.'/inventario_retos.js'; ?>
 const defaultLine31=<?= json_encode($sales?'venta':'arriendo') ?>;
 const valueInfo314=<?= json_encode(['segments'=>\App\Services\InventoryValue::SEGMENTS,'metrics'=>\App\Services\InventoryValue::METRICS,'base'=>\App\Services\InventoryValue::BASE,'cut'=>$windowEnd,'readable'=>isset($valueRecords)],JSON_HEX_TAG) ?>;
-<?php require __DIR__.'/inventario_vigencia.js';require __DIR__.'/inventario_31.js';require __DIR__.'/inventario_valor.js'; ?>
+<?php require __DIR__.'/inventario_vigencia.js';require __DIR__.'/inventario_31.js';require __DIR__.'/inventario_comparables.js';require __DIR__.'/inventario_valor.js'; ?>
 select31(false);
 const mixGroups31=<?= json_encode(\App\Services\InventoryMix::GROUPS,JSON_HEX_TAG) ?>;
 const mixConfig31=<?= json_encode(['preview'=>!$windowEnd&&$year===2027&&!$m&&!empty($live['date'])&&!empty($live['units']),'date'=>$live['date']??null,'cut'=>$windowEnd,'readable'=>isset($mixRecords)],JSON_HEX_TAG) ?>;

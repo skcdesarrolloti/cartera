@@ -21,6 +21,10 @@
 <div data-report-market="promocion"></div>
 <p>Consulta del día · <?= $ownerToday ?> · Todas las modalidades. El período de estrategias se conserva al volver. No se envían mensajes ni se modifican inmuebles.</p>
 <p><b>Revisión obligatoria de Mercadeo.</b> Comprueba los datos y aprueba el informe en el Panel Comercial antes del envío. Solo ese panel puede contactar al propietario y programar la revisión a los 15 días.</p>
+<p><a class="download" href="https://sucasainmobiliaria.com.co/dashboard-comercial/public/index.php?tab=inmuebles&amp;property_subtab=avisos_propietario">Abrir Avisos a propietarios en Comercial</a></p>
+<details><summary>¿Cómo pasar de la promoción a una ficha actualizada?</summary>
+<p>Compruebe el código, el período, los portales y la actividad. Una métrica sin confirmar no equivale a cero. En Comercial, los próximos a vencer pasan a «Por aprobar». Para los vencidos, consulte «Sin avisar», revise el informe y solicite aprobación si corresponde.</p>
+<p>Revise si el panel sigue en prueba y si el contacto está autorizado. Use únicamente Comercial para enviar y gestionar la respuesta. No reenvíe el PDF por otro medio. Si falta respuesta, consulte «Por llamar». Verifique en 3.1.3 que se recuperó la cotización antes de contarla.</p></details>
 <button type="button" id="owner-new">Preparar por código</button>
 <p role="status" id="owner-status"></p>
 <details id="owner-import"><summary>Usar el listado de Actualizaciones del equipo</summary>

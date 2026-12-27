@@ -6,7 +6,7 @@ function progress314(units,live,line,segment){
  return {n:rows.length,valid:prices.n,values:[rows.length?amounts.reduce((a,b)=>a+b,0)/rows.length:null,sampleStats31(amounts.map(rate=>({rate}))).median,prices.median,prices.cv]}
 }
 const valueForms314=[...inventory31.querySelectorAll('form[data-value314]')]
-let overview314=true
+let overview314=params31.get('valueView')==='compare'?'compare':'plan'
 function draw314(){
  const host=$('result314'),key=$('segment314').value
  host.replaceChildren()
@@ -54,25 +54,38 @@ function valuePanel314(){
  for(const form of valueForms314)form.hidden=form.dataset.value314!==line31
  $('both314').hidden=line31!=='all'
  if(part31!=='4')return
- $('plan314').setAttribute('aria-pressed',String(overview314))
+ const grouped=overview314==='compare',plan=overview314==='plan'
+ $('plan314').setAttribute('aria-pressed',String(plan))
+ $('cross314').setAttribute('aria-pressed',String(grouped))
+ $('comps314').hidden=!grouped
  $('detail314').setAttribute('aria-pressed',String(!overview314))
- $('analysis314').hidden=!overview314
+ $('analysis314').hidden=!plan
  $('list314').hidden=overview314
  if(overview314){
   for(const id of ['filterbox','tabs','balance','summary'])$(id).hidden=true
-  draw314()
+  if(grouped)drawComps314();else draw314()
  }
 }
 $('segment314').onchange=draw314
-$('plan314').onclick=()=>{overview314=true;select31(false)}
-$('detail314').onclick=()=>{overview314=false;select31(false)}
+function switch314(value){
+ overview314=value
+ const u=new URL(location.href)
+ if(value==='compare')u.searchParams.set('valueView','compare')
+ else u.searchParams.delete('valueView')
+ history.replaceState(history.state,'',u)
+ select31(false)
+}
+periodForm31?.addEventListener('formdata',e=>{if(!inventory31.hidden&&part31==='4'&&overview314==='compare')e.formData.set('valueView','compare')})
+$('cross314').onclick=()=>switch314('compare')
+$('plan314').onclick=()=>switch314('plan')
+$('detail314').onclick=()=>switch314(false)
 $('edit314').onclick=()=>{
  parts31[6].click()
  $('config314').open=true
  $('editor314').scrollIntoView({block:'center'})
 }
 $('back314').onclick=()=>{
- overview314=true
+ overview314='plan'
  parts31[3].click()
  $('sections').scrollIntoView({block:'center'})
 }

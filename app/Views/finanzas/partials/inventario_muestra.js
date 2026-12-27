@@ -25,7 +25,7 @@ window.sampleButton31=function(rows,title){
    for(const r of [...rows].sort((a,b)=>Number(odd(b.rate))-Number(odd(a.rate)))){
     if(flagged&&!odd(r.rate)||!String(r.code||'').includes(filter.value.trim().replace(/^#/,'')))continue
     const tr=body.insertRow()
-    const reason=odd(r.rate)?'Atípico · incluido':r.rate>0?'Incluido':!(r.area>0)?'Sin área válida':!(r.amount>0)?'Sin importe válido':'Uso o amoblamiento pendiente'
+    const reason=r.review314?'Área en revisión':odd(r.rate)?'Atípico · incluido':r.rate>0?'Incluido':!(r.area>0)?'Sin área válida':!(r.amount>0)?'Sin importe válido':'Uso o amoblamiento pendiente'
     for(const v of [r.code?'#'+r.code:'Sin código',r.zone,r.type,r.stratum||'—',num(+r.area),num(+r.amount),num(r.rate),reason,r.furnished||r.furniture||'—',num(+r.privateArea),r.admin==null?'—':Number(r.admin).toLocaleString('es-CO'),r.rooms??'—'])tr.insertCell().textContent=v
     if(odd(r.rate))tr.style.background='#ffedcb'
    }

@@ -20,7 +20,7 @@ strong{color:#00695f}.notice{background:#fff2cf;padding:12px}small{display:block
 <nav><a href="<?= $esc($back) ?>&amp;focus=demand&amp;trend=1#acciones-mercadeo">← Acciones de Mercadeo</a>
 <a href="<?= $esc($back) ?>&amp;focus=demand&amp;trend=1&amp;actions=reports#acciones-mercadeo">Informes a propietarios · PDF</a>
 <a href="<?= $esc($back) ?>&amp;focus=review#revision-mercadeo">Resultados y valoración</a>
-<a href="https://sucasainmobiliaria.com.co/dashboard-comercial/public/index.php?tab=inmuebles&amp;property_subtab=publicos">Inmuebles en el Dashboard</a></nav>
+<a href="https://sucasainmobiliaria.com.co/dashboard-comercial/public/index.php?tab=inmuebles&amp;property_subtab=publicos">Inmuebles en el Dashboard</a> <a href="https://sucasainmobiliaria.com.co/dashboard-comercial/public/index.php?tab=inmuebles&amp;property_subtab=avisos_propietario">Avisos a propietarios · aprobación y respuestas</a></nav>
 <section><strong>INTELIGENCIA DE MERCADOS · ACCIONES DE MERCADEO</strong>
 <h1>Revisión diaria de promoción y contacto con propietarios</h1>
 <?php if($error):?><p class="notice" role="alert"><?= $esc($error) ?></p><?php elseif($r->query('saved')):?><p role="status">Registro guardado.</p><?php endif ?>

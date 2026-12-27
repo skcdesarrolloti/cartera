@@ -10,6 +10,9 @@ function quote31(r,line){
  return ['on',r.leased&&r.mode==='mixta'?'Cotizable solo en venta':'Cotizable']
 }
 function availability31(){
+ const reportLink=new URL($('reports313').href)
+ reportLink.searchParams.set('line',line31==='venta'?'venta':'arriendo')
+ $('reports313').href=reportLink
  const rows=[]
  for(const [ref,r] of Object.entries(strategy.publicNow||{})){
   if(line31!=='all'&&r.mode!==line31&&r.mode!=='mixta')continue

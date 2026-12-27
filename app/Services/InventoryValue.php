@@ -27,6 +27,32 @@ final class InventoryValue
         ],
     ];
 
+    // Una salida por referencia y operación en la ventana, incluso si se publicó de nuevo.
+    public static function exits(array $units,string $from,string $to):array
+    {
+        $result=[];
+        foreach($units as $r){
+            if(empty($r['ref']))continue;
+            foreach($r['intervalos']??[] as $span){
+                $end=substr((string)($span['fin']??''),0,10);
+                $line=match($span['motivo_fin']??''){'Arrendado'=>'arriendo','Vendido'=>'venta',default=>null};
+                if(!$line||$end<$from||$end>$to||!empty($span['fin_desconocido']))continue;
+                $id=$r['ref'].'|'.$line;
+                if($end<=($result[$id]['end']??''))continue;
+                $result[$id]=['line'=>$line,'end'=>$end,'duration'=>InventoryStrategy::elapsed($span['inicio']??null,$end),
+                    'type'=>$r['tipo']??null,'zone'=>$r['barrio']??null,'stratum'=>$r['estrato']??null,
+                    'use'=>trim((string)($r['destinacion']??'')),'furnished'=>InventoryStrategy::furnishing($r['amoblado']??null),
+                    'area'=>$r['area_m2']??null,'areaReview'=>self::reviewArea($r)];
+            }
+        }
+        return array_values($result);
+    }
+
+    public static function reviewArea(array $row):bool
+    {
+        return (string)($row['codigo_inmueble']??$row['promocion']['codigo']??'')==='32302'&&(float)($row['area_m2']??0)===29.0;
+    }
+
     public static function proposal(string $line):array
     {
         $targets=[];

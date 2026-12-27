@@ -94,7 +94,7 @@ final class MarketInventory
                 'price'=>$r['precio_venta']??null,'area'=>$r['area_m2']??null,'queries'=>$r['consultas']['tareas']??null,
                 'days'=>empty($r['dias_publicado']['incierto'])?($r['dias_publicado']['dias']??null):null,
                 'age'=>InventoryStrategy::age($r,$date),
-                'areaReview'=>(string)($r['codigo_inmueble']??$r['promocion']['codigo']??'')==='32302'&&(float)($r['area_m2']??0)===29.0,
+                'areaReview'=>InventoryValue::reviewArea($r),
                 'privateArea'=>$r['area_privada_m2']??null,'rooms'=>$r['habitaciones']??null,
                 'admin'=>$r['administracion']??null,'validated'=>$r['fecha_validacion']??null,
                 'features'=>array_intersect_key($r,array_flip(['parqueaderos','banos','piso','ascensor','vista','estado_fisico',
@@ -236,6 +236,12 @@ final class MarketInventory
         }
         if($current){
             $strategy['publicNow']=self::operational($data['current']);
+            $end314=$windowEnd??($year===2027&&!$month?$current['date']:null);
+            if($end314){
+                $start314=$windowEnd?$windowStart:substr($end314,0,4).'-01-01';
+                $strategy['comparison314']=['start'=>$start314,'end'=>$end314,
+                    'exits'=>InventoryValue::exits($data['snapshot']['inmuebles']??$data['current']['inmuebles']??[],$start314,$end314)];
+            }
             $strategy['panelCount']=$data['current']['actualizacion']['fichas_del_panel']??null;
         }
         $strategy['referenceDate']=$current['date']??null;

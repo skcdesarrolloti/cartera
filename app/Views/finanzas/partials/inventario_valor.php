@@ -15,8 +15,26 @@ $edit314=!empty($manager)&&!empty($mayUpdate)&&empty($personalLine)&&isset($valu
 <div data-panel31="4" hidden>
 <nav class="nav31" aria-label="Vistas de valor del inventario">
 <button type="button" id="stock-plan314" aria-pressed="true">Referencia y metas 2027</button>
+<button type="button" id="stock-cross314" aria-pressed="false">Comparables y rotación</button>
 <button type="button" id="stock-detail314" aria-pressed="false" <?= $selectedUnits===null?'disabled':'' ?>>Detalle por tipo de inmueble</button>
 </nav>
+<div id="stock-comps314" hidden class="stock-box value314">
+<h3>3.1.4 · Valor por m² y tiempo en vitrina</h3>
+<p id="stock-scope314"></p>
+<div id="stock-select314">
+<label>Mercado<select id="stock-market314"><option value="high">Vivienda · estratos 5 y 6</option><option value="Comercio">Comercio</option><option value="Vivienda">Toda la vivienda</option><option value="Mixto">Uso mixto</option></select></label>
+<?php foreach(['type'=>'Tipo','zone'=>'Barrio','level'=>'Estrato','range'=>'Área m²','furnished'=>'Amoblamiento'] as $dimension314=>$caption314): ?>
+<label><?= $caption314 ?><select id="stock-cmp-<?= $dimension314 ?>"><option value="">Todos</option></select></label>
+<?php endforeach ?>
+<label>Agrupar por<select id="stock-group314"><option value="exact">Perfil completo</option><option value="type">Tipo</option><option value="zone">Barrio</option><option value="level">Estrato</option><option value="range">Rango de área</option></select></label>
+<button type="button" class="btn" id="stock-reset314">Limpiar filtros</button>
+</div>
+<details class="guide31"><summary>¿Qué indica una oportunidad de captación?</summary>
+<p>Busque una mediana alta por m² y revise si hay salidas recientes de ese perfil y cuántos días tardaron. Las fichas aún activas pueden llevar muchos días publicadas. La antigüedad de las activas y el plazo de los negocios cerrados miden cosas distintas.</p>
+<p>Perfil completo separa tipo, barrio, estrato, área y amoblamiento. Las demás agrupaciones mezclan perfiles y sirven para explorar. Pulse el CV para ver códigos, superficies y atípicos. Menos de cinco precios o tres plazos de salida dan una señal preliminar. El guion significa que falta información.</p>
+<p>Las salidas corresponden al último fin de publicación por referencia y línea con motivo Arrendado o Vendido en el período. Se usan los atributos disponibles de la ficha. Una salida no acredita la intervención de SKC ni el importe final. Las áreas pendientes se excluyen del cálculo por m².</p></details>
+<div id="stock-groups314" aria-live="polite"></div>
+</div>
 <div id="stock-analysis314" class="stock-box value314">
 <h3>3.1.4 · ¿Dónde estamos y a dónde queremos llegar?</h3>
 <p>Comparamos la oferta cotizable del 27 de diciembre de 2026 con la composición de precios que buscamos al cierre de 2027. Valores anunciados en COP. En arriendo se usa el canon mensual sin sumar administración. En ventas se usa el precio pedido.</p>
