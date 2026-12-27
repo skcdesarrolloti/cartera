@@ -9,7 +9,7 @@ $minimum=$year===2026?1750905:null;
 $periodName=$m?$months[$m].' '.$year:(string)$year;
 ?>
 <section id="inventario">
-<h2>Gestión del inventario · <?= $h($periodName) ?></h2>
+<h2>3.1 Caracterización y gestión del inventario · <?= $h($periodName) ?></h2>
 <style>
 #stock-tabs{align-items:stretch;margin:14px 0}
 #stock-tabs button{flex:1 1 155px;text-align:left;background:#eff5fa;color:#153d5b;border:1px solid #d7e5ef;border-radius:10px;padding:12px 16px}
@@ -17,14 +17,14 @@ $periodName=$m?$months[$m].' '.$year:(string)$year;
 #stock-tabs button[aria-pressed=true]{background:#006d65;color:white;border-color:#006d65}
 #stock-tabs b{display:block;font-size:1.45em}
 #stock-controls label{max-width:100%}
-#inventario .stock-box{background:#f3f8fa;border-radius:12px;padding:14px;margin:14px 0}
-#inventario .stock-box h3{margin:0 0 8px}
-#inventario .stock-box input{width:90px;padding:7px;border:1px solid #95b6c5;border-radius:6px}
-#inventario .stock-box label{display:inline-grid;margin:5px 12px 5px 0;gap:4px}
-#inventario .stock-box .scroll{max-height:390px}
-#inventario .stock-box td,#inventario .stock-box th{white-space:nowrap}
+:is(#inventario,#valor-oferta) .stock-box{background:#f3f8fa;border-radius:12px;padding:14px;margin:14px 0}
+:is(#inventario,#valor-oferta) .stock-box h3{margin:0 0 8px}
+:is(#inventario,#valor-oferta) .stock-box input{width:90px;padding:7px;border:1px solid #95b6c5;border-radius:6px}
+:is(#inventario,#valor-oferta) .stock-box label{display:inline-grid;margin:5px 12px 5px 0;gap:4px}
+:is(#inventario,#valor-oferta) .stock-box .scroll{max-height:390px}
+:is(#inventario,#valor-oferta) .stock-box td,:is(#inventario,#valor-oferta) .stock-box th{white-space:nowrap}
 #stock-priority{padding:12px;border-left:4px solid #00766c;background:#e5f6f2}
-#inventario .stock-box summary{cursor:pointer;padding:8px 0}
+:is(#inventario,#valor-oferta) .stock-box summary{cursor:pointer;padding:8px 0}
 </style>
 <div class="stock-box">
 <h3>Metas propuestas · Empresa · <?= $h($periodName) ?></h3>
@@ -107,9 +107,20 @@ $periodName=$m?$months[$m].' '.$year:(string)$year;
 <details><summary>¿Cómo leer los rangos y las consultas?</summary><p>El canon excluye administración. Precios y características corresponden a la ficha disponible y pueden haber cambiado desde el corte. Los límites se calculan con el salario mínimo sin auxilio. En arriendo se usan 1, 2, 3, 5 y 10 salarios. En venta, 100, 200, 300, 500 y 1.000. Cada límite superior está incluido. Son segmentos de análisis comercial.</p>
 <p>Con consultas cuenta inmuebles con al menos una tarea vinculada durante el período. Un anuncio mixto puede recibir consultas de ambas líneas. Sin consultas puede indicar baja exposición, precio o poco tiempo publicado. No demuestra ausencia de demanda.</p></details>
 </div>
+</section>
+<section id="valor-oferta" hidden>
+<h2>3.4 Valoración y preparación del inmueble</h2>
+<p><b>¿Está listo para publicarse?</b> Confirme disponibilidad, uso permitido, área privada y construida, estado, fotografías y condiciones con el propietario. Revise las alertas antes de recomendar un precio.</p>
+<details class="stock-box"><summary>¿Cómo elegir los comparables?</summary>
+<p>Separe arriendo y venta, vivienda y comercio, amoblados y sin amoblar. Compare barrio, tipo, estrato y superficie. Excluya el propio inmueble y los anuncios duplicados. El intervalo del 80 % al 120 % del área está en prueba.</p>
+<p>Separe canon y administración. Distinga precios anunciados de negocios propios confirmados. Si faltan referencias equivalentes, solicite una revisión. El promedio del barrio por sí solo no permite recomendar un ajuste.</p></details>
+<nav><a href="#inventario">3.1 Composición y valor del período</a>
+<a href="https://sucasainmobiliaria.com.co/dashboard-comercial/public/index.php?tab=calculadora_mercado">Calculadora de mercado · Comercial</a>
+<a href="?view=markets&amp;focus=demand&amp;trend=1&amp;actions=reports&amp;year=<?= (int)$year ?>&amp;month=<?= (int)$m ?>&amp;line=<?= $sales?'venta':'arriendo' ?>#acciones-mercadeo">Informes a propietarios · Acciones</a></nav>
 <?php if($live):?>
+<p><b>Corte operativo del <?= $h($live['date']) ?> · Todas las modalidades.</b> Independiente de la selección histórica de <?= $h($periodName) ?>.</p>
 <details class="stock-box"><summary>Diagnóstico de la oferta actual · <?= $h($live['date']) ?> · Empresa</summary>
-<p>Referencia independiente para planear. Incluye las tres modalidades una vez por referencia. Los filtros del período se aplican en el cuadro anterior.</p>
+<p>Referencia independiente para planear. Incluye las tres modalidades una vez por referencia. Los filtros del período se aplican en el 3.1.</p>
 <div id="stock-reference"></div></details>
 <details class="stock-box"><summary>Referencia independiente · Anuncios al <?= $h($live['date']) ?> por destinación</summary>
 <p>Reportes de oferta antes de depurar. Este corte de hoy es independiente del período y de los filtros de ficha. Uso mixto significa vivienda y comercio. Un anuncio de arriendo y venta puede tener cualquier destinación.</p>
@@ -129,7 +140,7 @@ $periodName=$m?$months[$m].' '.$year:(string)$year;
 <div class="scroll"><table><tr><th>Clasificación</th><th>Solo arriendo</th><th>Mixtos</th><th>Solo venta</th></tr>
 <?php foreach($insight['strata'] as $label=>$row):?><tr><td><?= $h($label) ?></td><?php foreach(['arriendo','mixta','venta'] as $k):?><td><?= isset($insight['counts'][$k])?($row[$k]??0):'—' ?></td><?php endforeach ?></tr><?php endforeach ?></table></div>
 <p>El estrato agregado procede de Reportes antes de la depuración. Las categorías Comercial, Rural y Suburbano se conservan separadas.</p></details>
-</details><?php endif ?>
+</details><?php else:?><p class="warn">Sin corte operativo disponible para revisar la publicación.</p><?php endif ?>
 <script>
 (()=>{
 const catalog=<?= json_encode($selectedUnits??[],JSON_HEX_TAG|JSON_INVALID_UTF8_SUBSTITUTE) ?>;

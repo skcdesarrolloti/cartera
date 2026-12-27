@@ -43,7 +43,7 @@ require __DIR__.'/mercados_invisible.php';
 <?php endif ?>
 <?php if($insight):?>
 <section id="historico-demanda">
-<h2>Demanda histórica</h2>
+<h2>Cobertura histórica de la oferta</h2>
 <?php if($insight['signals']):?>
 <h3 style="margin-top:22px">Dónde validar captaciones · <?= $h($periodLabel) ?></h3>
 <p>Consultas vinculadas a anuncios del período frente a las opciones de hoy. Se incluyen anuncios retirados y se excluyen mixtos del conteo de consultas porque falta identificar la operación. El barrio del anuncio no acredita la preferencia del cliente.</p>

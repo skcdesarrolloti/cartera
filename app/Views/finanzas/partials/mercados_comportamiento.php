@@ -14,7 +14,7 @@ $annualUrl='?'.http_build_query(['view'=>'markets','focus'=>'demand','trend'=>1,
 <?php if($m):?><a href="<?= $h($annualUrl) ?>">Ver todo el año</a><?php endif ?>
 </nav>
 <h2>2.2 Comportamiento de la demanda · <?= $label ?> · <?= $h($range) ?> <?= $year ?></h2>
-<div data-report-market="seguimiento" hidden></div>
+
 <?php if(!$closed): ?>
 <nav class="warn">Sin cierre para <?= $h($range) ?> de <?= $year ?>. Para planear, consulta el histórico de <?= $label ?>. El botón cambia el año y conserva la consulta.
 <a class="btn" href="?<?= $h(http_build_query($refQuery+['trend'=>1])) ?>#comportamiento">Ver <?= $h($refLabel) ?> <?= $refYear ?></a></nav>
@@ -104,12 +104,13 @@ $changeLabel=static fn($a,$b)=>$a?($b>$a?'+':'').number_format(100*($b-$a)/$a,1,
 <?php else:?><p>Actualiza el 2.2 para cargar el detalle de resultados.</p><?php endif ?>
 </div>
 <?php endif ?>
+<div data-report-market="seguimiento" hidden></div>
 <script>
 (()=>{
  const root=document.getElementById('comportamiento');
  const buttons=root.querySelectorAll('[data-trend]');
  function select(button){
-   root.querySelector('[data-report-market="seguimiento"]').hidden=['history','geo','media'].includes(button.dataset.trend);
+   root.querySelector('[data-report-market="seguimiento"]').hidden=button.dataset.trend!=='pivot';
    const current=new URL(location.href);
    current.searchParams.set('tab22',button.dataset.trend);
    history.replaceState(history.state,'',current);

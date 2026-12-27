@@ -95,9 +95,10 @@ if($workArea==='month'){
             '2.4.2 Potencial comercial demostrado'=>$path24.'#demostrado24'
         ]],
         'oferta'=>['Oferta',[
-            'Gestión del inventario'=>$tabs['3. Oferta'],
-            'Demanda y oferta'=>$markets.'#objetivo-oferta',
-            'Captación y propietarios'=>$markets.'#origenes'
+            '3.1 Caracterización y gestión del inventario'=>$tabs['3. Oferta'],
+            '3.2 Necesidades de captación'=>$markets.'#objetivo-oferta',
+            '3.3 Captación, referidos y fidelización'=>$markets.'#origenes',
+            '3.4 Valoración y preparación del inmueble'=>(!empty($inventoryOnly)?'':$to('markets').'&focus=inventory').'#valor-oferta'
         ]]
     ];
     $tabs['Mercado y publicidad']=$view==='marketing'&&$year!==2027?'#historico':$markets.'#mercado-canales';
@@ -150,8 +151,9 @@ main>.advisor-menu{overflow:visible}
 <?php endif ?>
 <?php if($view==='markets'):?>
 <nav id="market-links" style="display:flex;flex-wrap:wrap;gap:6px 18px;padding:10px 4px;font-size:.9rem">
-<span data-tab="objetivo-oferta" hidden><a href="#objetivo-oferta">Necesidades futuras</a> · <a href="#invisible">Informe semanal de captación</a> · <a href="#estrategia">Solicitudes y cobertura</a> · <a href="#historico-demanda">Demanda histórica</a></span>
-<span data-tab="inventario" hidden><a href="<?= $h($base.\App\Controllers\RentalDemandController::PATH.'?'.http_build_query(['view'=>'precios','year'=>$year,'month'=>$period,'advisor'=>0,'origin'=>'markets','backAdvisor'=>$selectedAdvisor,'backLine'=>$line])) ?>">Inteligencia de precios</a></span>
+<span data-tab="objetivo-oferta" hidden><a href="#objetivo-oferta">Necesidades futuras</a> · <a href="#invisible">Informe semanal de captación</a> · <a href="#estrategia">Solicitudes y cobertura</a> · <a href="#historico-demanda">Cobertura histórica de la oferta</a></span>
+<span data-tab="inventario" hidden><a href="<?= $h((!empty($inventoryOnly)?'':$to('markets').'&focus=inventory').'#valor-oferta') ?>">3.4 Valoración y preparación</a></span>
+<span data-tab="valor-oferta" hidden><a href="<?= $h($base.\App\Controllers\RentalDemandController::PATH.'?'.http_build_query(['view'=>'precios','year'=>$year,'month'=>$period,'advisor'=>0,'origin'=>'markets','backAdvisor'=>$selectedAdvisor,'backLine'=>$line])) ?>">Inteligencia de precios de arriendo</a></span>
 <?php if(!empty($canDiagnose)&&empty($portalOnly)):?><span data-tab="mercado-canales" hidden><a href="#portales">Diagnóstico de portales</a> · <a href="#cupos">Cupos</a></span><?php endif ?>
 <span data-tab="<?= $year===2027?'seguimiento':'mercado-canales' ?>" hidden><a href="<?= $h($to('marketing')) ?>"><?= $year===2027?'Plan de mercadeo y calendario':'Canales y publicidad' ?></a></span>
 <span data-tab="seguimiento" hidden><a href="#necesidades">Gestión de necesidades inmobiliarias</a> · <a href="#acuerdos">Compromisos</a><?php if(!empty($showRequests)):?> · <a href="#solicitudes">Solicitudes</a><?php endif ?></span>
@@ -248,7 +250,7 @@ main>.advisor-menu{overflow:visible}
    const panel=matched?.hash.slice(1);
    const potential=['invisible24','demostrado24'].includes(panel);
    const demand=potential||['caracterizacion','comportamiento','insatisfecha'].includes(panel);
-   const supply=['inventario','objetivo-oferta','origenes'].includes(panel);
+   const supply=['inventario','objetivo-oferta','origenes','valor-oferta'].includes(panel);
    for(const bar of header.querySelectorAll('.report-nav')){
      const group=bar.dataset.group;
      let active=group?[...bar.children].find(a=>a.hash===matched?.hash):matched;
