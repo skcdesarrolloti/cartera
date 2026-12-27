@@ -71,6 +71,17 @@ final class PromotionBoard
         });
     }
 
+    public function priorityGoals(int $year,string $line,array $input,int $actor,int $version):void
+    {
+        if($actor<=0||$year!==2027)throw new \InvalidArgumentException();
+        $values=\App\Services\InventoryPriorities::goals($line,$input);
+        $this->change(function($data)use($year,$line,$values,$actor,$version){
+            if(($data['priorityGoals'][$year][$line]['version']??0)!==$version)throw new \RuntimeException();
+            $data['priorityGoals'][$year][$line]=['values'=>$values,'version'=>$version+1,'actor'=>$actor,'updated'=>date('c')];
+            return $data;
+        });
+    }
+
     public function inventoryValue(string $line,array $input,int $actor,int $version):void
     {
         if($actor<=0)throw new \InvalidArgumentException();
@@ -159,9 +170,12 @@ final class PromotionBoard
             }else $data['cases'][$oldKey]['inactive']=$day;
         }
         if(!empty($scan['availability'])&&$day>='2027-01-01'){
+            if(!empty($scan['priorities314'])&&str_starts_with($day,'2027-')){
+                $data['priorityCuts'][substr($day,0,7)]=['date'=>$day,'results'=>$scan['priorities314']];
+            }
             $data['ledger313']=\App\Services\InventoryAvailability::track($data['ledger313']??[],$scan['availability'],$day);
         }
-        unset($scan['cases'],$scan['availability']);
+        unset($scan['cases'],$scan['availability'],$scan['priorities314']);
         return array_replace($data,['waiting'=>$waiting,'day'=>$day,'dirty'=>false,'stats'=>$scan,'current'=>$live]);
     }
     public const STATES=['Revisado','Contactado','Respondió','Acuerdo','Validación confirmada'];

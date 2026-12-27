@@ -206,6 +206,18 @@ final class AdvisorReviewController
                 }
             }
         }
+        $priorityNotice=$r->query('priorityNotice','');
+        if($r->method()==='POST'&&$r->post('savePriorities')==='1'){
+            if($view!=='markets'||$r->query('focus')!=='review'||!$manager||!$mayUpdate||$personalLine||!$actor||$year!==2027||!hash_equals($csrf,(string)$r->post('csrf',''))){
+                http_response_code(403);return;
+            }
+            try{
+                (new \App\Repositories\PromotionBoard($db,$area))->priorityGoals($year,$line,(array)$r->post('priorities'),$actor,(int)$r->post('priorityVersion',-1));
+                $priorityNotice='saved';
+            }catch(\Throwable){$priorityNotice='failed';}
+            header('Location: '.$url.'?'.http_build_query(['view'=>'markets','focus'=>'review','year'=>$year,'month'=>$m,'line'=>$line,'scope'=>$line,'priorityNotice'=>$priorityNotice]).'#kpi314',true,303);
+            return;
+        }
         if($r->method()==='POST'&&$r->post('save313')==='1'){
             if($view!=='markets'||$r->query('focus')!=='review'||!$manager||!$mayUpdate||$personalLine||!$actor||$year<2027||!hash_equals($csrf,(string)$r->post('csrf',''))){
                 http_response_code(403);return;

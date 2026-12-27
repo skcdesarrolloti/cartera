@@ -48,7 +48,7 @@ endif ?>
 </details>
 <?php endif ?>
 <div data-report-market="fachadas">Consultando avisos en fachada de toda la empresa…</div>
-<?php if($year>=2027){require __DIR__.'/mercados_vigencia313.php';require __DIR__.'/mercados_calidad21.php';} ?>
+<?php if($year>=2027){require __DIR__.'/mercados_vigencia313.php';if($year313===2027)require __DIR__.'/mercados_prioridades314.php';require __DIR__.'/mercados_calidad21.php';} ?>
 <?php if($year>=\App\Services\MarketPilot::YEAR)require __DIR__.'/mercados_piloto24.php'; ?>
 <?php if($year>=\App\Services\MarketUnmet::CONTROL_START): ?>
 <details id="recovery23"><summary>2.3.3 · Valor económico de los negocios recuperados · <?= $h($goalPeriod) ?></summary>

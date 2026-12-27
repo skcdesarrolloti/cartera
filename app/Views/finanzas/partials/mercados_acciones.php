@@ -30,7 +30,7 @@ if(isset($notice[$taskStatus??''])):?><p role="status" class="warn"><?= $notice[
 <?php
 $controlYear=max($year,\App\Services\MarketUnmet::CONTROL_START);
 ?>
-<?php require __DIR__.'/mercados_vigencia313.php';require __DIR__.'/mercados_acciones221.php'; ?>
+<?php require __DIR__.'/mercados_vigencia313.php';if($year313===2027)require __DIR__.'/mercados_prioridades314.php';require __DIR__.'/mercados_acciones221.php'; ?>
 <?php if(!empty($now223)): ?>
 <details id="acciones223"><summary>2.2.3 · Estrategias por medio · <?= $h($label) ?> · <?= $year+1 ?></summary>
 <p>Referencia de <?= $h($range) ?> <?= $year ?>. Los medios provisionales requieren validación antes de asignar presupuesto.</p>
@@ -68,11 +68,11 @@ $priorities=$sales?[
 ]:[
     ['Incrementar el canon promedio','Priorizar estrato 5 y explorar apartamentos de $3 a $4 millones en Manga y Crespo. Comparar por área, estrato y amoblamiento antes de fijar el canon.','Canon promedio y canon por m² de captaciones y colocaciones'],
     ['Fortalecer el volumen','Captar apartamentos de estratos 3 y 4 con dos y tres habitaciones en El Campestre, Torices, Parque Heredia y Bosque.','Oportunidades calificadas, captaciones, entregas y conversión por zona'],
-    ['Posicionar vivienda de estrato 6','Explorar Bocagrande, Castillogrande, Manga, Crespo y otras zonas con vivienda de estrato 6. Medir el interés antes de ampliar el inventario.','Entregas, canon efectivo por m² y días en vitrina del estrato 6'],
+    ...($planYear===2027?[]:[['Posicionar vivienda de estrato 6','Explorar Bocagrande, Castillogrande, Manga, Crespo y otras zonas con vivienda de estrato 6. Medir el interés antes de ampliar el inventario.','Entregas, canon efectivo por m² y días en vitrina del estrato 6']]),
     ['Diversificar el portafolio','Buscar bodegas en Bosque y locales y oficinas en Bosque, Manga y Pie de la Popa. Segmentar por actividad económica y reactivar las fichas con demanda comprobada.','Captaciones calificadas, colocaciones comerciales, rotación y valor de negocios'],
     ['Recuperar demanda','En Blas de Lezo, contrastar disponibilidad, precio y seguimiento antes de ampliar la pauta. Probar alternativas con interesados vigentes.','Búsquedas recuperadas y conversión a entrega']
 ];
-$priorities[]=['Reactivar inventario envejecido','Revisar con el propietario precio, exposición y condiciones de las fichas con 180 días o más. Verificar disponibilidad y separar cierres de retiros.','Porcentaje con 180 días o más por tipo, destinación y estrato y negocios concretados'];
+$priorities[]=['Reactivar inventario envejecido','Revisar con el propietario precio, exposición y condiciones de las fichas con 180 días o más. Para oficinas y bodegas, aplicar la revisión del 3.1.4 en esta misma gestión. Verificar disponibilidad y separar cierres de retiros.','Porcentaje con 180 días o más por tipo, destinación y estrato y negocios concretados'];
 $priorities[]=['Replicar inmuebles atractivos','Revisar precio, área y características de los anuncios líderes. Probar el interés por fichas similares antes de solicitar nuevas captaciones.','Inmuebles similares captados y '.($sales?'vendidos':'arrendados')];
 $priorities[]=['Mejorar la información','Confirmar barrio principal, alternativas aceptadas y flexibilidad de ubicación, además de preferencias, presupuesto y urgencia.','Porcentaje con ubicación declarada y caracterización completa'];
 ?>
