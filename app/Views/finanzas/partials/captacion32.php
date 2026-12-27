@@ -33,6 +33,7 @@ foreach($strategy32['exits']??[] as $exit){
 #objetivo-oferta .subnav32 button[aria-pressed=true]{background:#124e79;color:white}
 #objetivo-oferta #type-plan th{white-space:normal;vertical-align:top}
 #objetivo-oferta #type-plan th button{border-radius:50%;padding:0;min-height:21px;width:21px;background:white}
+#recover32 td:last-child{white-space:normal;min-width:9rem;max-width:22rem} #recover32 th{white-space:nowrap} #recover32 button{padding:0;width:22px;border-radius:50%;background:white;color:#154669}
 </style>
 <nav class="nav32" id="lines32" aria-label="Operación de captación">
 <button type="button" data-line32="arriendo">Arriendos</button>
@@ -44,7 +45,7 @@ foreach($strategy32['exits']??[] as $exit){
 <?php endforeach ?>
 </nav>
 <p data-source="venta" class="explanation" hidden>Ventas se mide en tareas de anuncios. Una persona puede generar varias. La estimación es preliminar.</p>
-<?php foreach($sections32 as $num32=>[, $question32,$help32]):?>
+<?php foreach($sections32 as $num32=>[, $question32,$help32]):if($num32===3)continue;?>
 <details class="guide32" data-page32="<?= $num32 ?>" hidden><summary><?= $h($question32) ?> <span aria-label="Ayuda">?</span></summary><p><?= $h($help32) ?></p></details>
 <?php endforeach ?>
 <div data-page32="1" hidden>

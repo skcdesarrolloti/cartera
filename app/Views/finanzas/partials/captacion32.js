@@ -13,6 +13,12 @@ function aggregate32(list){
  }
  return a
 }
+function recovery323(data,a){
+ const candidates=data.filter(d=>d.known&&+d.renew>0).sort((x,y)=>y.restore-x.restore||y.hits-x.hits)
+ const n=candidates.reduce((s,d)=>s+Number(d.renew),0),need=candidates.filter(d=>d.restore>0)
+ return {n,need,extra:candidates.filter(d=>!d.restore),reserve:n-a.restore}
+}
+let showExtra323=false
 const q32=id=>box.querySelector('#'+id)
 const url32=new URL(location.href)
 let page32=/^[1-8]$/.test(url32.searchParams.get('tab32'))?url32.searchParams.get('tab32'):'1',selected32=[]
@@ -160,10 +166,33 @@ function display32(){
  const noData='Sin perfiles estimables para esta selección.'
  const warning=data.some(d=>!d.known)?' Falta el corte de disponibilidad. Los cupos sin confirmar quedan por validar.':''
  if(page32==='3'){
-  const target=q32('recover32'),candidates=data.filter(d=>+d.renew).sort((a,b)=>b.restore-a.restore||b.hits-a.hits)
-  target.textContent=!data.length?noData:candidates.length?(a.restore===1?'Una renovación podría cubrir el cupo pendiente.':a.restore?'Cupos que podrían cubrirse al renovar · '+a.restore+'.':'Los perfiles con fichas vencidas ya cuentan con suficientes opciones cotizables o requieren verificación.')+' Se muestran solo coincidencias de los perfiles seleccionados.':'Sin fichas vencidas identificadas en los perfiles seleccionados.'
-  target.append(warning)
-  if(candidates.length)table32(target,['Barrio','Tipo','Estrato o uso','Precio COP','Vencidas','Cupos a cubrir','Códigos disponibles'],candidates.map(d=>[d.zone,d.type,d.stratum,d.price,d.renew,d.restore,d.codes||'—']))
+  const target=q32('recover32'),{n,need,extra,reserve}=recovery323(data,a)
+  q32('line323').textContent=opName
+  q32('tip323').hidden=true
+  q32('status323').textContent=!data.length?noData:warning?warning:n+' fichas vencidas compatibles · '+a.restore+' cupos potenciales en '+need.length+' perfiles · '+reserve+' alternativas. Cobertura actual '+a.covered+' de '+a.goal+'. Si se confirman todos los cupos recuperables, quedaría en '+(a.covered+a.restore)+' de '+a.goal+'.'
+  const list=showExtra323?extra:need
+  for(const [id,active,count] of [['need323',!showExtra323,need.length],['extra323',showExtra323,extra.length]]){
+   const b=q32(id)
+   b.setAttribute('aria-pressed',String(active))
+   b.textContent=(id==='extra323'?'Perfiles ya cubiertos':'Con faltante')+' ('+count+')'
+   b.onclick=()=>{showExtra323=id==='extra323';display32()}
+  }
+  target.textContent=!data.length||warning?'':!list.length?'Sin coincidencias en este grupo.':showExtra323?'Estas fichas sirven de respaldo si sale una opción cotizable.':'Revise primero los perfiles con más cupos recuperables. En empate se prioriza el mayor interés histórico.'
+  if(list.length){
+   const labels=['Barrio','Tipo','Estrato o uso',op.value==='venta'?'Precio COP':'Canon mensual COP',op.value==='venta'?'Tareas':'Búsquedas','Objetivo','Cubiertos','Vencidas','Por recuperar','Códigos']
+   const tips=['Barrio del inmueble asociado a la consulta. Confirme la ubicación solicitada.','Clase de inmueble del perfil.','Estrato individual o clasificación de uso de la ficha.','Rango en pesos. El límite superior corresponde al siguiente rango.',op.value==='venta'?'Tareas asociadas a anuncios. Una misma persona puede generar varias.':'Búsquedas asignadas al primer anuncio identificable.','Opciones simultáneas estimadas en 3.2.2.','Cotizables hasta el objetivo de este perfil.','Fichas compatibles bloqueadas por actualización vencida.','Máximo de cupos que se cubrirían si se habilitan suficientes fichas compatibles.','Fichas candidatas, incluidas alternativas. El guion indica código pendiente o acceso restringido.']
+   table32(target,labels,list.map(d=>[d.zone,d.type,d.stratum,d.price,d.hits,d.goal,d.covered,d.renew,d.restore,d.codes||'—']))
+   target.querySelectorAll('th').forEach((th,i)=>{
+    const b=document.createElement('button')
+    b.type='button';b.textContent='?';b.className='metric-help';b.setAttribute('aria-label','Ayuda de '+labels[i]);b.setAttribute('aria-controls','tip323');b.setAttribute('aria-expanded','false')
+    b.onclick=()=>{
+     const open=b.getAttribute('aria-expanded')==='false'
+     target.querySelectorAll('button').forEach(btn=>btn.setAttribute('aria-expanded',String(btn===b&&open)))
+     q32('tip323').hidden=!open;q32('tip323').textContent=labels[i]+' · '+tips[i]
+    }
+    th.append(' ',b)
+   })
+  }
  }
  if(page32==='5'){
   const target=q32('growth32')
@@ -189,7 +218,7 @@ function display32(){
  if(page32==='8')pivot32()
 }
 for(const b of box.querySelectorAll('[data-line32]'))b.onclick=()=>{
- if(op.value!==b.dataset.line32){op.value=b.dataset.line32;render()}
+ if(op.value!==b.dataset.line32){showExtra323=false;op.value=b.dataset.line32;render()}
 }
 for(const b of box.querySelectorAll('[data-tab32]'))b.onclick=()=>{page32=b.dataset.tab32;display32()}
 q32('exit-axis32').onchange=exitTable32
