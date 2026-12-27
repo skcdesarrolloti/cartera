@@ -1,6 +1,6 @@
 <section id="calidad-informacion">
 <h2>Calidad de la información · <?= $sales?'Ventas':'Arriendos' ?> · <?= $h($team[$id]['name']??'Consolidado') ?></h2>
-<p>Antes de publicar, comprueba qué dato puede alterar el valor por m². Se cruzan las captaciones registradas a nombre del consultor con la oferta del período. Cada inmueble cuenta una vez en la línea. El estado observado puede haber cambiado desde el ingreso.</p>
+<p>Informe interno para preparar la retroalimentación al consultor. La captura y la corrección corresponden al Dashboard Comercial. Se cruzan las captaciones registradas a nombre del consultor con la oferta del período. Cada inmueble cuenta una vez en la línea. El estado observado puede haber cambiado desde el ingreso.</p>
 <nav id="quality-sections"><?php foreach(['Diagnóstico por inmueble','Control antes de publicar','Justificación de precio'] as $index=>$title): ?><button type="button" aria-pressed="<?= $index?'false':'true' ?>"><?= $index+1 ?>. <?= $title ?></button><?php endforeach ?></nav>
 <style>#quality-sections [aria-pressed=true]{background:#006a64;color:white}#calidad-informacion [hidden]{display:none}</style>
 <div data-quality>
@@ -26,7 +26,7 @@ $cop=static fn($v)=>$v===null?'—':'$ '.number_format($v,0,',','.');
 <p>Comparación orientativa con otras fichas disponibles de igual línea, barrio, tipo, destinación, estrato y amoblamiento, entre 80 % y 120 % del área. Con cinco o más se compara el valor por m² con la mediana. Fuera de ±15 % se solicita explicación. Una muestra escasa no prueba un error.</p>
 </div>
 <div data-quality hidden><h3>Antes de publicar</h3>
-<p>Lista de autocontrol local. No guarda datos ni habilita la publicación. El bloqueo efectivo y la auditoría del primer intento están pendientes de integración en Comercial.</p>
+<p>Guía interna para comunicar al consultor qué debe verificar en Comercial. No guarda datos ni habilita la publicación. El bloqueo efectivo y la auditoría del primer intento están pendientes de integración en Comercial.</p>
 <?php foreach(['Autorización vigente y disponibilidad para cotizar y visitar','Código, modalidad, barrio, tipo, destinación y estrato aplicable confirmados','Área contrastada con soporte, sin confundir lote, área privada y construida','Amoblamiento y atributos físicos aplicables verificados',$sales?'Precio total en COP y condiciones de venta confirmados':'Canon mensual, administración e inclusión confirmados','Comparables revisados y excepción sustentada y aprobada si aplica','Fotos actuales y descripción coherente'] as $rule): ?><p><label><input type="checkbox"> <?= $h($rule) ?></label></p><?php endforeach ?>
 <strong id="check-progress" role="status"></strong> <button type="button" id="check-reset">Reiniciar</button></div>
 <div data-quality hidden><h3>¿Qué explica la diferencia?</h3>

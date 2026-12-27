@@ -79,7 +79,7 @@ if($workArea==='month'){
         if(!empty($showRequests))$tabs['Evaluación y compromisos']='#solicitudes';
     }
     if(isset($listingQuality))foreach($tabs as $name=>$href)if(str_starts_with($href,'#'))$tabs[$name]=$to('month',$href);
-    $tabs['Calidad de la información']=isset($listingQuality)?'#calidad-informacion':$to('month').'&qualityInfo=1#calidad-informacion';
+    if(!empty($mayUpdate)&&empty($personalLine))$tabs['Calidad de la información']=isset($listingQuality)?'#calidad-informacion':$to('month').'&qualityInfo=1#calidad-informacion';
 }elseif($workArea==='markets'){
     $markets=$view==='markets'&&empty($growthOnly)&&empty($inventoryOnly)&&empty($demandOnly)&&empty($portalOnly)?'':$to('markets');
     $tabs['1. Objetivos de Mercadeo']=(!empty($growthOnly)&&empty($reviewOnly)?'':$to('markets').'&focus=growth').'#objetivos-mercadeo';

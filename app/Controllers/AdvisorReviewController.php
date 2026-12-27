@@ -69,6 +69,11 @@ final class AdvisorReviewController
         if(!$canDiagnose&&$this->request->query('portalPdf')!==null){http_response_code(403);return;}
         $mayUpdate=SalesReview::marketing($auth);
         $personalLine=SalesReview::personalLine($auth);
+        if($this->request->query('qualityInfo')==='1'&&(!$mayUpdate||$personalLine)){
+            http_response_code(403);
+            echo 'Informe reservado al equipo autorizado.';
+            return;
+        }
         if($personalLine&&(!$actor||($this->request->query('advisor')&&$actor!==(int)$this->request->query('advisor')))){
             http_response_code(403);echo 'Consulta disponible solo para tu propia ficha.';return;
         }
