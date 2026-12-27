@@ -199,7 +199,7 @@ function open318(){
     filters318.get(key).add(val)
     for(const c of $('choices318').lastElementChild.querySelectorAll('input'))c.checked=c.parentElement.textContent.trim()===val
    }
-   axes318.forEach((a,i)=>a.value=['zone','','furnished',''][i])
+   axes318.forEach((a,i)=>a.value=['zone','','area',''][i])
    measure318.value='compare';page318('2');draw318()
   }
   $('presets318').append(compare)
@@ -247,11 +247,18 @@ async function compare318(rows,keys,active){
  for(const y of periods.slice(1)){
   const source=result.years[y]
   if(!source?.complete)notes.push(y+(source?' parcial':' sin datos'))
+  const furnishingFilter=active.some(([k])=>k==='furnished')
+  if(source&&source.rows.length&&(furnishingFilter||keys.includes('furnished'))&&source.rows.every(d=>d[8]==='Sin confirmar')){
+   notes.push(y+' sin amoblamiento confirmado')
+   if(furnishingFilter){sets.push(null);continue}
+  }
   sets.push(source?source.rows.map(historic318).filter(r=>active.every(([k,s])=>s.has(r.labels[k]))):null)
  }
  const groups=sets.map(a=>group318(a||[],keys))
  const names=[...new Set(groups.flatMap(g=>[...g.keys()]))].sort((a,b)=>a.localeCompare(b,'es',{numeric:true}))
  status.textContent='Oferta al corte y cierres de enero a '+['','enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][result.through]+' de cada año · '+sets.map((a,i)=>periods[i]+' '+(a?.length??'—')).join(' · ')+(notes.length?' · '+notes.join(' · '):'')+'. El tiempo de la oferta sigue corriendo. En cierres mide días desde publicación hasta ejecución.'
+ const unknown=sets.slice(1).reduce((n,list)=>n+(list?.filter(r=>r.labels.furnished==='Sin confirmar').length||0),0)
+ if(unknown)status.textContent+=' '+unknown+' cierres sin amoblamiento confirmado. Evite atribuir la diferencia de precio al mobiliario.'
  const head=[keys.map(k=>dims31[k]).join(' / '),'Base','Cantidad','Área m²',line==='venta'?'Precio COP':'Canon COP','Con $/m²','COP/m²','CV %','Con días','Días']
  const table=node318('table'),tr=table.createTHead().insertRow(),body=table.createTBody()
  for(const h of head)tr.append(node318('th',h))
@@ -271,7 +278,7 @@ async function compare318(rows,keys,active){
   })
  }
  for(let i=0;i<3;i++)add('Total',sets[i],i)
- for(const name of names)groups.forEach((g,i)=>add(name,g.get(name)??(sets[i]&&(!i||result.years[periods[i]].complete)?[]:null),i))
+ for(const name of names)groups.forEach((g,i)=>add(name,g.get(name)??(sets[i]&&(!i||(result.years[periods[i]].complete&&!(keys.includes('furnished')&&sets[i].some(r=>r.labels.furnished==='Sin confirmar'))))?[]:null),i))
  const scroll=node318('div');scroll.className='scroll';scroll.append(table);box.replaceChildren(scroll)
  $('export318').disabled=false
 }
