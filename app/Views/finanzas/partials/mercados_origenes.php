@@ -3,6 +3,7 @@
 <p>Revise qué fuentes aportan inmuebles. Para cubrir una necesidad del 3.2, identifique aliados del sector y elija un beneficio adecuado. Cada inmueble captado cuenta una vez, aunque intervengan varios canales.</p>
 <?php $supplyLink=static fn(array $options,string $anchor)=>'?'.http_build_query($options+['view'=>'markets','year'=>$year,'month'=>$m,'line'=>$line,'advisor'=>$selectedAdvisor]).'#'.$anchor; ?>
 <nav aria-label="Recursos de captación">
+<a href="<?= $h($supplyLink(['focus'=>'review','year'=>max(2027,$year),'scope'=>$line],'kpi316')) ?>">KPI de Captación · Calidad comercial y verificación inicial</a>
 <a href="#objetivo-oferta">3.2 Necesidades de captación</a>
 <a href="<?= $h($supplyLink(['focus'=>'portals','portalTab'=>'red'],'mercado-canales')) ?>">Red de relaciones</a>
 <a href="<?= $h($supplyLink(['focus'=>'demand','trend'=>1,'actions'=>'benefits'],'acciones-mercadeo')) ?>">Beneficios por actor</a>

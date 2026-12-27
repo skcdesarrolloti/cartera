@@ -15,10 +15,17 @@ final class InventoryAvailability
         'diagnosis'=>['Diagnóstico de más de 180 días','','Fichas de más de 180 días con diagnóstico revisado en el mes ÷ fichas de más de 180 días al corte.'],
         'reply'=>['Respuesta de propietarios','','Propietarios únicos que respondieron al informe antes del cierre ÷ propietarios con informe entregado en el mes.']
     ];
+    public const QUALITY_RULES=[
+        'quality'=>['Calidad comercial compartida','', 'Captaciones evaluadas con 85 puntos o más al ingreso ÷ nuevas captaciones válidas del mes.'],
+        'intakeCheck'=>['Captación · Verificación inicial','', 'Fichas con disponibilidad, precio y datos del inmueble evaluados al ingreso ÷ nuevas captaciones válidas.'],
+        'marketingCheck'=>['Mercadeo · Verificación inicial','', 'Fichas con demanda o estrategia y material promocional evaluados al ingreso ÷ nuevas captaciones válidas.'],
+        'fullCheck'=>['Evaluación completa conjunta','', 'Fichas con los cinco criterios evaluados al ingreso ÷ nuevas captaciones válidas.']
+    ];
+
     public static function goals(string $line,?array $input=null):array
     {
         if(!in_array($line,['arriendo','venta'],true))throw new \InvalidArgumentException();
-        $values=['restore'=>70,'prevent'=>95,'reports'=>100,'valid'=>95,'diagnosis'=>100,'reply'=>85,'ready'=>$line==='venta'?80:97];
+        $values=['quality'=>$line==='venta'?80:85,'intakeCheck'=>100,'marketingCheck'=>100,'fullCheck'=>100,'restore'=>70,'prevent'=>95,'reports'=>100,'valid'=>95,'diagnosis'=>100,'reply'=>85,'ready'=>$line==='venta'?80:97];
         if($input===null)return $values;
         foreach($values as $key=>$value){
             $n=$input[$key]??null;

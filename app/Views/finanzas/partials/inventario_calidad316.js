@@ -5,7 +5,7 @@ const rulesQuality316=[
  ['Demanda o estrategia',15,'Al menos dos búsquedas únicas compatibles en los 90 días previos por línea, zona, tipo y presupuesto, o piloto estratégico aprobado antes de captar.'],
  ['Material de promoción',15,'Fotos actuales y representativas, descripción coherente y datos de publicación completos.']
 ]
-const targetsQuality316={arriendo:85,venta:80}
+const targetsQuality316=typeof document==="undefined"?{arriendo:85,venta:80}:JSON.parse(document.getElementById('stock-quality316').dataset.goals)
 function scoreQuality316(values){
  const pending=rulesQuality316.filter((r,i)=>!['yes','no'].includes(values[i])).length
  const points=rulesQuality316.reduce((s,r,i)=>s+(values[i]==='yes'?r[1]:0),0)
@@ -14,7 +14,7 @@ function scoreQuality316(values){
 function monthQuality316(base,passed,line){
  if(!Number.isSafeInteger(base)||base<0||!Number.isSafeInteger(passed)||passed<0||passed>base)return 'Ingrese dos cantidades enteras. Las aprobadas no pueden superar el total.'
  if(!base)return 'Sin base para calcular el indicador.'
- const required=Math.ceil(base*targetsQuality316[line]/100)
+ const required=Math.ceil(base*Math.round(targetsQuality316[line]*100)/10000)
  return (100*passed/base).toLocaleString('es-CO',{maximumFractionDigits:2})+' % · Mínimo '+required+' aprobadas · '+(passed>=required?'Cumple':(required-passed===1?'Falta ':'Faltan ')+(required-passed)+' para la meta mensual')+'. Simulación sin guardar.'
 }
 function drawQuality316(){
@@ -24,7 +24,7 @@ function drawQuality316(){
   const title=document.createElement('strong')
   title.textContent=lineNames31[op]+' · Meta mínima '+targetsQuality316[op]+' % de captaciones aprobadas'
   const text=document.createElement('p')
-  text.append(title,document.createTextNode(op==='arriendo'?' · 85 de cada 100. Revisar canon y administración por separado.':' · 80 de cada 100. Validar precio de venta y condiciones de negociación.'))
+  text.append(title,document.createTextNode(op==='arriendo'?' · Revisar canon y administración por separado.':' · Validar precio de venta y condiciones de negociación.'))
   target.append(text)
  }
  $('simQuality316').hidden=all

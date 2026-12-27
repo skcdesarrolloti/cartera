@@ -246,10 +246,11 @@ main>.advisor-menu{overflow:visible}
    if(<?= json_encode($workArea==='month'&&!$sales) ?>)Object.assign(aliases,{solicitudes:'evaluacion',desarrollo:'evaluacion'});
    if(<?= json_encode($supervision) ?>)Object.assign(aliases,{solicitudes:'reunion',acuerdos:'reunion',reunion:'solicitudes'});
    if(<?= json_encode($view==='markets') ?>)Object.assign(aliases,{
-     acciones315:'acciones-mercadeo',kpi314:'revision-mercadeo',acciones314:'acciones-mercadeo',kpi313:'revision-mercadeo',acciones313:'acciones-mercadeo','kpi-club':'revision-mercadeo',pilot24:'revision-mercadeo',campaigns24:'acciones-mercadeo',control23:'revision-mercadeo','kpi-piloto':'revision-mercadeo','presupuesto-portales':'objetivos-mercadeo',invisible:'objetivo-oferta',estrategia:'objetivo-oferta','historico-demanda':'objetivo-oferta',
+     acciones315:'acciones-mercadeo',kpi314:'revision-mercadeo',acciones314:'acciones-mercadeo',kpi316:'revision-mercadeo',kpi313:'revision-mercadeo',acciones313:'acciones-mercadeo','kpi-club':'revision-mercadeo',pilot24:'revision-mercadeo',campaigns24:'acciones-mercadeo',control23:'revision-mercadeo','kpi-piloto':'revision-mercadeo','presupuesto-portales':'objetivos-mercadeo',invisible:'objetivo-oferta',estrategia:'objetivo-oferta','historico-demanda':'objetivo-oferta',
      portales:'mercado-canales',cupos:'mercado-canales',necesidades:'seguimiento',acuerdos:'seguimiento',solicitudes:'seguimiento'
    });
    const mapped=aliases[key]||key;
+   if(key==='kpi316'&&document.getElementById('kpi313'))document.getElementById('kpi313').open=true;
    if(['acciones315','kpi314','acciones314','kpi313','acciones313','control23','pilot24','campaigns24','kpi-club'].includes(key)&&document.getElementById(key))document.getElementById(key).open=true;
    const local=[...header.querySelectorAll('.report-nav a:not([data-route])')];
    if(mapped==='mercado-canales'&&document.getElementById(mapped)&&!local.some(a=>a.hash==='#'+mapped)){

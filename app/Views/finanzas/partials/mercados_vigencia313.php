@@ -7,7 +7,7 @@ $goals313=($record313['values']??[])+Availability313::goals($line);
 $link313=static fn($focus,$op,$target)=>'?'.http_build_query(['view'=>'markets','focus'=>$focus,'year'=>$year313,'month'=>$m,'line'=>$op,'scope'=>$op,'trend'=>$focus==='demand'?1:null]).'#'.$target;
 ?>
 <details id="<?= $score313?'kpi313':'acciones313' ?>" style="scroll-margin-top:var(--bar-height,180px)">
-<summary>3.1.3 · Disponibilidad y vigencia <?= $score313?'· 3.1.5 Comunicación con propietarios':'' ?> · <?= $sales?'Ventas':'Arriendos' ?> · <?= $year313 ?></summary>
+<summary>3.1.3 · Disponibilidad y vigencia <?= $score313?'· 3.1.5 Comunicación con propietarios · 3.1.6 Calidad de captaciones':'' ?> · <?= $sales?'Ventas':'Arriendos' ?> · <?= $year313 ?></summary>
 <?php if(!$score313): ?>
 <p>Base de planeación al 27/12/2026. <?= $sales?'268 de 617 referencias de venta estaban vencidas.':'8 de 425 referencias de arriendo estaban vencidas.' ?> En total había 36 por vencer entre ambas líneas, contando cada mixto una vez. Consulte el corte actual antes de intervenir.</p>
 <div class="scroll"><table><thead><tr><th>Prioridad</th><th>Acción de Mercadeo</th><th>Indicador</th></tr></thead><tbody>
@@ -24,14 +24,22 @@ $link313=static fn($focus,$op,$target)=>'?'.http_build_query(['view'=>'markets',
 <form method="post" action="<?= $h($link313('review',$line,'kpi313')) ?>">
 <input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="save313" value="1"><input type="hidden" name="version313" value="<?= (int)($record313['version']??0) ?>">
 <?php endif ?>
+<h4 id="kpi316" style="scroll-margin-top:190px">3.1.6 · KPI de Captación y Mercadeo</h4>
+<p>Una sola meta de calidad por línea. Captación verifica disponibilidad (25), precio sustentado (25) y ficha (20). Mercadeo verifica demanda compatible o estrategia aprobada (15) y material de promoción (15). Cada equipo responde por documentar su parte.</p>
+<p>Evaluado significa que hay un sí o un no sustentado. Un pendiente sigue en el denominador e impide aprobar. Se requieren los cinco resultados y al menos 85 de 100 puntos. Los controles de cobertura se superponen y no se suman.</p>
+<p class="muted">Resultado pendiente de la API de evidencia al ingreso. Sin captaciones válidas se mostrará «Sin base». Un mixto cuenta una vez por línea y una sola vez en el consolidado, donde debe aprobar ambas.</p>
+<a href="<?= $h(str_replace('#inventario','&tab31=6#inventario',$link313('inventory',$line,'inventario'))) ?>">Consultar criterios y simular en 3.1.6</a>
+<?php foreach([Availability313::QUALITY_RULES, Availability313::OWNER_RULES+Availability313::RULES] as $group313): if(isset($group313['restore'])): ?>
 <h4>3.1.5 · Seis metas de comunicación y recuperación</h4>
 <p>Renovación y recuperación comparten meta con 3.1.3. La propuesta 2027 es 95 % y 70 % respectivamente. Se conservan los valores guardados. El último indicador de cotización sigue siendo independiente.</p>
+<?php endif ?>
 <div class="scroll"><table><thead><tr><th>Indicador mensual</th><th>Cálculo × 100</th><th>Meta mínima %</th></tr></thead><tbody>
-<?php foreach(Availability313::OWNER_RULES+Availability313::RULES as $key313=>[$name313,,$formula313]): ?>
+<?php foreach($group313 as $key313=>[$name313,,$formula313]): ?>
 <?php if($key313==='ready'): ?><tr><th colspan="3">3.1.3 · Disponibilidad para cotizar</th></tr><?php endif ?>
 <tr><td><?= $h($name313) ?></td><td class="wrap"><?= $h($formula313) ?></td><td><?php if($edit313): ?><input style="width:90px" type="number" min="0" max="100" step="0.01" required aria-label="<?= $h($name313) ?> (%)" name="goals313[<?= $key313 ?>]" value="<?= (float)$goals313[$key313] ?>"><?php else: ?><?= (float)$goals313[$key313] ?><?php endif ?></td></tr>
 <?php endforeach ?></tbody></table></div>
-<?php if($edit313): ?><button type="submit">Guardar metas de disponibilidad y comunicación</button></form><?php endif ?>
+<?php endforeach ?>
+<?php if($edit313): ?><button type="submit">Guardar metas de calidad, disponibilidad y comunicación</button></form><?php endif ?>
 <p>Informes, respuestas y diagnósticos revisados quedan pendientes de confirmación por Comercial. Preparar un PDF no acredita envío ni respuesta. El diagnóstico automático no acredita revisión. Cada propietario cuenta una vez por línea y mes. No sume las líneas.</p>
 <a href="<?= $h($link313('demand',$line,'acciones315')) ?>">Ver calendario de comunicación</a>
 <p>Revisión diaria registra los cortes desde 2027. Cada vencido cuenta una vez al mes y cada alerta una vez por ficha y plazo. Solo se reconoce la renovación si Comercial confirma la nueva fecha y la habilitación antes del vencimiento. Retirar una ficha no cuenta como recuperación.</p>

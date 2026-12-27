@@ -107,4 +107,5 @@ elseif($year===2026&&in_array($view,['annual','marketing'],true)):require __DIR_
 <?php if($id){require __DIR__.'/partials/asesor_desarrollo.php';} ?>
 <?php else:require __DIR__.'/partials/plan_mercadeo.php';endif ?>
 <?php if(!empty($showRequests)&&($sales||$supervision||$view==='markets'))require __DIR__.'/partials/solicitudes_comerciales.php'; ?>
+<?php require __DIR__.'/partials/asesor_lectura.php'; ?>
 </main></div></body></html>

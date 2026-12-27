@@ -197,6 +197,7 @@ final class AdvisorReviewController
                         $board31=$mixRepo->read();
                         $mixRecords=$board31['mix31'][$mixYear]??[];
                         $valueRecords=$board31['value314'][\App\Services\InventoryValue::YEAR]??[];
+                        $qualityRecords=$board31['goals313'][max(2027,$year)]??[];
                         unset($board31);
                     }
                 }catch(\Throwable){$mixNotice=($saveMix||$saveValue)?'failed':'unavailable';}
