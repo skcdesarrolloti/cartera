@@ -226,6 +226,7 @@ final class MarketInventory
             $queries['snapshot']=['route'=>'reportes/oferta/cobertura','desde'=>$windowStart,'fecha_corte'=>$windowEnd,'incluir_inmuebles'=>1];
         }
         if($inventoryOnly){
+            if($windowEnd)$queries['closed316']=['route'=>'reportes/negocios/cerrados','year'=>$year,'month_from'=>$month?:1,'month_to'=>(int)substr($windowEnd,5,2),'incluir_negocios'=>1];
             unset($queries['staff'],$queries['zones']);
         }elseif($reference&&$month<=$reference){
             $start=sprintf('%04d-%02d-01',$baseYear,$month?:1);
@@ -291,6 +292,7 @@ final class MarketInventory
             &&substr($data['snapshot']['corte']['ventana_desde']??'',0,10)===$windowStart)
             $strategy['selected']=self::inventory($data['snapshot'])['units']??null;
         if($inventoryOnly){
+            if($windowEnd)$strategy['productivity']=InventoryProductivity::build($data['snapshot']??[],$data['closed316']??[],$windowStart,$windowEnd);
             return compact('strategy','current','stock','counts','strata');
         }
         if(($sales['filters']['tema']??'')==='Venta'){

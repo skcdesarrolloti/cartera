@@ -28,9 +28,10 @@ function select31(save){
  for(const b of parts31)b.setAttribute('aria-pressed',String(b.dataset.part31===part31))
  for(const b of lineBtns31)b.setAttribute('aria-pressed',String(b.dataset.line31===line31))
  for(const el of inventory31.querySelectorAll('[data-panel31]'))el.hidden=el.dataset.panel31!==part31
- for(const id of ['filterbox','tabs','balance','summary'])$(id).hidden=part31==='3'||part31==='7'||(part31==='5'&&!$('prior315').open)||(part31==='1'&&id==='filterbox')
+ for(const id of ['filterbox','tabs','balance','summary'])$(id).hidden=part31==='3'||part31==='7'||(part31==='6'&&!$('prior316').open)||(part31==='5'&&!$('prior315').open)||(part31==='1'&&id==='filterbox')
  if(part31==='3')availability31()
  if(part31==='5')draw315()
+ if(part31==='6')draw316()
  valuePanel314()
  if(save){
    const u=new URL(location.href)

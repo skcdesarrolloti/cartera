@@ -5,7 +5,11 @@ $strategy=$insight['strategy']??[];
 $windowEnd=$strategy['windowEnd']??null;
 $selectedUnits=$strategy['selected']??($windowEnd&&($past['date']??null)===$windowEnd?$past['units']:null);
 unset($strategy['selected']);
-if(empty($manager)||!empty($personalLine))unset($strategy['codesByRef']);
+if(empty($manager)||!empty($personalLine)){
+    unset($strategy['codesByRef']);
+    if(isset($strategy['productivity']['rows']))foreach($strategy['productivity']['rows'] as &$unit316)unset($unit316['code']);
+    unset($unit316);
+}
 require_once __DIR__.'/inventario_muestra.php';
 $minimum=$year===2026?1750905:null;
 $periodName=$m?$months[$m].' '.$year:(string)$year;
@@ -67,7 +71,7 @@ $periodName=$m?$months[$m].' '.$year:(string)$year;
 <div id="stock-goals"></div></details>
 </div>
 </div>
-<?php require __DIR__.'/inventario_valor.php';require __DIR__.'/inventario_rotacion.php'; ?>
+<?php require __DIR__.'/inventario_valor.php';require __DIR__.'/inventario_rotacion.php';require __DIR__.'/inventario_productividad.php'; ?>
 <div <?= $selectedUnits===null?'hidden':'' ?>>
 <div class="cards" id="stock-tabs" role="group" aria-label="Modalidad del inmueble">
 <?php foreach(['all'=>'Consolidado','arriendo'=>'Arriendo exclusivo','venta'=>'Venta exclusiva','mixta'=>'Arriendo y venta'] as $modeKey=>$label):?>
@@ -109,14 +113,14 @@ $periodName=$m?$months[$m].' '.$year:(string)$year;
 <div id="stock-age"></div>
 <p>Vitrina activa mide días desde el inicio del intervalo abierto al corte. Una republicación inicia otro intervalo. Sin inicio comprobable queda fuera del promedio. La comparación histórica usa la última salida por referencia marcada Arrendado o Vendido en el período comparable del año anterior. Puede incluir cierres de terceros. Se filtra por modalidad, tipo y barrio de la ficha. Falta el precio y el estrato originales de la salida.</p></details>
 </div>
-<div class="stock-box" data-panel31="6" hidden><div id="stock-activity"></div><p>Las cotizaciones enviadas, visitas realizadas y cierres atribuibles por inmueble requieren eventos conciliados. Una ficha sin consultas registradas puede tener poca exposición.</p>
+<div class="stock-box" data-panel31="6" hidden><details id="stock-prior316"><summary>Inventario disponible al corte · detalle por grupo y filtros generales</summary><div id="stock-activity"></div><p>Las cotizaciones enviadas, visitas realizadas y cierres atribuibles por inmueble requieren eventos conciliados. Una ficha sin consultas registradas puede tener poca exposición.</p>
 <label>Agrupar por<select id="stock-group"><option value="type">Tipo de inmueble</option><option value="zone">Barrio</option><option value="band">Rango en pesos</option><option value="route">Ruta</option><option value="stratum">Estrato</option></select></label>
 <details open><summary>Explorar inventario por la agrupación elegida</summary>
 <div class="scroll" style="max-height:365px"><table><thead><tr><th>Grupo</th><th>Inmuebles</th><th>Canon mediano COP</th><th>Venta mediana COP</th><th>Con consultas</th><th>Sin consultas</th><th>m² medianos</th></tr></thead><tbody id="stock-groups"></tbody></table></div>
 <p class="muted" id="stock-note"></p>
 </details>
 <details><summary>¿Cómo leer los rangos y las consultas?</summary><p>El canon excluye administración. Precios y características corresponden a la ficha disponible y pueden haber cambiado desde el corte. Los límites se calculan con el salario mínimo sin auxilio. En arriendo se usan 1, 2, 3, 5 y 10 salarios. En venta, 100, 200, 300, 500 y 1.000. Cada límite superior está incluido. Son segmentos de análisis comercial.</p>
-<p>Con consultas cuenta inmuebles con al menos una tarea vinculada durante el período. Un anuncio mixto puede recibir consultas de ambas líneas. Sin consultas puede indicar baja exposición, precio o poco tiempo publicado. No demuestra ausencia de demanda.</p></details>
+<p>Con consultas cuenta inmuebles con al menos una tarea vinculada durante el período. Un anuncio mixto puede recibir consultas de ambas líneas. Sin consultas puede indicar baja exposición, precio o poco tiempo publicado. No demuestra ausencia de demanda.</p></details></details>
 </div>
 <div class="stock-box" data-panel31="8" hidden><div class="nav31"><label>Filas <select id="stock-rows"></select></label><label>Columnas <select id="stock-columns"></select></label><label>Medida <select id="stock-measure"><option value="n">Inmuebles únicos</option><option value="pct">% del total filtrado</option></select></label></div><div id="stock-pivot"></div></div>
 <div class="stock-box" data-panel31="9" hidden>
@@ -193,7 +197,7 @@ const strategy=<?= json_encode($strategy,JSON_HEX_TAG|JSON_INVALID_UTF8_SUBSTITU
 <?php require __DIR__.'/inventario_retos.js'; ?>
 const defaultLine31=<?= json_encode($sales?'venta':'arriendo') ?>;
 const valueInfo314=<?= json_encode(['segments'=>\App\Services\InventoryValue::SEGMENTS,'metrics'=>\App\Services\InventoryValue::METRICS,'base'=>\App\Services\InventoryValue::BASE,'cut'=>$windowEnd,'readable'=>isset($valueRecords)],JSON_HEX_TAG) ?>;
-<?php require __DIR__.'/inventario_vigencia.js';require __DIR__.'/inventario_31.js';require __DIR__.'/inventario_comparables.js';require __DIR__.'/inventario_valor.js';require __DIR__.'/inventario_revision.js';require __DIR__.'/inventario_rotacion.js'; ?>
+<?php require __DIR__.'/inventario_vigencia.js';require __DIR__.'/inventario_31.js';require __DIR__.'/inventario_comparables.js';require __DIR__.'/inventario_valor.js';require __DIR__.'/inventario_revision.js';require __DIR__.'/inventario_rotacion.js';require __DIR__.'/inventario_productividad.js'; ?>
 select31(false);
 const mixGroups31=<?= json_encode(\App\Services\InventoryMix::GROUPS,JSON_HEX_TAG) ?>;
 const mixConfig31=<?= json_encode(['preview'=>!$windowEnd&&$year===2027&&!$m&&!empty($live['date'])&&!empty($live['units']),'date'=>$live['date']??null,'cut'=>$windowEnd,'readable'=>isset($mixRecords)],JSON_HEX_TAG) ?>;
