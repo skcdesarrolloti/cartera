@@ -123,9 +123,13 @@ if(!empty($teamTiming))foreach($tabs as $key=>$target){
 }
 foreach($tabs as $label=>$dest):?>
 <a <?= str_starts_with($dest,'#')?'':'data-route' ?> href="<?= $h($dest) ?>"><?= $h($label) ?></a>
+<?php if($label==='3. Oferta'&&!empty($marketGroups)): ?>
+<button type="button" id="open-competition" aria-haspopup="dialog" aria-controls="competition-scope">4. Competencia</button>
+<?php endif ?>
 <?php endforeach ?>
 </nav>
 <?php if(!empty($marketGroups)): ?>
+<?php require __DIR__.'/mercados_competencia.php'; ?>
 <style>
 main>.advisor-menu{overflow:visible}
 @media(max-width:899px),(max-height:719px){main>.advisor-menu{position:relative;z-index:5}}
