@@ -179,6 +179,29 @@ final class AdvisorReviewController
         $context=['year'=>$year,'advisor'=>$id,'periodo'=>$m];
         if($weekKey)$context['week']=$weekKey;
         $csrf=$_SESSION['advisor_review_csrf']??=bin2hex(random_bytes(32));
+        if($view==='month'&&!$supervision&&$r->query('qualityInfo')==='1'&&$r->query('kpiInfo')==='1'){
+            header('Cache-Control: private, no-store');
+            $editQuality=$manager&&$actor>0&&$year===2027;
+            $qualityKpi=true;
+            $qualityNotice=$r->query('qualityNotice','');
+            $save=$r->method()==='POST';
+            if($save&&(!$editQuality||!hash_equals($csrf,(string)$r->post('csrf',''))||$line!==$r->post('qualityLine'))){
+                http_response_code(403);return;
+            }
+            try{
+                $qualityBoard=new \App\Repositories\PromotionBoard($db,$area);
+                if($save){
+                    $qualityBoard->advisorQualityGoals($line,(array)$r->post('qualityGoals'),(int)$r->post('qualityVersion',-1),$actor);
+                    $qualityNotice='saved';
+                }else $qualityRecord=$qualityBoard->read()['advisorQuality'][2027][$line]??[];
+            }catch(\Throwable){$qualityNotice='failed';}
+            if($save){
+                header('Location: '.$url.'?'.http_build_query(['view'=>'month','year'=>2027,'month'=>$m,'line'=>$line,'advisor'=>$id,'qualityInfo'=>1,'kpiInfo'=>1,'qualityNotice'=>$qualityNotice]).'#kpi-calidad',true,303);
+                return;
+            }
+            require dirname(__DIR__).'/Views/finanzas/informe_asesores.php';
+            return;
+        }
         if($view==='month'&&!$supervision&&$r->method()==='GET'&&$r->query('qualityInfo')==='1'){
             header('Cache-Control: private, no-store');
             ReportReadSteps::begin($area);

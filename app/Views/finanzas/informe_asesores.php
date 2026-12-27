@@ -64,7 +64,7 @@ $intelModule=!empty($supervision)?'supervision':$view;
 require __DIR__.'/partials/intelligence_sidebar.php'; ?>
 <main>
 <?php require __DIR__.'/partials/asesor_menu.php'; ?>
-<?php if(isset($listingQuality)):require __DIR__.'/partials/asesor_calidad.php'; elseif(!empty($teamTiming)):?>
+<?php if(isset($qualityKpi)):require __DIR__.'/partials/asesor_kpi_calidad.php'; elseif(isset($listingQuality)):require __DIR__.'/partials/asesor_calidad.php'; elseif(!empty($teamTiming)):?>
 <section id="tiempos-equipo">
 <h2>Atención del equipo · Arriendos · <?= $m?$months[$m]:'Meses cerrados' ?> <?= $year ?></h2>
 <?php if(!empty($search['timingGroups'])):

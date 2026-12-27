@@ -1,5 +1,6 @@
 <?php $panel=$data['score'];$flow=$panel['totals']; ?>
 <h2>Evaluación integral · <?= $h($data['period']) ?></h2>
+<?php if(isset($qualityUrl)&&empty($supervision)): ?><p><a href="<?= $h($qualityUrl) ?>">KPI de calidad de la información · 2027</a></p><?php endif ?>
 <?php if(empty($panel['company'])): ?>
 <p>Compensación · 9 indicadores. Las dos conversiones acumuladas se muestran sin peso en el pago.</p>
 <div class="scroll"><table>

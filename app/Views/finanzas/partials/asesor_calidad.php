@@ -1,6 +1,7 @@
 <section id="calidad-informacion">
 <h2>Calidad de la información · <?= $sales?'Ventas':'Arriendos' ?> · <?= $h($team[$id]['name']??'Consolidado') ?></h2>
 <p>Informe interno para preparar la retroalimentación al consultor. La captura y la corrección corresponden al Dashboard Comercial. Se cruzan las captaciones registradas a nombre del consultor con la oferta del período. Cada inmueble cuenta una vez en la línea. El estado observado puede haber cambiado desde el ingreso.</p>
+<p><a href="<?= $h($qualityUrl) ?>">KPI de calidad y metas de la línea · 2027</a></p>
 <nav id="quality-sections"><?php foreach(['Diagnóstico por inmueble','Control antes de publicar','Justificación de precio'] as $index=>$title): ?><button type="button" aria-pressed="<?= $index?'false':'true' ?>"><?= $index+1 ?>. <?= $title ?></button><?php endforeach ?></nav>
 <style>#quality-sections [aria-pressed=true]{background:#006a64;color:white}#calidad-informacion [hidden]{display:none}</style>
 <div data-quality>

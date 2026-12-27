@@ -60,6 +60,11 @@ final class PromotionBoard
         return $rows;
     }
 
+    public function advisorQualityGoals(string $line,array $values,int $version,int $actor):void
+    {
+        $this->change(static fn(array $data)=>\App\Services\AdvisorQualityGoals::revise($data,$line,$values,$version,$actor));
+    }
+
     public function availabilityGoals(int $year,string $line,array $input,int $actor,int $version):void
     {
         if($year<2027||$actor<=0)throw new \InvalidArgumentException();
