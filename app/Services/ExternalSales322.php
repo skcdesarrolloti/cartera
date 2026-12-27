@@ -88,8 +88,9 @@ final class ExternalSales322
             $row[]=$id?($names[$id]??((int)($current['id']??0)===$id&&!empty($current['nombre'])?$current['nombre']:'Empleado #'.$id)):'Sin identificar';
             $row[]=$current['nombre']??null;
             $long=$wide[$u['ref']??'']??[];
+            $bothIds=!empty($p['ciclo_id'])&&!empty($long['ciclo_id']);
             $same=$cycle&&substr($long['hasta']??'',0,10)===$date&&
-                (!empty($p['ciclo_id'])&&$p['ciclo_id']===($long['ciclo_id']??null)||
+                ($bothIds?(string)$p['ciclo_id']===(string)$long['ciclo_id']:
                  !empty($p['inicio_ciclo'])&&$p['inicio_ciclo']===($long['inicio_ciclo']??null));
             $scope=$same?$long:$p;
             $portals=$scope['portales']??null;
