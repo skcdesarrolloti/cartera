@@ -75,6 +75,23 @@ function route32(){
 window.addEventListener('hashchange',()=>{
  if(['#invisible','#estrategia','#historico-demanda'].includes(location.hash))route32()
 })
+const history322=q32('history322')
+if(history322)history322.ontoggle=async()=>{
+ if(!history322.open||history322.dataset.loaded)return
+ const target=history322.querySelector('div')
+ history322.dataset.loaded='1'
+ const url=new URL(location.pathname,location.origin)
+ url.searchParams.set('view','markets')
+ url.searchParams.set('line','venta')
+ url.searchParams.set('historico322','1')
+ for(const [key,value] of new URLSearchParams(location.search))if(key.startsWith('projection['))url.searchParams.set(key,value)
+ try{
+  const res=await fetch(url,{cache:'no-store'})
+  const html=await res.text()
+  if(!res.ok||!html.trim().startsWith('<h3>Ventas · Histórico'))throw Error()
+  target.innerHTML=html
+ }catch{delete history322.dataset.loaded;target.textContent='No fue posible consultar el histórico. Cierre y abra este apartado para reintentar.'}
+}
 function explainBalance32(list){
  const status=q32('status32'),v=aggregate32(list)
  q32('count32').firstChild.textContent=op.value==='venta'?'Tareas':'Búsquedas'

@@ -82,7 +82,7 @@ final class OfferProjection
         return $cases;
     }
 
-    public static function estimate(array $row,array $pool,int $months,array $options):array
+    public static function estimate(array $row,array $pool,int $months,array $options,?float $monthlyDemand=null):array
     {
         $source='Regla provisional';
         $base=$row;
@@ -95,7 +95,7 @@ final class OfferProjection
         sort($days,SORT_NUMERIC);
         $n=count($days);
         $median=$n?($days[intdiv($n-1,2)]+$days[intdiv($n,2)])/2:null;
-        $monthly=$row['hits']/$months;
+        $monthly=$monthlyDemand??($row['hits']/$months);
         $rate=($base['closed']??0)/$base['hits'];
         $raw=$n>=$options['sample']?$monthly*$rate*$median/self::DAYS_PER_MONTH:$monthly/$options['fallback'];
         $uncapped=(int)ceil($raw*(1+$options['reserve']/100));

@@ -103,6 +103,17 @@ final class AdvisorReviewController
         }
         $m=(int)$r->query('month',$r->query('periodo',0));
         if($r->query('month')===null&&$r->query('periodo')===null&&in_array($view,['month','markets'],true))$m=StrategicObjectivesService::closedMonth($year);
+        if($r->query('historico322')==='1'){
+            if($view!=='markets'||!$manager||!$mayUpdate||$personalLine||$r->method()!=='GET'){http_response_code(403);return;}
+            header('Cache-Control: private, no-store');
+            header('Content-Type: text/html; charset=utf-8');
+            try{
+                $options322=\App\Services\OfferProjection::options((array)$r->query('projection',[]));
+                $report322=\App\Services\SalesHistory322::load($options322);
+            }catch(\Throwable $e){error_log('Histórico 322: '.get_class($e).' en '.$e->getLine());$report322=[];}
+            require dirname(__DIR__).'/Views/finanzas/partials/historico322.php';
+            return;
+        }
         if($supervision&&!$manager){http_response_code(403);echo 'Acceso reservado a Supervisión y Gerencia.';return;}
         if($personalLine&&($r->query('portalPdf')!==null||$r->query('guide')!==null||$r->query('pipeline')!==null)){http_response_code(403);return;}
         if(!$sales&&!$isMarket&&$year===2027){

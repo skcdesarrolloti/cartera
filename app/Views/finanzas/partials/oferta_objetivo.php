@@ -178,6 +178,10 @@ document.getElementById('projection-reset').onclick=()=>{
 <p id="models32" aria-live="polite"></p>
 <p><b style="color:#126342">● Verde · Perfil propio</b> con al menos <?= $forecastParams['sample'] ?> cierres fechados. <b style="color:#865200">● Amarillo · Referencia compartida</b> del mismo tipo y operación en todos los barrios. Verifique similitud de zona y precio. <b style="color:#ab2929">● Rojo · Provisional</b> sin muestra suficiente en ambas bases. Usamos las consultas mensuales divididas entre <?= $forecastParams['fallback'] ?>.</p>
 <p>El color indica el origen de la evidencia, no una probabilidad de acierto. Una muestra pequeña o un único anuncio requieren revisión. Sin base queda fuera del cálculo.</p>
+<?php if(!empty($manager)&&empty($personalLine)&&$year===2027&&!$m&&$historyYear===2026): ?>
+<details data-source="venta" hidden id="history322"><summary>Histórico de ventas · SKC y terceros · Comparar la oferta de 2027</summary>
+<div aria-live="polite">Consultando cierres y cobertura de ventas…</div></details>
+<?php endif ?>
 <details><summary>¿Qué cambia si ajustamos los cuatro parámetros?</summary>
 <p>Se modifica un solo valor por fila sobre la selección actual. Compare los cupos objetivo y cuántos perfiles conservan evidencia propia. Esta prueba no modifica las metas.</p>
 <div class="projection-scroll"><table class="plan-table"><thead><tr><th>Parámetro</th><th>Actual → prueba</th><th>Perfiles</th><th>Con base propia</th><th>Cupos objetivo</th><th>Variación en cupos</th></tr></thead><tbody id="trials32">
