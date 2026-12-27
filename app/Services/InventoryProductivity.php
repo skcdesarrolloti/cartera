@@ -23,7 +23,14 @@ final class InventoryProductivity
             if($code!=='')$codes[$code][$ref]=true;
             $active=($r['situacion_al_corte']??null)==='disponible';
             $days=empty($r['dias_publicado']['incierto'])?self::countOf($r['dias_publicado']['dias']??null):null;
-            if(!$active&&!$days)continue;
+            $published=$active||$days>0;
+            foreach($r['intervalos']??[] as $span){
+                $lo=substr((string)($span['inicio']??''),0,10);
+                $hi=empty($span['fin_desconocido'])?substr((string)($span['fin']??''),0,10):'';
+                if(($lo>=$from&&$lo<=$end)||($hi>=$from&&$hi<=$end)||
+                    ($lo&&$lo<$from&&($hi>$end||(!$hi&&!empty($span['vigente'])))))$published=true;
+            }
+            if(!$published)continue;
             $since=$p['desde']??'';
             $until=$p['hasta']??'';
             $valid=$since>=$from&&$until<=$end&&$since<=$until;
@@ -62,7 +69,7 @@ final class InventoryProductivity
                 $n++;
             }
             $total=count($project['rows']);
-            $summary[$key]=['total'=>$total,'matched'=>$n,'complete'=>$project['complete']&&$n===$total&&count($links)===$total,
+            $summary[$key]=['total'=>$total,'matched'=>$n,'complete'=>$project['complete']&&!$project['unconfirmed']&&$n===$total&&count($links)===$total,
                 'reconciled'=>$project['complete'],'excluded'=>$project['unconfirmed']];
         }
         return ['from'=>$from,'end'=>$end,'rows'=>array_values($items),'summary'=>$summary,'conflicts'=>count($conflict)];
