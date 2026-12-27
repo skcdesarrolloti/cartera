@@ -11,7 +11,6 @@ foreach($needs as [$zones,$type,$limit,$state,$quantity,$matches,$missing]){
     $volumes[$action]+=$quantity;
     $work[]=[$action,$zones,$type,$limit,$quantity,$matches,$state];
 }
-$signals=array_filter($insight['signals']??[],static fn($r)=>$r[3]>=3&&$r[5]!==null&&$r[5]<=2);
 ?>
 <h3>Prioridades de hoy</h3>
 <?php if($work): ?>
@@ -30,13 +29,5 @@ $signals=array_filter($insight['signals']??[],static fn($r)=>$r[3]>=3&&$r[5]!==n
 });</script>
 <?php elseif(!empty($coverage['n'])): ?>
 <p class="warn">Faltan preferencias explícitas de barrio y tipo. Pide a los consultores confirmar la zona y el presupuesto antes de pautar.</p>
-<?php endif ?>
-<?php if($signals): ?>
-<h3>Validar con Comercial · anuncios con pocas alternativas</h3>
-<p>Tres o más tareas y hasta dos opciones actuales. La zona del anuncio es una pista, no una preferencia confirmada. No sumar estas consultas a los pedidos.</p>
-<div class="scroll"><table><tr><th>Negocio</th><th>Zona del anuncio</th><th>Tipo</th><th>Tareas</th><th>Opciones hoy</th></tr>
-<?php foreach(array_slice($signals,0,5) as [$op,$zone,$kind,$hits,,$qty]): ?>
-<tr><td><?= $h(ucfirst($op)) ?></td><td><?= $h($zone) ?></td><td><?= $h($kind) ?></td><td><?= $hits ?></td><td><?= $qty ?></td></tr>
-<?php endforeach ?></table></div>
 <?php endif ?>
 <nav><a class="btn" href="#origenes">Elegir canal de captación</a> <a class="btn" href="#solicitudes">Revisar solicitudes y compromisos</a></nav>

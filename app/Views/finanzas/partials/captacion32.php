@@ -29,6 +29,10 @@ foreach($strategy32['exits']??[] as $exit){
 #objetivo-oferta .pivot32 td{white-space:nowrap}
 #objetivo-oferta #segment-filters{display:flex;flex-wrap:wrap;align-items:end;gap:10px}
 #objetivo-oferta select{max-width:100%}
+#objetivo-oferta .subnav32 button{background:white;border:1px solid #aacbdc;font-weight:500}
+#objetivo-oferta .subnav32 button[aria-pressed=true]{background:#124e79;color:white}
+#objetivo-oferta #type-plan th{white-space:normal;vertical-align:top}
+#objetivo-oferta #type-plan th button{border-radius:50%;padding:0;min-height:21px;width:21px;background:white}
 </style>
 <nav class="nav32" id="lines32" aria-label="Operación de captación">
 <button type="button" data-line32="arriendo">Arriendos</button>

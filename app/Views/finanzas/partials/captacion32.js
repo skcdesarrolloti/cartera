@@ -57,20 +57,68 @@ function pivot32(){
  values.push(['Total',...names.map(b=>cols.get(b)),aggregate32(selected32)[k]])
  table32(target,[axes32[x]+' / '+axes32[y],...names,'Total'],values)
 }
+const savedView32=url32.searchParams.get('sub32')
+let balanceView32=['requests','history','method'].includes(savedView32)?savedView32:'balance'
+let netView32=savedView32==='weekly'?'weekly':'net'
+function current32(){return page32==='2'?balanceView32:page32==='7'?netView32:''}
+function route32(){
+ const hash=location.hash
+ if(hash==='#invisible'){page32='7';netView32='weekly'}
+ if(hash==='#estrategia'||hash==='#historico-demanda'){
+  page32='2';balanceView32=hash==='#estrategia'?'requests':'history'
+ }
+ if(['#invisible','#estrategia','#historico-demanda'].includes(hash)){
+  history.replaceState(history.state,'',location.pathname+location.search+'#objetivo-oferta')
+ }
+ render()
+}
+window.addEventListener('hashchange',()=>{
+ if(['#invisible','#estrategia','#historico-demanda'].includes(location.hash))route32()
+})
+function explainBalance32(list){
+ const status=q32('status32'),v=aggregate32(list)
+ q32('count32').firstChild.textContent=op.value==='venta'?'Tareas':'Búsquedas'
+ if(!list.length){status.textContent='';q32('models32').textContent='Sin perfiles estimables para esta selección.';return}
+ const pct=v.goal?(100*v.covered/v.goal).toLocaleString('es-CO',{maximumFractionDigits:1})+' %':'—'
+ const known=list.every(r=>profile32(r).known)
+ const counts=new Map()
+ for(const r of list){
+  const n=profile32(r).check,d=r.dataset
+  if(!n)continue
+  const pending=+d.gap + +d.verify - profile32(r).first
+  if(pending)counts.set(d.reason,(counts.get(d.reason)||0)+pending)
+  if(n>pending)counts.set('Verificar habilitación comercial',(counts.get('Verificar habilitación comercial')||0)+n-pending)
+ }
+ status.textContent=list.length+' perfiles · '+(known?v.covered+' de '+v.goal+' cupos cubiertos hoy ('+pct+').':'Cobertura pendiente de conciliar.')+' '+(v.check?'Por validar · '+[...counts].map(([k,n])=>k+' ('+n+')').join(' · ')+'.':'Sin cupos por validar.')
+ const model=q32('models32');model.textContent=''
+ const sources=new Map()
+ for(const r of list)sources.set(r.dataset.model,(sources.get(r.dataset.model)||0)+1)
+ model.textContent='Perfiles por método · '+[...sources].map(([k,n])=>k+' ('+n+')').join(' · ')+'.'
+}
+for(const b of box.querySelectorAll('[data-view32]'))b.onclick=()=>{
+ if(page32==='2')balanceView32=b.dataset.view32
+ else netView32=b.dataset.view32
+ display32()
+}
 function display32(){
  const opName=op.value==='venta'?'Ventas':'Arriendos'
  box.querySelector('#forecast-line').textContent='· '+opName
  for(const b of box.querySelectorAll('[data-line32]'))b.setAttribute('aria-pressed',String(b.dataset.line32===op.value))
  for(const b of box.querySelectorAll('[data-tab32]'))b.setAttribute('aria-pressed',String(b.dataset.tab32===page32))
  for(const el of box.querySelectorAll('[data-page32]'))el.hidden=el.dataset.page32!==page32
+ const sub=current32()
+ for(const el of box.querySelectorAll('[data-sub32]'))el.hidden=el.dataset.sub32!==sub
+ for(const b of box.querySelectorAll('[data-view32]'))b.setAttribute('aria-pressed',String(b.dataset.view32===sub))
+ for(const el of box.querySelectorAll('[data-weekly]'))el.hidden=el.dataset.weekly!==op.value
  if(location.hash==='#objetivo-oferta'){
   const u=new URL(location.href)
   u.searchParams.set('tab32',page32);u.searchParams.set('operation',op.value)
+  if(sub)u.searchParams.set('sub32',sub);else u.searchParams.delete('sub32')
   history.replaceState(history.state,'',u)
  }
  if(page32==='4')exitTable32()
  if(!q32('segment-filters'))return
- q32('segment-filters').hidden=['1','4'].includes(page32)
+ q32('segment-filters').hidden=['1','4'].includes(page32)||['requests','history','weekly'].includes(sub)
  const a=aggregate32(selected32),data=selected32.map(r=>({...r.dataset,...profile32(r)}))
  const noData='Sin perfiles estimables para esta selección.'
  const warning=data.some(d=>!d.known)?' Falta el corte de disponibilidad. Los cupos sin confirmar quedan por validar.':''
@@ -86,7 +134,7 @@ function display32(){
   target.textContent=groups.length?'Selección por estrato o tipo de inmueble. Verifique la destinación de la ficha antes de clasificarla como comercial.':data.length?'Sin perfiles de estratos altos o tipos comerciales en esta selección.':noData
   if(groups.length)table32(target,['Barrio','Tipo','Estrato o uso','Precio COP','Consultas','Objetivo','Cubiertos hoy','Por recuperar','Captar primero','Por validar'],groups.map(d=>[d.zone,d.type,d.stratum,d.price,d.hits,d.goal,d.covered,d.restore,d.first,d.check]))
  }
- if(page32==='7'){
+ if(sub==='net'){
   const target=q32('net32')
   target.textContent=data.length?'Captar primero · '+a.first+' = '+a.goal+' (objetivo) − '+a.covered+' (cobertura actual) − '+a.restore+' (posible recuperación) − '+a.check+' (por validar).'+warning:noData
   if(data.length){

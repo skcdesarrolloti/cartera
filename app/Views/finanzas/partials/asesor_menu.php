@@ -163,7 +163,6 @@ main>.advisor-menu{overflow:visible}
 <?php endif ?>
 <?php if($view==='markets'):?>
 <nav id="market-links" style="display:flex;flex-wrap:wrap;gap:6px 18px;padding:10px 4px;font-size:.9rem">
-<span data-tab="objetivo-oferta" hidden><a href="#objetivo-oferta">Necesidades futuras</a> · <a href="#invisible">Informe semanal de captación</a> · <a href="#estrategia">Solicitudes y cobertura</a> · <a href="#historico-demanda">Cobertura histórica de la oferta</a></span>
 <span data-tab="inventario" hidden><a href="<?= $h((!empty($inventoryOnly)?'':$to('markets').'&focus=inventory').'#valor-oferta') ?>">3.4 Valoración y preparación</a></span>
 <span data-tab="valor-oferta" hidden><a href="<?= $h($base.\App\Controllers\RentalDemandController::PATH.'?'.http_build_query(['view'=>'precios','year'=>$year,'month'=>$period,'advisor'=>0,'origin'=>'markets','backAdvisor'=>$selectedAdvisor,'backLine'=>$line])) ?>">Inteligencia de precios de arriendo</a></span>
 <?php if(!empty($canDiagnose)&&empty($portalOnly)):?><span data-tab="mercado-canales" hidden><a href="#portales">Diagnóstico de portales</a> · <a href="#cupos">Cupos</a></span><?php endif ?>
@@ -299,6 +298,8 @@ main>.advisor-menu{overflow:visible}
    }
    if(<?= json_encode($view==='markets') ?>){
      document.querySelectorAll('#market-links [data-tab]').forEach(el=>el.hidden=el.dataset.tab!==panel);
+     const links32=document.getElementById('market-links');
+     if(links32)links32.style.display=links32.querySelector('[data-tab]:not([hidden])')?'flex':'none';
      document.querySelectorAll('main > section[id]').forEach(el=>{
        el.hidden=(aliases[el.id]||el.id)!==panel;
      });
