@@ -11,7 +11,7 @@ final class SalesHistory322
 
     private static function coverage(int $year,int $last):array
     {
-        return ['route'=>'reportes/oferta/cobertura','desde'=>"$year-01-01",'fecha_corte'=>(new \DateTimeImmutable("$year-$last-01"))->format('Y-m-t'),'incluir_inmuebles'=>1,'tipo_negocio'=>'Venta'];
+        return ['route'=>'reportes/oferta/cobertura','desde'=>"$year-01-01",'fecha_corte'=>(new \DateTimeImmutable("$year-$last-01"))->format('Y-m-t'),'incluir_inmuebles'=>1];
     }
 
     public static function load(array $options):array
@@ -23,21 +23,21 @@ final class SalesHistory322
         $data=AdvisorReview::readSeries($queries);
         $base=$data['base']??[];
         $meta=$base['cobertura_historica']??$base['corte']['cobertura_historica']??[];
-        $first=2023;
+        $first=2022;
         foreach(['historial_del_inmueble_desde','despublicaciones_desde','sin_datos_antes_de'] as $field){
             $y=(int)substr((string)($meta[$field]??''),0,4);
             if($y>=2000&&$y<$first)$first=$y;
         }
-        foreach(array_chunk(range(2022,min(2022,$first)),4) as $chunk){
+        foreach(array_chunk(range(2022,$first),4) as $chunk){
             $q=[];
             foreach($chunk as $y)$q[$y]=self::sales($y,12);
             $data+=AdvisorReview::readSeries($q);
         }
-        $years=[];$seen=[];$coverage=[];$first=min(2022,$first);
+        $years=[];$seen=[];$coverage=[];
         foreach(range(2026,$first) as $year){
             $record=self::extract($data[$year]??[],$year,$year===2026?$last:12,$seen);
             $years[$year]=$record;
-            if($year!==2026 && !empty($record['confirmed']))$coverage[$year]=self::coverage($year,12);
+
         }
         // If prior closings exist, include exposure for intervening years with no sales too.
         if(array_sum(array_column($years,'confirmed'))>0){
@@ -48,7 +48,7 @@ final class SalesHistory322
         $samples=[];
         foreach($sources as $year=>$source){
             $q=self::coverage($year,$year===2026?$last:12);
-            if(($source['corte']['fecha']??'')!==$q['fecha_corte']||($source['corte']['ventana_desde']??'')!==$q['desde'])continue;
+            if(substr($source['corte']['fecha']??'',0,10)!==$q['fecha_corte']||substr($source['corte']['ventana_desde']??'',0,10)!==$q['desde'])continue;
             $inv=MarketInventory::inventory($source,$options);
             if(!$inv)continue;
             $samples[$year]=self::sample($inv['segments'],$years[$year]['deals']??[]);

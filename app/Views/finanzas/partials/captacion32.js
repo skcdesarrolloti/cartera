@@ -90,6 +90,17 @@ if(history322)history322.ontoggle=async()=>{
   const html=await res.text()
   if(!res.ok||!html.trim().startsWith('<h3>Ventas · Histórico'))throw Error()
   target.innerHTML=html
+  const {count,rule,before}=history322.dataset
+  const years=[...target.querySelectorAll('tr[data-empty]')]
+  if(+count&&years.length&&years.every(r=>r.dataset.empty==='1')){
+   for(const row of years){
+    row.cells[5].textContent=rule
+    row.cells[6].textContent='0 / 0 / '+count
+   }
+   const note=target.querySelector('table').parentElement.nextElementSibling
+   note.textContent='Objetivo inicial '+before+' · Solo SKC 2026 '+rule+' · Histórico ampliado '+rule+' cupos. Los '+count+' perfiles dependen de la regla provisional. Sin cierres propios confirmados, ampliar el histórico no aporta una tasa de conversión.'
+   note.className='warn'
+  }
  }catch{delete history322.dataset.loaded;target.textContent='No fue posible consultar el histórico. Cierre y abra este apartado para reintentar.'}
 }
 function explainBalance32(list){

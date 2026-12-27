@@ -1,9 +1,9 @@
 <?php if(empty($report322['years'])): ?><p>No se pudo verificar el histórico de ventas. Vuelva a consultar desde el balance.</p><?php return; endif ?>
 <h3>Ventas · Histórico para la oferta objetivo de 2027</h3>
-<p>2026 incluye los primeros <?= (int)$report322['last'] ?> meses cerrados. Los años anteriores son completos. Cada fila añade un año al cálculo, sin aumentar la demanda mensual de 2026. El guion indica información sin verificar.</p>
+<p>2026 incluye los primeros <?= (int)$report322['last'] ?> meses cerrados. Los años anteriores son completos. Los conteos son anuales. Cada fila añade un año al cálculo, sin aumentar la demanda mensual de 2026. El guion indica información sin verificar.</p>
 <div class="projection-scroll"><table class="plan-table"><thead><tr><th>Año</th><th>SKC confirmadas</th><th>SKC sin confirmar</th><th>De terceros</th><th>Por conciliar</th><th>Objetivo acumulado</th><th>Perfiles con base propia / compartida / provisional</th></tr></thead><tbody>
-<?php foreach($report322['years'] as $y=>$a): $z=$report322['result'][$y]??null; ?>
-<tr><th><?= (int)$y ?></th><?php foreach(['confirmed','unsigned','outside','pending'] as $k): ?><td><?= $a[$k]??'—' ?></td><?php endforeach ?>
+<?php $empty322=true; foreach($report322['years'] as $y=>$a): $z=$report322['result'][$y]??null; $empty322=$empty322&&($a['confirmed']??null)===0; ?>
+<tr data-empty="<?= (int)$empty322 ?>"><th><?= (int)$y ?></th><?php foreach(['confirmed','unsigned','outside','pending'] as $k): ?><td><?= $a[$k]??'—' ?></td><?php endforeach ?>
 <td><?= $z['goal']??'—' ?></td><td><?= $z?implode(' / ',[$z['own'],$z['shared'],$z['fallback']]):'—' ?></td></tr>
 <?php endforeach ?></tbody></table></div>
 <?php $final322=$report322['result']?array_slice($report322['result'],-1,1,true):[]; ?>
