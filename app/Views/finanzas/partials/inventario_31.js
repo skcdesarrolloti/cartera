@@ -82,22 +82,7 @@ function report31(rows,base,bandOf){
  for(const id of ['commerce','high','gain'])$(id).closest('label').hidden=sales
  if(sales)$('outlook').textContent=strategy.plan?.sales?'Presupuesto de ventas · '+money(strategy.plan.sales):'Presupuesto de ventas pendiente para el período.'
 
- const mix=Number($('mixed').value),commerce=Number($('adshare').value)
- const evolution=$('evolution');evolution.replaceChildren()
- const caption=document.createElement('p')
- caption.textContent='Composición propuesta · '+lineNames31[line31]+'. Se usa la línea completa, sin filtros de ficha. Los porcentajes propuestos son editables.'
- evolution.append(caption)
- if(base.length){
-   const t=document.createElement('table')
-   for(const cells of [['Destinación','Al corte','Escenario','Brecha por cubrir (puntos)'],...Object.entries({Vivienda:100-mix-commerce,Comercio:commerce,Mixto:mix}).map(([name,goal])=>{
-     const n=base.filter(r=>r.use===name).length
-     return [name,pct(n,base.length),goal+' %', (goal-100*n/base.length).toLocaleString('es-CO',{maximumFractionDigits:1})]
-   })]){
-     const tr=t.insertRow()
-     for(const cell of cells){const td=document.createElement(tr.rowIndex?'td':'th');td.textContent=cell;tr.append(td)}
-   }
-   const box=document.createElement('div');box.className='scroll';box.append(t);evolution.append(box)
- }
+ mixRows31=rows;drawMix31()
  const dim=k=>r=>{
    if(k==='area')return !(r.area>0)?'Sin área':r.area<50?'< 50 m²':r.area<80?'50 a < 80 m²':r.area<120?'80 a < 120 m²':'≥ 120 m²'
    if(k==='mode')return {arriendo:'Arriendo',venta:'Venta',mixta:'Arriendo y venta'}[r.mode]

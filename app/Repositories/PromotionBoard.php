@@ -60,6 +60,18 @@ final class PromotionBoard
         return $rows;
     }
 
+    public function inventoryMix(string $line,array $input,int $actor,int $version):void
+    {
+        if(!in_array($line,['arriendo','venta'],true)||$actor<=0)throw new \InvalidArgumentException();
+        $year=\App\Services\InventoryMix::YEAR;
+        $values=\App\Services\InventoryMix::validate($input);
+        $this->change(function($data)use($year,$line,$values,$actor,$version){
+            if(($data['mix31'][$year][$line]['version']??0)!==$version)throw new \RuntimeException();
+            $data['mix31'][$year][$line]=['values'=>$values,'version'=>$version+1,'actor'=>$actor,'updated'=>date('c')];
+            return $data;
+        });
+    }
+
     public function pilotGoals(int $year,string $line,array $input,int $actor,int $version):void
     {
         $values=\App\Services\MarketPilot::goals($line,$input);

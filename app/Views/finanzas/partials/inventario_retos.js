@@ -109,10 +109,7 @@ function showStrategy(rows,mode){
  const total=sum(mix.map(([,r])=>r.n)),budget=plan.rent;
  const commercial=Math.round((budget||0)*param('commerce')/100),res=(budget||0)-commercial;
  const uses=strategy.uses||{},published=strategy.published||{};
- const targetShare=param('adshare');
  $('outlook').textContent=(budget?fmt(budget)+' entregas de arriendo · '+Math.ceil(res*param('high')/100)+' viviendas en estratos 5 y 6 como mínimo.':'Presupuesto de entregas pendiente.')+(line31!=='arriendo'&&plan.sales?' Ventas · '+cop(plan.sales)+'.':'');
- const adTargets={Vivienda:100-targetShare-param('mixed'),Comercio:targetShare,Mixto:param('mixed')};
- note('useplan','Oferta publicada · '+adTargets.Vivienda+' % vivienda, '+targetShare+' % comercio y '+adTargets.Mixto+' % uso mixto. Propuesta para validar con la rotación y la demanda.');
  if(budget){
    table('useplan','Destinación de arriendos|Entregas objetivo|Participación resultante', [['Vivienda',res,pct(res,budget)],['Comercio',commercial,pct(commercial,budget)]]);
    note('useplan','Escenario de entregas en dos usos. Se redondea comercio al entero más cercano y se asigna el resto a vivienda. El escenario de anuncios incluye también uso mixto.');
@@ -124,8 +121,7 @@ function showStrategy(rows,mode){
      const labels=[...new Set(Object.values(published).flatMap(g=>Object.keys(g)))];
      const all=labels.map(use=>[use,...channels.map(([k])=>published[k][use]||0)]);
      const n=sum(all.map(a=>sum(a.slice(1))));
-     table('published','Destinación|Solo arriendo|Solo venta|Arriendo y venta|Anuncios|Peso|Reto',all.map(a=>[...a,sum(a.slice(1)),pct(sum(a.slice(1)),n),adTargets[a[0]]!=null?adTargets[a[0]]+' %':'—']));
-     note('published','Sobre '+n+' anuncios, el '+targetShare+' % equivaldría a '+Math.ceil(n*targetShare/100)+' comerciales si el total se mantuviera. Es una simulación de composición, no una cuota de captaciones.');
+     table('published','Destinación|Solo arriendo|Solo venta|Arriendo y venta|Anuncios|Peso',all.map(a=>[...a,sum(a.slice(1)),pct(sum(a.slice(1)),n)]));
    }else note('published','Pendiente de conciliación por destinación.');
  }
  if(line31==='all'&&plan.sales>0)note('goals','Ventas · presupuesto '+cop(plan.sales)+'. Revisar áreas, vigencia y comparables antes de fijar metas de precio por tipo. El precio publicado no equivale al precio de cierre.');

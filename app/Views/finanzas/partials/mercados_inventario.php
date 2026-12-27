@@ -34,7 +34,7 @@ $periodName=$m?$months[$m].' '.$year:(string)$year;
 <?php else:?>
 <p>Inventario al <?= $h($windowEnd) ?> · Consultas desde <?= $h($strategy['windowStart']) ?>. La antigüedad puede comenzar antes del período.</p>
 <?php endif ?>
-<div data-panel31="7" hidden><div id="stock-evolution"></div>
+<div data-panel31="7" hidden>
 <div class="stock-box">
 <h3>Metas propuestas · Empresa · <?= $h($periodName) ?></h3>
 <p id="stock-outlook"></p>
@@ -52,8 +52,6 @@ $periodName=$m?$months[$m].' '.$year:(string)$year;
 <label>Precio máximo de venta COP<input id="stock-upper" type="number" style="width:145px" min="1" value="350000000"></label>
 <?php endif ?>
 <label>Comercio en entregas (%)<input id="stock-commerce" type="number" min="0" max="100" value="30"></label>
-<label>Comercio en anuncios (%)<input id="stock-adshare" type="number" min="0" max="100" value="35"></label>
-<label>Uso mixto en anuncios (%)<input id="stock-mixed" type="number" min="0" max="100" value="12"></label>
 <label>Reducir oferta envejecida (%)<input id="stock-reduce" type="number" min="0" max="100" value="20"></label>
 <?php foreach(['high'=>['Vivienda entregada en estratos 5 y 6 (%)',20,100],'gain'=>['Mejora del canon (%)',5,100],'speed'=>['Reducir días en vitrina (%)',10,100],'limit'=>['Revisar desde (días)',180,3650],'fresh'=>['Actualizar ficha cada (días)',90,3650],'sample'=>['Mínimo de casos',5,1000]] as $key=>[$text,$default,$max]):?>
 <label><?= $text ?><input id="stock-<?= $key ?>" type="number" min="<?= in_array($key,['gain','speed','high'])?0:1 ?>" max="<?= $max ?>" value="<?= $default ?>"></label>
@@ -86,11 +84,6 @@ $periodName=$m?$months[$m].' '.$year:(string)$year;
 </div>
 </details>
 <p id="stock-summary" aria-live="polite"></p>
-<div class="stock-box" data-panel31="2" hidden>
-<div id="stock-quality"></div>
-<div id="stock-composition"></div>
-<details open><summary>Participación por estrato y uso dentro de cada tipo</summary><div id="stock-mix"></div></details>
-</div>
 <div class="stock-box" data-panel31="3" hidden><div id="stock-validity"></div><p>El estado de cotización y los motivos de bloqueo por fecha quedan pendientes de conciliación. Una publicación visible puede requerir validación.</p><a href="https://sucasainmobiliaria.com.co/dashboard-comercial/public/index.php?tab=inmuebles&amp;property_subtab=publicos">Consultar inmuebles públicos en Comercial</a></div>
 <div class="stock-box" data-panel31="4" hidden>
 <nav><a id="stock-rates" class="btn" href="?view=markets&amp;focus=demand&amp;line=<?= $sales?'venta':'arriendo' ?>&amp;year=<?= (int)$year ?>&amp;month=<?= (int)$m ?>#oferta-segmentos">Comparar por estrato, área y valor por m²</a></nav>
@@ -122,6 +115,7 @@ $periodName=$m?$months[$m].' '.$year:(string)$year;
 <p>Comparar el tiempo de las salidas con el de los anuncios activos orienta la revisión. No predice el plazo de cierre. La falta de consultas durante la ventana seleccionada tampoco demuestra sobreprecio. Verifica comparables, área, ubicación y condiciones con el propietario.</p></details>
 </div>
 </div>
+<?php require __DIR__.'/inventario_composicion.php'; ?>
 </section>
 <section id="valor-oferta" hidden>
 <h2>3.4 Valoración y preparación del inmueble</h2>
@@ -172,6 +166,9 @@ const strategy=<?= json_encode($strategy,JSON_HEX_TAG|JSON_INVALID_UTF8_SUBSTITU
 <?php require __DIR__.'/inventario_retos.js'; ?>
 const defaultLine31=<?= json_encode($sales?'venta':'arriendo') ?>;
 <?php require __DIR__.'/inventario_31.js'; ?>
+const mixGroups31=<?= json_encode(\App\Services\InventoryMix::GROUPS,JSON_HEX_TAG) ?>;
+const mixConfig31=<?= json_encode(['preview'=>!$windowEnd&&$year===2027&&!$m&&!empty($live['date'])&&!empty($live['units']),'date'=>$live['date']??null,'cut'=>$windowEnd,'readable'=>isset($mixRecords)],JSON_HEX_TAG) ?>;
+<?php require __DIR__.'/inventario_composicion.js'; ?>
 function render(){
  const rows=inventoryLine(catalog,line31);
  const minimum=<?=  json_encode($minimum) ?>;
@@ -227,10 +224,6 @@ if($('scenario'))$('scenario').onchange=render;
 $('controls').addEventListener('change',render);
 $('params').addEventListener('change',e=>{
  if(!e.target.value||!e.target.checkValidity())e.target.value=e.target.defaultValue;
- if(+$('adshare').value + +$('mixed').value>100){
-   const other=e.target===$('mixed')?$('adshare'):$('mixed');
-   e.target.value=100-Number(other.value);
- }
  if(e.target===$('gain')&&$('scenario'))$('scenario').value='trend';
  render();
 });

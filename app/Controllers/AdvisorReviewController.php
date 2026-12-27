@@ -174,6 +174,28 @@ final class AdvisorReviewController
         $context=['year'=>$year,'advisor'=>$id,'periodo'=>$m];
         if($weekKey)$context['week']=$weekKey;
         $csrf=$_SESSION['advisor_review_csrf']??=bin2hex(random_bytes(32));
+        if($view==='markets'&&$mayUpdate&&!$personalLine){
+            $saveMix=$r->method()==='POST'&&$r->post('saveMix31')==='1';
+            $mixYear=\App\Services\InventoryMix::YEAR;
+            if($saveMix&&(!$manager||!$actor||$r->query('focus')!=='inventory'||!hash_equals($csrf,(string)$r->post('csrf','')))){
+                http_response_code(403);return;
+            }
+            if($saveMix||($r->method()==='GET'&&in_array($r->query('focus',''),['','inventory'],true))){
+                $mixRecords=null;
+                $mixNotice=$r->query('mixNotice','');
+                try{
+                    $mixRepo=new \App\Repositories\PromotionBoard($db,$area);
+                    if($saveMix){
+                        $mixRepo->inventoryMix($line,(array)$r->post('mix31'),$actor,(int)$r->post('version31',-1));
+                        $mixNotice='saved';
+                    }else $mixRecords=$mixRepo->read()['mix31'][$mixYear]??[];
+                }catch(\Throwable){$mixNotice=$saveMix?'failed':'unavailable';}
+                if($saveMix){
+                    header('Location: '.$url.'?'.http_build_query(['view'=>'markets','focus'=>'inventory','line'=>$line,'year'=>$year,'month'=>$m,'tab31'=>7,'mixNotice'=>$mixNotice]).'#inventario',true,303);
+                    return;
+                }
+            }
+        }
         if($r->method()==='POST'&&$r->post('saveBenefit')==='1'){
             header('Cache-Control: no-store');
             header('Content-Type: application/json; charset=utf-8');
