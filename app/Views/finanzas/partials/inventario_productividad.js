@@ -48,7 +48,6 @@ function draw316(){
  const ready316=!!p?.rows&&p.end===strategy.referenceDate&&catalog.length>0
  $('leadLabel316').replaceChildren()
  $('method316').hidden=$('leadLabel316').hidden=!silent||!ready316
- $('diagnosis316').closest('p').hidden=!!(silent&&all&&ready316&&p.from==='2026-01-01')
  const cases=part316==='cases',cross=cases||part316==='detail'
  $('guide316').hidden=$('caseLabel316').hidden=$('bandLabel316').hidden=!cross
  const ref=new URL($('ref316').href)
@@ -61,6 +60,7 @@ function draw316(){
  $('quality316').hidden=!quality
  $('filters316').hidden=goal||quality||!p?.rows
  for(const b of $('nav316').querySelectorAll('button')){
+  if(b.dataset.part316==='silent')b.textContent=p?.rows?'Diagnóstico 1–7 · Sin consultas ni cotizaciones':'Diagnóstico 1–7 · Consolidado 2026'
   b.hidden=!p?.rows&&!['quality','silent'].includes(b.dataset.part316)
   b.setAttribute('aria-pressed',String(b.dataset.part316===part316))
  }
@@ -149,7 +149,7 @@ function draw316(){
 for(const i of [1,2,3,4,5,6,0])$('case316').add(new Option(cases316[i][0],String(i)))
 bands316.forEach((v,i)=>$('band316').add(new Option(v,String(i))))
 for(const b of $('nav316').querySelectorAll('button'))b.onclick=()=>{
- if(b.dataset.part316==='silent'&&!strategy.productivity?.rows){$('diagnosis316').click();return}
+ if(b.dataset.part316==='silent'&&!strategy.productivity?.rows){const u=new URL($('ref316').href);u.searchParams.set('part316','silent');u.searchParams.set('line31','all');location.assign(u);return}
  part316=b.dataset.part316
  const url=new URL(location.href)
  if(part316==='silent')url.searchParams.set('part316','silent')

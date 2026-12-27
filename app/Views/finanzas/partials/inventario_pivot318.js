@@ -25,6 +25,7 @@ const axes318=['rows','row2318','columns','col2318'].map($)
 const filters318=new Map(),measure318=$('measure')
 let data318=[],line318='',csv318=[]
 const help318={
+ compare:'Cada fila muestra medianas y el CV de precios por m². Compare por barrio, tipo, estrato, área, destinación o amoblamiento. Oferta cuenta fichas y cierres cuenta negocios ejecutados, no necesariamente los mismos inmuebles. Los valores son nominales. Un grupo con pocos casos solo orienta. El guion indica falta de información.',
  n:'Una ficha por referencia dentro de la selección.',
  pct:'Fichas de la celda divididas por todas las fichas filtradas.',
  amount:'Valor central del canon mensual en arriendo o del precio pedido en venta. Solo valores positivos.',
@@ -91,6 +92,7 @@ function draw318(){
  const rows=data318.filter(r=>active.every(([key,s])=>s.has(r.labels[key])))
  const keys=axes318.map(a=>a.value),x=keys.slice(0,2).filter(Boolean),y=keys.slice(2).filter(Boolean)
  if(new Set([...x,...y]).size!==x.length+y.length){status.textContent='Elija características distintas para cada eje.';return}
+ if(k==='compare'){compare318(rows,[...x,...y],active);return}
  if(!rows.length){status.textContent=data318.length?'No hay fichas con estos filtros.':'Sin inventario disponible para este corte.';return}
  const groups=group318(rows,x),cols=group318(rows,y)
  const sorted=map=>[...map.keys()].sort((a,b)=>a.localeCompare(b,'es',{numeric:true}))
@@ -179,7 +181,7 @@ function open318(){
   if(i%2||i===4)a.add(new Option(i===4?'Elegir característica':'Ninguna',''))
   for(const [key,name] of Object.entries(dims))a.add(new Option(name,key))
  }
- for(const o of measure318.options)o.disabled=all&&['rate','amount','cv','out','ready'].includes(o.value)
+ for(const o of measure318.options)o.disabled=all&&['compare','rate','amount','cv','out','ready'].includes(o.value)
  $('presets318').replaceChildren()
  function preset(name,keys,k){
   const b=node318('button',name);b.type='button';b.onclick=()=>set318(keys,k);$('presets318').append(b)
@@ -188,8 +190,88 @@ function open318(){
  preset('¿Qué lleva 180 días o más?',['zone','','type',''],'old')
  preset('¿Qué no recibe consultas?',['type','','age',''],'none')
  if(!all){
+  const compare=node318('button','Apartamentos de estrato 5 · Oferta y cierres 2025–2026')
+  compare.type='button'
+  compare.onclick=()=>{
+   clear318()
+   for(const [key,val] of [['type','Apartamento'],['stratum','5']]){
+    const select=$('add318');select.value=key;select.dispatchEvent(new Event('change'))
+    filters318.get(key).add(val)
+    for(const c of $('choices318').lastElementChild.querySelectorAll('input'))c.checked=c.parentElement.textContent.trim()===val
+   }
+   axes318.forEach((a,i)=>a.value=['zone','','furnished',''][i])
+   measure318.value='compare';page318('2');draw318()
+  }
+  $('presets318').append(compare)
   preset('¿Cómo varía el m² por área y uso?',['type','use','area',''],'rate')
   preset('¿Dónde podemos cotizar?',['zone','','type',''],'ready')
  }
  set318()
+}
+
+const comparisons318=new Map()
+function key318(v){
+ return String(v).trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ')
+}
+function historic318([zone,type,stratum,amount,area,age,month,use,furnished,rate]){
+ const labels={zone,type,stratum,use,furnished,area:prepare318({area}).labels.area}
+ for(const key of Object.keys(labels)){
+  const match=data318.find(r=>key318(r.labels[key])===key318(labels[key]))
+  if(match)labels[key]=match.labels[key]
+ }
+ return {labels,amount,area,age,month,rate:area&&amount?(rate||amount/area):null}
+}
+async function compare318(rows,keys,active){
+ const box=$('pivot'),status=$('status318'),line=line31
+ const supported=['zone','type','stratum','area','use','furnished']
+ const unsupported=[...new Set([...keys,...active.map(([k])=>k)])].filter(k=>!supported.includes(k))
+ if(unsupported.length){status.textContent='Retire los campos sin equivalente al cierre · '+unsupported.map(k=>dims31[k]).join(', ');return}
+ if(!comparisons318.has(line)){
+  status.textContent='Consultando los negocios cerrados de ambos años…'
+  const url=new URL(location.href)
+  url.search=new URLSearchParams({view:'markets',focus:'inventory',line,year:'2026',month:'0',compare318:'1'})
+  comparisons318.set(line,fetch(url,{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null))
+  await comparisons318.get(line)
+  if(line===line31&&measure318.value==='compare')draw318()
+  return
+ }
+ const req=comparisons318.get(line)
+ const result=await req
+ if(req!==comparisons318.get(line)||line!==line31||measure318.value!=='compare'||box.childElementCount)return
+ if(!result?.through||!Object.keys(result.years||{}).length){
+  comparisons318.delete(line)
+  status.textContent='Cierres pendientes de consulta. '
+  const retry=node318('button','Reintentar');retry.type='button';retry.onclick=draw318;status.append(retry);return
+ }
+ const periods=['Oferta','2025','2026'],sets=[rows],notes=[]
+ for(const y of periods.slice(1)){
+  const source=result.years[y]
+  if(!source?.complete)notes.push(y+(source?' parcial':' sin datos'))
+  sets.push(source?source.rows.map(historic318).filter(r=>active.every(([k,s])=>s.has(r.labels[k]))):null)
+ }
+ const groups=sets.map(a=>group318(a||[],keys))
+ const names=[...new Set(groups.flatMap(g=>[...g.keys()]))].sort((a,b)=>a.localeCompare(b,'es',{numeric:true}))
+ status.textContent='Oferta al corte y cierres de enero a '+['','enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][result.through]+' de cada año · '+sets.map((a,i)=>periods[i]+' '+(a?.length??'—')).join(' · ')+(notes.length?' · '+notes.join(' · '):'')+'. El tiempo de la oferta sigue corriendo. En cierres mide días desde publicación hasta ejecución.'
+ const head=[keys.map(k=>dims31[k]).join(' / '),'Base','Cantidad','Área m²',line==='venta'?'Precio COP':'Canon COP','Con $/m²','COP/m²','CV %','Con días','Días']
+ const table=node318('table'),tr=table.createTHead().insertRow(),body=table.createTBody()
+ for(const h of head)tr.append(node318('th',h))
+ csv318=[head]
+ function add(name,a,i){
+  const row=body.insertRow(),cells=[name,periods[i]]
+  if(a){
+   const rate=metric318(a,'rate'),days=metric318(a,'age')
+   cells.push(a.length,metric318(a,'area').v,metric318(a,'amount').v,rate.n,rate.v,rate.stats.cv,days.n,days.v)
+  }else cells.push(...Array(8).fill(null))
+  csv318.push(cells.map(v=>v==null?'':typeof v==='number'?String(+v.toFixed(2)).replace('.',','):v))
+  cells.forEach((v,j)=>{
+   const cell=row.insertCell()
+   if(j===2&&i===0&&a.length){
+    const b=node318('button',v);b.type='button';b.className='cell318';b.onclick=()=>detail318(a,metric318(a,'rate'),name,'rate');cell.append(b)
+   }else cell.textContent=j<2?v:format318(v,({4:'amount',6:'rate',7:'cv'})[j])
+  })
+ }
+ for(let i=0;i<3;i++)add('Total',sets[i],i)
+ for(const name of names)groups.forEach((g,i)=>add(name,g.get(name)??(sets[i]&&(!i||result.years[periods[i]].complete)?[]:null),i))
+ const scroll=node318('div');scroll.className='scroll';scroll.append(table);box.replaceChildren(scroll)
+ $('export318').disabled=false
 }

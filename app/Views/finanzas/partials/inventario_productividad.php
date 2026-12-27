@@ -1,8 +1,5 @@
 <div class="stock-box" data-panel31="6" hidden>
 <h3>3.1.6 · Productividad del inventario</h3>
-<p class="card"><b>¿Dónde está realmente el problema?</b>
-<a id="stock-diagnosis316" class="btn active" href="?view=markets&amp;focus=inventory&amp;year=2026&amp;month=0&amp;line=arriendo&amp;line31=all&amp;tab31=6&amp;part316=silent#inventario">Abrir diagnóstico 1–7 · Consolidado 2026</a>
-<span id="stock-banner316">Referencia del 27/12/2026 · 244 fichas con más de 180 días sin consultas ni cotizaciones. El total puede cambiar al actualizar el corte.</span></p>
 <details><summary>Generalidades · ¿Qué genera cada inmueble mientras está en vitrina?</summary>
 <p>El objetivo es distinguir falta de exposición, interés sin visita y visitas sin cierre. Incluye fichas disponibles al corte y otras con publicación o salida documentada en el período. Una ficha cuenta una vez. Los días publicados se limitan al período. La columna Vitrina usa la antigüedad del 3.1.5 en las fichas disponibles. Una ficha en arriendo exclusivo con contrato vigente permanece en el histórico. Los mixtos ocupados pueden seguir disponibles para venta. Disponibilidad no garantiza habilitación para cotizar.</p>
 <p>Consulta significa tarea vinculada, no persona única. Comercial puede cotizar una alternativa que el cliente no consultó. La promoción puede cubrir solo parte del período. Las visitas se leen del registro de la ficha. Un contrato vinculado no prueba que SKC haya cerrado el negocio.</p>

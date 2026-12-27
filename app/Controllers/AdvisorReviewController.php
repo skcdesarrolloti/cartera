@@ -550,6 +550,29 @@ final class AdvisorReviewController
             require dirname(__DIR__).'/Views/finanzas/informe_asesores.php';
             return;
         }
+        if($inventoryOnly&&$r->query('compare318')==='1'){
+            header('Cache-Control: private, no-store');
+            header('Content-Type: application/json; charset=utf-8');
+            $last=StrategicObjectivesService::closedMonth(2026);
+            $response=['through'=>$last,'years'=>[]];
+            $queries=[];
+            if($last)foreach([2025,2026] as $y){
+                $queries['year'.$y]=['route'=>'reportes/negocios/cerrados','year'=>$y,'month_from'=>1,'month_to'=>$last,'incluir_negocios'=>1];
+            }
+            try{
+                foreach(Review::readSeries($queries) as $key=>$data){
+                    $y=(int)substr($key,4);
+                    foreach($data['lineas']??[] as $record){
+                        if(strtolower($record['linea']??'')!==$line)continue;
+                        if(isset($data['negocios']))$record['negocios']=array_filter($data['negocios'],static fn($d)=>strtolower($d['linea']??'')===$line);
+                        $projection=\App\Services\MarketClosedDeals::project($record,$line==='venta',0,$y);
+                        $response['years'][$y]=['complete'=>$projection['complete'],'rows'=>array_values(array_filter($projection['rows'],static fn($d)=>$d[6]<=$last))];
+                    }
+                }
+            }catch(\Throwable){error_log('Comparativo de inventario pendiente');}
+            echo json_encode($response,JSON_INVALID_UTF8_SUBSTITUTE);
+            return;
+        }
         if($inventoryOnly){
             $cut=StrategicObjectivesService::closedMonth($year);
             $marketData=[];

@@ -28,7 +28,7 @@
 <p>Identificar qué tipo de oferta se concentra en cada barrio y qué segmentos conviene revisar por precio, disponibilidad o tiempo en vitrina. Cada referencia aporta una sola ficha al cruce. Los inmuebles mixtos aparecen en las líneas habilitadas y una vez en Consolidado.</p>
 <p>Elija una o dos características en cada eje y una medida. Por ejemplo, cruce barrio y tipo con estrato y amoblamiento. Puede seleccionar varios valores por filtro. Dentro de un filtro se acepta cualquiera de los marcados y entre filtros se deben cumplir todos.</p>
 <p>Pulse una cifra para conocer las fichas que la componen. Los porcentajes usan el total filtrado. Las medianas y el CV se recalculan desde las fichas originales. Un guion indica que no hay base y un cero representa una medición conocida.</p>
-<p>Para estudiar precios, seleccione Arriendos o Ventas y compare superficies y usos semejantes. La antigüedad mide días activos. La ausencia de consultas no demuestra sobreprecio. Las metas y brechas están en 3.1.7.</p>
+<p>Para estudiar precios, seleccione Arriendos o Ventas y compare superficies y usos semejantes. La antigüedad mide días activos. La ausencia de consultas no demuestra sobreprecio. Las metas y brechas están en 3.1.7. Para contrastar los precios pedidos con los pactados, elija «Comparar con cierres» en Medida. El cruce usa grupos equivalentes y cada negocio se cuenta una vez.</p>
 </div>
 <div data-page318="2" hidden>
 <details id="stock-filter318"><summary>Filtros múltiples <span id="stock-count318"></span></summary>
@@ -47,6 +47,7 @@
 <option value="age">Mediana de días en vitrina</option><option value="old">Con 180 días o más</option>
 <option value="area">Mediana del área (m²)</option><option value="queries">Fichas con consultas</option>
 <option value="none">Fichas sin consultas</option><option value="ready">Cotizables confirmados</option>
+<option value="compare">Comparar con cierres 2025 y 2026</option>
 </select></label>
 <button type="button" id="stock-flip318">Intercambiar ejes</button><button type="button" id="stock-reset318">Restablecer</button>
 </div>
