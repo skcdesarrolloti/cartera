@@ -1,0 +1,58 @@
+<?php
+$sections32=[
+ 1=>['Generalidades','¿Qué debemos incorporar al portafolio?','Un perfil reúne barrio, tipo, estrato o uso y rango de precio. Un cupo es un inmueble de ese perfil que convendría tener disponible al mismo tiempo. Una búsqueda puede consultar varios anuncios.'],
+ 2=>['Balance de demanda y oferta','¿Cuánta demanda podemos atender con la oferta actual?','Para cada perfil se cubre como máximo su objetivo con fichas cotizables. El excedente de otro perfil no compensa el faltante. Las renovaciones son posibilidades sujetas a confirmación.'],
+ 3=>['Inventario recuperable','¿Qué fichas conviene validar primero?','Solo se incluyen fichas compatibles bloqueadas por validación vencida. Si el propietario confirma y Comercial habilita la ficha, puede cubrir el cupo. El resto queda como alternativa. Consulte el inventario completo en 3.1.3.'],
+ 4=>['Necesidades de reposición','¿Qué inventario ha salido de vitrina?','Se toma la última salida conocida por referencia marcada Arrendado o Vendido en el período de referencia del 3.1.5. Puede incluir negocios de terceros. Los retiros sin motivo comercial y las reposiciones ya realizadas requieren conciliación.'],
+ 5=>['Captación estratégica','¿Dónde interesa crecer por valor y rotación?','Revise por separado los estratos 5 y 6 y los inmuebles comerciales. Antes de priorizar compruebe el valor por m², área, amoblamiento, dispersión y días en vitrina en 3.1.4 y 3.1.5. La prioridad estratégica no aumenta por sí sola el faltante.'],
+ 6=>['Perfil del inmueble requerido','¿Qué inmueble debemos buscar y dónde?','Primero aparecen las necesidades respaldadas por varios anuncios y validadas contra el mapa. Los rangos excluyen el límite superior. Son características del anuncio consultado. Confirme área, habitaciones, amoblamiento y presupuesto con la solicitud del cliente.'],
+ 7=>['Necesidad neta de captación','¿Qué parte del faltante exige una captación nueva?','Del objetivo por perfil se descuentan los cupos cotizables. Del saldo se apartan las posibles renovaciones y los casos por validar. Lo restante se prioriza para captar. No acumule cortes semanales ni sume automáticamente reposiciones al faltante.'],
+ 8=>['Tabla dinámica','¿Cómo cruzar los perfiles sin volver a contarlos?','Elija dos dimensiones diferentes y una medida. Los totales suman perfiles estimables de la operación y filtros seleccionados. Una celda vacía indica que no hay perfil medible. El cero es un resultado observado o calculado.']
+];
+$strategy32=$insight['strategy']??[];
+$exit32=[];
+foreach($strategy32['exits']??[] as $exit){
+    $operation32=$exit['reason']==='Vendido'?'venta':'arriendo';
+    $exit32[$operation32][]=[$exit['zone'],$exit['type'],substr($exit['end'],0,7)];
+}
+?>
+<style>
+#objetivo-oferta .nav32{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+#objetivo-oferta .nav32 button{background:#edf4f8;color:#154669;border:1px solid transparent;font:inherit;font-weight:600;border-radius:7px;padding:9px 12px;cursor:pointer}
+#objetivo-oferta .nav32 button[aria-pressed=true]{background:#006d65;color:white}
+#objetivo-oferta #lines32 button[aria-pressed=true]{background:#145e98}
+#objetivo-oferta .guide32{padding:12px;background:#f0f7fa;border-radius:8px;margin:12px 0}
+#objetivo-oferta .guide32 summary{font-weight:600}
+#objetivo-oferta .guide32 span{display:inline-block;border:1px solid;border-radius:50%;padding:0 6px;color:#145e98}
+#objetivo-oferta .pivot32{max-height:55vh}
+#objetivo-oferta .pivot32 th{position:sticky;top:0;background:#edf4f8}
+#objetivo-oferta .pivot32 td{white-space:nowrap}
+#objetivo-oferta #segment-filters{display:flex;flex-wrap:wrap;align-items:end;gap:10px}
+#objetivo-oferta select{max-width:100%}
+</style>
+<nav class="nav32" id="lines32" aria-label="Operación de captación">
+<button type="button" data-line32="arriendo">Arriendos</button>
+<button type="button" data-line32="venta">Ventas</button>
+</nav>
+<nav class="nav32" aria-label="Necesidades de captación">
+<?php foreach($sections32 as $num32=>[$title32]):?>
+<button type="button" data-tab32="<?= $num32 ?>">3.2.<?= $num32 ?> <?= $h($title32) ?></button>
+<?php endforeach ?>
+</nav>
+<p data-source="venta" class="explanation" hidden>Ventas se mide en tareas de anuncios. Una persona puede generar varias. La estimación es preliminar.</p>
+<?php foreach($sections32 as $num32=>[, $question32,$help32]):?>
+<details class="guide32" data-page32="<?= $num32 ?>" hidden><summary><?= $h($question32) ?> <span aria-label="Ayuda">?</span></summary><p><?= $h($help32) ?></p></details>
+<?php endforeach ?>
+<div data-page32="1" hidden>
+<h3>Objetivo de SKC</h3>
+<p>Identificar qué inmuebles necesitamos captar después de aprovechar la oferta disponible y revisar las fichas recuperables. La necesidad inmediata mide faltantes de inventario. El presupuesto mide incorporaciones durante todo el período.</p>
+<p><b>Alcance.</b> Se cruzan los anuncios consultados del período histórico con el inventario al corte operativo. Un mixto puede servir para cada operación. No sume las dos líneas.</p>
+<p data-source="arriendo">Cada búsqueda de arriendo se asigna a su primer anuncio identificable. Los empates o casos sin referencia quedan pendientes de asignación.</p>
+<p><b>Lectura para Mercadeo.</b> Empiece por el balance, compruebe las renovaciones y revise la reposición. Contraste los perfiles prioritarios con las solicitudes abiertas antes de encargar la captación. Las campañas se gestionan en Acciones de Mercadeo y los responsables en Plan y seguimiento.</p>
+</div>
+<div data-page32="4" hidden>
+<p>Salidas de la línea completa · <?= $h($strategy32['from']??'—') ?> a <?= $h($strategy32['to']??'—') ?>. La selección del mes cambia el período histórico. Los filtros de perfiles no se aplican aquí.</p>
+<label>Desglosar por <select id="exit-axis32"><option value="1">Tipo</option><option value="0">Barrio</option><option value="2">Mes de salida</option></select></label>
+<div id="exits32"></div>
+<p>La reposición neta queda pendiente hasta identificar las bajas definitivas, las republicaciones y los reemplazos del mismo perfil. No se presupone una captación por cada salida.</p>
+</div>

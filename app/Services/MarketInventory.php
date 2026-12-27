@@ -162,7 +162,7 @@ final class MarketInventory
         return [$low,null];
     }
 
-    public static function targets(array $base,array $live,int $month,int $reference,array $options=[]):array
+    public static function targets(array $base,array $live,int $month,int $reference,array $options=[],array $public=[]):array
     {
         if(!$live||!$base||!$reference||$month>$reference)return [];
         $options=$options?:OfferProjection::options();
@@ -182,6 +182,8 @@ final class MarketInventory
             $available=$unknown=$goal=$gap=$verify=null;
             if($zone&&$type&&$zone!=='sin barrio'&&$type!=='sin tipo'&&$row['stratum']!==null&&$row['low']!==null){
                 $available=$unknown=0;
+                $ready=0;
+                $renew=[];
                 foreach($live['units'] as $unit){
                     if(!$unit[$rent?'rent':'sale']||DistrictCoverage::key($unit['zone'])!==$zone
                         ||DistrictCoverage::key($unit['type'])!==$type)continue;
@@ -189,7 +191,15 @@ final class MarketInventory
                     [$low]=self::band($row['op'],$unit[$rent?'canon':'price']??null,$options);
                     if(($stratum!==null&&$stratum!==$row['stratum'])||($low!==null&&$low!==$row['low']))continue;
                     if($low===null||$stratum===null)$unknown++;
-                    else $available++;
+                    else {
+                        $available++;
+                        if($public){
+                            $ref=$unit['ref'];
+                            $status=InventoryAvailability::coverage($public[$ref]??[],$row['op']);
+                            if($status==='ready')$ready++;
+                            if($status==='renew')$renew[]=$ref;
+                        }
+                    }
                 }
                 $row+=OfferProjection::estimate($row,$pools[$row['op'].'|'.$type],$month?1:$reference,$options);
                 $goal=$row['goal'];
@@ -197,6 +207,7 @@ final class MarketInventory
                 // A single listing or incomplete matches need review before commissioning captures.
                 $verify=$row['ads']===1?$gap:min($gap,$unknown);
                 $gap-=$verify;
+                if($public)$row+=compact('ready','renew');
             }
             unset($row['prices'],$row['durations']);
             $rows[]=$row+compact('available','unknown','goal','gap','verify');
@@ -355,7 +366,7 @@ final class MarketInventory
                 $searchStats=null;
             }
         }
-        $targets=self::targets($history,$current,$month,$reference,$options);
+        $targets=self::targets($history,$current,$month,$reference,$options,$strategy['publicNow']??[]);
         $prior=null;
         if(isset($priorEnd)&&substr($data['prior']['corte']['fecha']??'',0,10)===$priorEnd
             &&substr($data['prior']['corte']['ventana_desde']??'',0,10)===$priorStart)

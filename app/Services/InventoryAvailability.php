@@ -35,6 +35,15 @@ final class InventoryAvailability
         return $values;
     }
 
+    public static function coverage(array $r,string $line):string
+    {
+        if(!empty($r['conflict'])||($r['stock']??null)!=='disponible'
+            ||!in_array($r['mode']??null,[$line,'mixta'],true)
+            ||($line==='arriendo'&&!empty($r['leased'])))return 'check';
+        if(($r['ok']??null)===true&&in_array($r['state']??null,['alerta','al_dia'],true))return 'ready';
+        return ($r['ok']??null)===false&&($r['why']??null)==='actualizacion_vencida'?'renew':'check';
+    }
+
     // Solo se guardan los identificadores de las cohortes y el último total mensual.
     public static function track(array $ledger,array $rows,string $day):array
     {
@@ -46,8 +55,7 @@ final class InventoryAvailability
                 $n++;
                 if(!empty($r['conflict']))continue;
                 if(in_array($r['state'],['alerta','al_dia'],true)&&(!isset($r['due'])||$r['due']===''||substr($r['due'],0,10)>=$day))$valid++;
-                $ok=$r['ok']===true&&$r['stock']==='disponible'&&in_array($r['state'],['alerta','al_dia'],true)
-                    &&!($line==='arriendo'&&$r['leased']);
+                $ok=self::coverage($r,$line)==='ready';
                 $ready+=(int)$ok;
                 if($r['state']==='vencido')$ledger[$month][$line]['restore'][$ref]??=false;
                 if($ok&&isset($ledger[$month][$line]['restore'][$ref]))$ledger[$month][$line]['restore'][$ref]=true;

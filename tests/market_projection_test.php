@@ -18,6 +18,15 @@ $live=I::inventory(['inmuebles'=>[$active,$active,['ref'=>'mix','modalidad'=>'mi
 $run=static fn($o)=>I::targets($history,$live,11,11,$o);
 $rows=array_column($run($options),null,'low');
 $high=$rows[3000000];
+$ready32=['mode'=>'arriendo','stock'=>'disponible','ok'=>true,'state'=>'alerta'];
+$expired32=['mode'=>'mixta','ok'=>false,'why'=>'actualizacion_vencida']+$ready32;
+$coverage32=I::targets($history,$live,11,11,$options,['a'=>$ready32,'mix'=>$expired32]);
+$segment32=array_column($coverage32,null,'low')[3000000];
+if($segment32['ready']!==1||$segment32['renew']!==['mix']||$segment32['goal']!==$high['goal'])throw new Exception('Cruce de 3.2');
+foreach([['leased'=>true],['conflict'=>true],['stock'=>'incierto']] as $issue){
+    if(\App\Services\InventoryAvailability::coverage($issue+$expired32,'arriendo')!=='check')throw new Exception('Revisar antes de recuperar');
+}
+if(\App\Services\InventoryAvailability::coverage(['leased'=>true]+$expired32,'venta')!=='renew')throw new Exception('Mixto en venta');
 if(count($high['listings'])!==3||array_sum(array_column($high['listings'],'assigned'))!==$high['hits'])throw new Exception('Frecuencia por referencia');
 if(count($rows)!==2||$high['ads']!==3||$high['hits']!==15||$high['closed']!==2||$high['median']!=46||
     $high['goal']!==4||$high['gap']!==2||array_sum(array_column($rows,'available'))!==2)throw new Exception('Rotación, rangos o duplicados');
