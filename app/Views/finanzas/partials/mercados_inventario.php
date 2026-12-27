@@ -10,7 +10,7 @@ $periodName=$m?$months[$m].' '.$year:(string)$year;
 ?>
 <section id="inventario">
 <h2>3.1 Caracterización y gestión del inventario · <?= $h($periodName) ?></h2>
-<nav><a class="btn" href="?view=markets&amp;focus=demand&amp;line=<?= $sales?'venta':'arriendo' ?>&amp;year=<?= (int)$year ?>&amp;month=<?= (int)$m ?>#oferta-segmentos">Comparar por estrato, área y valor por m²</a></nav>
+<?php require __DIR__.'/inventario_guia31.php'; ?>
 <style>
 #stock-tabs{align-items:stretch;margin:14px 0}
 #stock-tabs button{flex:1 1 155px;text-align:left;background:#eff5fa;color:#153d5b;border:1px solid #d7e5ef;border-radius:10px;padding:12px 16px}
@@ -27,12 +27,20 @@ $periodName=$m?$months[$m].' '.$year:(string)$year;
 #stock-priority{padding:12px;border-left:4px solid #00766c;background:#e5f6f2}
 :is(#inventario,#valor-oferta) .stock-box summary{cursor:pointer;padding:8px 0}
 </style>
+<?php if(!$windowEnd):?>
+<p class="warn">El período aún no comienza. Consulte las metas en 3.1.7. El inventario, los días en vitrina y las alertas se habilitarán cuando haya un corte del período.</p>
+<?php elseif($selectedUnits===null):?>
+<p class="warn">Sin corte conciliado para la selección. No se sustituyen datos por los de hoy.</p>
+<?php else:?>
+<p>Inventario al <?= $h($windowEnd) ?> · Consultas desde <?= $h($strategy['windowStart']) ?>. La antigüedad puede comenzar antes del período.</p>
+<?php endif ?>
+<div data-panel31="7" hidden><div id="stock-evolution"></div>
 <div class="stock-box">
 <h3>Metas propuestas · Empresa · <?= $h($periodName) ?></h3>
 <p id="stock-outlook"></p>
 <div id="stock-useplan"></div>
 <details><summary>Arriendos · metas por tipo, destinación y estrato</summary><div id="stock-rentplan"></div></details>
-<details><summary>Vitrina · plazos de arriendo y venta por tipo</summary><div id="stock-deadlines"></div></details>
+<details><summary>Vitrina · plazos de salida por tipo</summary><div id="stock-deadlines"></div></details>
 <?php if(!$m):?>
 <details><summary>Ventas · mezcla propuesta por tipo de inmueble</summary><div id="stock-saleplan"></div></details>
 <?php endif ?>
@@ -58,13 +66,7 @@ $periodName=$m?$months[$m].' '.$year:(string)$year;
 <?php endif ?>
 <div id="stock-goals"></div></details>
 </div>
-<?php if(!$windowEnd):?>
-<p class="warn">El período aún no comienza. Las cifras anteriores son metas. El inventario, los días en vitrina y las alertas se habilitarán cuando haya un corte del período.</p>
-<?php elseif($selectedUnits===null):?>
-<p class="warn">Sin corte conciliado para la selección. No se sustituyen datos por los de hoy.</p>
-<?php else:?>
-<p>Inventario al <?= $h($windowEnd) ?> · Consultas desde <?= $h($strategy['windowStart']) ?>. La antigüedad puede comenzar antes del período.</p>
-<?php endif ?>
+</div>
 <div <?= $selectedUnits===null?'hidden':'' ?>>
 <div class="cards" id="stock-tabs" role="group" aria-label="Modalidad del inmueble">
 <?php foreach(['all'=>'Consolidado','arriendo'=>'Arriendo exclusivo','venta'=>'Venta exclusiva','mixta'=>'Arriendo y venta'] as $modeKey=>$label):?>
@@ -72,6 +74,7 @@ $periodName=$m?$months[$m].' '.$year:(string)$year;
 <?php endforeach ?>
 </div>
 <p id="stock-balance"></p>
+<details id="stock-filterbox"><summary>Filtros de inventario <span id="stock-filtercount"></span></summary>
 <div class="cards" id="stock-controls">
 <label>Tipo<select id="stock-type"></select></label>
 <label>Barrio<select id="stock-zone"></select></label>
@@ -79,34 +82,45 @@ $periodName=$m?$months[$m].' '.$year:(string)$year;
 <label>Destinación<select id="stock-use"></select></label>
 <label>Amoblamiento<select id="stock-furnished"></select></label>
 <label>Precio en pesos<select id="stock-price"></select></label>
-<label>Agrupar por<select id="stock-group"><option value="type">Tipo de inmueble</option><option value="zone">Barrio</option><option value="band">Rango en pesos</option><option value="route">Ruta</option><option value="stratum">Estrato</option></select></label>
 <button type="button" id="stock-reset">Limpiar filtros</button>
 </div>
+</details>
 <p id="stock-summary" aria-live="polite"></p>
-<div class="stock-box">
-<h3>Composición y valor · Retos <?= $h($m?$months[$m].' '.$year:(string)$year) ?></h3>
-
-<p id="stock-priority" aria-live="polite"></p>
+<div class="stock-box" data-panel31="2" hidden>
 <div id="stock-quality"></div>
-<details><summary>Características, calidad de fichas y datos pendientes del período</summary><div id="stock-attributes"></div></details>
+<div id="stock-composition"></div>
+<details open><summary>Participación por estrato y uso dentro de cada tipo</summary><div id="stock-mix"></div></details>
+</div>
+<div class="stock-box" data-panel31="3" hidden><div id="stock-validity"></div><p>El estado de cotización y los motivos de bloqueo por fecha quedan pendientes de conciliación. Una publicación visible puede requerir validación.</p><a href="https://sucasainmobiliaria.com.co/dashboard-comercial/public/index.php?tab=inmuebles&amp;property_subtab=publicos">Consultar inmuebles públicos en Comercial</a></div>
+<div class="stock-box" data-panel31="4" hidden>
+<nav><a id="stock-rates" class="btn" href="?view=markets&amp;focus=demand&amp;line=<?= $sales?'venta':'arriendo' ?>&amp;year=<?= (int)$year ?>&amp;month=<?= (int)$m ?>#oferta-segmentos">Comparar por estrato, área y valor por m²</a></nav>
 <div id="stock-values"></div>
-<details><summary>Participación por estrato y uso dentro de cada tipo</summary><div id="stock-mix"></div></details>
+</div>
+<div class="stock-box" data-panel31="5" hidden>
 <h3>Tiempo en vitrina por tipo · días</h3>
 <div id="stock-age"></div>
-<details><summary>Qué revisar primero · fichas y referencias</summary>
-<label>Prioridad<select id="stock-action"><option value="">Las diez primeras</option><option>Datos incompletos</option><option>Precio por m²</option><option>Vitrina prolongada</option><option>Actualización</option><option>Todas</option></select></label>
-<div id="stock-queue"></div></details>
-<details><summary>¿Cómo se calculan las prioridades?</summary>
-<p>La oferta usa referencias únicas del corte. Cada precio y cada mediana por m² usa solo valores positivos de la operación correspondiente. Los mixtos disponibles pueden aportar precio a las dos líneas. Los porcentajes por estrato incluyen las clasificaciones pendientes.</p>
 <p>Vitrina activa mide días desde el inicio del intervalo abierto al corte. Una republicación inicia otro intervalo. Sin inicio comprobable queda fuera del promedio. La comparación histórica usa la última salida por referencia marcada Arrendado o Vendido en el período comparable del año anterior. Puede incluir cierres de terceros. Se filtra por modalidad, tipo y barrio de la ficha. Falta el precio y el estrato originales de la salida.</p>
-<p>Comparar el tiempo de las salidas con el de los anuncios activos orienta la revisión. No predice el plazo de cierre. La falta de consultas durante la ventana seleccionada tampoco demuestra sobreprecio. Verifica comparables, área, ubicación y condiciones con el propietario.</p></details>
 </div>
-<details><summary>Explorar inventario por la agrupación elegida</summary>
+<div class="stock-box" data-panel31="6" hidden><div id="stock-activity"></div><p>Las cotizaciones enviadas, visitas realizadas y cierres atribuibles por inmueble requieren eventos conciliados. Una ficha sin consultas registradas puede tener poca exposición.</p>
+<label>Agrupar por<select id="stock-group"><option value="type">Tipo de inmueble</option><option value="zone">Barrio</option><option value="band">Rango en pesos</option><option value="route">Ruta</option><option value="stratum">Estrato</option></select></label>
+<details open><summary>Explorar inventario por la agrupación elegida</summary>
 <div class="scroll" style="max-height:365px"><table><thead><tr><th>Grupo</th><th>Inmuebles</th><th>Canon mediano COP</th><th>Venta mediana COP</th><th>Con consultas</th><th>Sin consultas</th><th>m² medianos</th></tr></thead><tbody id="stock-groups"></tbody></table></div>
 <p class="muted" id="stock-note"></p>
 </details>
 <details><summary>¿Cómo leer los rangos y las consultas?</summary><p>El canon excluye administración. Precios y características corresponden a la ficha disponible y pueden haber cambiado desde el corte. Los límites se calculan con el salario mínimo sin auxilio. En arriendo se usan 1, 2, 3, 5 y 10 salarios. En venta, 100, 200, 300, 500 y 1.000. Cada límite superior está incluido. Son segmentos de análisis comercial.</p>
 <p>Con consultas cuenta inmuebles con al menos una tarea vinculada durante el período. Un anuncio mixto puede recibir consultas de ambas líneas. Sin consultas puede indicar baja exposición, precio o poco tiempo publicado. No demuestra ausencia de demanda.</p></details>
+</div>
+<div class="stock-box" data-panel31="8" hidden><div class="nav31"><label>Filas <select id="stock-rows"></select></label><label>Columnas <select id="stock-columns"></select></label><label>Medida <select id="stock-measure"><option value="n">Inmuebles únicos</option><option value="pct">% del total filtrado</option></select></label></div><div id="stock-pivot"></div></div>
+<div class="stock-box" data-panel31="9" hidden>
+<p id="stock-priority" aria-live="polite"></p>
+<details open><summary>Características, calidad de fichas y datos pendientes del período</summary><div id="stock-attributes"></div></details>
+<details><summary>Qué revisar primero · fichas y referencias</summary>
+<label>Prioridad<select id="stock-action"><option value="">Las diez primeras</option><option>Datos incompletos</option><option>Precio por m²</option><option>Vitrina prolongada</option><option>Actualización</option><option>Todas</option></select></label>
+<div id="stock-queue"></div></details>
+<details><summary>¿Cómo se calculan las prioridades?</summary>
+<p>La oferta usa referencias únicas del corte. Cada precio y cada mediana por m² usa solo valores positivos de la operación correspondiente. Los mixtos disponibles pueden aportar precio a las dos líneas. Los porcentajes por estrato incluyen las clasificaciones pendientes.</p>
+<p>Comparar el tiempo de las salidas con el de los anuncios activos orienta la revisión. No predice el plazo de cierre. La falta de consultas durante la ventana seleccionada tampoco demuestra sobreprecio. Verifica comparables, área, ubicación y condiciones con el propietario.</p></details>
+</div>
 </div>
 </section>
 <section id="valor-oferta" hidden>
@@ -156,9 +170,10 @@ const tabs=[...$('tabs').querySelectorAll('button')];
 const strategy=<?= json_encode($strategy,JSON_HEX_TAG|JSON_INVALID_UTF8_SUBSTITUTE) ?>;
 <?php require __DIR__.'/inventario_plan.js'; ?>
 <?php require __DIR__.'/inventario_retos.js'; ?>
-let mode='all';
+const defaultLine31=<?= json_encode($sales?'venta':'arriendo') ?>;
+<?php require __DIR__.'/inventario_31.js'; ?>
 function render(){
- const rows=catalog;
+ const rows=inventoryLine(catalog,line31);
  const minimum=<?=  json_encode($minimum) ?>;
  const ranges=(prefix,limits)=>limits.map((v,i)=>prefix+(i?'más de '+money(limits[i-1]*minimum)+' hasta ':'hasta ')+money(v*minimum))
    .concat(prefix+'más de '+money(limits.at(-1)*minimum),prefix+'sin precio');
@@ -167,7 +182,7 @@ function render(){
  const band=(n,limits,labels)=>n>0?labels[limits.filter(v=>n>v*minimum).length]:labels.at(-1);
 
  for(const key of ['type','zone','stratum','use','furnished'])options(key,[...new Set(rows.map(r=>String(r[key]||'Sin dato')))].sort((a,b)=>a.localeCompare(b,'es')));
- options('price',minimum?[...rentLabels,...saleLabels]:[]);
+ options('price',minimum?(line31==='venta'?saleLabels:line31==='arriendo'?rentLabels:[...rentLabels,...saleLabels]):[]);
  $('price').disabled=!minimum;
  const median=values=>{const numbers=values.map(Number).filter(n=>n>0).sort((a,b)=>a-b),i=numbers.length/2;return numbers.length?Math.round((numbers[Math.floor(i)]+numbers[Math.ceil(i)-1])/2):null};
  const groups=new Map(),group=$('group').value,counts={all:0,arriendo:0,venta:0,mixta:0};
@@ -186,24 +201,28 @@ function render(){
    groups.get(name).push(r);
  }
  for(const tab of tabs){
+   tab.hidden=(line31==='venta'&&tab.dataset.mode==='arriendo')||(line31==='arriendo'&&tab.dataset.mode==='venta');
    tab.setAttribute('aria-pressed',String(mode===tab.dataset.mode));
    tab.querySelector('b').textContent=fmt(counts[tab.dataset.mode]);
  }
- $('balance').textContent='Cada referencia cuenta una vez. Las tres modalidades suman el consolidado.'+
+ $('balance').textContent=(line31==='all'?'Las tres modalidades suman el consolidado.':'El total incluye los mixtos de esta línea. No sume Arriendos y Ventas.')+
     (occupied?' Mixtos con contrato vigente disponibles solo para venta · '+fmt(occupied)+'.':'');
  $('groups').replaceChildren();
  for(const [name,list] of [...groups].sort((a,b)=>b[1].length-a[1].length)){
    const tr=$('groups').insertRow(),canon=median(list.map(r=>r.rent?r.canon:null)),sale=median(list.map(r=>r.sale?r.price:null));
    for(const val of [name,fmt(list.length),canon?money(canon):'—',sale?money(sale):'—',list.filter(r=>r.queries>0).length,list.filter(r=>r.queries===0).length,median(list.map(r=>r.area))??'—'])tr.insertCell().textContent=val;
  }
- showStrategy([...groups.values()].flat(),mode);
+ const filtered=[...groups.values()].flat();
+ showStrategy(filtered,mode);
+ report31(filtered,rows,r=>minimum?[r.rent&&band(r.canon,rents,rentLabels),r.sale&&band(r.price,sales,saleLabels)].filter(Boolean).join(' / '):'SMMLV pendiente');
  const selected=tabs.find(t=>t.dataset.mode===mode);
- $('summary').textContent=selected.firstChild.textContent+' · '+fmt(counts[mode])+' inmuebles únicos'+(counts[mode]?'':' · Prueba con otros filtros');
+ $('summary').textContent=(mode==='all'?lineNames31[line31]:selected.firstChild.textContent)+' · '+fmt(counts[mode])+' inmuebles únicos'+(counts[mode]?'':' · Prueba con otros filtros');
  $('note').textContent='Precios y características de la ficha disponible. Pueden haber cambiado desde el corte. '+(minimum?'Salario mínimo '+money(minimum):'Rangos pendientes del salario mínimo de la vigencia')+'.';
 }
 for(const tab of tabs)tab.onclick=()=>{mode=tab.dataset.mode;render()};
 
 $('action').onchange=render;
+$('group').onchange=render;
 if($('scenario'))$('scenario').onchange=render;
 $('controls').addEventListener('change',render);
 $('params').addEventListener('change',e=>{
@@ -215,7 +234,7 @@ $('params').addEventListener('change',e=>{
  if(e.target===$('gain')&&$('scenario'))$('scenario').value='trend';
  render();
 });
-$('reset').onclick=()=>{for(const s of $('controls').querySelectorAll('select'))s.selectedIndex=0;render()};
+$('reset').onclick=()=>{$('group').selectedIndex=0;for(const s of $('controls').querySelectorAll('select'))s.selectedIndex=0;render()};
 render();
 })();
 </script>

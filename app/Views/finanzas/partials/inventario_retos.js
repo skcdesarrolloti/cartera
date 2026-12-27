@@ -1,5 +1,6 @@
 function showStrategy(rows,mode){
- const {from,to,types={},plan={},exits=[],homes=0,high=0}=strategy;
+ const {from,to,types={},plan={},homes=0,high=0}=strategy;
+ const exits=(strategy.exits||[]).filter(r=>line31==='all'||r.reason===(line31==='venta'?'Vendido':'Arrendado'));
  const param=k=>Number($(k).value),limit=param('limit'),sample=param('sample');
  const sum=a=>a.reduce((s,v)=>s+v,0),mean=a=>a.length?sum(a)/a.length:null;
  const med=a=>{const b=[...a].sort((x,y)=>x-y);return b.length?(b[Math.floor((b.length-1)/2)]+b[Math.floor(b.length/2)])/2:null};
@@ -22,7 +23,7 @@ function showStrategy(rows,mode){
  const tools={table,note,pct,med,days,cop,by,param,mean};
  inventoryProfile('attributes',rows,tools);
  inventoryProfile('reference',planningStock,tools);
- inventoryDeadlines(tools,strategy);
+ inventoryDeadlines(tools,{...strategy,exits,wait:line31==='venta'?null:strategy.wait});
  inventorySales(tools,strategy);
  const groups=by(rows,'type'),classes=by(rows,'stratum').map(([name])=>name).sort();
  const stale=r=>r.stale==null||r.stale>=param('fresh');
@@ -77,7 +78,7 @@ function showStrategy(rows,mode){
  const issues=rows.filter(r=>errors(r).length).length;
  if(rows.length){
    const [zone,top]=by(rows,'zone')[0];
-   note('values',issues+' fichas incompletas · '+rows.filter(stale).length+' por actualizar o verificar. Mayor concentración en '+zone+' ('+pct(top.length,rows.length)+').');
+   note('attributes',issues+' fichas incompletas · '+rows.filter(stale).length+' por actualizar o verificar. Mayor concentración en '+zone+' ('+pct(top.length,rows.length)+').');
  }
  const reduction=1-param('reduce')/100;
  const measured=rows.filter(r=>Number.isFinite(r.age)),over=measured.filter(r=>r.age>=limit).length;
@@ -109,7 +110,7 @@ function showStrategy(rows,mode){
  const commercial=Math.round((budget||0)*param('commerce')/100),res=(budget||0)-commercial;
  const uses=strategy.uses||{},published=strategy.published||{};
  const targetShare=param('adshare');
- $('outlook').textContent=(budget?fmt(budget)+' entregas de arriendo · '+Math.ceil(res*param('high')/100)+' viviendas en estratos 5 y 6 como mínimo.':'Presupuesto de entregas pendiente.')+(plan.sales?' Ventas · '+cop(plan.sales)+'.':'');
+ $('outlook').textContent=(budget?fmt(budget)+' entregas de arriendo · '+Math.ceil(res*param('high')/100)+' viviendas en estratos 5 y 6 como mínimo.':'Presupuesto de entregas pendiente.')+(line31!=='arriendo'&&plan.sales?' Ventas · '+cop(plan.sales)+'.':'');
  const adTargets={Vivienda:100-targetShare-param('mixed'),Comercio:targetShare,Mixto:param('mixed')};
  note('useplan','Oferta publicada · '+adTargets.Vivienda+' % vivienda, '+targetShare+' % comercio y '+adTargets.Mixto+' % uso mixto. Propuesta para validar con la rotación y la demanda.');
  if(budget){
@@ -127,7 +128,7 @@ function showStrategy(rows,mode){
      note('published','Sobre '+n+' anuncios, el '+targetShare+' % equivaldría a '+Math.ceil(n*targetShare/100)+' comerciales si el total se mantuviera. Es una simulación de composición, no una cuota de captaciones.');
    }else note('published','Pendiente de conciliación por destinación.');
  }
- if(plan.sales>0)note('goals','Ventas · presupuesto '+cop(plan.sales)+'. Revisar áreas, vigencia y comparables antes de fijar metas de precio por tipo. El precio publicado no equivale al precio de cierre.');
+ if(line31==='all'&&plan.sales>0)note('goals','Ventas · presupuesto '+cop(plan.sales)+'. Revisar áreas, vigencia y comparables antes de fijar metas de precio por tipo. El precio publicado no equivale al precio de cierre.');
  if(!total||!(budget>0)){for(const id of ['goals','rentplan'])note(id,'Pendiente de histórico comparable o presupuesto de arriendos.');return}
  // Pesos y cánones de la propuesta anual. Los resultados siempre vienen de Reportes.
  const proposal=new Map([['Apartamento',[185,1600000]],['Casa',[41,3000000]],['Local',[30,2850000]],['Oficina',[15,2100000]],['Apartaestudio',[10,1400000]],['Bodega',[6,8000000]],['Lote',[4,3750000]],['Casa comercial',[1,2924488]]]);

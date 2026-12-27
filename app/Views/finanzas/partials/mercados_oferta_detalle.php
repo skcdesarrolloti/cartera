@@ -10,7 +10,7 @@ foreach (['oferta-segmentos'=>'3.1 Inventario por estrato y valor por m²','ofer
 <?php foreach (['arriendo'=>'Arriendos','venta'=>'Ventas'] as $detailLine=>$detailLabel): ?>
 <a class="btn <?= $line===$detailLine?'active':'' ?>" href="?<?= $h(http_build_query(['view'=>'markets','focus'=>'demand','year'=>$year,'month'=>$m,'line'=>$detailLine]+($isFicha?['trend'=>1,'tab22'=>'listings']:[]))) ?>#<?= $detailId ?>"><?= $detailLabel ?></a>
 <?php endforeach ?>
-<a href="?view=markets&amp;focus=inventory&amp;line=<?= $line ?>&amp;year=<?= $year ?>&amp;month=<?= $m ?>#<?= $isFicha?'valor-oferta':'inventario' ?>"><?= $isFicha?'3.4 Valoración y preparación':'3.1 Inventario general' ?></a>
+<a href="?view=markets&amp;focus=inventory&amp;line=<?= $line ?>&amp;year=<?= $year ?>&amp;month=<?= $m ?><?= $isFicha?'':'&amp;tab31=4' ?>#<?= $isFicha?'valor-oferta':'inventario' ?>"><?= $isFicha?'3.4 Valoración y preparación':'3.1 Inventario general' ?></a>
 <?php if($isFicha): ?>
 <a href="#comportamiento" id="return225">2.2.5 Interés por inmueble</a>
 <?php else: ?>
