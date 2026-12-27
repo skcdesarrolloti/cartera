@@ -107,6 +107,10 @@ final class AdvisorReviewController
             if($view!=='markets'||!$manager||!$mayUpdate||$personalLine||$r->method()!=='GET'){http_response_code(403);return;}
             header('Cache-Control: private, no-store');
             header('Content-Type: text/html; charset=utf-8');
+            if($r->query('externas322')!==null){
+                require dirname(__DIR__).'/Views/finanzas/partials/externas322.php';
+                return;
+            }
             try{
                 $options322=\App\Services\OfferProjection::options((array)$r->query('projection',[]));
                 $report322=\App\Services\SalesHistory322::load($options322);
