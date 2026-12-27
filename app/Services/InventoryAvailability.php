@@ -26,6 +26,7 @@ final class InventoryAvailability
     {
         if(!in_array($line,['arriendo','venta'],true))throw new \InvalidArgumentException();
         $values=['quality'=>$line==='venta'?80:85,'intakeCheck'=>100,'marketingCheck'=>100,'fullCheck'=>100,'restore'=>70,'prevent'=>95,'reports'=>100,'valid'=>95,'diagnosis'=>100,'reply'=>85,'ready'=>$line==='venta'?80:97];
+        foreach(PromotionWatch::PREVENTION as $key=>[, $target])$values[$key]=$target;
         if($input===null)return $values;
         foreach($values as $key=>$value){
             $n=$input[$key]??null;

@@ -7,7 +7,7 @@ $goals313=($record313['values']??[])+Availability313::goals($line);
 $link313=static fn($focus,$op,$target)=>'?'.http_build_query(['view'=>'markets','focus'=>$focus,'year'=>$year313,'month'=>$m,'line'=>$op,'scope'=>$op,'trend'=>$focus==='demand'?1:null]).'#'.$target;
 ?>
 <details id="<?= $score313?'kpi313':'acciones313' ?>" style="scroll-margin-top:var(--bar-height,180px)">
-<summary>3.1.3 · Disponibilidad y vigencia <?= $score313?'· 3.1.5 Comunicación con propietarios · 3.1.6 Calidad de captaciones':'' ?> · <?= $sales?'Ventas':'Arriendos' ?> · <?= $year313 ?></summary>
+<summary>3.1.3 · Disponibilidad y vigencia <?= $score313?'· 3.1.5 Comunicación con propietarios · 3.1.6 Calidad de captaciones · 3.2.2 Prevención':'' ?> · <?= $sales?'Ventas':'Arriendos' ?> · <?= $year313 ?></summary>
 <?php if(!$score313): ?>
 <p>Base de planeación al 27/12/2026. <?= $sales?'268 de 617 referencias de venta estaban vencidas.':'8 de 425 referencias de arriendo estaban vencidas.' ?> En total había 36 por vencer entre ambas líneas, contando cada mixto una vez. Consulte el corte actual antes de intervenir.</p>
 <div class="scroll"><table><thead><tr><th>Prioridad</th><th>Acción de Mercadeo</th><th>Indicador</th></tr></thead><tbody>
@@ -39,7 +39,21 @@ $link313=static fn($focus,$op,$target)=>'?'.http_build_query(['view'=>'markets',
 <tr><td><?= $h($name313) ?></td><td class="wrap"><?= $h($formula313) ?></td><td><?php if($edit313): ?><input style="width:90px" type="number" min="0" max="100" step="0.01" required aria-label="<?= $h($name313) ?> (%)" name="goals313[<?= $key313 ?>]" value="<?= (float)$goals313[$key313] ?>"><?php else: ?><?= (float)$goals313[$key313] ?><?php endif ?></td></tr>
 <?php endforeach ?></tbody></table></div>
 <?php endforeach ?>
-<?php if($edit313): ?><button type="submit">Guardar metas de calidad, disponibilidad y comunicación</button></form><?php endif ?>
+<?php
+$rules322=($pilotBoard['rules']??[])+\App\Services\PromotionWatch::rules();
+$stats322=\App\Services\PromotionWatch::results322($pilotBoard['cases']??[],$year313,$m,$line,(new DateTimeImmutable('now',new DateTimeZone('America/Bogota')))->format('Y-m-d'));
+?>
+<h4 id="kpi322" style="scroll-margin-top:var(--bar-height,180px)">3.2.2 · Prevención de pérdidas · <?= $sales?'Ventas':'Arriendos' ?> · <?= (int)$year313 ?></h4>
+<p>Metas mensuales editables. El resultado usa la primera alerta de cada tipo por inmueble y ciclo de publicación, en su mes de apertura. El año reúne los casos del período. Cada revisión exige confirmación y soporte. Los pendientes dentro del plazo entran al resolverse o vencer.</p>
+<div class="scroll"><table><thead><tr><th>Control de Mercadeo</th><th>Cómo se mide</th><th>Meta %</th><th>En plazo / evaluables</th><th>Aún en plazo</th></tr></thead><tbody>
+<?php foreach(\App\Services\PromotionWatch::PREVENTION as $k322=>[$label322,,$task322,$formula322]):
+[$ok322,$base322,$waiting322]=$stats322[$k322]; ?>
+<tr><td><?= $h($label322) ?></td><td class="wrap"><?= $h($formula322) ?></td>
+<td><?php if($edit313): ?><input type="number" style="width:90px" min="0" max="100" step="0.01" required name="goals313[<?= $k322 ?>]" aria-label="<?= $h($label322) ?> (%)" value="<?= (float)$goals313[$k322] ?>"><?php else: ?><?= (float)$goals313[$k322] ?><?php endif ?></td>
+<td><?= $base322?$ok322.'/'.$base322.' · '.number_format(100*$ok322/$base322,1,',','.').' % · '.($ok322*100>=$base322*$goals313[$k322]?'Cumple':'Revisar'):'Sin base' ?></td><td><?= $waiting322 ?></td></tr>
+<?php endforeach ?></tbody></table></div>
+<p>Desde enero de 2027. Último corte de revisión diaria · <?= $h(($pilotBoard['day']??'')?:'pendiente') ?>. Los indicadores pueden coincidir en una ficha. Los informes, respuestas y renovaciones conservan sus metas anteriores. <a href="<?= $h($link313('demand',$line,'acciones322')) ?>">Consultar controles y calendario</a></p>
+<?php if($edit313): ?><button type="submit">Guardar metas de calidad, disponibilidad, comunicación y prevención</button></form><?php endif ?>
 <p>Informes, respuestas y diagnósticos revisados quedan pendientes de confirmación por Comercial. Preparar un PDF no acredita envío ni respuesta. El diagnóstico automático no acredita revisión. Cada propietario cuenta una vez por línea y mes. No sume las líneas.</p>
 <a href="<?= $h($link313('demand',$line,'acciones315')) ?>">Ver calendario de comunicación</a>
 <p>Revisión diaria registra los cortes desde 2027. Cada vencido cuenta una vez al mes y cada alerta una vez por ficha y plazo. Solo se reconoce la renovación si Comercial confirma la nueva fecha y la habilitación antes del vencimiento. Retirar una ficha no cuenta como recuperación.</p>

@@ -57,6 +57,9 @@ $s=$boardData['stats'];?>
 <?php if($live&&empty($i['pending'])&&!isset($c['inactive'])):?><form method="post" action="<?= $esc($self) ?>">
 <input type="hidden" name="csrf" value="<?= $esc($csrf) ?>"><input type="hidden" name="key" value="<?= $esc($key) ?>"><input type="hidden" name="version" value="<?= $c['version'] ?>">
 <select name="status" aria-label="Resultado"><?php foreach(Board::STATES as $status):?><option><?= $esc($status) ?></option><?php endforeach ?></select>
+<?php $pending322=array_filter($c['checks322']??[],static fn($v)=>empty($v['done']));if($pending322): ?>
+<p><label><input type="checkbox" required name="confirm322" value="1"> Confirmo que revisé cada control pendiente del 3.2.2 y registro el soporte y el próximo paso.</label></p>
+<?php foreach($pending322 as $k=>$check): ?><div><?= $esc(Watch::PREVENTION[$k][0].' · hasta '.$check['due']) ?></div><?php endforeach;endif ?>
 <input name="proof" size="48" placeholder="Resultado y soporte sin datos personales" aria-label="Evidencia" minlength="5" maxlength="400" required> <button>Registrar gestión</button></form><?php endif ?>
 </details>
 <?php endforeach ?>

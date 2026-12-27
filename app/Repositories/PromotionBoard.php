@@ -20,7 +20,9 @@ final class PromotionBoard
     public function read(bool $lock=false):array
     {
         $json=$this->query("SELECT contenido FROM finanzas_promocion_control WHERE area_id=?".($lock?' FOR UPDATE':''),[$this->area])->fetch_row()[0];
-        return json_decode($json,true,512,JSON_THROW_ON_ERROR)+['rules'=>Watch::rules(),'cases'=>[],'day'=>'','stats'=>[]];
+        $data=json_decode($json,true,512,JSON_THROW_ON_ERROR)+['rules'=>Watch::rules(),'cases'=>[],'day'=>'','stats'=>[]];
+        $data['rules']+=Watch::rules();
+        return $data;
     }
     private function change(callable $fn):void
     {
@@ -172,6 +174,11 @@ final class PromotionBoard
             $entry=&$data['cases'][$key];
             if(($entry['item']??null)!==$item)$entry['version']++;
             if(isset($item['actions']['due'])||isset($item['actions']['soon']))$entry['review']=true;
+            if($day>='2027-01-01')foreach($item['controls']??[] as $signal=>$flag){
+                if(isset($data['seen322'][$base][$signal]))continue;
+                $entry['checks322'][$signal]=['opened'=>$day,'due'=>Watch::shift($day,$data['rules']['sla']),'mode'=>$item['mode']];
+                $data['seen322'][$base][$signal]=true;
+            }
             $entry['item']=$item;
             $entry['event']=$event;
             unset($entry['inactive']);
@@ -195,13 +202,18 @@ final class PromotionBoard
         return array_replace($data,['waiting'=>$waiting,'day'=>$day,'dirty'=>false,'stats'=>$scan,'current'=>$live]);
     }
     public const STATES=['Revisado','Contactado','Respondió','Acuerdo','Validación confirmada'];
-    public function log(string $key,int $version,string $status,string $proof,int $actor,string $day):void
+    public function log(string $key,int $version,string $status,string $proof,int $actor,string $day,bool $confirm322=false):void
     {
         if(!in_array($status,self::STATES,true)||mb_strlen(trim($proof))<5||mb_strlen($proof)>400)
             throw new \InvalidArgumentException('Registra el resultado y la referencia del soporte.');
-        $this->change(function($data)use($key,$version,$status,$proof,$actor,$day){
+        $this->change(function($data)use($key,$version,$status,$proof,$actor,$day,$confirm322){
             if(($data['cases'][$key]['version']??null)!==$version)throw new \InvalidArgumentException('La ficha cambió. Vuelve a abrirla.');
             $case=&$data['cases'][$key];
+            foreach($case['checks322']??[] as $k=>$check){
+                if(isset($check['done']))continue;
+                if(!$confirm322||isset($case['inactive']))throw new \InvalidArgumentException('Confirma la revisión preventiva y registra su soporte.');
+                $case['checks322'][$k]['done']=$day;
+            }
             $case['handled']??=$day;
             if(in_array($status,['Contactado','Respondió','Acuerdo'],true))$case['contact']??=$day;
             if(in_array($status,['Respondió','Acuerdo'],true))$case['response']??=$day;

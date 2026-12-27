@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__.'/../app/Services/PromotionWatch.php';
 require __DIR__.'/../app/Services/InventoryAvailability.php';
 use App\Services\InventoryAvailability as A;
 function verify313($test){if(!$test)throw new RuntimeException('Fallo disponibilidad');}
@@ -22,7 +23,7 @@ verify313($ledger['2027-01']['arriendo']['valid']===[1,1]);
 verify313($ledger['2027-01']['venta']['valid']===[2,2]);
 foreach(['arriendo','venta'] as $line){
     $goals=A::goals($line);
-    verify313(count($goals)===11&&$goals['quality']===($line==='venta'?80:85)&&$goals['fullCheck']===100&&$goals['marketingCheck']===100&&$goals['intakeCheck']===100&&$goals['restore']===70&&$goals['reports']===100&&$goals['prevent']===95&&$goals['valid']===95&&$goals['diagnosis']===100&&$goals['reply']===85);
+    verify313(count($goals)===15&&$goals['quotes']===95&&$goals['exposure']===100&&$goals['quality']===($line==='venta'?80:85)&&$goals['fullCheck']===100&&$goals['marketingCheck']===100&&$goals['intakeCheck']===100&&$goals['restore']===70&&$goals['reports']===100&&$goals['prevent']===95&&$goals['valid']===95&&$goals['diagnosis']===100&&$goals['reply']===85);
     verify313(A::goals($line,['reply'=>'84.25']+$goals)['reply']===84.25);
     try{A::goals($line,['reports'=>'100.01']+$goals);verify313(false);}catch(InvalidArgumentException){}
 }

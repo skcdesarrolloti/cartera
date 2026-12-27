@@ -429,7 +429,7 @@ final class AdvisorReviewController
                         if(!$manager){http_response_code(403);return;}
                         $control->configure((array)$r->post('rules'),$actor);
                     }elseif($live){
-                        $control->log((string)$r->post('key'),(int)$r->post('version'),(string)$r->post('status'),trim((string)$r->post('proof')),$actor,$today);
+                        $control->log((string)$r->post('key'),(int)$r->post('version'),(string)$r->post('status'),trim((string)$r->post('proof')),$actor,$today,$r->post('confirm322')==='1');
                     }else{http_response_code(400);return;}
                     header('Location: '.$url.$self.'&saved=1',true,303);return;
                 }
