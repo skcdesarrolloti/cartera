@@ -24,6 +24,7 @@ foreach($modules as $key=>$label){
 <br><?php endif ?><small>Inteligencia inmobiliaria · <?= $workArea==='markets'?'Mercadeo':($sales?'Ventas':'Arriendos') ?></small>
 <h1><?= $workLabels[$workArea] ?></h1></div>
 <form method="get" id="advisor-year">
+<?php if(isset($listingQuality)): ?><input type="hidden" name="qualityInfo" value="1"><?php endif ?>
 <?php if(!empty($portalOnly)): ?>
 <input type="hidden" name="focus" value="portals"><input type="hidden" name="portalTab" value="<?= $h($portalTab) ?>">
 <?php if($portalErrors): ?><input type="hidden" name="errors" value="1"><?php endif ?>
@@ -77,6 +78,8 @@ if($workArea==='month'){
         if($id)$tabs['Mi oferta']='#oferta';
         if(!empty($showRequests))$tabs['Evaluación y compromisos']='#solicitudes';
     }
+    if(isset($listingQuality))foreach($tabs as $name=>$href)if(str_starts_with($href,'#'))$tabs[$name]=$to('month',$href);
+    $tabs['Calidad de la información']=isset($listingQuality)?'#calidad-informacion':$to('month').'&qualityInfo=1#calidad-informacion';
 }elseif($workArea==='markets'){
     $markets=$view==='markets'&&empty($growthOnly)&&empty($inventoryOnly)&&empty($demandOnly)&&empty($portalOnly)?'':$to('markets');
     $tabs['1. Objetivos de Mercadeo']=(!empty($growthOnly)&&empty($reviewOnly)?'':$to('markets').'&focus=growth').'#objetivos-mercadeo';
@@ -315,6 +318,7 @@ main>.advisor-menu{overflow:visible}
      advisor=sessionStorage.getItem('skc.consultor.'+fields.line.value)||0;
    }catch{}
    next.search=new URLSearchParams({view:'<?= $workArea ?>',line:fields.line.value,year:year.value,month:fields.periodo.value,advisor});
+   if(fields.qualityInfo){next.searchParams.set('qualityInfo','1');next.hash='calidad-informacion'}
    if(['#resumen','#solicitudes'].includes(location.hash))next.hash=location.hash;
    location.assign(next);
  });

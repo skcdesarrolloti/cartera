@@ -10,7 +10,7 @@
 <div class="nav31" id="stock-nav316">
 <button type="button" data-part316="summary">Resumen</button>
 <button type="button" data-part316="cases">Situaciones y días en vitrina</button>
-<button type="button" data-part316="silent">Sin consultas ni cotizaciones · más de 180 días</button>
+<button type="button" data-part316="silent">Diagnóstico 1–7 · Sin consultas ni cotizaciones</button>
 <button type="button" data-part316="detail">Por inmueble</button>
 <button type="button" data-part316="quality">Calidad de nuevas captaciones</button>
 <button type="button" data-part316="goals">Metas propuestas 2027</button>
@@ -24,7 +24,7 @@
 <?php if(!empty($manager)&&empty($personalLine)): ?><label>Código<input id="stock-code316" type="search" placeholder="#"></label><?php endif ?>
 <label id="stock-caseLabel316" hidden>Situación<select id="stock-case316"><option value="">Todas</option></select></label>
 <label id="stock-bandLabel316" hidden>Días en vitrina<select id="stock-band316"><option value="">Todos</option></select></label>
-<label id="stock-leadLabel316" hidden>Revisar primero<select id="stock-lead316"><option value="">Todas las prioridades</option></select></label>
+<nav class="nav31" id="stock-leadLabel316" aria-label="Diagnóstico por prioridad" hidden></nav>
 <button type="button" id="stock-reset316">Limpiar filtros</button>
 </div>
 <details id="stock-guide316" hidden><summary>¿Cómo se clasifica una ficha y qué debe revisar cada área?</summary>

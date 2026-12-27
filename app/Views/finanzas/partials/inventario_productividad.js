@@ -37,7 +37,8 @@ function matrix316(rows){
  }
  return [...[1,2,3,4,5,6,0].map(i=>[cases316[i][0],grid[i].reduce((a,b)=>a+b,0),...grid[i],cases316[i][1]]),['Total',rows.length,...totals,'']]
 }
-let part316='summary'
+let part316=new URLSearchParams(location.search).get('part316')==='silent'?'silent':'summary'
+let priority316=0
 const measures316={queries:'Consultas (tareas)',quotes:'Cotizaciones',visits:'Visitas',contracts:'Contratos vinculados',closed:'Negocios conciliados'}
 function draw316(){
  const p=strategy.productivity,box=$('results316'),scope=$('scope316'),all=line31==='all',goal=part316==='goals'
@@ -147,7 +148,7 @@ bands316.forEach((v,i)=>$('band316').add(new Option(v,String(i))))
 for(const b of $('nav316').querySelectorAll('button'))b.onclick=()=>{part316=b.dataset.part316;draw316()}
 $('filters316').onchange=draw316
 if($('code316'))$('code316').oninput=()=>{if(part316!=='silent')part316='detail';draw316()}
-$('reset316').onclick=()=>{for(const s of $('filters316').querySelectorAll('select'))s.selectedIndex=0;if($('code316'))$('code316').value='';draw316()}
+$('reset316').onclick=()=>{priority316=0;for(const s of $('filters316').querySelectorAll('select'))s.selectedIndex=0;if($('code316'))$('code316').value='';draw316()}
 $('prior316').ontoggle=()=>{if(part31==='6')select31(false)}
 
 function lead316(x){
@@ -192,12 +193,32 @@ function silent316(rows,p,table,note){
  }).sort((a,b)=>b.vitrine-a.vitrine)
  const labels=['Vigencia','Precio','Producto · datos','Producto · condiciones','Promoción','Captación','Confirmar estado','Por verificar']
  const count=fn=>items.filter(fn).length
- const lead=$('lead316')
- if(lead.options.length===1)for(const label of labels)lead.add(new Option(label,label))
- const selected=items.filter(x=>!lead.value||x.lead===lead.value)
- note(items.length+' fichas · '+labels.map(l=>[l,count(x=>x.lead===l)]).filter(x=>x[1]).map(x=>x.join(' ')).join(' · '))
- if(!items.length)return
- note('Señales antes de priorizar · '+count(x=>x.measured)+' con base de precio · '+count(x=>x.high)+' por encima del umbral · '+count(x=>x.weak)+' en segmentos sin consultas · '+count(x=>x.demand)+' con interés en otras fichas · '+count(x=>x.photo==='—')+' sin información de fotos.')
+ const sections=[
+  ['¿Dónde está realmente el problema?',labels,'Cada ficha aparece una sola vez según lo primero que conviene revisar. Son señales de diagnóstico, no causas demostradas. Selecciona Consolidado para ver las tres modalidades.'],
+  ['Actualización del inventario',['Vigencia'],'La validación venció. Verificar con el propietario disponibilidad, importe y condiciones antes de reactivar.'],
+  ['Precio',['Precio'],'El m² supera la referencia en más de 15 %. Revisar primero área, importe y atributos diferenciales. El control previo de Consultores también revisa valores bajos.'],
+  ['Producto y datos físicos',['Producto · datos','Producto · condiciones'],'Faltan datos para calcular el m² o hay interés en inmuebles similares. Contrastar uso, área, dotación y estado.'],
+  ['Promoción',['Promoción'],'Revisar material y portales. Otras fichas del segmento pueden tener actividad sin que esta la reciba.'],
+  ['Estrategia de captación',['Captación'],'El segmento tiene al menos cinco fichas exclusivas sin consultas. Contrastar demanda externa antes de ampliar inventario.'],
+  ['Información insuficiente',['Confirmar estado','Por verificar'],'Conciliar estado, disponibilidad y evidencia faltante antes de asignar una causa.']
+ ]
+ const nav=$('leadLabel316')
+ nav.replaceChildren()
+ sections.forEach(([name],i)=>{
+  const b=document.createElement('button')
+  b.type='button';b.textContent=(i+1)+'. '+name;b.setAttribute('aria-pressed',String(priority316===i))
+  b.onclick=()=>{priority316=i;draw316()};nav.append(b)
+ })
+ const [name,keys,guide]=sections[priority316]
+ const selected=items.filter(x=>keys.includes(x.lead))
+ note((priority316+1)+'. '+name+' · '+selected.length+' fichas con más de 180 días en vitrina. '+guide)
+ if(!priority316){
+  const modes=all?['arriendo','venta','mixta']:[...new Set(rows.map(r=>r.mode))]
+  const groups=sections.slice(1).map(([name,keys],i)=>[(i+2)+'. '+name,keys])
+  table(['Prioridad',...modes.map(m=>m==='mixta'?'Mixtos':lineNames31[m]),'Total'],[...groups,['Total',labels]].map(([name,keys])=>[name,...modes.map(m=>count(x=>x.mode===m&&keys.includes(x.lead))),count(x=>keys.includes(x.lead))]))
+ }
+ if(!selected.length)return
+ if(!priority316)note('Señales antes de priorizar · '+count(x=>x.measured)+' con base de precio · '+count(x=>x.high)+' por encima del umbral · '+count(x=>x.weak)+' en segmentos sin consultas · '+count(x=>x.demand)+' con interés en otras fichas · '+count(x=>x.photo==='—')+' sin información de fotos.')
  note('Detalle de '+selected.length+' fichas. A = arriendo, V = venta. Interés muestra fichas con consultas sobre el total del barrio y tipo. Similares restringe la comparación a perfiles cotizables equivalentes.')
  table(['Código','Revisar primero','Días','Modalidad','Barrio','Tipo','Estado','Interés','Similares','Diferencia m²','COP/m²','Portales','Destacados','Fotos vigentes','Estrato o uso','Área m²'],selected.map(x=>[x.code?'#'+x.code:'—',x.lead,x.vitrine,x.mode,x.zone,x.type,x.label,x.market,x.similar,x.diff,x.rate,x.ports,x.stars,x.photo,x.level,x.area]))
 }

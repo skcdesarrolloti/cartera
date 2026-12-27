@@ -174,6 +174,15 @@ final class AdvisorReviewController
         $context=['year'=>$year,'advisor'=>$id,'periodo'=>$m];
         if($weekKey)$context['week']=$weekKey;
         $csrf=$_SESSION['advisor_review_csrf']??=bin2hex(random_bytes(32));
+        if($view==='month'&&!$supervision&&$r->method()==='GET'&&$r->query('qualityInfo')==='1'){
+            header('Cache-Control: private, no-store');
+            ReportReadSteps::begin($area);
+            try{$listingQuality=\App\Services\AdvisorListingQuality::load($year,$m,$id,$line);}
+            catch(\Throwable){$listingQuality=['notice'=>'Consulta de calidad pendiente. Vuelva a consultar el corte.'];}
+            finally{ReportReadSteps::finish();}
+            require dirname(__DIR__).'/Views/finanzas/informe_asesores.php';
+            return;
+        }
         if($view==='markets'&&$mayUpdate&&!$personalLine){
             $saveValue=$r->method()==='POST'&&$r->post('saveValue314')==='1';
             $saveMix=$r->method()==='POST'&&$r->post('saveMix31')==='1';
