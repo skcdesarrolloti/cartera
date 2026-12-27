@@ -49,6 +49,7 @@ final class InventoryProductivity
             $items[$ref]=$row;
         }
         $items=array_diff_key($items,$conflict);
+        foreach($items as $ref=>$row)if($row['active'])$items[$ref]['stockRef']=$ref;
         $summary=[];
         foreach($closed['lineas']??[] as $line){
             $key=strtolower($line['linea']??'');

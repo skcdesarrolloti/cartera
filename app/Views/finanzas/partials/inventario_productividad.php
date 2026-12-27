@@ -10,17 +10,19 @@
 <div class="nav31" id="stock-nav316">
 <button type="button" data-part316="summary">Resumen</button>
 <button type="button" data-part316="cases">Situaciones y días en vitrina</button>
+<button type="button" data-part316="silent">Sin consultas ni cotizaciones · más de 180 días</button>
 <button type="button" data-part316="detail">Por inmueble</button>
 <button type="button" data-part316="goals">Metas propuestas 2027</button>
 </div>
 <div id="stock-filters316" class="nav31">
 <label>Fichas<select id="stock-mode316"><option value="own">Exclusivas de la línea</option><option value="mixed">Mixtas · actividad compartida</option></select></label>
-<label>Estado<select id="stock-state316"><option value="">Todo el período</option><option value="on">Disponibles al corte</option><option value="off">Otras publicadas</option></select></label>
+<label id="stock-stateLabel316">Estado<select id="stock-state316"><option value="">Todo el período</option><option value="on">Disponibles al corte</option><option value="off">Otras publicadas</option></select></label>
 <label>Tipo<select id="stock-type316"></select></label>
 <label>Barrio<select id="stock-zone316"></select></label>
 <?php if(!empty($manager)&&empty($personalLine)): ?><label>Código<input id="stock-code316" type="search" placeholder="#"></label><?php endif ?>
 <label id="stock-caseLabel316" hidden>Situación<select id="stock-case316"><option value="">Todas</option></select></label>
 <label id="stock-bandLabel316" hidden>Días en vitrina<select id="stock-band316"><option value="">Todos</option></select></label>
+<label id="stock-leadLabel316" hidden>Revisar primero<select id="stock-lead316"><option value="">Todas las prioridades</option></select></label>
 <button type="button" id="stock-reset316">Limpiar filtros</button>
 </div>
 <details id="stock-guide316" hidden><summary>¿Cómo se clasifica una ficha y qué debe revisar cada área?</summary>
@@ -29,6 +31,11 @@
 <p><strong>Mercadeo</strong> revisa visibilidad, canal y anuncio en 1 y 2. <strong>Oferta</strong> verifica disponibilidad, precio y condiciones en 3 y 4. <strong>Comercial</strong> comprueba atención, citas y objeciones en 3 a 5. En 6, las tres áreas estudian qué perfiles y canales funcionaron. Son revisiones sugeridas, sin atribuir culpas.</p>
 <p>Priorice las disponibles con más de 180 días. Confirme con el propietario antes de modificar condiciones. Las demás publicaciones sirven para aprender del histórico. Para consultar códigos, filtre situación y plazo y abra «Por inmueble».</p>
 </details>
+<details id="stock-method316" hidden><summary>¿Cómo distinguir captación, producto, precio y promoción?</summary>
+<p>Solo disponibles al corte en la situación 1 con más de 180 días. La prioridad indica qué verificar primero. Una validación vencida puede frenar la cotización actual, pero no explica por sí sola todo el historial.</p>
+<p>Precio compara el m² anunciado con al menos cinco alternativas cotizables de la misma línea, barrio, tipo, uso, estrato y amoblamiento, con área del 80 al 120 %. Una diferencia superior al 15 % requiere revisión. Producto incluye validar área e importe y revisar condiciones cuando hay alternativas físicamente similares con interés.</p>
+<p>Captación se revisa si al menos cinco fichas exclusivas del mismo barrio y tipo no registran consultas directas en la línea. Promoción se revisa si faltan fotos o portales de forma expresa, o si dos o más fichas de ese segmento reciben consultas. La exposición registrada no mide impresiones, posición ni calidad del anuncio. Sin prueba suficiente, la causa queda abierta.</p>
+<p>En mixtos se explora cada línea habilitada, sin sumar dos veces la ficha. Los conteos con consultas usan las demás publicaciones exclusivas del período y no miden demanda externa. Para comparar precios se excluye la propia ficha. Las señales pueden coincidir.</p></details>
 <div id="stock-results316" aria-live="polite"></div>
 </div>
 </div>

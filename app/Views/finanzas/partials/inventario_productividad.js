@@ -42,6 +42,9 @@ const measures316={queries:'Consultas (tareas)',quotes:'Cotizaciones',visits:'Vi
 function draw316(){
  const p=strategy.productivity,box=$('results316'),scope=$('scope316'),all=line31==='all',goal=part316==='goals'
  box.replaceChildren()
+ const silent=part316==='silent'
+ $('stateLabel316').hidden=silent
+ $('method316').hidden=$('leadLabel316').hidden=!silent
  const cases=part316==='cases',cross=cases||part316==='detail'
  $('guide316').hidden=$('caseLabel316').hidden=$('bandLabel316').hidden=!cross
  const ref=new URL($('ref316').href)
@@ -63,8 +66,8 @@ function draw316(){
  for(const k of ['type','zone'])options(k+'316',[...new Set(base.map(r=>r[k]))].sort((a,b)=>a.localeCompare(b,'es')))
  const code=$('code316')?.value.trim().replace(/^#/,'')||'',state=$('state316').value
  const ops=all?['arriendo','venta']:[line31]
- let rows=base.filter(r=>(!code||r.code===code)&&(!state||r.active===(state==='on'))&&['type','zone'].every(k=>!$(k+'316').value||$(k+'316').value===r[k])).map(r=>{
-  const lines=r.mode==='mixta'&&cross?['arriendo','venta']:ops.filter(k=>r.mode===k)
+ let rows=base.filter(r=>(!code||r.code===code)&&(silent||!state||r.active===(state==='on'))&&['type','zone'].every(k=>!$(k+'316').value||$(k+'316').value===r[k])).map(r=>{
+  const lines=r.mode==='mixta'&&(cross||silent)?['arriendo','venta']:ops.filter(k=>r.mode===k)
   const count=lines.reduce((s,k)=>s+(r.deals[k]||0),0)
   return {...r,closed:count|| (lines.every(k=>p.summary[k]?.complete)?0:null)}
  })
@@ -83,6 +86,11 @@ function draw316(){
    const tr=t.insertRow()
    for(const value of values){const cell=document.createElement(i?'td':'th');cell.textContent=value??'—';tr.append(cell)}
   }
+ }
+ if(silent){
+  if(p.end!==strategy.referenceDate||!catalog.length){note('Seleccione el corte actual para cruzar habilitación, precio y exposición.');return}
+  silent316(rows,p,table,note)
+  return
  }
  if(goal){
   note('Propuesta anual por línea sobre fichas exclusivas, sin aplicar los filtros del detalle. Elevar cinco puntos porcentuales la proporción con actividad, hasta 100 %. Se requieren al menos 30 fichas medibles, cobertura mínima del 90 % y el corte anual de referencia de 2026. Revisar al cierre. Los registros faltantes no equivalen a cero.')
@@ -128,6 +136,58 @@ for(const i of [1,2,3,4,5,6,0])$('case316').add(new Option(cases316[i][0],String
 bands316.forEach((v,i)=>$('band316').add(new Option(v,String(i))))
 for(const b of $('nav316').querySelectorAll('button'))b.onclick=()=>{part316=b.dataset.part316;draw316()}
 $('filters316').onchange=draw316
-if($('code316'))$('code316').oninput=()=>{part316='detail';draw316()}
+if($('code316'))$('code316').oninput=()=>{if(part316!=='silent')part316='detail';draw316()}
 $('reset316').onclick=()=>{for(const s of $('filters316').querySelectorAll('select'))s.selectedIndex=0;if($('code316'))$('code316').value='';draw316()}
 $('prior316').ontoggle=()=>{if(part31==='6')select31(false)}
+
+function lead316(x){
+ if(x.expired)return 'Vigencia'
+ if(x.high)return 'Precio'
+ if(!x.ready)return 'Confirmar estado'
+ if(x.badRate)return 'Producto · datos'
+ if(x.media)return 'Promoción'
+ if(x.physical)return 'Producto · condiciones'
+ if(x.demand)return 'Promoción'
+ if(x.weak)return 'Captación'
+ return 'Por verificar'
+}
+function silent316(rows,p,table,note){
+ const lines=['arriendo','venta'],groups={}
+ for(const op of lines)groups[op]=inventoryLine(catalog,op).map(r=>profileReview315(r,op,strategy.publicNow||{}))
+ const items=rows.filter(r=>r.active&&r.vitrine>180&&situation316(r)===1).map(r=>{
+  const checks=[]
+  for(const op of lines){
+   const unit=groups[op].find(x=>x.ref===r.stockRef)
+   if(!unit)continue
+   const market=p.rows.filter(x=>x.mode===op&&x.stockRef!==r.stockRef&&x.type===r.type&&x.zone===r.zone&&Number.isFinite(x.queries))
+   const peers=unit.key?groups[op].filter(x=>x.ref!==unit.ref&&x.status==='on'&&x.key===unit.key&&x.area>=unit.area*.8&&x.area<=unit.area*1.2):[]
+   const median=peers.length>=5?center314(peers.map(x=>x.rate)):null
+   const diff=median?(unit.rate/median-1)*100:null
+   checks.push({op,unit,peers:peers.length,diff,similar:peers.filter(x=>x.queries>0).length,n:market.length,hits:market.filter(x=>x.queries>0).length})
+  }
+  const u=checks[0]?.unit,photos=u?.features?.fotos_vigentes
+  const photo=photos===true||photos===1?'Sí':photos===false||photos===0?'No':'—'
+  const signals={
+   expired:checks.some(c=>c.unit.state==='vencido'),ready:checks.some(c=>c.unit.status==='on'),
+   high:checks.some(c=>c.diff>15+1e-9),measured:checks.some(c=>c.diff!==null),
+   badRate:checks.some(c=>!c.unit.rate),media:photo==='No'||u?.exposure?.portales===0,
+   physical:checks.some(c=>c.similar>=2),demand:checks.some(c=>c.hits>=2),
+   weak:checks.length>0&&checks.every(c=>c.n>=5&&c.hits===0)
+  }
+  const format=fn=>checks.map(c=>(c.op==='venta'?'V ':'A ')+fn(c)).join(' / ')||'—'
+  return {...r,...signals,lead:lead316(signals),photo,ports:u?.exposure?.portales,stars:u?.exposure?.destacados,
+    level:u?.stratum,area:u?.area,rate:format(c=>c.unit.rate?money(Math.round(c.unit.rate)):'—'),
+    label:format(c=>c.unit.label),market:format(c=>c.hits+' de '+c.n),
+    similar:format(c=>c.similar+' de '+c.peers),diff:format(c=>c.diff===null?'—':c.diff.toFixed(1)+' %')}
+ }).sort((a,b)=>b.vitrine-a.vitrine)
+ const labels=['Vigencia','Precio','Producto · datos','Producto · condiciones','Promoción','Captación','Confirmar estado','Por verificar']
+ const count=fn=>items.filter(fn).length
+ const lead=$('lead316')
+ if(lead.options.length===1)for(const label of labels)lead.add(new Option(label,label))
+ const selected=items.filter(x=>!lead.value||x.lead===lead.value)
+ note(items.length+' fichas · '+labels.map(l=>[l,count(x=>x.lead===l)]).filter(x=>x[1]).map(x=>x.join(' ')).join(' · '))
+ if(!items.length)return
+ note('Señales antes de priorizar · '+count(x=>x.measured)+' con base de precio · '+count(x=>x.high)+' por encima del umbral · '+count(x=>x.weak)+' en segmentos sin consultas · '+count(x=>x.demand)+' con interés en otras fichas · '+count(x=>x.photo==='—')+' sin información de fotos.')
+ note('Detalle de '+selected.length+' fichas. A = arriendo, V = venta. Interés muestra fichas con consultas sobre el total del barrio y tipo. Similares restringe la comparación a perfiles cotizables equivalentes.')
+ table(['Código','Revisar primero','Días','Modalidad','Barrio','Tipo','Estado','Interés','Similares','Diferencia m²','COP/m²','Portales','Destacados','Fotos vigentes','Estrato o uso','Área m²'],selected.map(x=>[x.code?'#'+x.code:'—',x.lead,x.vitrine,x.mode,x.zone,x.type,x.label,x.market,x.similar,x.diff,x.rate,x.ports,x.stars,x.photo,x.level,x.area]))
+}
