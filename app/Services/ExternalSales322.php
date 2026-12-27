@@ -10,6 +10,8 @@ final class ExternalSales322
         $last=$year===2026?11:12;
         $end="$year-".($last===11?'11-30':'12-31');
         $data=AdvisorReview::readSeries([
+          'staff'=>['route'=>'funcionarios/list','include_inactive'=>1],
+          'wide'=>['route'=>'reportes/oferta/cobertura','desde'=>'2020-01-01','fecha_corte'=>$end,'incluir_inmuebles'=>1],
           'closed'=>['route'=>'reportes/negocios/cerrados','linea'=>'venta','year'=>$year,'month_from'=>1,'month_to'=>$last,'incluir_negocios'=>1],
           'coverage'=>['route'=>'reportes/oferta/cobertura','desde'=>"$year-01-01",'fecha_corte'=>$end,'incluir_inmuebles'=>1]
         ]);
