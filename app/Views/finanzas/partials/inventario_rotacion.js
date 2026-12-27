@@ -33,10 +33,21 @@ function draw315(){
  $('goal315').textContent=(annual?'Propuesta 2027':'Simulación del corte')+' · Reducir '+speed+' % el plazo promedio de salida y '+reduce+' % la proporción de oferta con '+limit+' días o más. Mínimo '+min+' casos por indicador. Ajustes temporales en 3.1.7.'
  for(const btn of $('group315').querySelectorAll('button'))btn.setAttribute('aria-pressed',String(btn.dataset.group315===group315))
  const box=$('table315');box.replaceChildren()
+ const review=group315==='review'
+ $('review315').hidden=!review
+ $('goal315').hidden=$('help315').hidden=review
+ if(review){
+  $('source315').textContent=now?'Tareas desde '+p.queryStart+' hasta '+p.end+' · Promoción por ficha hasta el corte. Los diagnósticos son propuestas sin cambios automáticos.':'El diagnóstico operativo requiere el corte actual. La vigencia de hoy no se aplica a cortes anteriores.'
+  const link=new URL($('reports313').href)
+  link.searchParams.set('line',line31==='venta'?'venta':'arriendo')
+  $('owner315').href=link.href
+  if(!now)return
+ }
  for(const [line,list] of Object.entries(data)){
   const rows=list.filter(r=>fields315.every(k=>!$(k+'315').value||$(k+'315').value===r[k]))
   const title=document.createElement('h4');title.textContent=lineNames31[line]+(rows.length?'':' · Sin casos para estos filtros');box.append(title)
   if(!rows.length)continue
+  if(review){review315(box,line,rows.filter(r=>!r.exit314),inventoryLine(cut?catalog:planningStock,line));continue}
   const groups=group314(rows,group315,fields315)
   const scroll=document.createElement('div'),table=document.createElement('table')
   scroll.className='scroll';scroll.append(table);box.append(scroll)
@@ -58,6 +69,8 @@ function draw315(){
 }
 for(const b of $('group315').querySelectorAll('button'))b.onclick=()=>{group315=b.dataset.group315;draw315()}
 $('fields315').onchange=draw315
-$('reset315').onclick=()=>{for(const s of $('fields315').querySelectorAll('select'))s.selectedIndex=0;draw315()}
+$('reset315').onclick=()=>{for(const s of $('fields315').querySelectorAll('select'))s.selectedIndex=0;$('code315').value=$('choice315').value='';draw315()}
 
 $('prior315').ontoggle=()=>{if(part31==='5')select31(false)}
+
+$('code315').oninput=$('choice315').onchange=draw315

@@ -30,6 +30,21 @@ final class MarketInventory
         return $rows;
     }
 
+    private static function exposure(array $p,string $date):?array
+    {
+        if(($p['hasta']??null)!==$date||InventoryStrategy::elapsed($p['desde']??null,$date)===null)return null;
+        $result=['from'=>$p['desde']];
+        foreach(['portales','destacados','cotizaciones','visitas'] as $k){
+            $v=$p[$k]??null;
+            if($k==='portales'&&is_array($v)){
+                $names=array_filter($v,'is_string');
+                $v=count($names)===count($v)?count(array_unique($names)):null;
+            }
+            $result[$k]=is_numeric($v)&&$v>=0?(int)$v:null;
+        }
+        return $result;
+    }
+
     public static function inventory(array $source,array $options=[]):array
     {
         $options=$options?:OfferProjection::options();
@@ -93,7 +108,7 @@ final class MarketInventory
                 'rent'=>$mode!=='venta'&&!$leased,'sale'=>$mode!=='arriendo','canon'=>$r['canon']??null,
                 'price'=>$r['precio_venta']??null,'area'=>$r['area_m2']??null,'queries'=>$r['consultas']['tareas']??null,
                 'days'=>empty($r['dias_publicado']['incierto'])?($r['dias_publicado']['dias']??null):null,
-                'age'=>InventoryStrategy::age($r,$date),
+                'age'=>InventoryStrategy::age($r,$date),'exposure'=>self::exposure($r['promocion']??[],$date),
                 'areaReview'=>InventoryValue::reviewArea($r),
                 'privateArea'=>$r['area_privada_m2']??null,'rooms'=>$r['habitaciones']??null,
                 'admin'=>$r['administracion']??null,'validated'=>$r['fecha_validacion']??null,
@@ -240,6 +255,7 @@ final class MarketInventory
             if($end314){
                 $start314=$windowEnd?$windowStart:substr($end314,0,4).'-01-01';
                 $strategy['comparison314']=['start'=>$start314,'end'=>$end314,
+                    'queryStart'=>$windowEnd?$windowStart:substr($end314,0,7).'-01',
                     'exits'=>InventoryValue::exits($data['snapshot']['inmuebles']??$data['current']['inmuebles']??[],$start314,$end314)];
             }
             $strategy['panelCount']=$data['current']['actualizacion']['fichas_del_panel']??null;
