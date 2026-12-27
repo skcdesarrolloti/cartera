@@ -11,6 +11,25 @@ final class MarketInventory
         'mercado_libre_destacados'=>'Mercado Libre · Destacados'
     ];
 
+    public static function operational(array $source):array
+    {
+        $rows=[];
+        foreach($source['inmuebles']??[] as $u){
+            $p=$u['promocion']??[];
+            $state=$p['estado']??'';
+            if(!in_array($state,['al_dia','alerta','vencido'],true)
+                &&!in_array(strtolower($u['estado_actual']??''),['público','publico'],true))continue;
+            $key=$u['ref']??'';
+            if(!$key)continue;
+            $item=['mode'=>$u['modalidad'],'zone'=>$u['barrio']??'—','type'=>$u['tipo']??'—',
+                'leased'=>!empty($u['contrato_al_corte']),'stock'=>$u['situacion_al_corte']??null,
+                'state'=>$state,'due'=>$p['vence_revision']??null,'ok'=>$p['cotizable']??null,'why'=>$p['motivo_bloqueo']??null];
+            if(isset($rows[$key])&&$rows[$key]!==$item)$rows[$key]['conflict']=true;
+            else $rows[$key]=$item;
+        }
+        return $rows;
+    }
+
     public static function inventory(array $source,array $options=[]):array
     {
         $options=$options?:OfferProjection::options();
@@ -210,6 +229,14 @@ final class MarketInventory
         $strategy+=compact('windowStart','windowEnd');
         $current=self::inventory($data['current']??[]);
         if(($current['date']??'')!==$now->format('Y-m-d'))$current=[];
+        foreach(['snapshot','current'] as $src)foreach($data[$src]['inmuebles']??[] as $u){
+            $code=$u['codigo_inmueble']??$u['promocion']['codigo']??'';
+            if(!empty($u['ref'])&&preg_match('/^[0-9]+$/D',(string)$code))$strategy['codesByRef'][$u['ref']]=$code;
+        }
+        if($current){
+            $strategy['publicNow']=self::operational($data['current']);
+            $strategy['panelCount']=$data['current']['actualizacion']['fichas_del_panel']??null;
+        }
         $strategy['referenceDate']=$current['date']??null;
         $stock=$supply['inventory']??[];
         $quotas=$strata=$counts=$agents=$byMonth=$needs=$media=[];

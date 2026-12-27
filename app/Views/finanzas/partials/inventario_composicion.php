@@ -42,6 +42,7 @@ $mixCanEdit=!empty($manager)&&!empty($mayUpdate)&&empty($personalLine)&&isset($m
 <p><b>Ejemplo histórico.</b> Al 27/12/2026 los estratos 5 y 6 sumaban 109 de 177 viviendas en arriendo. En 2026 se registraron 11 y 5 entregas respectivamente hasta ese corte. El escenario inicial de 2027 plantea 28 y 13 entregas. Esas cifras miden colocación, no participación en el inventario.</p>
 <p>Entre enero y noviembre de 2026, para apartamentos sin amoblar de 80 a menos de 120 m², los cánones medianos anunciados por m² fueron $34.483 en estrato 5 (11 casos) y $39.634 en 6 (9 casos). En venta fueron $6.503.476 (32) y $6.864.496 (8). Antes de interpretar la diferencia, confirme barrio, área y valor efectivo de cierre.</p>
 <?php endif ?>
+<p>En Arriendos o Ventas pulse el CV para ver los códigos y los atípicos. Un grupo amplio puede mezclar áreas y barrios muy distintos. Para comparar precios, afine los filtros.</p>
 <div id="mix31-<?= $key31 ?>"></div>
 <?php if($key31==='type'): ?><p id="mix31-other"></p><?php endif ?>
 <?php if($key31==='use'): ?><details <?= $selectedUnits===null?'hidden':'' ?>><summary>Amoblamiento por destinación</summary><div id="stock-quality"></div></details><?php endif ?>

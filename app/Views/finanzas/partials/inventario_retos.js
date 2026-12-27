@@ -16,7 +16,7 @@ function showStrategy(rows,mode){
    const head=t.createTHead().insertRow();
    for(const title of headers.split('|')){const th=document.createElement('th');th.textContent=title;head.append(th)}
    const body=t.createTBody();
-   for(const cells of data){const tr=body.insertRow();for(const v of cells)tr.insertCell().textContent=v}
+   for(const cells of data){const tr=body.insertRow();for(const v of cells)tr.insertCell().append(v??"—")}
  }
  for(const id of ['values','age','goals','mix','queue','quality','useplan'])$(id).replaceChildren();
  for(const id of ['rentplan','deadlines','saleplan','attributes','reference'])$(id)?.replaceChildren();
@@ -71,10 +71,10 @@ function showStrategy(rows,mode){
      const eligible=list.filter(r=>r[flag]),valid=eligible.filter(r=>r[key]>0),values=valid.map(r=>Number(r[key]));
      if(!eligible.length)continue;
      const meters=valid.filter(r=>known(r)&&r.area>0).map(r=>r[key]/r.area);
-     prices.push([type,label,use,furnishing,valid.length+' / '+eligible.length,cop(mean(values)),cop(med(values)),cop(med(meters)),meters.length]);
+     prices.push([type,label,use,furnishing,valid.length+' / '+eligible.length,cop(mean(values)),cop(med(values)),cop(med(meters)),meters.length,priceSample31(eligible,key,[label,type,use,furnishing].join(" · "),strategy)]);
    }
  }
- table('values','Tipo|Oferta|Destinación|Amoblamiento|Con precio|Promedio COP|Mediana COP|Mediana $/m²|Base m²',prices);
+ table('values','Tipo|Oferta|Destinación|Amoblamiento|Con precio|Promedio COP|Mediana COP|Mediana $/m²|Base m²|CV · atípicos',prices);
  const issues=rows.filter(r=>errors(r).length).length;
  if(rows.length){
    const [zone,top]=by(rows,'zone')[0];

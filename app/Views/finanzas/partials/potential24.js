@@ -64,8 +64,8 @@ function calculate(query){
   if(!u.available)continue
   const key=JSON.stringify([norm(u.type),u.furniture,u.area_m2,u.destinacion])
   const group=groups.get(key)||{type:u.type,fur:u.furniture,area:u.area_m2,use:u.destinacion,n:0,base:[],levels:new Map()}
-  const segment=group.levels.get(u.stratum)||{n:0,values:[]}
-  segment.n++;group.n++
+  const segment=group.levels.get(u.stratum)||{n:0,values:[],sample:[]}
+  segment.sample.push(u);segment.n++;group.n++
   if(u.rate>0){
    segment.values.push(u.rate)
    if(['3','4'].includes(u.stratum))group.base.push(u.rate)
@@ -81,6 +81,7 @@ function calculate(query){
    const m=median(v.values),delta=base&&g.base.length>=3&&v.values.length>=3&&level!=='Sin dato'&&g.fur!=='Sin confirmar'&&g.type!=='Sin dato'&&g.use!=='Sin dato'&&g.area!=='Sin dato'?pct(100*(m/base-1)):'—'
    const tr=body.insertRow()
    for(const cell of [g.type,g.use,g.fur,g.area,level,v.n,pct(100*v.n/g.n),v.values.length,m?'$ '+Math.round(m).toLocaleString('es-CO'):'—',delta])tr.insertCell().textContent=cell
+   tr.insertCell().append(window.sampleButton31(v.sample,[g.type,g.use,g.fur,g.area,"Estrato "+level].join(" · ")))
   }
  }
  get('#mix24').textContent=body.rows.length?'Cada fila representa un rango de área. La participación se calcula dentro del mismo tipo, destino, amoblamiento y rango. El guion indica datos insuficientes.':'Sin oferta disponible para esta combinación.'

@@ -93,10 +93,10 @@ function drawMix31(){
      signal.className='mix31-status mix31-'+(result?.[1]||'none')
      signal.textContent=result?{ok:'Verde · en rango',near:'Amarillo · revisar',far:'Rojo · priorizar'}[result[1]]:'Sin evaluar'
      const cells=[name,base.length?fmt(n):'—',pct(n,base.length),goal==null?'—':mixFmt31(goal)+' %',result?(result[0]>0?'+':'')+mixFmt31(result[0]):'—',signal]
-     body.push(cells)
+     body.push([...cells,...(line31==="all"?[]:[n?priceSample31(base.filter(r=>groupName(k,r)===name),line31==="venta"?"price":"canon",lineNames31[line31]+" · "+labels[k]+" · "+name,strategy):"—"])])
      if(result)summary.push([Math.abs(result[0]),labels[k],...cells.slice(0,-1),signal.cloneNode(true)])
    }
-   mixTable31(k,[labels[k],...header],body)
+   mixTable31(k,[labels[k],...header,...(line31==="all"?[]:["CV m² · atípicos"])],body)
  }
  if(summary.length)mixTable31('summary',['Grupo','Segmento',...header],summary.sort((a,b)=>b[0]-a[0]).map(r=>r.slice(1)))
  else mixEl31('summary').textContent=rows.length?status:'Sin inventario verificable para la comparación.'

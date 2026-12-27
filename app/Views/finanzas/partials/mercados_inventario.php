@@ -5,6 +5,8 @@ $strategy=$insight['strategy']??[];
 $windowEnd=$strategy['windowEnd']??null;
 $selectedUnits=$strategy['selected']??($windowEnd&&($past['date']??null)===$windowEnd?$past['units']:null);
 unset($strategy['selected']);
+if(empty($manager)||!empty($personalLine))unset($strategy['codesByRef']);
+require_once __DIR__.'/inventario_muestra.php';
 $minimum=$year===2026?1750905:null;
 $periodName=$m?$months[$m].' '.$year:(string)$year;
 ?>
@@ -84,10 +86,10 @@ $periodName=$m?$months[$m].' '.$year:(string)$year;
 </div>
 </details>
 <p id="stock-summary" aria-live="polite"></p>
-<div class="stock-box" data-panel31="3" hidden><div id="stock-validity"></div><p>El estado de cotización y los motivos de bloqueo por fecha quedan pendientes de conciliación. Una publicación visible puede requerir validación.</p><a href="https://sucasainmobiliaria.com.co/dashboard-comercial/public/index.php?tab=inmuebles&amp;property_subtab=publicos">Consultar inmuebles públicos en Comercial</a></div>
+<div hidden id="stock-validity"></div>
 <div class="stock-box" data-panel31="4" hidden>
 <nav><a id="stock-rates" class="btn" href="?view=markets&amp;focus=demand&amp;line=<?= $sales?'venta':'arriendo' ?>&amp;year=<?= (int)$year ?>&amp;month=<?= (int)$m ?>#oferta-segmentos">Comparar por estrato, área y valor por m²</a></nav>
-<div id="stock-values"></div>
+<p>Pulse el CV para revisar la muestra y los precios atípicos del grupo.</p><div id="stock-values"></div>
 </div>
 <div class="stock-box" data-panel31="5" hidden>
 <h3>Tiempo en vitrina por tipo · días</h3>
@@ -115,6 +117,16 @@ $periodName=$m?$months[$m].' '.$year:(string)$year;
 <p>Comparar el tiempo de las salidas con el de los anuncios activos orienta la revisión. No predice el plazo de cierre. La falta de consultas durante la ventana seleccionada tampoco demuestra sobreprecio. Verifica comparables, área, ubicación y condiciones con el propietario.</p></details>
 </div>
 </div>
+<div class="stock-box" data-panel31="3" hidden>
+<h3 id="stock-now"></h3>
+<p>La cotización requiere habilitación de Comercial y disponibilidad en el corte actual. Un contrato vigente excluye el arriendo, pero permite evaluar la venta de un mixto. El consolidado cuenta una referencia una sola vez si se puede ofrecer en alguna línea.</p>
+<p id="stock-ready"></p><p id="stock-reasons"></p>
+<details id="stock-directory"><summary>Consultar inmuebles y motivos por código</summary>
+<label>Estado<select id="stock-state"><option value="off">Bloqueados</option><option value="check">Por confirmar</option><option value="alerta">Por vencer</option><option value="on">Cotizables</option><option value="">Todos</option></select></label>
+<label>Código o barrio<input id="stock-find" type="search" style="width:175px"></label>
+<span id="stock-found"></span>
+<div class="scroll"><table><thead><tr><th>Código</th><th>Barrio</th><th>Tipo</th><th>Modalidad</th><th>Vence revisión</th><th>Vigencia</th><th>Resultado</th></tr></thead><tbody id="stock-public"></tbody></table></div></details>
+<a href="https://sucasainmobiliaria.com.co/dashboard-comercial/public/index.php?tab=inmuebles&amp;property_subtab=publicos">Consultar inmuebles públicos en Comercial</a></div>
 <?php require __DIR__.'/inventario_composicion.php'; ?>
 </section>
 <section id="valor-oferta" hidden>
@@ -165,7 +177,7 @@ const strategy=<?= json_encode($strategy,JSON_HEX_TAG|JSON_INVALID_UTF8_SUBSTITU
 <?php require __DIR__.'/inventario_plan.js'; ?>
 <?php require __DIR__.'/inventario_retos.js'; ?>
 const defaultLine31=<?= json_encode($sales?'venta':'arriendo') ?>;
-<?php require __DIR__.'/inventario_31.js'; ?>
+<?php require __DIR__.'/inventario_vigencia.js';require __DIR__.'/inventario_31.js'; ?>
 const mixGroups31=<?= json_encode(\App\Services\InventoryMix::GROUPS,JSON_HEX_TAG) ?>;
 const mixConfig31=<?= json_encode(['preview'=>!$windowEnd&&$year===2027&&!$m&&!empty($live['date'])&&!empty($live['units']),'date'=>$live['date']??null,'cut'=>$windowEnd,'readable'=>isset($mixRecords)],JSON_HEX_TAG) ?>;
 <?php require __DIR__.'/inventario_composicion.js'; ?>

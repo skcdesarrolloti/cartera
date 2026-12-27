@@ -1,4 +1,6 @@
 <?php $potential24=$profile['potential']??[]; ?>
+<?php require_once __DIR__.'/inventario_muestra.php';
+if(empty($manager)||!empty($personalLine))foreach($potential24['units']??[] as $i31=>$v31)unset($potential24['units'][$i31]['code']); ?>
 <section id="invisible24" hidden>
 <style>
 :is(#invisible24,#demostrado24,#oferta-segmentos) nav,:is(#invisible24,#demostrado24,#oferta-segmentos) .options24{display:flex;flex-wrap:wrap;gap:12px;margin:14px 0}
@@ -121,7 +123,7 @@
 <details><summary>? Cómo comparar segmentos y decidir dónde crecer</summary>
 <p>Compara el mismo tipo, destino, rango de área y amoblamiento. Se divide el <?= $sales?'precio de oferta':'canon de ficha' ?> entre el área en m² de cada inmueble con ambos valores positivos. La mediana es el valor central. La variación compara contra la mediana de estratos 3 y 4 del mismo tipo, destino, rango de área y amoblamiento en las zonas seleccionadas, antes del filtro de estrato. Exige tres valores por grupo. Los datos sin confirmar quedan separados.</p>
 <p>La participación usa todos los disponibles del tipo, destino, rango de área y amoblamiento en las zonas seleccionadas, incluidos los de estrato desconocido. Los valores de ficha pueden haber cambiado desde el corte. <?= $sales?'El precio final de venta':'El canon efectivamente contratado por m²' ?> está pendiente de conciliación. Un precio anunciado mayor por sí solo no garantiza mejor colocación.</p></details>
-<div class="scroll"><table><thead><tr><th>Tipo</th><th>Destino</th><th>Amoblamiento</th><th>Área m²</th><th>Estrato</th><th>Disponibles</th><th>Participación</th><th>Con valor/m²</th><th>Mediana/m²</th><th>Vs. 3 y 4</th></tr></thead><tbody></tbody></table></div>
+<div class="scroll"><table><thead><tr><th>Tipo</th><th>Destino</th><th>Amoblamiento</th><th>Área m²</th><th>Estrato</th><th>Disponibles</th><th>Participación</th><th>Con valor/m²</th><th>Mediana/m²</th><th>Vs. 3 y 4</th><th>CV · atípicos</th></tr></thead><tbody></tbody></table></div>
 </div>
 <p><small>Reportes Gerenciales · Directorio de barrios, cobertura de oferta y detalle de conversión de tickets.</small></p>
 <script>
@@ -179,7 +181,7 @@ function render(){
 for(const field of getAll('.options24 input,.options24 select'))field.oninput=render
 const hints=[
  ['Zona del directorio de Cartagena. Una búsqueda puede aparecer en varias zonas.','Alta si un tipo conocido se repite en dos o más meses y hay un pedido directo o una búsqueda de zona única para ese tipo. Media con dos o más búsquedas restantes, inicial con una.','Tipo más consultado. Los empates se muestran juntos. Puede provenir de un anuncio.','Inmuebles únicos disponibles al corte para la línea y filtros.','Fichas de disponibilidad incierta que podrían cambiar el grupo.','Búsquedas distintas que incluyen esta zona.','Meses distintos con señal según la última tarea de cada búsqueda.','Barrio registrado directamente en la solicitud.','Ubicación inferida de las observaciones.','Ubicación de la ficha consultada. Es una señal indirecta.'],
- ['Tipo de inmueble de la oferta.','Uso registrado en la ficha.','Se separan amoblados, parciales y sin confirmar.','Rango de superficie de la ficha en metros cuadrados.','Nivel de la ficha, sin deducirlo del barrio.','Oferta disponible del segmento.','Porcentaje del estrato dentro del mismo tipo, destino, área y amoblamiento antes de filtrar el estrato.','Fichas con importe y área positivos.','Valor central de los importes anunciados por m². No equivale al valor de cierre.','Variación de la mediana frente a estratos 3 y 4 del mismo segmento. Requiere tres observaciones por grupo y datos comparables.']
+ ['Tipo de inmueble de la oferta.','Uso registrado en la ficha.','Se separan amoblados, parciales y sin confirmar.','Rango de superficie de la ficha en metros cuadrados.','Nivel de la ficha, sin deducirlo del barrio.','Oferta disponible del segmento.','Porcentaje del estrato dentro del mismo tipo, destino, área y amoblamiento antes de filtrar el estrato.','Fichas con importe y área positivos.','Valor central de los importes anunciados por m². No equivale al valor de cierre.','Variación de la mediana frente a estratos 3 y 4 del mismo segmento. Requiere tres observaciones por grupo y datos comparables.','Pulse para ver la muestra. El coeficiente de variación mide dispersión relativa. Menor dispersión indica más homogeneidad.']
 ]
 ;['map24','value24'].forEach((id,i)=>getAll('#'+id+' th').forEach((th,j)=>{
  const b=document.createElement('button'),p=document.createElement('div'),c=document.createElement('button')

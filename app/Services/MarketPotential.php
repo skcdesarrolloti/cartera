@@ -32,7 +32,7 @@ final class MarketPotential
             $area=$u['area_m2']??null;
             $rate=is_numeric($amount)&&$amount>0&&is_numeric($area)&&$area>0?$amount/$area:null;
             $stratum=trim((string)($u['estrato']??''));
-            $units[]=['zone'=>$key,'type'=>trim($u['tipo']??'')?:'Sin dato',
+            $units[]=['code'=>preg_match('/^[0-9]+$/D',(string)($u['codigo_inmueble']??$u['promocion']['codigo']??''))?($u['codigo_inmueble']??$u['promocion']['codigo']):null,'amount'=>$amount,'area'=>$area,'zone'=>$key,'type'=>trim($u['tipo']??'')?:'Sin dato',
                 'stratum'=>in_array($stratum,['1','2','3','4','5','6'],true)?$stratum:'Sin dato',
                 'furniture'=>InventoryStrategy::furnishing($u['amoblado']??null),
                 'available'=>$state==='disponible','rate'=>$rate,
