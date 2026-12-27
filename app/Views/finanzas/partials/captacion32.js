@@ -78,6 +78,14 @@ window.addEventListener('hashchange',()=>{
 function explainBalance32(list){
  const status=q32('status32'),v=aggregate32(list)
  q32('count32').firstChild.textContent=op.value==='venta'?'Tareas':'Búsquedas'
+ const cases=list.map(r=>JSON.parse(r.dataset.trials||'{}'))
+ for(const row of box.querySelectorAll('#trials32 tr')){
+  const key=row.dataset.trial
+  const results=key==='base'?list.map(r=>[+r.dataset.goal,r.dataset.model==='Segmento']):cases.map(c=>c[key]).filter(Boolean)
+  const total=results.reduce((n,x)=>n+x[0],0),delta=total-v.goal
+  const cells=[results.length,results.filter(x=>x[1]).length,total,delta>0?'+'+delta:delta]
+  cells.forEach((x,i)=>row.cells[i+2].textContent=list.length?String(x):'—')
+ }
  if(!list.length){status.textContent='';q32('models32').textContent='Sin perfiles estimables para esta selección.';return}
  const pct=v.goal?(100*v.covered/v.goal).toLocaleString('es-CO',{maximumFractionDigits:1})+' %':'—'
  const known=list.every(r=>profile32(r).known)
@@ -93,7 +101,8 @@ function explainBalance32(list){
  const model=q32('models32');model.textContent=''
  const sources=new Map()
  for(const r of list)sources.set(r.dataset.model,(sources.get(r.dataset.model)||0)+1)
- model.textContent='Perfiles por método · '+[...sources].map(([k,n])=>k+' ('+n+')').join(' · ')+'.'
+ const own=sources.get('Segmento')||0,temporary=sources.get('Regla provisional')||0
+ model.textContent=list.length+' perfiles · Verde '+own+' · Amarillo '+(list.length-own-temporary)+' · Rojo '+temporary+'.'
 }
 for(const b of box.querySelectorAll('[data-view32]'))b.onclick=()=>{
  if(page32==='2')balanceView32=b.dataset.view32

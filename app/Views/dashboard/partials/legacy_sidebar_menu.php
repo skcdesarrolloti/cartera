@@ -41,7 +41,7 @@ $menuHref = static function (string $href) use ($basePath): string {
         $intelInside=str_ends_with($intelPath,'/objetivos-estrategicos/demanda')||str_ends_with($intelPath,'/objetivos-estrategicos/asesores');
         $intelActive=match($intelModule??$_GET['view']??''){'marketing','markets'=>1,'weekly','supervision'=>2,default=>0};
         ?>
-        <details class="skc-tree" <?= $intelInside?'open':'' ?>>
+        <details class="skc-tree" open>
           <summary><?= htmlspecialchars($entry['label']) ?></summary>
           <?php foreach($entry['entries'] as $groupIndex=>$leaf):
             if($groupIndex===1&&!\App\Services\SalesReview::marketing($_SESSION['cartera_auth']??[]))continue;

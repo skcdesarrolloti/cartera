@@ -27,7 +27,7 @@ foreach([2026,2027] as $year){
                 throw new Exception('Falta el consolidado o el período anual');
             if(str_contains($html,'class="module-row"')||str_contains($html,'aria-label="Informes comerciales"')||!str_contains($html,'value="2837"'))throw new Exception('Selector');
             if(in_array($view,['markets','marketing'],true)){
-                foreach(['Demanda y oferta','Gestión del inventario','Captación y propietarios','Mercado y publicidad','Plan y seguimiento'] as $title)
+                foreach(['2.1 Caracterización de la demanda','3.1 Caracterización y gestión del inventario','3.2 Necesidades de captación','3.3 Captación, referidos y fidelización','Mercado y publicidad','Plan y seguimiento'] as $title)
                     if(!str_contains($html,'>'.$title.'</a>'))throw new Exception('Mercados · '.$title);
             }
             if($view==='month'){
@@ -71,7 +71,7 @@ foreach([['Consultor de Arriendo','month','Consultores',1],['Mercadeo','markets'
     require __DIR__.'/../app/Views/finanzas/partials/intelligence_sidebar.php';
     $html=ob_get_clean();
     preg_match('~<details class="skc-tree".*?</details>~s',$html,$tree);
-    if(substr_count($tree[0],'<a ')!==$count||!str_contains($tree[0],'aria-current="page">'.$title.'</a>')||
+    if(!str_contains($tree[0],'<details class="skc-tree" open>')||substr_count($tree[0],'<a ')!==$count||!str_contains($tree[0],'aria-current="page">'.$title.'</a>')||
         substr_count($tree[0],'year=2026&amp;month=11&amp;advisor=2837')!==$count)throw new Exception("Menú incorrecto para $role");
 }
 echo "Navegación por espacios, dos años y períodos verificada\n";

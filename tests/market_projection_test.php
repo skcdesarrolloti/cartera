@@ -36,4 +36,12 @@ if(I::targets($history,$live,12,11,$options))throw new Exception('Mes sin cierre
 foreach([['max'=>0],['venta'=>'3;2'],['arriendo'=>'3;3']] as $bad){
     try{P::options($bad);throw new Exception('Parámetro inválido');}catch(InvalidArgumentException){}
 }
+$example=['hits'=>65,'closed'=>5,'durations'=>[220,230,240,250,260]];
+$trials=P::sensitivity($example,$example,11,P::options());
+if($trials['max']!==[4,true]||$trials['sample']!==[3,true])throw new Exception('Tope por perfil');
+$empty=['hits'=>4];
+$cases=P::sensitivity($empty,$empty,1,P::options());
+if($cases['min']!==null||$cases['fallback']!==[2,false])throw new Exception('Sin histórico');
+$small=['hits'=>10,'closed'=>3,'durations'=>[30,60,90]];
+if(P::sensitivity($small,$example,1,P::options())['sample'][1])throw new Exception('Cambio de fuente');
 echo "Proyección, días en oferta, límites y referencias únicas verificados\n";

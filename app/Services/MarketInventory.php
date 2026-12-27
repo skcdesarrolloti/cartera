@@ -202,6 +202,7 @@ final class MarketInventory
                     }
                 }
                 $row+=OfferProjection::estimate($row,$pools[$row['op'].'|'.$type],$month?1:$reference,$options);
+                $row['trials']=OfferProjection::sensitivity($row,$pools[$row['op'].'|'.$type],$month?1:$reference,$options);
                 $goal=$row['goal'];
                 $gap=max(0,$goal-$available);
                 // A single listing or incomplete matches need review before commissioning captures.

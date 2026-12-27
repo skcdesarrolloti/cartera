@@ -4,6 +4,7 @@ namespace App\Services;
 
 final class OfferProjection
 {
+    public const DAYS_PER_MONTH=365.25/12;
     public const LIMITS=[
         'min'=>['Consultas mínimas',3,1,1000],
         'sample'=>['Cierres mínimos con fechas',3,1,100],
@@ -57,6 +58,30 @@ final class OfferProjection
         return [$last!=='',$days];
     }
 
+    public static function trials(array $options):array
+    {
+        return [
+            'min'=>min(self::LIMITS['min'][3],$options['min']+2),
+            'sample'=>min(self::LIMITS['sample'][3],$options['sample']+2),
+            'max'=>min(self::LIMITS['max'][3],$options['max']+2),
+            'fallback'=>max(1,$options['fallback']-2)
+        ];
+    }
+
+    public static function sensitivity(array $row,array $pool,int $months,array $options):array
+    {
+        $cases=[];
+        foreach(self::trials($options) as $key=>$value){
+            if($key==='min' && $row['hits']<$value){
+                $cases[$key]=null;
+                continue;
+            }
+            $scenario=self::estimate($row,$pool,$months,[$key=>$value]+$options);
+            $cases[$key]=[$scenario['goal'],$scenario['source']==='Segmento'];
+        }
+        return $cases;
+    }
+
     public static function estimate(array $row,array $pool,int $months,array $options):array
     {
         $source='Regla provisional';
@@ -72,7 +97,7 @@ final class OfferProjection
         $median=$n?($days[intdiv($n-1,2)]+$days[intdiv($n,2)])/2:null;
         $monthly=$row['hits']/$months;
         $rate=($base['closed']??0)/$base['hits'];
-        $raw=$n>=$options['sample']?$monthly*$rate*$median/(365.25/12):$monthly/$options['fallback'];
+        $raw=$n>=$options['sample']?$monthly*$rate*$median/self::DAYS_PER_MONTH:$monthly/$options['fallback'];
         $uncapped=(int)ceil($raw*(1+$options['reserve']/100));
         return compact('source','median','monthly','rate','uncapped')+['sampleSize'=>$n,'baseHits'=>$base['hits'],
             'baseClosed'=>$base['closed']??0,'goal'=>min($options['max'],$uncapped)];

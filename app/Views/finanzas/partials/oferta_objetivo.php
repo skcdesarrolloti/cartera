@@ -170,8 +170,23 @@ document.getElementById('projection-reset').onclick=()=>{
 <div class="projection-scroll"><table class="plan-table" id="validate-list"><thead><tr><th>Tipo</th><th>Barrio</th><th>Estrato o uso</th><th>Precio COP</th><th>Revisar</th><th>Motivo</th></tr></thead><tbody></tbody></table></div></details>
 </div>
 <div data-sub32="method" hidden>
-<h3>¿Cómo se calcula la oferta objetivo?</h3><p id="models32"></p><p>Si el perfil tiene menos de <?= $forecastParams['sample'] ?> cierres con fechas, usamos otros barrios del mismo tipo y operación. Si tampoco alcanzan, se estima una opción por cada <?= $forecastParams['fallback'] ?> consultas mensuales.</p>
-<p>Por cada perfil multiplicamos las consultas mensuales por la conversión estimada y por los días típicos en vitrina, y dividimos entre 30,44. Aplicamos el margen, redondeamos hacia arriba y respetamos el máximo configurado. La suma de los perfiles da el objetivo de la línea.</p>
+<h3>¿Cómo se calcula la oferta objetivo?</h3>
+<p><strong>Consultas al mes × conversión estimada × días típicos en vitrina ÷ 30,44</strong></p>
+<p>30,44 es fijo. Usamos 365,25 días ÷ 12 = 30,4375 sin redondear en el cálculo. Así, 60 días equivalen a 1,97 meses, incluso en febrero. El resultado estima cuántos inmuebles conviene tener a la vez. Para decidir cuántos captar hay que descontar la cobertura y revisar los recuperables.</p>
+<p>Dividimos las consultas entre <?= $m?1:$reference ?> mes(es). La conversión aproxima cierres por consulta y el plazo es la mediana de los días de publicación hasta el cierre. Aplicamos el margen del <?= $forecastParams['reserve'] ?> %, redondeamos hacia arriba y limitamos a <?= $forecastParams['max'] ?> por perfil.</p>
+<h3>Confiabilidad de la estimación</h3>
+<p id="models32" aria-live="polite"></p>
+<p><b style="color:#126342">● Verde · Perfil propio</b> con al menos <?= $forecastParams['sample'] ?> cierres fechados. <b style="color:#865200">● Amarillo · Referencia compartida</b> del mismo tipo y operación en todos los barrios. Verifique similitud de zona y precio. <b style="color:#ab2929">● Rojo · Provisional</b> sin muestra suficiente en ambas bases. Usamos las consultas mensuales divididas entre <?= $forecastParams['fallback'] ?>.</p>
+<p>El color indica el origen de la evidencia, no una probabilidad de acierto. Una muestra pequeña o un único anuncio requieren revisión. Sin base queda fuera del cálculo.</p>
+<details><summary>¿Qué cambia si ajustamos los cuatro parámetros?</summary>
+<p>Se modifica un solo valor por fila sobre la selección actual. Compare los cupos objetivo y cuántos perfiles conservan evidencia propia. Esta prueba no modifica las metas.</p>
+<div class="projection-scroll"><table class="plan-table"><thead><tr><th>Parámetro</th><th>Actual → prueba</th><th>Perfiles</th><th>Con base propia</th><th>Cupos objetivo</th><th>Variación en cupos</th></tr></thead><tbody id="trials32">
+<?php foreach(['base'=>null]+\App\Services\OfferProjection::trials($forecastParams) as $key=>$value): ?>
+<tr data-trial="<?= $key ?>"><th><?= $key==='base'?'Selección actual':$h(\App\Services\OfferProjection::LIMITS[$key][0]) ?></th><td><?= $value===null?'—':$forecastParams[$key].' → '.$value ?></td><td></td><td></td><td></td><td></td></tr>
+<?php endforeach ?></tbody></table></div>
+<p>Más consultas mínimas excluyen perfiles poco frecuentes del período. Más cierres mínimos exigen mejor respaldo local y pueden cambiar la fuente. Ampliar el máximo revela demanda limitada por el tope. Reducir el divisor provisional aumenta la oferta sugerida solo donde falta histórico suficiente.</p>
+<p>Para ensayar otros valores use 3.2.1 Generalidades, en Parámetros de proyección.</p>
+</details>
 <details><summary>¿De dónde sale la estimación?</summary>
 <p>En arriendo usamos <code>reportes/tickets/conversion/detalle</code> con compradores y arrendatarios. Cada id_busqueda cuenta una vez aunque acepte varios barrios. Tomamos el primer anuncio consultado en el período, sin incluir los que solo se cotizaron. Si no se identifica un único primer anuncio compatible, queda sin asignar. En ventas se mantienen las consultas agregadas.</p>
 <p>La API <code>reportes/oferta/cobertura</code> entrega el número de tareas por referencia en <code>inmuebles[].consultas.tareas</code>. El barrio, tipo, estrato y precio corresponden al anuncio. El cliente pudo haber solicitado otros barrios o presupuestos. Verifique la solicitud cuando esté disponible.</p>
@@ -230,14 +245,19 @@ $action=match(true){
 };
 ?>
 <tr data-op="<?= $h($r['op']) ?>" data-zone="<?= $h($r['zone']) ?>" data-type="<?= $h($r['type']) ?>" data-stratum="<?= $h($r['stratum']??'Pendiente') ?>" data-price="<?= $h($range) ?>"
- data-model="<?= $h($r['source']??'') ?>" data-ready="<?= $r['ready']??'' ?>" data-renew="<?= count($r['renew']??[]) ?>"
+ data-trials="<?= $h(json_encode($r['trials']??[])) ?>" data-model="<?= $h($r['source']??'') ?>" data-ready="<?= $r['ready']??'' ?>" data-renew="<?= count($r['renew']??[]) ?>"
  data-codes="<?= $h(implode(', ',array_filter(array_map(static fn($ref)=>!empty($manager)&&empty($personalLine)&&isset($strategy32['codesByRef'][$ref])?'#'.$strategy32['codesByRef'][$ref]:null,$r['renew']??[])))) ?>"
  data-rank="<?= $priorities[$operation][$keyFor($r)]??0 ?>" data-reason="<?= $h($r['verify']?$action:'Revisar mapa y disponibilidad') ?>" data-available="<?= $r['available'] ?>" data-hits="<?= $r['hits'] ?>" data-goal="<?= $r['goal'] ?>" data-gap="<?= $r['gap'] ?>" data-verify="<?= $r['verify'] ?>">
 <td><?= $h($r['type']) ?></td><td><?= $h($r['stratum']??'—') ?></td><td><?= $h($range) ?></td>
 <td><?= $r['hits'] ?></td><td><?= $r['ads'] ?></td>
 <td><?php if($r['goal']!==null):?>
+<?php if($r['source']==='Regla provisional'): ?>
+<small style="color:#ab2929">● Rojo · Regla provisional</small>
+<?= number_format($r['monthly'],2,',','.') ?> al mes ÷ <?= $forecastParams['fallback'] ?>
+<?php else: ?>
 <b><?= number_format(100*$r['rate'],2,',','.') ?> %</b> · <?= $r['median']===null?'Sin duración':str_replace('.',',',(string)$r['median']).' días' ?>
-<small><?= $h($r['source']) ?></small>
+<small style="color:<?= $r['source']==='Segmento'?'#126342':'#865200' ?>">● <?= $r['source']==='Segmento'?'Verde · Perfil propio':'Amarillo · '.$h($r['source']) ?></small>
+<?php endif ?>
 <details><summary>Ver base del cálculo</summary>
 <small><?= $r['baseClosed'] ?> cierres / <?= $r['baseHits'] ?> consultas · <?= $r['sampleSize'] ?> cierres con fechas.</small>
 <?php if($r['sampleSize']<$forecastParams['sample']):?><small>Muestra insuficiente. El objetivo usa la regla provisional.</small>
