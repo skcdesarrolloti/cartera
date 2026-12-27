@@ -1,7 +1,7 @@
 <div class="stock-box" data-panel31="6" hidden>
 <h3>3.1.6 · Productividad del inventario</h3>
 <details><summary>Generalidades · ¿Qué genera cada inmueble mientras está en vitrina?</summary>
-<p>El objetivo es distinguir falta de exposición, interés sin visita y visitas sin cierre. Incluye fichas disponibles al corte y otras con publicación o salida documentada en el período. Una ficha cuenta una vez. Los días publicados corresponden al período, no a la antigüedad del 3.1.5.</p>
+<p>El objetivo es distinguir falta de exposición, interés sin visita y visitas sin cierre. Incluye fichas disponibles al corte y otras con publicación o salida documentada en el período. Una ficha cuenta una vez. Los días publicados se limitan al período. La columna Vitrina usa la antigüedad del 3.1.5 en las fichas disponibles. Una ficha en arriendo exclusivo con contrato vigente permanece en el histórico. Los mixtos ocupados pueden seguir disponibles para venta. Disponibilidad no garantiza habilitación para cotizar.</p>
 <p>Consulta significa tarea vinculada, no persona única. Comercial puede cotizar una alternativa que el cliente no consultó. La promoción puede cubrir solo parte del período. Las visitas se leen del registro de la ficha. Un contrato vinculado no prueba que SKC haya cerrado el negocio.</p>
 <p>Negocios usa la fecha de ejecución y el identificador único de 2.4.2. Ventas exige intermediación propia confirmada. Solo se asigna por referencia o código inequívoco. Un guion indica un dato pendiente. Se omiten los ceros de negocios si el detalle está incompleto o existen casos sin confirmar. No se suman las etapas ni se interpretan como una conversión individual.</p></details>
 <p id="stock-scope316"></p>

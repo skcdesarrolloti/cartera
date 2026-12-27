@@ -24,6 +24,7 @@ final class InventoryProductivity
             $active=($r['situacion_al_corte']??null)==='disponible';
             $days=empty($r['dias_publicado']['incierto'])?self::countOf($r['dias_publicado']['dias']??null):null;
             $published=$active||$days>0;
+            if($mode==='arriendo'&&!empty($r['contrato_al_corte']))$active=false;
             $latest='';$duration=null;
             foreach($r['intervalos']??[] as $span){
                 $lo=substr((string)($span['inicio']??''),0,10);

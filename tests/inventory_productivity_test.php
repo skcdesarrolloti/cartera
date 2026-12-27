@@ -22,3 +22,6 @@ $s['inmuebles']=[
  ['ref'=>'C','modalidad'=>'arriendo','intervalos'=>[['fin'=>$end]]]
 ];
 if(array_column(P::build($s,[],$from,$end)['rows'],'vitrine')!==[26,31,null])throw new Exception('vitrine');
+$s['inmuebles'][0]['modalidad']='arriendo';
+$s['inmuebles'][0]['contrato_al_corte']=true;
+if(P::build($s,[],$from,$end)['rows'][0]['active']!==false)throw new Exception('leased');

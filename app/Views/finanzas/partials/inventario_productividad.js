@@ -105,6 +105,7 @@ function draw316(){
   table(['Situación','Fichas',...bands316,'Revisión inicial'],matrix316(rows))
   const open=rows.filter(r=>r.active&&r.vitrine>180)
   note(open.length+' disponibles con más de 180 días · '+open.filter(r=>[1,2].includes(situation316(r))).length+' en situaciones 1 y 2 · '+open.filter(r=>[3,4,5].includes(situation316(r))).length+' en 3 a 5 · '+open.filter(r=>situation316(r)===6).length+' con negocio vinculado · '+open.filter(r=>!situation316(r)).length+' por verificar.')
+  if(ops.some(op=>!p.summary[op]?.complete))note('Conciliación de negocios incompleta. La situación 6 cuenta únicamente fichas vinculadas. Un cero indica que no hay vínculos confirmados en la selección.')
   note(rows.filter(r=>r.visits==null).length+' fichas sin dato de visitas. En 1 a 3 se clasifica solo la actividad conocida. Si un negocio sigue sin conciliar, no se interpreta como pérdida.')
   return
  }
