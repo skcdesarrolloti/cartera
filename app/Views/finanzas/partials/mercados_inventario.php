@@ -10,6 +10,7 @@ $periodName=$m?$months[$m].' '.$year:(string)$year;
 ?>
 <section id="inventario">
 <h2>3.1 Caracterización y gestión del inventario · <?= $h($periodName) ?></h2>
+<nav><a class="btn" href="?view=markets&amp;focus=demand&amp;line=<?= $sales?'venta':'arriendo' ?>&amp;year=<?= (int)$year ?>&amp;month=<?= (int)$m ?>#oferta-segmentos">Comparar por estrato, área y valor por m²</a></nav>
 <style>
 #stock-tabs{align-items:stretch;margin:14px 0}
 #stock-tabs button{flex:1 1 155px;text-align:left;background:#eff5fa;color:#153d5b;border:1px solid #d7e5ef;border-radius:10px;padding:12px 16px}
@@ -110,6 +111,9 @@ $periodName=$m?$months[$m].' '.$year:(string)$year;
 </section>
 <section id="valor-oferta" hidden>
 <h2>3.4 Valoración y preparación del inmueble</h2>
+<?php if(!empty($mayUpdate)&&empty($personalLine)): ?>
+<nav><a class="btn" href="?view=markets&amp;focus=demand&amp;trend=1&amp;line=<?= $sales?'venta':'arriendo' ?>&amp;year=<?= (int)$year ?>&amp;month=<?= (int)$m ?>#oferta-ficha">Diagnóstico por código del inmueble</a></nav>
+<?php endif ?>
 <p><b>¿Está listo para publicarse?</b> Confirme disponibilidad, uso permitido, área privada y construida, estado, fotografías y condiciones con el propietario. Revise las alertas antes de recomendar un precio.</p>
 <details class="stock-box"><summary>¿Cómo elegir los comparables?</summary>
 <p>Separe arriendo y venta, vivienda y comercio, amoblados y sin amoblar. Compare barrio, tipo, estrato y superficie. Excluya el propio inmueble y los anuncios duplicados. El intervalo del 80 % al 120 % del área está en prueba.</p>

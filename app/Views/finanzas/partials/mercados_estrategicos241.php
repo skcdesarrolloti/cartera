@@ -8,7 +8,7 @@
 #strategy24 caption{text-align:left;font-weight:bold;margin:10px 0}
 #strategy24 [data-summary]{border-left:4px solid #00766b;padding:10px;background:#edf8f5}
 </style>
-<h3>2.4.1.5 Mercados de interés estratégico · <?= $sales?'Ventas':'Arriendos' ?></h3>
+<h3>2.4.1.4 Mercados de interés estratégico · <?= $sales?'Ventas':'Arriendos' ?></h3>
 <nav aria-label="Análisis de mercados estratégicos">
 <?php foreach(['intro'=>'Generalidades','home'=>'Vivienda por estrato','business'=>'Comercio por tipo','rate'=>'Mayor valor por m²','low'=>'Baja presencia de SKC','pivot'=>'Tabla dinámica'] as $id241=>$title241): ?>
 <button type="button" data-strategy="<?= $id241 ?>" aria-pressed="<?= $id241==='intro'?'true':'false' ?>"><?= $title241 ?></button>

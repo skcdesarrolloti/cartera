@@ -9,6 +9,7 @@ $base24 = !$sales && $year===Base24::YEAR && $m<=Base24::THROUGH && $closed;
 <?php endforeach ?>
 </nav>
 <?php require __DIR__.'/mercados_cierres242.php'; ?>
+<p>Los cierres muestran lo que el mercado aceptó. Para contrastarlos con los valores anunciados, consulte <a href="#oferta-segmentos">3.1 Oferta por m²</a>. Para proyectar cantidades, consulte <a href="?view=markets&amp;line=<?= $line ?>&amp;year=<?= $year ?>&amp;month=<?= $m ?>#objetivo-oferta">3.2 Necesidades de captación</a>.</p>
 <?php if($base24): ?>
 <details id="baseline242" hidden><summary>Referencia histórica de arriendos · corte anterior, separado de la API</summary>
 <p><b>Entregas de arriendo · <?= $m?$h($months[$m]):'Enero a '.$h(mb_strtolower($months[Base24::THROUGH])) ?> <?= Base24::YEAR ?></b> · Corte histórico conciliado de Reportes Gerenciales. No sume este histórico al corte actualizado.</p>

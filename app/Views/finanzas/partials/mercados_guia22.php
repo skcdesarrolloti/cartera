@@ -22,7 +22,7 @@ $guide22=static function(string $panel,bool $sales) use ($h):void {
             '¿Qué inmuebles atraen interés de búsquedas distintas?',
             'Reconocer características que conviene buscar en futuras captaciones y detectar anuncios que despiertan interés sin que se haya confirmado un cierre.',
             'El listado reúne inmuebles identificados en al menos dos búsquedas distintas. Se consideran las fichas de la línea elegida y las mixtas. Se excluyen los anuncios que el equipo solo envió como cotización.',
-            'Revise primero cuántas búsquedas tienen un código que coincide con una ficha. Después compare inmuebles similares por barrio, tipo, área, precio y días publicados. Una búsqueda puede aportar interés a más de un inmueble, por lo que sumar las filas duplicaría casos.',
+            'Revise primero cuántas búsquedas tienen un código que coincide con una ficha. Para revisar precio, comparables y días publicados, abra el diagnóstico del 3.4 desde el código consultado. Una búsqueda puede aportar interés a más de un inmueble, por lo que sumar las filas duplicaría casos.',
             $sales?'Un comprador consulta dos apartamentos y finalmente compra uno. Ambos recibieron interés. Solo el código vinculado a la venta permite atribuir el cierre.':'Una persona consulta dos apartamentos y arrienda uno. Ambos recibieron interés. Solo el código vinculado a la entrega permite atribuir el cierre.',
             'Para decidir si vale la pena captar inmuebles similares, contraste el interés con la disponibilidad, la duración de la publicación y el desenlace por código. Muchas consultas pueden reflejar exposición prolongada. Por sí solas no demuestran un precio adecuado.'
         ],

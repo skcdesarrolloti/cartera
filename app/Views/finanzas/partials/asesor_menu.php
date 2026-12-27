@@ -231,6 +231,12 @@ main>.advisor-menu{overflow:visible}
      legacy.searchParams.delete('proof')
      history.replaceState(history.state,'',legacy)
    }
+   if(location.hash==='#invisible24' && document.getElementById('oferta-segmentos')){
+     const legacy=new URL(location.href);
+     if(legacy.searchParams.get('tab241')==='value'){
+       legacy.searchParams.delete('tab241');legacy.hash='oferta-segmentos';history.replaceState(history.state,'',legacy)
+     }
+   }
    const key=location.hash.slice(1);
    const aliases={score:'kpi',actividad:'resumen','detalle-mes':'indicadores',documentos:'evaluacion',cupos:'portales',acuerdos:'solicitudes'};
    if(<?= json_encode($workArea==='month'&&!$sales) ?>)Object.assign(aliases,{solicitudes:'evaluacion',desarrollo:'evaluacion'});
@@ -247,14 +253,16 @@ main>.advisor-menu{overflow:visible}
      if(old)local.push(old);
    }
    const matched=local.find(a=>a.hash==='#'+mapped)||local.find(a=>a.hash==='#'+key)||(key==='acuerdos'&&local.find(a=>a.hash==='#solicitudes'))||local[0]||sub.firstElementChild;
-   const panel=matched?.hash.slice(1);
+   const detail=<?= json_encode(!empty($demandOnly)) ?>&&['oferta-segmentos','oferta-ficha'].includes(key)&&document.getElementById(key);
+   const panel=detail?key:matched?.hash.slice(1);
    const potential=['invisible24','demostrado24'].includes(panel);
    const demand=potential||['caracterizacion','comportamiento','insatisfecha'].includes(panel);
-   const supply=['inventario','objetivo-oferta','origenes','valor-oferta'].includes(panel);
+   const supply=detail||['inventario','objetivo-oferta','origenes','valor-oferta'].includes(panel);
    for(const bar of header.querySelectorAll('.report-nav')){
      const group=bar.dataset.group;
      let active=group?[...bar.children].find(a=>a.hash===matched?.hash):matched;
      if(!group && (demand||supply))active=[...bar.children].find(a=>a.hash===(demand?'#caracterizacion':'#inventario'));
+     if(detail)active=group==='oferta'?[...bar.children].find(a=>a.hash===(key==='oferta-ficha'?'#valor-oferta':'#inventario')):group?null:active;
      if(group==='demanda'&&potential)active=bar.lastElementChild;
      for(const a of bar.children)a===active?a.setAttribute('aria-current','location'):a.removeAttribute('aria-current');
      if(!bar.hidden)reveal(bar,active);
@@ -326,7 +334,7 @@ main>.advisor-menu{overflow:visible}
        const tab=document.createElement('input');tab.type='hidden';tab.name='tab23';
        tab.value=document.querySelector('[data-unmet][aria-pressed=true]')?.dataset.unmet||'resumen';form.append(tab);
      }
-     if(['#comportamiento','#acciones-mercadeo'].includes(location.hash)){
+     if(['#comportamiento','#oferta-ficha','#acciones-mercadeo'].includes(location.hash)){
        const trend=document.createElement('input');
        if(location.hash==='#comportamiento'){
          const tab=document.createElement('input');tab.type='hidden';tab.name='tab22';

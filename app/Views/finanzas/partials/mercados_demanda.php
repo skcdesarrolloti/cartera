@@ -35,6 +35,7 @@ if(!$closed){
 </nav>
 <h2>2.1 Caracterización de la demanda · <?= $label ?> · <?= $h($range) ?> <?= $year ?></h2>
 <?php $panels=['contexto'=>'2.1.1 Generalidades','resumen'=>'2.1.2 Resumen','historico'=>'2.1.3 Histórico y evolución','cruce'=>'2.1.4 Tabla dinámica','calidad'=>'2.1.5 Calidad de la información']; ?>
+<p>El perfil describe lo que busca el cliente. <a href="?view=markets&amp;focus=inventory&amp;line=<?= $line ?>&amp;year=<?= $year ?>&amp;month=<?= $m ?>#inventario">3.1 Consultar la composición del inventario</a></p>
 <nav class="demand-nav" aria-label="Componentes de la demanda">
 <?php foreach($panels as $slug=>$title):?><button type="button" data-demand="<?= $slug ?>" aria-pressed="<?= $slug==='resumen'?'true':'false' ?>"><?= $title ?></button><?php endforeach ?>
 </nav>
@@ -124,6 +125,7 @@ foreach($search['crosses'] as $item21)$dist21[$item21[$key21][1]]+=$item21['coun
 <?php require __DIR__.'/mercados_comportamiento.php'; ?>
 <?php require __DIR__.'/mercados_insatisfecha.php'; ?>
 <?php require __DIR__.'/mercados_potencial.php'; ?>
+<?php require __DIR__.'/mercados_oferta_detalle.php'; ?>
 <?php require __DIR__.'/mercados_acciones.php'; ?>
 
 <?php require __DIR__.'/mercados_ayudas_demanda.php'; ?>

@@ -1,22 +1,22 @@
 <?php $potential24=$profile['potential']??[]; ?>
 <section id="invisible24" hidden>
 <style>
-:is(#invisible24,#demostrado24) nav,:is(#invisible24,#demostrado24) .options24{display:flex;flex-wrap:wrap;gap:12px;margin:14px 0}
-:is(#invisible24,#demostrado24) .options24 input{max-width:150px;display:block}
-:is(#invisible24,#demostrado24) .heat24{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px}
-:is(#invisible24,#demostrado24) button{background:#edf4fa;color:#14395a;border:1px solid #c6dbe9;border-radius:8px;text-align:left;padding:12px}
-:is(#invisible24,#demostrado24) button[aria-pressed=true]{outline:2px solid #12578a}
-:is(#invisible24,#demostrado24) button small{display:block;margin-top:6px}
-:is(#invisible24,#demostrado24) .heat24 button:nth-child(1){background:#ffebce}
-:is(#invisible24,#demostrado24) .heat24 button:nth-child(2){background:#d8f4ef}
-:is(#invisible24,#demostrado24) .scroll{max-height:42vh;overflow:auto}
-:is(#invisible24,#demostrado24) th{position:sticky;top:0;background:#e9f3fa}
-:is(#invisible24,#demostrado24) summary{cursor:pointer;color:#165680}
+:is(#invisible24,#demostrado24,#oferta-segmentos) nav,:is(#invisible24,#demostrado24,#oferta-segmentos) .options24{display:flex;flex-wrap:wrap;gap:12px;margin:14px 0}
+:is(#invisible24,#demostrado24,#oferta-segmentos) .options24 input{max-width:150px;display:block}
+:is(#invisible24,#demostrado24,#oferta-segmentos) .heat24{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px}
+:is(#invisible24,#demostrado24,#oferta-segmentos) button{background:#edf4fa;color:#14395a;border:1px solid #c6dbe9;border-radius:8px;text-align:left;padding:12px}
+:is(#invisible24,#demostrado24,#oferta-segmentos) button[aria-pressed=true]{outline:2px solid #12578a}
+:is(#invisible24,#demostrado24,#oferta-segmentos) button small{display:block;margin-top:6px}
+:is(#invisible24,#demostrado24,#oferta-segmentos) .heat24 button:nth-child(1){background:#ffebce}
+:is(#invisible24,#demostrado24,#oferta-segmentos) .heat24 button:nth-child(2){background:#d8f4ef}
+:is(#invisible24,#demostrado24,#oferta-segmentos) .scroll{max-height:42vh;overflow:auto}
+:is(#invisible24,#demostrado24,#oferta-segmentos) th{position:sticky;top:0;background:#e9f3fa}
+:is(#invisible24,#demostrado24,#oferta-segmentos) summary{cursor:pointer;color:#165680}
 #invisible24 [hidden]{display:none!important}
 #invisible24 [data-view24][aria-pressed=true]{background:#006d66;color:#fff;outline:none}
-#invisible24 .ask241{border-radius:50%;padding:0;text-align:center;width:23px;height:23px;color:#155483;background:white;cursor:pointer}
-#invisible24 .help241{max-width:min(430px,90vw);border:1px solid #abc8de;border-radius:10px;padding:16px;color:#173858}
-#invisible24 .help241 button{display:block;padding:5px 12px;margin-top:10px}
+:is(#invisible24,#oferta-segmentos) .ask241{border-radius:50%;padding:0;text-align:center;width:23px;height:23px;color:#155483;background:white;cursor:pointer}
+:is(#invisible24,#oferta-segmentos) .help241{max-width:min(430px,90vw);border:1px solid #abc8de;border-radius:10px;padding:16px;color:#173858}
+:is(#invisible24,#oferta-segmentos) .help241 button{display:block;padding:5px 12px;margin-top:10px}
 </style>
 <nav aria-label="Operación de demanda invisible">
 <?php foreach(['arriendo'=>'Arriendos','venta'=>'Ventas'] as $op24=>$label24): ?>
@@ -26,7 +26,7 @@
 <h2>2.4.1 Demanda invisible · <?= $sales?'Ventas':'Arriendos' ?> · <?= $h($range) ?> <?= $year ?></h2>
 <p><b>¿Dónde podría haber interés que SKC aún no alcanza a observar?</b> Esta consulta localiza zonas para investigar. Las búsquedas y los inmuebles son registros de SKC. La demanda que queda fuera de esos registros sigue sin cuantificar.</p>
 <nav aria-label="Apartados de demanda invisible">
-<?php foreach(['guide'=>'2.4.1.1 Generalidades','map'=>'2.4.1.2 Presencia por barrio','value'=>'2.4.1.3 Estrato y '.($sales?'precio':'canon').' por m²','coverage'=>'2.4.1.4 Cobertura y fuentes','strategy'=>'2.4.1.5 Mercados de interés estratégico'] as $v241=>$t241): ?>
+<?php foreach(['guide'=>'2.4.1.1 Generalidades','map'=>'2.4.1.2 Presencia por barrio','coverage'=>'2.4.1.3 Cobertura y fuentes','strategy'=>'2.4.1.4 Mercados de interés estratégico'] as $v241=>$t241): ?>
 <button type="button" data-view24="<?= $v241 ?>" aria-controls="<?= $v241 ?>24" aria-pressed="<?= $v241==='map'?'true':'false' ?>"><?= $h($t241) ?></button>
 <?php endforeach ?></nav>
 <?php require __DIR__.'/mercados_estrategicos241.php'; ?>
@@ -50,7 +50,7 @@
     b.setAttribute('aria-pressed',String(b===tab))
     document.getElementById(b.getAttribute('aria-controls')).hidden=b!==tab
    }
-   for(const el of root.querySelectorAll('[data-analysis241]'))el.hidden=!['map','value'].includes(key)
+   for(const el of root.querySelectorAll('[data-analysis241]'))el.hidden=key!=='map'
    for(const link of root.querySelectorAll('nav a, a[data-history241]')){
     const u=new URL(link.href);u.searchParams.set('tab241',key);link.href=u
    }
@@ -92,6 +92,7 @@
 <p id="scope24" aria-live="polite"></p>
 </div>
 <div id="map24">
+<p><a href="#oferta-segmentos">3.1 Comparar los precios de la oferta con estos filtros</a> · <a href="?view=markets&amp;line=<?= $line ?>&amp;year=<?= $year ?>&amp;month=<?= $m ?>#objetivo-oferta">3.2 Necesidades de captación</a></p>
 <details><summary>? ¿Cómo se asigna la prioridad de prueba?</summary>
 <p>Prioridad para probar interés en zonas de poca oferta. Alta con señales de un mismo tipo en dos o más meses y al menos una búsqueda de barrio único o un pedido explícito. Media con dos o más búsquedas. Inicial con una. Sin evidencia cuando no hay búsquedas. Si la oferta incierta puede cambiar el grupo, primero se debe confirmar. Es una hipótesis comercial, no una proyección de negocios.</p>
 <p>El mes es el de la tarea más reciente. Los filtros excluyen los datos desconocidos cuando se elige una característica concreta. La ausencia de coincidencias puede deberse a fichas incompletas. El estrato proviene de la búsqueda, nota o ficha asociada, nunca del nombre del barrio.</p></details>
@@ -128,7 +129,7 @@
 const zones=<?= json_encode($potential24['zones'],JSON_HEX_TAG|JSON_INVALID_UTF8_SUBSTITUTE) ?>;
 const signals=<?= json_encode($potential24['signals'],JSON_HEX_TAG|JSON_INVALID_UTF8_SUBSTITUTE) ?>;
 const units=<?= json_encode($potential24['units'],JSON_HEX_TAG|JSON_INVALID_UTF8_SUBSTITUTE) ?>;
-const get=s=>document.querySelector('#invisible24 '+s)
+const get=s=>document.querySelector('#invisible24 '+s)||document.querySelector('#oferta-segmentos '+s)
 const titles=['Poca oferta y pocas búsquedas','Poca oferta con interés','Oferta por confirmar','Mayor oferta y pocas búsquedas','Mayor oferta con interés']
 const notes=['Potencial por explorar. Sin evidencia suficiente para fijar captaciones.','Hay interés observable. Revisa cuántos pidieron la zona expresamente.','La disponibilidad incierta puede cambiar la clasificación.','Conviene distinguir falta de exposición de falta de interés.','Referencia para comparar con zonas de menor presencia.']
 let selected=0
@@ -185,7 +186,7 @@ const hints=[
  p.id='help241-'+i+'-'+j;p.className='help241';p.popover='auto';p.textContent=hints[i][j]
  b.type=c.type='button';b.className='ask241';b.textContent='?';b.setAttribute('aria-label','Explicar '+th.textContent)
  b.popoverTargetElement=c.popoverTargetElement=p;c.popoverTargetAction='hide';c.textContent='Cerrar'
- p.append(c);getRoot.append(p);th.append(' ',b)
+ p.append(c);(i?document.getElementById('value24'):getRoot).append(p);th.append(' ',b)
 }))
 render()
 })()

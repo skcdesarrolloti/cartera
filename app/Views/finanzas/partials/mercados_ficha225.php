@@ -1,5 +1,6 @@
+<div id="home225"></div>
 <section id="lookup225">
-<h3>2.2.5 · Interés por inmueble · <?= $h($label) ?> · <?= $h($range) ?> <?= $year ?></h3>
+<h3>Consulta por código · <?= $h($label) ?> · <?= $h($range) ?> <?= $year ?></h3>
 <form style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
 <label for="code225">Código del inmueble</label>
 <input type="search" id="code225" inputmode="numeric" maxlength="14" placeholder="Código web" required style="max-width:100%;padding:10px;border:1px solid #91afc7;border-radius:6px">
@@ -8,6 +9,7 @@
 </form>
 <p><small>Elige un código del listado o consulta cualquier ficha identificada en la operación y el período, incluso con menos de dos búsquedas.</small></p>
 <div id="card225" role="status" hidden style="padding:14px;background:#edf6f7;border-radius:8px"></div>
+<p id="go225" hidden><a href="#oferta-ficha">3.4 Ver diagnóstico, vitrina y comparables de esta ficha</a></p>
 <button type="button" class="btn" id="copy225" hidden>Copiar resumen para el informe</button>
 <span role="status" id="msg225"></span>
 </section>
@@ -19,7 +21,8 @@
  const money=n=>'$'+Math.round(n).toLocaleString('es-CO')
  const pct=(a,b)=>(100*a/b).toLocaleString('es-CO',{maximumFractionDigits:1})+' %'
  const add=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;card.append(e)}
- function clear(){card.replaceChildren();card.hidden=true;copy.hidden=true;msg.textContent=''}
+ const go=document.getElementById('go225')
+ function clear(){go.hidden=true;card.replaceChildren();card.hidden=true;copy.hidden=true;msg.textContent=''}
  function show(code){
    clear()
    card.hidden=false
@@ -30,12 +33,14 @@
    const [zone,type,n,total,count,only,known,source,top,price,area,stratum,rooms,furniture,history225,reasons]=units[code]
    add('strong','#'+code+' · '+(type||'Tipo pendiente')+' · '+(zone||'Barrio pendiente')+' · '+<?= json_encode($label.' · '.$range.' '.$year,JSON_HEX_TAG) ?>)
    const info=[price>0?'<?= $sales?'Precio de venta':'Canon mensual' ?> '+money(price):'',area>0?area+' m²':'',stratum?'Estrato '+stratum:'',rooms?rooms+' hab.':'',furniture==='Sin confirmar'?'':furniture]
-   if(info.some(Boolean))add('p','Ficha de referencia · '+info.filter(Boolean).join(' · '))
+   const supply=location.hash==='#oferta-ficha'
+   if(supply&&info.some(Boolean))add('p','Ficha de referencia · '+info.filter(Boolean).join(' · '))
    add('p',!n?'Sin búsquedas vinculadas a este código en la base consultada. Pueden existir consultas sin identificar.':n+' '+(n===1?'búsqueda distinta':'búsquedas distintas')+' · Búsquedas en las que fue la única ficha consultada registrada: '+only+'.'+(total?' Reunió el '+pct(n,total)+' de las '+total+' búsquedas con ficha en el barrio ('+count+(count===1?' inmueble consultado).':' inmuebles consultados).'):''))
    if(n)add('p',known?'Primer medio identificado en '+known+' de '+n+'. '+(source.includes(' / ')?'Empate entre '+source+' ('+top+' por medio).':source+' encabeza el grupo con '+top+'.'):'Primer medio sin confirmar.')
    const sale=<?= $sales?'true':'false' ?>;
    const date=d=>d.split('-').reverse().join('/')
    const h=history225||{}
+   if(supply){
    add('strong','Resultado del inmueble en el período')
    if(h.end){
      add('p',(sale?'Venta':'Arriendo')+' registrado el '+date(h.end)+'. '+(h.start?'Publicado desde el '+date(h.start)+' · '+h.days+' días en vitrina en ese ciclo.':'Inicio de publicación sin confirmar.'))
@@ -45,6 +50,7 @@
    if(h.available)add('p','Figura disponible al corte.'+(h.age!=null?' Días en vitrina del ciclo abierto al corte: '+h.age+'.':''))
    if(h.before)add('p','De las búsquedas con fecha, '+h.before+' comenzaron antes de ese ciclo y '+h.inside+' durante el ciclo. El total del período incluye las anteriores.')
    if(h.first)add('p','Primera tarea con consulta del período · '+date(h.first)+(h.delay!=null?' · '+h.delay+' días hasta el cierre de vitrina.':'.')+(h.after?' Hay '+h.after+' búsquedas con primera consulta posterior a ese cierre.':''))
+   }
    if(n&&Object.keys(reasons).length){
      add('strong','¿Cómo terminaron las búsquedas?')
      add('p',Object.entries(reasons).map(([label,value])=>label+' ('+value+')').join(' · '))
@@ -55,7 +61,7 @@
    if(n>=2&&only>n/2)hints.push('La mayoría consultó solo esta referencia según los registros. Puede haber interés específico en la ficha.')
    if(n>=2&&only<n/2)hints.push('La mayoría también consultó otros inmuebles. Es posible que estuviera comparando alternativas.')
    if(n>=2&&count===1)hints.push('Es la única ficha consultada del barrio. No hay otras referencias consultadas allí para contrastar el interés.')
-   if(zone&&type&&total&&area>0&&price>0&&stratum>0&&furniture!=='Sin confirmar'){
+   if(supply&&zone&&type&&total&&area>0&&price>0&&stratum>0&&furniture!=='Sin confirmar'){
      const rates=Object.entries(units).filter(([id,r])=>id!==code&&r[0]===zone&&r[1]===type&&r[11]===stratum&&r[13]===furniture&&r[9]>0&&r[10]>=area*.8&&r[10]<=area*1.2).map(([,r])=>r[9]/r[10]).sort((a,b)=>a-b)
      if(rates.length>=3){
        const mid=Math.floor(rates.length/2),median=(rates[mid]+rates[Math.floor((rates.length-1)/2)])/2
@@ -66,8 +72,17 @@
    add('strong','Posible explicación')
    add('p',hints.join(' ')||'Los datos disponibles no permiten identificar una razón predominante.')
    add('small','Las búsquedas no equivalen a personas, visitas ni cierres. La motivación del cliente requiere confirmación.')
-   copy.hidden=false
+   go.hidden=supply;copy.hidden=!supply
  }
+ function switchView(){
+   const supply=location.hash==='#oferta-ficha',box=document.getElementById('lookup225')
+   const target=document.getElementById(supply?'offerLookup':'home225')
+   if(!target||box.parentElement===target)return
+   target.append(box)
+   if(input.value)show(input.value)
+ }
+ document.addEventListener('DOMContentLoaded',switchView)
+ window.addEventListener('hashchange',switchView)
  form.onsubmit=e=>{e.preventDefault();show(input.value.trim())}
  form.onreset=clear
  input.oninput=clear

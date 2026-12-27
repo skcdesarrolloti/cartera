@@ -1,4 +1,4 @@
-const getAll=s=>getRoot.querySelectorAll(s),getRoot=document.querySelector('#invisible24')
+const getAll=s=>document.querySelectorAll(':is(#invisible24,#oferta-segmentos) :is('+s+')'),getRoot=document.querySelector('#invisible24')
 const typeField=get('#type24'),strField=get('#stratum24'),furField=get('#furniture24')
 const distinct=new Map()
 const extra=[...getAll('[data-filter24]')]

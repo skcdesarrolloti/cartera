@@ -51,6 +51,7 @@ $stateHelp23=[
 <button type="button" data-unmet="<?= $key23 ?>"><?= $title23 ?></button>
 <?php endforeach ?>
 </nav>
+<p>La falta de opciones se verifica en la fecha de la solicitud. Para dimensionar el faltante actual, consulte <a href="?view=markets&amp;line=<?= $line ?>&amp;year=<?= $year ?>&amp;month=<?= $m ?>#objetivo-oferta">3.2 Necesidades de captación</a>.</p>
 <p id="help23" role="status" hidden></p>
 <?php if(!$closed): ?><p>El período aún no tiene meses cerrados.</p>
 <?php elseif(!$loss): ?><p>Sin base conciliada de búsquedas. Actualiza los datos antes de interpretar las pérdidas.</p>
