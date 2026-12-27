@@ -35,7 +35,7 @@ $record317=$rotationRecords[$op317]??[];
 $can317=!empty($manager)&&!empty($mayUpdate)&&empty($personalLine)&&isset($rotationRecords);
 ?>
 <form hidden data-rotation317="<?= $op317 ?>" method="post" action="?view=markets&amp;focus=inventory&amp;line=<?= $op317 ?>&amp;year=<?= (int)$year ?>&amp;month=<?= (int)$m ?>#inventario">
-<h4>Rotación · <?= $title317 ?> · <?= $record317?'Versión '.(int)$record317['version']:'Propuesta inicial' ?></h4>
+<h4>Rotación · <?= $title317 ?> · <?= !isset($rotationRecords)?'Sin verificar':($record317?'Versión '.(int)$record317['version']:'Propuesta inicial') ?></h4>
 <?php foreach(['speed'=>['Reducción del plazo medio de salida',10],'reduce'=>['Reducción de la proporción envejecida',20]] as $key317=>[$label317,$v317]): ?>
 <label><?= $label317 ?> (%) <input type="number" data-rate317="<?= $key317 ?>" name="rotation317[<?= $key317 ?>]" required min="0" max="100" step="0.01" style="width:85px" value="<?= (float)($record317['values'][$key317]??$v317) ?>" <?= $can317?'':'readonly' ?>></label>
 <?php endforeach ?>

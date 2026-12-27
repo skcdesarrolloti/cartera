@@ -37,6 +37,7 @@ function select31(save){
  if(save){
    const u=new URL(location.href)
    u.searchParams.set('tab31',part31)
+   if(part31==='7')u.searchParams.set('goalTab',page317)
    u.searchParams.set('line31',line31)
    if(line31!=='all')u.searchParams.set('line',line31)
    history.replaceState(history.state,'',u)

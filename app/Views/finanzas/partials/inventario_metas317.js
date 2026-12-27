@@ -133,7 +133,10 @@ function draw317(){
   const limit=Number($('limit').value),min=Number($('sample').value)
   const exits=p?.exits?.filter(x=>x.line===op).map(x=>x.duration)||[]
   const series=rotation317(rows,exits,limit,min,Number($('reduce').value),Number($('speed').value))
-  add('h4','Rotación · '+(forms317.find(f=>!f.hidden)?.querySelector('h4').textContent.split(' · ').at(-1)||''))
+  const editor=forms317.find(f=>!f.hidden)
+  const changed=[...editor.querySelectorAll('[data-rate317]')].some(input=>input.value!==input.defaultValue)
+  add('h4',changed?'Rotación · Vista previa sin guardar':editor.querySelector('h4').textContent)
+  if(editor.querySelector('input:invalid'))note('Corrija los porcentajes de rotación. Para los campos inválidos se conserva la última referencia.')
   const annual=p?.start==='2026-01-01'&&p.end?.startsWith('2026-12')&&(preview||cut===p.end)
   table(['Indicador','Medibles','Referencia',annual?'Reto 2027':'Simulación','Cambio'],series.map(([n,v,t],i)=>[i?'Media de días hasta salida':'Oferta con '+limit+' días o más',n,i?v==null?'—':mixFmt31(v):pc(v),i?t==null?'—':mixFmt31(t):pc(t),t==null?'—':signed(t-v)+(i?' días':' pp')]))
   note((p?'Salidas del '+p.start+' al '+p.end+'. ':'')+'Mínimo '+min+' casos. La reducción se aplica a la referencia mostrada. Sin un corte posterior comparable no se califica cumplimiento.')
