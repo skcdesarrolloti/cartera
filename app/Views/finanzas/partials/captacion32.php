@@ -7,7 +7,7 @@ $sections32=[
  5=>['Captación estratégica','¿Dónde interesa crecer por valor y rotación?','Revise por separado los estratos 5 y 6 y los inmuebles comerciales. Antes de priorizar compruebe el valor por m², área, amoblamiento, dispersión y días en vitrina en 3.1.4 y 3.1.5. La prioridad estratégica no aumenta por sí sola el faltante.'],
  6=>['Perfil del inmueble requerido','¿Qué inmueble debemos buscar y dónde?','Primero aparecen las necesidades respaldadas por varios anuncios y validadas contra el mapa. Los rangos excluyen el límite superior. Son características del anuncio consultado. Confirme área, habitaciones, amoblamiento y presupuesto con la solicitud del cliente.'],
  7=>['Necesidad neta de captación','¿Qué parte del faltante exige una captación nueva?','Del objetivo por perfil se descuentan los cupos cotizables. Del saldo se apartan las posibles renovaciones y los casos por validar. Lo restante se prioriza para captar. No acumule cortes semanales ni sume automáticamente reposiciones al faltante.'],
- 8=>['Tabla dinámica','¿Cómo cruzar los perfiles sin volver a contarlos?','Elija dos dimensiones diferentes y una medida. Los totales suman perfiles estimables de la operación y filtros seleccionados. Una celda vacía indica que no hay perfil medible. El cero es un resultado observado o calculado.']
+ 8=>['Tabla dinámica','¿Cómo cruzar los perfiles sin volver a contarlos?','Elija dos dimensiones diferentes y una medida. La reposición corresponde a salidas sin retorno que coinciden con cupos prioritarios. La ampliación es el resto de esos cupos. El origen clasifica el perfil y la medida indica cuántos cupos contar. Los totales suman perfiles estimables de la operación y filtros seleccionados. Una celda vacía indica que no hay perfil medible. El cero es un resultado observado o calculado.']
 ];
 $strategy32=$insight['strategy']??[];
 $profile324=static fn($r)=>json_encode([\App\Services\DistrictCoverage::key($r['zone']),\App\Services\DistrictCoverage::key($r['type']),$r['stratum']??null,$r['low']??null],JSON_UNESCAPED_UNICODE);
@@ -17,7 +17,10 @@ foreach($strategy32['exits']??[] as $exit){
     $code=!empty($manager)&&empty($personalLine)?($strategy32['codesByRef'][$exit['ref']??'']??null):null;
     $exit32[$operation32][]=[$exit['zone'],$exit['type'],substr($exit['end'],0,7),$exit['stratum']??'Pendiente',
         $bandLabel($exit['low']??null,$exit['high']??null),$profile324($exit),$exit['returned']??false,
-        $code?'#'.$code:'—',$exit['end'],$exit['days']??'—'];
+        $code?'#'.$code:'—',$exit['end'],$exit['days']??'—',
+        is_numeric($exit['area']??null)&&$exit['area']>0?(float)$exit['area']:null,
+        is_numeric($exit['price']??null)&&$exit['price']>0?(float)$exit['price']:null,
+        $exit['use']??'',$exit['furnished']??'Sin confirmar'];
 }
 ?>
 <style>
@@ -76,9 +79,16 @@ foreach($strategy32['exits']??[] as $exit){
 <p>Cada inmueble cuenta una vez por su última salida comercial fechada. Arrendado y vendido pueden incluir negocios de terceros. Se excluyen retiros sin motivo comercial comprobado. Una ficha que vuelve a estar disponible en la misma línea se separa antes de buscar reemplazo.</p>
 <p>Se compara barrio, tipo, estrato o uso y rango de precio de ficha. El precio puede haber cambiado desde la salida. Se toma el menor entre las salidas sin retorno del perfil y sus cupos prioritarios. Por ejemplo, tres salidas y un cupo prioritario justifican una reposición ya incluida. La coincidencia no confirma cuál fue el reemplazo físico.</p>
 <p>Compruebe primero las renovaciones y los pendientes del 3.2.3. Sin perfil estimable, revise solicitudes y rotación antes de proponer captaciones adicionales. El año y mes determinan el período de salidas del año anterior.</p></details></section>
-<nav class="nav32 subnav32" aria-label="Reposición"><button type="button" id="summary324">Salidas de vitrina</button><button type="button" id="match324">Qué reponer</button><button type="button" id="detail324">Detalle por código</button></nav>
+<nav class="nav32 subnav32" aria-label="Reposición"><button type="button" id="summary324">Salidas de vitrina</button><button type="button" id="match324">Qué reponer</button><button type="button" id="unmatched324">Sin perfil estimable</button><button type="button" id="detail324">Detalle por código</button></nav>
 <p id="status324" aria-live="polite"></p>
 <label id="axis324">Desglosar por <select id="exit-axis32"><option value="1">Tipo</option><option value="0">Barrio</option><option value="2">Mes de salida</option><option value="3">Estrato o uso</option><option value="4">Rango de precio</option></select></label>
 <label id="find324" hidden>Buscar código, barrio o tipo <input id="filter324" type="search"></label>
+<div id="research324" hidden>
+<details class="guide32"><summary>¿Cómo seleccionar una reposición piloto? <span>?</span></summary>
+<p>Se excluyen retornos y perfiles ya estimados en el balance. Cada valor por m² usa el precio de ficha dividido por el área, sin lotes ni áreas en revisión. No acredita el precio de cierre. Los días corresponden al último intervalo de vitrina. Una mediana describe el grupo y no sustituye la revisión individual.</p>
+<p>Propuesta de análisis. Se compara con al menos tres salidas distintas de la misma línea, segmento y tipo, con área del 80 al 120 % y amoblamiento coincidente en vivienda. La referencia incluye otros barrios. Se exige valor por m² al menos igual a la mediana y plazo igual o inferior a la mediana, con tope de 90 días en arriendo y 180 en venta. Se apartan valores superiores al doble o inferiores a la mitad de la mediana. Sin datos suficientes se revisa la ficha.</p>
+<p>Antes de reponer, contraste comparables del barrio, uso, disponibilidad, valor real y solicitudes vigentes. Un candidato solo orienta la investigación y no genera una orden de captación. Una salida de terceros tampoco equivale a un negocio SKC.</p></details>
+<div class="nav32"><label>Segmento <select id="segment324"><option value="">Todos</option><option>Comercio</option><option>Vivienda E5</option><option>Vivienda E6</option><option>Otros</option></select></label><label><input type="checkbox" id="pilot324"> Solo candidatos a piloto</label></div>
+</div>
 <div id="exits32"></div>
 </div>

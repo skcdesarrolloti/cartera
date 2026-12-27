@@ -35,11 +35,55 @@ function replacement324(items,profiles){
  }).sort((a,b)=>b.matched-a.matched||b.n-a.n||a.x[0].localeCompare(b.x[0],'es'))
  return {returned,rows,matched:rows.reduce((s,r)=>s+r.matched,0),total:aggregate32(profiles).first}
 }
+function median324(list){
+ const values=list.filter(Number.isFinite).sort((a,b)=>a-b),n=values.length
+ return n?(values[Math.floor(n/2)]+values[Math.floor((n-1)/2)])/2:null
+}
+function market325(type,level,use=''){
+ const business=/^(local|bodega|oficina|consultorio|edificio comercial|hotel)$/i.test(type)
+ const home=/^(apartamento|apartaestudio|casa|casa lote)$/i.test(type)
+ if(/^comerc/i.test(use)||(!use&&(business||level==='Comercial')))return 'Comercio'
+ if((/^vivienda|^residencial/i.test(use)||(!use&&home))&&['5','6'].includes(String(level)))return 'Vivienda E'+level
+ return 'Otros'
+}
+function explore324(items,profiles,sale){
+ const known=new Set(profiles.map(r=>r.dataset.key324))
+ const pool=items.map(x=>{
+  const [zone,type,,level,,key,returned,code,,days,area,price,use,furnished]=x
+  const rate=area>0&&price>0&&type!=='Lote'?price/area:null
+  const group=market325(type,level,use)
+  return {zone,type,level,group,code,area,rate,days:Number.isFinite(days)?days:null,furnished,returned,key,use}
+ })
+ return pool.filter(e=>!e.returned&&!known.has(e.key)).map(e=>{
+  const peers=pool.filter(p=>p!==e&&p.group===e.group&&p.type===e.type&&p.area>=e.area*.8&&p.area<=e.area*1.2&&p.rate>0&&p.days>0&&(e.group==='Comercio'||p.furnished===e.furnished))
+  const base=median324(peers.map(p=>p.rate)),time=median324(peers.map(p=>p.days))
+  let decision='Sin prioridad'
+  if(!(e.rate>0&&e.days>0))decision='Completar datos'
+  else if(e.group==='Otros')decision='Revisar demanda'
+  else if(peers.length<3)decision='Poca muestra'
+  else if(e.rate>base*2||e.rate<base/2)decision='Revisar precio y área'
+  else if(e.rate>=base&&e.days<=Math.min(time,sale?180:90))decision=e.group!=='Comercio'&&e.furnished==='Sin confirmar'?'Confirmar amoblamiento':'Evaluar piloto'
+  return {...e,decision,n:peers.length,base,time}
+ }).sort((a,b)=>Number(b.decision==='Evaluar piloto')-Number(a.decision==='Evaluar piloto')||(a.days??Infinity)-(b.days??Infinity))
+}
+function enrich32(list,items){
+ const index=new Map()
+ for(const x of items)if(!x[6]){
+  if(!index.has(x[5]))index.set(x[5],[])
+  index.get(x[5]).push(x)
+ }
+ return list.map(r=>{
+  const d=r.dataset,profile=profile32(r),out=index.get(d.key324)||[],replace=Math.min(profile.first,out.length)
+  return {...d,...profile,replace,expand:profile.first-replace,exits:out.length,group:market325(d.type,d.stratum),
+   origin:replace&&replace<profile.first?'Reposición y ampliación':replace?'Reposición':profile.first?'Ampliación':profile.restore?'Recuperación':profile.check?'Validación':'Cubierto',
+   time:median324(out.map(x=>x[9])),area:median324(out.map(x=>x[10])),rate:median324(out.map(x=>x[10]>0&&x[11]>0&&x[1]!=='Lote'?x[11]/x[10]:null))}
+ })
+}
 const q32=id=>box.querySelector('#'+id)
 const url32=new URL(location.href)
 let page32=/^[1-8]$/.test(url32.searchParams.get('tab32'))?url32.searchParams.get('tab32'):'1',selected32=[]
-const axes32={zone:'Barrio',type:'Tipo',stratum:'Estrato o uso',price:'Rango de precio'}
-const measures32={first:'Captar primero',hits:'Consultas',goal:'Oferta objetivo',covered:'Cubiertos hoy',restore:'Por recuperar',check:'Por validar'}
+const axes32={group:'Mercado',origin:'Origen del cupo',model:'Base del cálculo',zone:'Barrio',type:'Tipo',stratum:'Estrato o uso',price:'Rango de precio'}
+const measures32={first:'Captar primero',replace:'Reposición incluida',expand:'Ampliación',exits:'Salidas compatibles sin retorno',hits:'Consultas',goal:'Oferta objetivo',covered:'Cubiertos hoy',restore:'Por recuperar',check:'Por validar'}
 function table32(target,heads,values){
  const div=document.createElement('div'),table=document.createElement('table')
  div.className='projection-scroll pivot32';table.className='plan-table'
@@ -51,22 +95,39 @@ function table32(target,heads,values){
  }
  div.append(table);target.append(div)
 }
+const fmt324=n=>Number.isFinite(n)?Math.round(n).toLocaleString('es-CO'):'—'
+function draw324(target,items,profiles,sale){
+ const all=explore324(items,profiles,sale),filter=q32('segment324').value
+ const list=all.filter(e=>!filter||e.group===filter),pilot=list.filter(e=>e.decision==='Evaluar piloto')
+ const summary=[...new Set(list.map(e=>e.group))].map(g=>{
+   const a=list.filter(e=>e.group===g)
+   return [g,a.length,a.filter(e=>e.rate>0).length,fmt324(median324(a.map(e=>e.rate))),a.filter(e=>e.days!==null).length,fmt324(median324(a.map(e=>e.days))),a.filter(e=>e.decision==='Evaluar piloto').length]
+ })
+ target.textContent=profiles.length?list.length+' de '+all.length+' salidas sin perfil estimable · '+pilot.length+' candidatas para validar. Sin cupos adicionales automáticos.':'Sin balance para clasificar las salidas.'
+ if(!profiles.length||!list.length)return
+ table32(target,['Segmento','Salidas','Con valor/m²',sale?'Mediana COP/m²':'Mediana COP/m²/mes','Con plazo','Mediana días','Evaluar piloto'],summary)
+ const visible=q32('pilot324').checked?pilot:list
+ if(!visible.length){target.append('No hay fichas que superen los criterios de piloto.');return}
+ table32(target,['Código','Barrio','Tipo','Estrato o uso','Revisión','COP/m²','Días','Área m²','Amoblamiento','Comparables','Mediana COP/m²','Mediana días'],visible.map(e=>[e.code,e.zone,e.type,e.level,e.decision,fmt324(e.rate),fmt324(e.days),fmt324(e.area),e.furnished,e.n,fmt324(e.base),fmt324(e.time)]))
+}
 function exitTable32(){
  const target=q32('exits32'),key=q32('exit-axis32').value,items=exits32[op.value]||[]
  const profiles=rows.filter(r=>r.dataset.op===op.value&&r.dataset.goal!=='')
  const result=replacement324(items,profiles)
  const sale=op.value==='venta'
  q32('line324').textContent=sale?'Ventas':'Arriendos'
- for(const id of ['summary','match','detail']){
+ for(const id of ['summary','match','detail','unmatched']){
   const b=q32(id+'324')
   b.setAttribute('aria-pressed',String(view324===id))
   b.onclick=()=>{view324=id;display32()}
  }
  q32('axis324').hidden=view324!=='summary'
+ q32('research324').hidden=view324!=='unmatched'
  q32('find324').hidden=view324!=='detail'
  q32('status324').textContent=!items.length?'Sin salidas verificables en este período.':items.length+' salidas · '+result.returned+' nuevamente disponibles · '+(items.length-result.returned)+' sin retorno confirmado. '+(profiles.length&&profiles.every(r=>profile32(r).known)?'Reposiciones incluidas en captación prioritaria · '+result.matched+' de '+result.total+'. No se agregan al total.':'Cruce con oferta y demanda pendiente.')
  target.replaceChildren()
  if(!items.length)return
+ if(view324==='unmatched')return draw324(target,items,profiles,sale)
  if(view324==='summary'){
   const totals=new Map()
   for(const item of items)totals.set(item[key],(totals.get(item[key])||0)+1)
@@ -85,14 +146,44 @@ function exitTable32(){
  target.textContent=selected.length+' fichas. Los días corresponden al último intervalo. El guion indica un dato sin confirmar o con acceso restringido.'
  table32(target,['Código','Salida',...columns,'Días','Estado al corte'],selected.map(x=>[x[7],x[8],x[0],x[1],x[3],x[4],x[9],x[6]?'Disponible de nuevo':'Sin retorno confirmado']))
 }
+let focus325='Todos'
+function brief326(r){
+ const d=enrich32([r],exits32[op.value]||[])[0],target=q32('brief326')
+ target.hidden=false;target.replaceChildren()
+ const add=(tag,s)=>{const el=document.createElement(tag);el.textContent=s;target.append(el)}
+ add('strong',[d.zone,d.type,d.stratum,d.price].join(' · '))
+ add('p','Captar '+d.first+' · Reposición '+d.replace+' · Ampliación '+d.expand+'. Objetivo '+d.goal+' · Cubiertos '+d.covered+' · Recuperables '+d.restore+' · Por validar '+d.check+'.')
+ add('p',d.hits+(op.value==='venta'?' tareas':' búsquedas')+' en '+d.ads+' anuncios. Base del cálculo · '+d.model+'.')
+ add('p',d.exits?d.exits+' salidas compatibles sin retorno. Medianas de ficha · '+fmt324(d.area)+' m² · '+fmt324(d.rate)+' COP/m² · '+fmt324(d.time)+' días. El guion indica dato pendiente.':'Sin salidas compatibles para orientar área y rotación.')
+ add('p',(d.group==='Comercio'?'Confirmar uso permitido, área útil, frente y acceso.':'Confirmar área, habitaciones, amoblamiento y parqueadero.')+(op.value==='venta'?' Validar forma de pago y presupuesto.':' Validar canon, administración y fecha de ocupación.'))
+ const close=document.createElement('button');close.type='button';close.textContent='Cerrar detalle';close.onclick=()=>target.hidden=true;target.append(close)
+ target.scrollIntoView({block:'center'})
+}
+function growth325(data){
+ const nav=q32('groups325'),target=q32('growth32')
+ nav.replaceChildren()
+ for(const k of ['Todos','Comercio','Vivienda E5','Vivienda E6']){
+  const b=document.createElement('button');b.type='button';b.textContent=k;b.setAttribute('aria-pressed',String(k===focus325))
+  b.onclick=()=>{focus325=k;growth325(data)};nav.append(b)
+ }
+ const list=data.filter(d=>d.group!=='Otros'&&(focus325==='Todos'||d.group===focus325)).sort((a,b)=>b.first-a.first||b.hits-a.hits)
+ const sum=k=>list.reduce((s,d)=>s+d[k],0)
+ target.textContent=list.length?list.length+' perfiles · '+sum('first')+' cupos prioritarios incluidos en el plan · '+sum('restore')+' recuperables · '+sum('check')+' por validar. Las medianas de precio y días proceden de salidas del mismo perfil sin retorno confirmado.':'Sin perfiles estratégicos estimables en la selección.'
+ if(list.length)table32(target,['Barrio','Tipo','Estrato o uso','Precio COP','Captar','Decisión','Por validar','Recuperar','Cubiertos','Objetivo',op.value==='venta'?'Tareas':'Búsquedas','Salidas','Mediana COP/m²','Mediana días'],list.map(d=>[d.zone,d.type,d.stratum,d.price,d.first,d.origin,d.check,d.restore,d.covered,d.goal,d.hits,d.exits,fmt324(d.rate),fmt324(d.time)]))
+ q32('pilot325').onclick=()=>{page32='4';view324='unmatched';q32('segment324').value=focus325==='Todos'?'':focus325;q32('pilot324').checked=true;display32()}
+}
 function pivot32(){
  const target=q32('pivot32'),x=q32('row32').value,y=q32('col32').value,k=q32('metric32').value
  target.replaceChildren()
+ q32('count328').textContent=''
  if(x===y){target.textContent='Elija dos dimensiones diferentes.';return}
  if(!selected32.length){target.textContent='Sin perfiles estimables para esta selección.';return}
  const groups=new Map(),cols=new Map()
- for(const r of selected32){
-  const a=r.dataset[x],b=r.dataset[y],n=profile32(r)[k]
+ const enriched=enrich32(selected32,exits32[op.value]||[])
+ const total=enriched.reduce((s,d)=>s+d[k],0)
+ q32('count328').textContent=enriched.length+' perfiles · '+measures32[k]+' · '+total+(k==='hits'&&op.value==='venta'?' tareas':'')
+ for(const r of enriched){
+  const a=r[x],b=r[y],n=r[k]
   if(!groups.has(a))groups.set(a,new Map())
   const group=groups.get(a)
   group.set(b,(group.get(b)||0)+n);cols.set(b,(cols.get(b)||0)+n)
@@ -102,11 +193,11 @@ function pivot32(){
   const group=groups.get(a)
   return [a,...names.map(b=>group.get(b)??'—'),[...group.values()].reduce((s,n)=>s+n,0)]
  })
- values.push(['Total',...names.map(b=>cols.get(b)),aggregate32(selected32)[k]])
+ values.push(['Total',...names.map(b=>cols.get(b)),total])
  table32(target,[axes32[x]+' / '+axes32[y],...names,'Total'],values)
 }
 const savedView32=url32.searchParams.get('sub32')
-let view324=['match','detail'].includes(savedView32)?savedView32:'summary'
+let view324=['match','detail','unmatched'].includes(savedView32)?savedView32:'summary'
 let view323=['pending','extra'].includes(savedView32)?savedView32:'need'
 let balanceView32=['requests','history','method'].includes(savedView32)?savedView32:'balance'
 let netView32=savedView32==='weekly'?'weekly':'net'
@@ -188,6 +279,7 @@ for(const b of box.querySelectorAll('[data-view32]'))b.onclick=()=>{
  display32()
 }
 function display32(){
+ q32('brief326').hidden=true
  const opName=op.value==='venta'?'Ventas':'Arriendos'
  box.querySelector('#forecast-line').textContent='· '+opName
  for(const b of box.querySelectorAll('[data-line32]'))b.setAttribute('aria-pressed',String(b.dataset.line32===op.value))
@@ -241,24 +333,21 @@ function display32(){
    })
   }
  }
- if(page32==='5'){
-  const target=q32('growth32')
-  const groups=data.filter(d=>['5','6','Comercial'].includes(d.stratum)||/^(local|bodega|oficina|consultorio|edificio comercial|hotel)$/i.test(d.type)).sort((a,b)=>b.first-a.first||b.hits-a.hits)
-  target.textContent=groups.length?'Selección por estrato o tipo de inmueble. Verifique la destinación de la ficha antes de clasificarla como comercial.':data.length?'Sin perfiles de estratos altos o tipos comerciales en esta selección.':noData
-  if(groups.length)table32(target,['Barrio','Tipo','Estrato o uso','Precio COP','Consultas','Objetivo','Cubiertos hoy','Por recuperar','Captar primero','Por validar'],groups.map(d=>[d.zone,d.type,d.stratum,d.price,d.hits,d.goal,d.covered,d.restore,d.first,d.check]))
- }
+ if(page32==='5')growth325(enrich32(selected32,exits32[op.value]||[]))
  if(sub==='net'){
   const target=q32('net32')
   target.textContent=data.length?'Captar primero · '+a.first+' = '+a.goal+' (objetivo) − '+a.covered+' (cobertura actual) − '+a.restore+' (posible recuperación) − '+a.check+' (por validar).'+warning:noData
   if(data.length){
+   const included=replacement324(exits32[op.value]||[],selected32).matched
+   target.append(' De los '+a.first+' cupos, '+included+' corresponden a reposición y '+(a.first-included)+' a ampliación según las salidas observadas.')
    const byZone=new Map()
    for(const r of selected32){
     const key=r.dataset.zone
     if(!byZone.has(key))byZone.set(key,[])
     byZone.get(key).push(r)
    }
-   table32(target,['Barrio','Objetivo','Cubiertos hoy','Por recuperar','Por validar','Captar primero'],[...byZone].map(([z,rows])=>{
-    const v=aggregate32(rows);return [z,v.goal,v.covered,v.restore,v.check,v.first]
+   table32(target,['Barrio','Objetivo','Cubiertos hoy','Por recuperar','Por validar','Captar primero','De ellos · reponer','De ellos · ampliar'],[...byZone].map(([z,rows])=>{
+    const v=aggregate32(rows),n=replacement324(exits32[op.value]||[],rows).matched;return [z,v.goal,v.covered,v.restore,v.check,v.first,n,v.first-n]
    }).sort((a,b)=>b[5]-a[5]||b[4]-a[4]))
   }
  }
@@ -270,11 +359,15 @@ for(const b of box.querySelectorAll('[data-line32]'))b.onclick=()=>{
 for(const b of box.querySelectorAll('[data-tab32]'))b.onclick=()=>{page32=b.dataset.tab32;display32()}
 q32('exit-axis32').onchange=exitTable32
 q32('filter324').oninput=exitTable32
+q32('segment324').onchange=q32('pilot324').onchange=exitTable32
 if(q32('pivot32')){
  for(const id of ['row32','col32','metric32']){
   const s=q32(id)
   for(const [k,label] of Object.entries(id==='metric32'?measures32:axes32))s.add(new Option(label,k))
   s.onchange=pivot32
  }
- q32('col32').value='type'
+ const row=q32('row32'),col=q32('col32'),metric=q32('metric32')
+ row.value='zone';col.value='type'
+ q32('swap328').onclick=()=>{const a=row.value;row.value=col.value;col.value=a;pivot32()}
+ q32('reset328').onclick=()=>{row.value='zone';col.value='type';metric.value='first';render()}
 }

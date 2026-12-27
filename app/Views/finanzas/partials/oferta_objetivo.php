@@ -184,20 +184,32 @@ $catalog32['profiles']=$raw32;
 <div class="projection-scroll"><table class="plan-table" id="validate-list"><thead><tr><th>Barrio</th><th>Tipo</th><th>Estrato o uso</th><th id="amount323">Precio COP</th><th id="hits323">Consultas</th><th>Anuncios</th><th>Cupos pendientes</th><th>Qué validar</th><th>Fichas inciertas</th></tr></thead><tbody></tbody></table></div>
 </section>
 </div>
-<div data-page32="5" id="growth32" hidden></div>
+<div data-page32="5" hidden>
+<h3>3.2.5 · Captación estratégica</h3>
+<p>Priorice perfiles de comercio y vivienda de estratos altos con interés medible. El grupo se aproxima por tipo y estrato o uso. Verifique destinación, área, precio y rotación antes de incorporar una ficha.</p>
+<nav class="nav32 subnav32" id="groups325" aria-label="Mercados estratégicos"></nav>
+<div id="growth32"></div>
+<p><button type="button" id="pilot325">Consultar pilotos del 3.2.4</button> Los pilotos se estudian por separado. El enlace abre el histórico completo del segmento.</p>
+</div>
 <div data-page32="8" hidden>
+<h3>3.2.8 · Tabla dinámica del inventario requerido</h3>
+<p>Elija filas, columnas y medida. Cruce, por ejemplo, barrio y tipo con «Reposición incluida». Se aplican los filtros superiores. El guion indica ausencia de perfil estimable.</p>
 <div class="nav32"><label>Filas <select id="row32"></select></label><label>Columnas <select id="col32"></select></label><label>Medida <select id="metric32"></select></label></div>
-<div id="pivot32"></div>
+<nav class="nav32 subnav32"><button type="button" id="swap328">Intercambiar ejes</button><button type="button" id="reset328">Restablecer tabla</button></nav>
+<p id="count328" aria-live="polite"></p><div id="pivot32"></div>
 </div>
 <div data-sub32="net" hidden>
+<h3>3.2.7 · Necesidad neta de captación</h3>
+<p>Este balance mide opciones simultáneas. La meta anual incluye las incorporaciones de todo el año. La reposición y la ampliación descomponen la prioridad actual. No sume cortes semanales ni salidas históricas.</p>
 <p class="explanation" id="plan-message" aria-live="polite"></p>
 <div id="net32"></div>
 </div>
 <div data-page32="6" hidden>
-<h3>Perfiles prioritarios</h3>
-<p>Primero los barrios sin oferta, luego los que necesitan otro perfil. Los valores en pesos excluyen el límite superior.</p>
+<h3>3.2.6 · Perfil del inmueble requerido</h3>
+<p>Use «Ver perfil» para preparar la búsqueda con Comercial. El precio corresponde al anuncio y excluye el límite superior. Confirme los requisitos del cliente antes de asignar una captación.</p>
+<div id="brief326" class="guide32" hidden aria-live="polite"></div>
 <div class="projection-scroll"><table class="plan-table" id="capture-list">
-<thead><tr><th>Prioridad</th><th>Tipo</th><th>Barrio</th><th>Estrato o uso</th><th>Precio COP</th><th>Consultas</th><th>Captar</th></tr></thead><tbody></tbody></table></div>
+<thead><tr><th>Prioridad</th><th>Tipo</th><th>Barrio</th><th>Estrato o uso</th><th>Precio COP</th><th>Consultas</th><th>Captar</th><th>Detalle</th></tr></thead><tbody></tbody></table></div>
 <button class="btn" type="button" id="pendingLink323">Ver validaciones pendientes en 3.2.3</button>
 </div>
 <div data-sub32="method" hidden>
@@ -380,14 +392,18 @@ $action=match(true){
    const needed=count(valid),msg=box.querySelector('#plan-message');
    const all=op.value==='arriendo'&&filters.every(f=>!f.value);
    msg.textContent=valid.length?(needed?'Priorizar '+needed+(needed===1?' inmueble':' inmuebles')+' al corte. ':'Sin captaciones inmediatas confirmadas para este corte. '):'Sin base suficiente para recomendar captaciones.';
-   if(valid.length && all && planQty!==null && !box.querySelector('#monthly-mix')){
-     msg.textContent+=needed<=planQty?'De la meta de '+planQty+' captaciones, quedan '+(planQty-needed)+' sin perfil prioritario asignado por este cálculo.':'La necesidad supera la meta en '+(needed-planQty)+' unidades. Revisar con Comercial.';
-   }
+   if(valid.length&&all&&planQty!==null)msg.textContent+=' Presupuesto anual y cupos simultáneos se interpretan por separado.';
    if(valid.length)msg.textContent+=' Confirme disponibilidad y revise las solicitudes abiertas. Las prioridades pueden repetirse entre semanas.';
    let pending=0;
    for(const r of valid.sort((a,b)=>a.dataset.rank-b.dataset.rank||b.dataset.hits-a.dataset.hits)){
      const d=r.dataset,profile=[d.type,d.zone,d.stratum,d.price];
-     if(ready(r))row(actions,[d.rank==='1'?'1 · Sin oferta':'2 · Falta perfil',...profile,d.hits,ready(r)]).cells[6].className='priority-count';
+     if(ready(r)){
+       const tr=row(actions,[d.rank==='1'?'1 · Sin oferta':'2 · Falta perfil',...profile,d.hits,ready(r)]);
+       tr.cells[6].className='priority-count';
+       const b=document.createElement('button');b.type='button';b.textContent='Ver perfil';
+       b.onclick=()=>brief326(r);
+       tr.insertCell().append(b);
+     }
      const check=profile32(r).check;
      if(check){
        const reasons=[];
@@ -397,7 +413,7 @@ $action=match(true){
        pending+=check;
      }
    }
-   if(!needed)row(actions,[valid.length?'Sin captaciones prioritarias para este filtro.':'Pendiente de datos.']).cells[0].colSpan=7;
+   if(!needed)row(actions,[valid.length?'Sin captaciones prioritarias para este filtro.':'Pendiente de datos.']).cells[0].colSpan=8;
    q32('amount323').textContent=op.value==='venta'?'Precio de venta COP':'Canon mensual COP';
    q32('hits323').textContent=op.value==='venta'?'Tareas':'Búsquedas';
    q32('validate-label').textContent=valid.length?(pending?pending+' cupos por validar · '+checks.rows.length+' perfiles':'Sin cupos pendientes para esta selección.'):'Sin perfiles estimables para esta selección.';

@@ -106,6 +106,8 @@ final class InventoryStrategy
                 $reason=$span['motivo_fin']??'';
                 if(!in_array($reason,['Arrendado','Vendido'],true)||$end<$from||$end>$to||!empty($span['fin_desconocido'])||$end<=($exits[$ref]['end']??''))continue;
                 $exits[$ref]=['ref'=>$ref,'stratum'=>$r['estrato']??null,'price'=>$r[$reason==='Vendido'?'precio_venta':'canon']??null,
+                    'area'=>InventoryValue::reviewArea($r)?null:($r['area_m2']??null),'use'=>trim((string)($r['destinacion']??'')),
+                    'furnished'=>self::furnishing($r['amoblado']??null),
                     'end'=>$end,'reason'=>$reason,'type'=>$r['tipo']?:'Sin tipo','zone'=>$r['barrio']?:'Sin barrio',
                     'mode'=>$r['modalidad'],'days'=>self::elapsed($span['inicio']??null,$end)];
             }
