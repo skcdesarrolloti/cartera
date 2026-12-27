@@ -115,8 +115,8 @@ $periodName=$m?$months[$m].' '.$year:(string)$year;
 <p>Vitrina activa mide días desde el inicio del intervalo abierto al corte. Una republicación inicia otro intervalo. Sin inicio comprobable queda fuera del promedio. La comparación histórica usa la última salida por referencia marcada Arrendado o Vendido en el período comparable del año anterior. Puede incluir cierres de terceros. Se filtra por modalidad, tipo y barrio de la ficha. Falta el precio y el estrato originales de la salida.</p></details>
 </div>
 <div class="stock-box" data-panel31="6" hidden><details id="stock-prior316"><summary>Inventario disponible al corte · detalle por grupo y filtros generales</summary><div id="stock-activity"></div><p>Las cotizaciones enviadas, visitas realizadas y cierres atribuibles por inmueble requieren eventos conciliados. Una ficha sin consultas registradas puede tener poca exposición.</p>
-<label>Agrupar por<select id="stock-group"><option value="type">Tipo de inmueble</option><option value="zone">Barrio</option><option value="band">Rango en pesos</option><option value="route">Ruta</option><option value="stratum">Estrato</option></select></label>
 <details><summary>Ver detalle por grupo</summary>
+<label>Agrupar por<select id="stock-group"><option value="type">Tipo de inmueble</option><option value="zone">Barrio</option><option value="band">Rango en pesos</option><option value="route">Ruta</option><option value="stratum">Estrato</option></select></label>
 <div class="scroll" style="max-height:365px"><table><thead><tr><th>Grupo</th><th>Inmuebles</th><th>Canon mediano COP</th><th>Venta mediana COP</th><th>Con consultas</th><th>Sin consultas</th><th>m² medianos</th></tr></thead><tbody id="stock-groups"></tbody></table></div>
 <p class="muted" id="stock-note"></p>
 </details>

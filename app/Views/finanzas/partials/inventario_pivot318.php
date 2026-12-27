@@ -58,7 +58,7 @@
 </div>
 <div data-page318="3" hidden>
 <p>Seleccione una pregunta para cargar el cruce. Se reemplazarán los filtros de esta consulta. Puede modificar los ejes o la medida después.</p>
-<details><summary>Consultas frecuentes y comparación con cierres</summary><div id="stock-presets318" class="nav31"></div></details>
+<div id="stock-presets318" class="nav31"></div>
 </div>
 <dialog id="stock-detail318" aria-labelledby="stock-title318">
 <form method="dialog"><button>Volver al cruce</button></form>

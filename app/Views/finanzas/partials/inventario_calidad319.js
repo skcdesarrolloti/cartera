@@ -152,7 +152,8 @@ function draw319(){
    const counts={}
    for(const r of rows){const state=state319(r,k);counts[state]=(counts[state]||0)+1}
    const na=counts['No aplica']||0,n=rows.length-na,good=counts['Con dato']||0
-   add([k,n,good,...['Sin dato','Inválido','Por verificar'].map(label=>drill(k,counts[label]||0,label)),na,pct(good,n),core319[k]||(k==='Terreno ofrecido'?'Solo superficie validada de la porción ofrecida.':'Complementario · presencia del campo')])
+   const label=({'Lote sin superficie':'Superficie registrada del lote','Área por verificar':'Consistencia del área','Terreno ofrecido':'Terreno ofrecido validado'})[k]||k
+   add([label,n,good,...['Sin dato','Inválido','Por verificar'].map(label=>drill(k,counts[label]||0,label)),na,pct(good,n),k==='Lote sin superficie'?'Una superficie positiva de referencia no basta para calcular el m² del lote.':core319[k]||(k==='Terreno ofrecido'?'Lotes, casas lote y fincas. Solo se acepta la superficie validada de la porción ofrecida.':'Complementario · presencia del campo')])
   }
  }else{
   box.append(node318('p','Cada ficha cuenta una vez. En Cobertura por campo puede consultar todos los faltantes.'))
