@@ -50,7 +50,7 @@ final class MarketInventory
         $options=$options?:OfferProjection::options();
         $from=substr($source['corte']['ventana_desde']??'',0,10);
         $date=substr($source['corte']['fecha']??'',0,10);
-        $rentRefs=$routes=$unclear=$segments=$units=$issues=$seen=$interest=[];
+        $uncertainUnits=$rentRefs=$routes=$unclear=$segments=$units=$issues=$seen=$interest=[];
         $modes=['arriendo'=>0,'mixta'=>0,'venta'=>0];
         $occupied=$duplicates=$uncertain=0;
         foreach($source['inmuebles']??[] as $r){
@@ -96,6 +96,10 @@ final class MarketInventory
             }
             if($status==='incierto'){
                 $uncertain++;
+                // Mantener las fichas inciertas fuera de la cobertura cotizable.
+                $uncertainUnits[]=['ref'=>$ref,'zone'=>$r['barrio'],'type'=>$r['tipo'],'stratum'=>$r['estrato']??null,
+                    'rent'=>!$leased&&$mode!=='venta','sale'=>$mode!=='arriendo','canon'=>$r['canon']??null,
+                    'price'=>$r['precio_venta']??null,'uncertain'=>true];
                 if(!$leased&&$mode!=='venta')$unclear['arriendo'][$zoneKey]=true;
                 if($mode!=='arriendo')$unclear['venta'][$zoneKey]=true;
                 if(DistrictCoverage::key($r['estado_actual']??'')==='publico')$issues[]=['Fecha incierta',$label,$ref];
@@ -121,7 +125,7 @@ final class MarketInventory
                 'route'=>$r['ruta']??null,'stratum'=>$r['estrato']??null];
         }
         if(!$seen)return [];
-        return compact('rentRefs','date','units','modes','occupied','duplicates','uncertain','issues','interest','segments','routes','unclear');
+        return compact('rentRefs','date','units','modes','occupied','duplicates','uncertain','issues','interest','segments','routes','unclear','uncertainUnits');
     }
 
     public static function signals(array $stock,array $current):array
@@ -167,6 +171,7 @@ final class MarketInventory
         if(!$live||!$base||!$reference||$month>$reference)return [];
         $options=$options?:OfferProjection::options();
         $rows=$pools=[];
+        $candidates=array_merge($live['units'],$live['uncertainUnits']??[]);
         foreach($base['segments']??[] as $row){
             $key=$row['op'].'|'.DistrictCoverage::key($row['type']);
             $pools[$key]??=['hits'=>0,'closed'=>0,'durations'=>[]];
@@ -180,17 +185,19 @@ final class MarketInventory
             $zone=DistrictCoverage::key($row['zone']);
             $type=DistrictCoverage::key($row['type']);
             $available=$unknown=$goal=$gap=$verify=null;
+            $uncertainRefs=[];
             if($zone&&$type&&$zone!=='sin barrio'&&$type!=='sin tipo'&&$row['stratum']!==null&&$row['low']!==null){
                 $available=$unknown=0;
                 $ready=0;
                 $renew=[];
-                foreach($live['units'] as $unit){
+                foreach($candidates as $unit){
                     if(!$unit[$rent?'rent':'sale']||DistrictCoverage::key($unit['zone'])!==$zone
                         ||DistrictCoverage::key($unit['type'])!==$type)continue;
                     $stratum=self::stratum($unit['stratum']??null);
                     [$low]=self::band($row['op'],$unit[$rent?'canon':'price']??null,$options);
                     if(($stratum!==null&&$stratum!==$row['stratum'])||($low!==null&&$low!==$row['low']))continue;
-                    if($low===null||$stratum===null)$unknown++;
+                    if(!empty($unit['uncertain']))$uncertainRefs[]=$unit['ref'];
+                    elseif($low===null||$stratum===null)$unknown++;
                     else {
                         $available++;
                         if($public){
@@ -206,12 +213,12 @@ final class MarketInventory
                 $goal=$row['goal'];
                 $gap=max(0,$goal-$available);
                 // A single listing or incomplete matches need review before commissioning captures.
-                $verify=$row['ads']===1?$gap:min($gap,$unknown);
+                $verify=$row['ads']===1?$gap:min($gap,$unknown+count($uncertainRefs));
                 $gap-=$verify;
                 if($public)$row+=compact('ready','renew');
             }
             unset($row['prices'],$row['durations']);
-            $rows[]=$row+compact('available','unknown','goal','gap','verify');
+            $rows[]=$row+compact('available','unknown','goal','gap','verify','uncertainRefs');
         }
         usort($rows,static fn($a,$b)=>[$b['gap']??-1,$b['verify'],$b['hits']]<=>[$a['gap']??-1,$a['verify'],$a['hits']]);
         return $rows;

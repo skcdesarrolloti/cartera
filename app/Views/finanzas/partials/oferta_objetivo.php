@@ -142,7 +142,7 @@ $catalog32['profiles']=$raw32;
 <nav class="nav32 subnav32" aria-label="Consultar el plan anual">
 <a id="annual32" class="btn" href="#objetivo-oferta">Ver plan 2027 · Todo el año</a>
 <button id="recoverLink32" type="button">3.2.3 Ver recuperables</button>
-<button id="validateLink32" type="button">3.2.6 Por validar</button>
+<button id="validateLink32" type="button">3.2.3 Validaciones pendientes</button>
 <button id="netLink32" type="button">3.2.7 Ver faltantes por barrio</button>
 </nav>
 </div>
@@ -164,16 +164,25 @@ $catalog32['profiles']=$raw32;
  'Cubiertos hoy'=>'Se cuentan las opciones cotizables hasta completar el objetivo de cada perfil. Una ficha sobrante no cubre otro perfil.',
  'Por recuperar'=>'Cupos que podrían cubrirse al renovar fichas vencidas compatibles. Compruebe la respuesta del propietario y la habilitación en Comercial.',
  'Captar primero'=>'Faltante respaldado por varios anuncios tras comprobar inventario y mapa. Verifique solicitudes abiertas antes de encargar la captación.',
- 'Por validar'=>'Cupos sin certeza suficiente por un solo anuncio, datos incompletos o dudas de mapa y disponibilidad. Vea los casos en 3.2.6.',
+ 'Por validar'=>'Cupos sin certeza suficiente por un solo anuncio, datos incompletos o dudas de mapa y disponibilidad. Vea Validaciones pendientes en 3.2.3.',
  'Detalle'=>'Ver barrios abre el perfil del 3.2.6 con el tipo seleccionado.'
 ] as $col32=>$tip32):?><th<?= $col32==='Consultas'?' id="count32"':'' ?>><?= $h($col32) ?><button type="button" class="metric-help" aria-label="Ayuda de <?= $h($col32) ?>" aria-controls="explain32" aria-expanded="false" data-explain="<?= $h($tip32) ?>">?</button></th><?php endforeach ?></tr></thead>
 <tbody></tbody><tfoot></tfoot></table></div>
 </div>
 <div data-page32="3" hidden>
 <p id="status323" aria-live="polite"></p>
-<nav class="nav32 subnav32" aria-label="Prioridad de recuperación"><button type="button" id="need323">Con faltante</button><button type="button" id="extra323">Perfiles ya cubiertos</button></nav>
+<nav class="nav32 subnav32" aria-label="Prioridad de recuperación"><button type="button" id="need323">Con faltante</button><button type="button" id="extra323">Perfiles ya cubiertos</button><button type="button" id="pendingTab323">Validaciones pendientes</button></nav>
 <p id="tip323" hidden class="explanation" aria-live="polite"></p>
 <div id="recover32"></div>
+<section id="pending323" hidden>
+<p><strong id="validate-label"></strong></p>
+<details class="guide32"><summary>¿Qué debemos comprobar? <span>?</span></summary>
+<p>Un cupo es una opción que falta para cubrir un perfil. Una ficha incierta solo afecta a su línea, barrio y tipo cuando el estrato o uso y el rango de precio conocidos son compatibles. Los rangos incluyen el límite inferior y excluyen el superior. Si falta precio o estrato, confirme el dato antes de asignar la ficha. Una misma ficha incompleta puede ser candidata en varios perfiles y no cuenta como recuperada.</p>
+<p><b>Disponibilidad.</b> Verifique la vigencia y la habilitación en Comercial. El guion indica que no hay un código visible para revisar. <b>Un solo anuncio.</b> Confirme que el cliente aceptaría una alternativa y que su solicitud sigue vigente. En Ventas, varias tareas pueden pertenecer a un mismo comprador.</p>
+<p>Si coinciden varios motivos, el cupo se cuenta una vez. Descuente las opciones ya habilitadas y las renovaciones compatibles antes de decidir si hay que captar. Los pendientes no se suman a las metas.</p>
+</details>
+<div class="projection-scroll"><table class="plan-table" id="validate-list"><thead><tr><th>Barrio</th><th>Tipo</th><th>Estrato o uso</th><th id="amount323">Precio COP</th><th id="hits323">Consultas</th><th>Anuncios</th><th>Cupos pendientes</th><th>Qué validar</th><th>Fichas inciertas</th></tr></thead><tbody></tbody></table></div>
+</section>
 </div>
 <div data-page32="5" id="growth32" hidden></div>
 <div data-page32="8" hidden>
@@ -189,8 +198,7 @@ $catalog32['profiles']=$raw32;
 <p>Primero los barrios sin oferta, luego los que necesitan otro perfil. Los valores en pesos excluyen el límite superior.</p>
 <div class="projection-scroll"><table class="plan-table" id="capture-list">
 <thead><tr><th>Prioridad</th><th>Tipo</th><th>Barrio</th><th>Estrato o uso</th><th>Precio COP</th><th>Consultas</th><th>Captar</th></tr></thead><tbody></tbody></table></div>
-<details><summary id="validate-label">Validaciones pendientes</summary>
-<div class="projection-scroll"><table class="plan-table" id="validate-list"><thead><tr><th>Tipo</th><th>Barrio</th><th>Estrato o uso</th><th>Precio COP</th><th>Revisar</th><th>Motivo</th></tr></thead><tbody></tbody></table></div></details>
+<button class="btn" type="button" id="pendingLink323">Ver validaciones pendientes en 3.2.3</button>
 </div>
 <div data-sub32="method" hidden>
 <h3>¿Cómo se calcula la oferta objetivo?</h3>
@@ -267,15 +275,21 @@ foreach($listings as $listing):$segment=$zoneRows[$listing['position']];?>
 <tbody>
 <?php foreach($zoneRows as $r):
 $range=$bandLabel($r['low'],$r['high']);
+$motivos323=[];
+if($r['verify']>0){
+    if($r['ads']===1)$motivos323[]='Confirmar interés · un anuncio';
+    if(!empty($r['uncertainRefs']))$motivos323[]='Verificar disponibilidad del perfil';
+    if($r['unknown']>0)$motivos323[]='Completar precio o estrato de la oferta';
+}
 $action=match(true){
     $r['goal']===null=>'Completar ficha',
-    $r['verify']>0&&$r['unknown']>0=>'Verificar fichas de oferta',
-    $r['verify']>0=>'Confirmar interés · un anuncio',
+    $r['verify']>0=>implode(' y ',$motivos323),
     $r['gap']>0=>'Buscar propietarios',
     default=>'Confirmar disponibilidad'
 };
 ?>
 <tr data-op="<?= $h($r['op']) ?>" data-zone="<?= $h($r['zone']) ?>" data-type="<?= $h($r['type']) ?>" data-stratum="<?= $h($r['stratum']??'Pendiente') ?>" data-price="<?= $h($range) ?>"
+ data-ads="<?= (int)$r['ads'] ?>" data-uncertain="<?= $h(implode(', ',array_filter(array_map(static fn($ref)=>!empty($manager)&&empty($personalLine)&&isset($strategy32['codesByRef'][$ref])?'#'.$strategy32['codesByRef'][$ref]:null,$r['uncertainRefs']??[])))) ?>"
  data-trials="<?= $h(json_encode($r['trials']??[])) ?>" data-model="<?= $h($r['source']??'') ?>" data-ready="<?= $r['ready']??'' ?>" data-renew="<?= count($r['renew']??[]) ?>"
  data-codes="<?= $h(implode(', ',array_filter(array_map(static fn($ref)=>!empty($manager)&&empty($personalLine)&&isset($strategy32['codesByRef'][$ref])?'#'.$strategy32['codesByRef'][$ref]:null,$r['renew']??[])))) ?>"
  data-rank="<?= $priorities[$operation][$keyFor($r)]??0 ?>" data-reason="<?= $h($r['verify']?$action:'Revisar mapa y disponibilidad') ?>" data-available="<?= $r['available'] ?>" data-hits="<?= $r['hits'] ?>" data-goal="<?= $r['goal'] ?>" data-gap="<?= $r['gap'] ?>" data-verify="<?= $r['verify'] ?>">
@@ -375,10 +389,18 @@ $action=match(true){
      const d=r.dataset,profile=[d.type,d.zone,d.stratum,d.price];
      if(ready(r))row(actions,[d.rank==='1'?'1 · Sin oferta':'2 · Falta perfil',...profile,d.hits,ready(r)]).cells[6].className='priority-count';
      const check=profile32(r).check;
-     if(check){row(checks,[...profile,check,check>Number(d.gap)+Number(d.verify)-ready(r)?'Verificar habilitación comercial':d.reason]);pending+=check}
+     if(check){
+       const reasons=[];
+       if(+d.gap + +d.verify>ready(r))reasons.push(d.reason);
+       if(check>Number(d.gap)+Number(d.verify)-ready(r))reasons.push('Verificar habilitación comercial');
+       row(checks,[d.zone,d.type,d.stratum,d.price,d.hits,d.ads,check,reasons.join(' · '),d.uncertain||'—']);
+       pending+=check;
+     }
    }
    if(!needed)row(actions,[valid.length?'Sin captaciones prioritarias para este filtro.':'Pendiente de datos.']).cells[0].colSpan=7;
-   box.querySelector('#validate-label').textContent='Por validar · '+(valid.length?pending:'Pendiente')+' · Confirmar antes de captar';
+   q32('amount323').textContent=op.value==='venta'?'Precio de venta COP':'Canon mensual COP';
+   q32('hits323').textContent=op.value==='venta'?'Tareas':'Búsquedas';
+   q32('validate-label').textContent=valid.length?(pending?pending+' cupos por validar · '+checks.rows.length+' perfiles':'Sin cupos pendientes para esta selección.'):'Sin perfiles estimables para esta selección.';
  };
  const render=(changed=-1)=>{
    box.querySelector('#forecast-line').textContent='· '+op.selectedOptions[0].text;
@@ -459,11 +481,10 @@ $action=match(true){
    for(const f of filters)f.value?url.searchParams.set(f.dataset.field,f.value):url.searchParams.delete(f.dataset.field);
    if(location.hash==='#objetivo-oferta')history.replaceState(history.state,'',url);
  };
- q32('recoverLink32').onclick=()=>{page32='3';showExtra323=false;display32()}
- q32('validateLink32').onclick=()=>{
-   page32='6';display32()
-   const panel=q32('validate-label').closest('details')
-   panel.open=true;panel.scrollIntoView({block:'center'})
+ q32('recoverLink32').onclick=()=>{page32='3';view323='need';display32()}
+ q32('validateLink32').onclick=q32('pendingLink323').onclick=()=>{
+   page32='3';view323='pending';display32()
+   q32('pendingTab323').scrollIntoView({block:'center'})
  }
  q32('netLink32').onclick=()=>{page32='7';netView32='net';display32()}
  op.onchange=()=>render();

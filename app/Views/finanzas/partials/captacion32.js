@@ -18,7 +18,7 @@ function recovery323(data,a){
  const n=candidates.reduce((s,d)=>s+Number(d.renew),0),need=candidates.filter(d=>d.restore>0)
  return {n,need,extra:candidates.filter(d=>!d.restore),reserve:n-a.restore}
 }
-let showExtra323=false
+
 const q32=id=>box.querySelector('#'+id)
 const url32=new URL(location.href)
 let page32=/^[1-8]$/.test(url32.searchParams.get('tab32'))?url32.searchParams.get('tab32'):'1',selected32=[]
@@ -64,9 +64,10 @@ function pivot32(){
  table32(target,[axes32[x]+' / '+axes32[y],...names,'Total'],values)
 }
 const savedView32=url32.searchParams.get('sub32')
+let view323=['pending','extra'].includes(savedView32)?savedView32:'need'
 let balanceView32=['requests','history','method'].includes(savedView32)?savedView32:'balance'
 let netView32=savedView32==='weekly'?'weekly':'net'
-function current32(){return page32==='2'?balanceView32:page32==='7'?netView32:''}
+function current32(){return page32==='3'?view323:page32==='2'?balanceView32:page32==='7'?netView32:''}
 function route32(){
  const hash=location.hash
  if(hash==='#invisible'){page32='7';netView32='weekly'}
@@ -155,7 +156,7 @@ function display32(){
  for(const el of box.querySelectorAll('[data-weekly]'))el.hidden=el.dataset.weekly!==op.value
  if(location.hash==='#objetivo-oferta'){
   const u=new URL(location.href)
-  u.searchParams.set('tab32',page32);u.searchParams.set('operation',op.value)
+  u.searchParams.set('line',op.value);u.searchParams.set('tab32',page32);u.searchParams.set('operation',op.value)
   if(sub)u.searchParams.set('sub32',sub);else u.searchParams.delete('sub32')
   history.replaceState(history.state,'',u)
  }
@@ -170,13 +171,16 @@ function display32(){
   q32('line323').textContent=opName
   q32('tip323').hidden=true
   q32('status323').textContent=!data.length?noData:warning?warning:'Fichas vencidas compatibles · '+n+' | Cupos recuperables · '+a.restore+' | Alternativas · '+reserve+'. Cobertura actual de '+a.covered+' sobre '+a.goal+(a.restore?'. Si Comercial confirma la recuperación, subiría a '+(a.covered+a.restore)+' de '+a.goal+'.':'. Las renovaciones no aumentan la cobertura de estos perfiles.')
-  const list=showExtra323?extra:need
-  for(const [id,active,count] of [['need323',!showExtra323,need.length],['extra323',showExtra323,extra.length]]){
+  const showExtra323=view323==='extra',list=showExtra323?extra:need
+  for(const [id,view,label,count] of [['need323','need','Con faltante',need.length],['extra323','extra','Perfiles ya cubiertos',extra.length],['pendingTab323','pending','Validaciones pendientes',data.length?a.check:'—']]){
    const b=q32(id)
-   b.setAttribute('aria-pressed',String(active))
-   b.textContent=(id==='extra323'?'Perfiles ya cubiertos':'Con faltante')+' ('+count+')'
-   b.onclick=()=>{showExtra323=id==='extra323';display32()}
+   b.setAttribute('aria-pressed',String(view323===view))
+   b.textContent=label+' ('+count+')'
+   b.onclick=()=>{view323=view;display32()}
   }
+  q32('pending323').hidden=view323!=='pending'
+  target.hidden=view323==='pending'
+  if(target.hidden)return
   target.textContent=!data.length||warning?'':!list.length?'Sin coincidencias en este grupo.':showExtra323?'Estas fichas sirven de respaldo si sale una opción cotizable.':'Revise primero los perfiles con más cupos recuperables. En empate se prioriza el mayor interés histórico.'
   if(list.length){
    const labels=['Barrio','Tipo','Estrato o uso',op.value==='venta'?'Precio COP':'Canon mensual COP',op.value==='venta'?'Tareas':'Búsquedas','Objetivo','Cubiertos','Vencidas','Por recuperar','Códigos']
@@ -218,7 +222,7 @@ function display32(){
  if(page32==='8')pivot32()
 }
 for(const b of box.querySelectorAll('[data-line32]'))b.onclick=()=>{
- if(op.value!==b.dataset.line32){showExtra323=false;op.value=b.dataset.line32;render()}
+ if(op.value!==b.dataset.line32){op.value=b.dataset.line32;render()}
 }
 for(const b of box.querySelectorAll('[data-tab32]'))b.onclick=()=>{page32=b.dataset.tab32;display32()}
 q32('exit-axis32').onchange=exitTable32
