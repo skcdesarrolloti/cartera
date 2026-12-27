@@ -55,6 +55,16 @@ foreach($strategy32['exits']??[] as $exit){
 <p data-source="arriendo">Cada búsqueda de arriendo se asigna a su primer anuncio identificable. Los empates o casos sin referencia quedan pendientes de asignación.</p>
 <p><b>Lectura para Mercadeo.</b> Empiece por el balance, compruebe las renovaciones y revise la reposición. Contraste los perfiles prioritarios con las solicitudes abiertas antes de encargar la captación. Las campañas se gestionan en Acciones de Mercadeo y los responsables en Plan y seguimiento.</p>
 </div>
+<div data-page32="3" hidden>
+<section class="guide32">
+<h3>3.2.3 · Inventario recuperable · <span id="line323" style="border:0;padding:0"><?= $h($line==="venta"?"Ventas":"Arriendos") ?></span></h3>
+<p><strong>Objetivo de SKC.</strong> Antes de buscar nuevos propietarios, determine qué faltantes del 3.2.2 podrían cubrirse reactivando fichas que ya tenemos. La prioridad depende del faltante del perfil, no de cuántas fichas vencieron.</p>
+<details><summary>Generalidades · alcance, cálculo y ejemplo <span>?</span></summary>
+<p><b>Qué se incluye.</b> Fichas disponibles que Comercial bloqueó por actualización vencida y coinciden en barrio, tipo, estrato o uso y rango de precio con un perfil estimable. Se excluyen conflictos, otros bloqueos y, en arriendo, contratos vigentes. Un mixto puede aparecer en ambas líneas. No sume las líneas.</p>
+<p><b>Cómo se calcula.</b> Reste los cupos cubiertos al objetivo de cada perfil. Tome el menor entre ese faltante y las vencidas compatibles. Si hacen falta dos y hay cinco vencidas, hay dos cupos potenciales y tres alternativas. Todavía no se ha recuperado ninguna.</p>
+<p><b>Cómo decidir.</b> Compruebe la solicitud, área, amoblamiento y condiciones. Confirme con el propietario la disponibilidad y el precio. Solo cuente la ficha cuando Comercial vuelva a habilitarla. Si cambia de rango o se descarta, actualice el balance antes de captar. Las demás fichas se consultan en 3.1.3.</p>
+</details></section>
+</div>
 <div data-page32="4" hidden>
 <p>Salidas de la línea completa · <?= $h($strategy32['from']??'—') ?> a <?= $h($strategy32['to']??'—') ?>. La selección del mes cambia el período histórico. Los filtros de perfiles no se aplican aquí.</p>
 <label>Desglosar por <select id="exit-axis32"><option value="1">Tipo</option><option value="0">Barrio</option><option value="2">Mes de salida</option></select></label>

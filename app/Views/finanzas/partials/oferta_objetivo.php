@@ -152,14 +152,6 @@ document.getElementById('projection-reset').onclick=()=>{
 <tbody></tbody><tfoot></tfoot></table></div>
 </div>
 <div data-page32="3" hidden>
-<section class="guide32">
-<h3>3.2.3 · Inventario recuperable · <span id="line323" style="border:0;padding:0"></span></h3>
-<p><strong>Objetivo de SKC.</strong> Antes de buscar nuevos propietarios, determine qué faltantes del 3.2.2 podrían cubrirse reactivando fichas que ya tenemos. La prioridad depende del faltante del perfil, no de cuántas fichas vencieron.</p>
-<details><summary>Generalidades · alcance, cálculo y ejemplo <span>?</span></summary>
-<p><b>Qué se incluye.</b> Fichas disponibles que Comercial bloqueó por actualización vencida y coinciden en barrio, tipo, estrato o uso y rango de precio con un perfil estimable. Se excluyen conflictos, otros bloqueos y, en arriendo, contratos vigentes. Un mixto puede aparecer en ambas líneas. No sume las líneas.</p>
-<p><b>Cómo se calcula.</b> Reste los cupos cubiertos al objetivo de cada perfil. Tome el menor entre ese faltante y las vencidas compatibles. Si hacen falta dos y hay cinco vencidas, hay dos cupos potenciales y tres alternativas. Todavía no se ha recuperado ninguna.</p>
-<p><b>Cómo decidir.</b> Compruebe la solicitud, área, amoblamiento y condiciones. Confirme con el propietario la disponibilidad y el precio. Solo cuente la ficha cuando Comercial vuelva a habilitarla. Si cambia de rango o se descarta, actualice el balance antes de captar. Las demás fichas se consultan en 3.1.3.</p>
-</details></section>
 <p id="status323" aria-live="polite"></p>
 <nav class="nav32 subnav32" aria-label="Prioridad de recuperación"><button type="button" id="need323">Con faltante</button><button type="button" id="extra323">Perfiles ya cubiertos</button></nav>
 <p id="tip323" hidden class="explanation" aria-live="polite"></p>

@@ -169,7 +169,7 @@ function display32(){
   const target=q32('recover32'),{n,need,extra,reserve}=recovery323(data,a)
   q32('line323').textContent=opName
   q32('tip323').hidden=true
-  q32('status323').textContent=!data.length?noData:warning?warning:n+' fichas vencidas compatibles · '+a.restore+' cupos potenciales en '+need.length+' perfiles · '+reserve+' alternativas. Cobertura actual '+a.covered+' de '+a.goal+'. Si se confirman todos los cupos recuperables, quedaría en '+(a.covered+a.restore)+' de '+a.goal+'.'
+  q32('status323').textContent=!data.length?noData:warning?warning:'Fichas vencidas compatibles · '+n+' | Cupos recuperables · '+a.restore+' | Alternativas · '+reserve+'. Cobertura actual de '+a.covered+' sobre '+a.goal+(a.restore?'. Si Comercial confirma la recuperación, subiría a '+(a.covered+a.restore)+' de '+a.goal+'.':'. Las renovaciones no aumentan la cobertura de estos perfiles.')
   const list=showExtra323?extra:need
   for(const [id,active,count] of [['need323',!showExtra323,need.length],['extra323',showExtra323,extra.length]]){
    const b=q32(id)
