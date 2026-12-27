@@ -31,7 +31,7 @@ function table32(target,heads,values){
 }
 function exitTable32(){
  const target=q32('exits32'),key=q32('exit-axis32').value,items=exits32[op.value]||[]
- target.textContent=items.length?items.length+' salidas observadas · '+(op.value==='venta'?'Vendido':'Arrendado'):'Sin salidas verificables para esta línea y período.'
+ target.textContent=items.length?items.length+(items.length===1?' salida observada · ':' salidas observadas · ')+(op.value==='venta'?'Vendido':'Arrendado'):'Sin salidas verificables para esta línea y período.'
  const totals=new Map()
  for(const item of items)totals.set(item[key],(totals.get(item[key])||0)+1)
  const pairs=[...totals].sort(([x,a],[y,b])=>key==='2'?x.localeCompare(y):b-a)
@@ -76,7 +76,7 @@ function display32(){
  const warning=data.some(d=>!d.known)?' Falta el corte de disponibilidad. Los cupos sin confirmar quedan por validar.':''
  if(page32==='3'){
   const target=q32('recover32'),candidates=data.filter(d=>+d.renew).sort((a,b)=>b.restore-a.restore||b.hits-a.hits)
-  target.textContent=!data.length?noData:candidates.length?a.restore+' cupos podrían cubrirse tras renovar. Se muestran solo coincidencias de los perfiles seleccionados.':'Sin fichas vencidas identificadas en los perfiles seleccionados.'
+  target.textContent=!data.length?noData:candidates.length?(a.restore===1?'Una renovación podría cubrir el cupo pendiente.':a.restore?'Cupos que podrían cubrirse al renovar · '+a.restore+'.':'Los perfiles con fichas vencidas ya cuentan con suficientes opciones cotizables o requieren verificación.')+' Se muestran solo coincidencias de los perfiles seleccionados.':'Sin fichas vencidas identificadas en los perfiles seleccionados.'
   target.append(warning)
   if(candidates.length)table32(target,['Barrio','Tipo','Estrato o uso','Precio COP','Vencidas','Cupos a cubrir','Códigos disponibles'],candidates.map(d=>[d.zone,d.type,d.stratum,d.price,d.renew,d.restore,d.codes||'—']))
  }
@@ -88,7 +88,7 @@ function display32(){
  }
  if(page32==='7'){
   const target=q32('net32')
-  target.textContent=data.length?'Objetivo de '+a.goal+' cupos · '+a.covered+' cubiertos hoy · '+a.restore+' por recuperar · '+a.check+' por validar · '+a.first+' para captar primero.'+warning:noData
+  target.textContent=data.length?'Captar primero · '+a.first+' = '+a.goal+' (objetivo) − '+a.covered+' (cobertura actual) − '+a.restore+' (posible recuperación) − '+a.check+' (por validar).'+warning:noData
   if(data.length){
    const byZone=new Map()
    for(const r of selected32){

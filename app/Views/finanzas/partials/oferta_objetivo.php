@@ -142,8 +142,8 @@ document.getElementById('projection-reset').onclick=()=>{
 <div id="pivot32"></div>
 </div>
 <div data-page32="7" hidden>
-<div id="net32"></div>
 <p class="explanation" id="plan-message" aria-live="polite"></p>
+<div id="net32"></div>
 </div>
 <div data-page32="6" hidden>
 <h3>Perfiles prioritarios</h3>
@@ -288,11 +288,11 @@ $action=match(true){
    q32('status32').textContent=valid.some(r=>!profile32(r).known)?'Pendiente conciliar la disponibilidad del corte. Los cupos sin confirmar quedan por validar.':valid.length?'El objetivo se reparte entre cubiertos hoy, por recuperar, captar primero y por validar. Seleccione un tipo para ver sus barrios.':'';
    const needed=count(valid),msg=box.querySelector('#plan-message');
    const all=op.value==='arriendo'&&filters.every(f=>!f.value);
-   msg.textContent=valid.length?'Priorizar '+needed+(needed===1?' inmueble':' inmuebles')+' al corte. ':'Sin base suficiente para recomendar captaciones.';
+   msg.textContent=valid.length?(needed?'Priorizar '+needed+(needed===1?' inmueble':' inmuebles')+' al corte. ':'Sin captaciones inmediatas confirmadas para este corte. '):'Sin base suficiente para recomendar captaciones.';
    if(valid.length && all && planQty!==null && !box.querySelector('#monthly-mix')){
      msg.textContent+=needed<=planQty?'De la meta de '+planQty+' captaciones, quedan '+(planQty-needed)+' sin perfil prioritario asignado por este cálculo.':'La necesidad supera la meta en '+(needed-planQty)+' unidades. Revisar con Comercial.';
    }
-   if(valid.length)msg.textContent+=' Antes de solicitar, confirma disponibilidad y revisa las solicitudes abiertas. Las prioridades se actualizan y pueden repetirse entre semanas.';
+   if(valid.length)msg.textContent+=' Confirme disponibilidad y revise las solicitudes abiertas. Las prioridades pueden repetirse entre semanas.';
    let pending=0;
    for(const r of valid.sort((a,b)=>a.dataset.rank-b.dataset.rank||b.dataset.hits-a.dataset.hits)){
      const d=r.dataset,profile=[d.type,d.zone,d.stratum,d.price];
