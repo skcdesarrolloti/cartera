@@ -15,7 +15,7 @@ function monthQuality316(base,passed,line){
  if(!Number.isSafeInteger(base)||base<0||!Number.isSafeInteger(passed)||passed<0||passed>base)return 'Ingrese dos cantidades enteras. Las aprobadas no pueden superar el total.'
  if(!base)return 'Sin base para calcular el indicador.'
  const required=Math.ceil(base*targetsQuality316[line]/100)
- return (100*passed/base).toLocaleString('es-CO',{maximumFractionDigits:2})+' % · Mínimo '+required+' aprobadas · '+(passed>=required?'Cumple':'Faltan '+(required-passed)+' para la meta mensual')+'. Simulación sin guardar.'
+ return (100*passed/base).toLocaleString('es-CO',{maximumFractionDigits:2})+' % · Mínimo '+required+' aprobadas · '+(passed>=required?'Cumple':(required-passed===1?'Falta ':'Faltan ')+(required-passed)+' para la meta mensual')+'. Simulación sin guardar.'
 }
 function drawQuality316(){
  const all=line31==='all',target=$('targetQuality316')
