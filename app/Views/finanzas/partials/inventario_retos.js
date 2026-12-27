@@ -26,7 +26,7 @@ function showStrategy(rows,mode){
  inventoryDeadlines(tools,{...strategy,exits,wait:line31==='venta'?null:strategy.wait});
  inventorySales(tools,strategy);
  const groups=by(rows,'type'),classes=by(rows,'stratum').map(([name])=>name).sort();
- const known=r=>r.use!=='Sin confirmar'&&r.furnished!=='Sin confirmar';
+ const known=classified31;
  const counts=(name,list)=>[name,list.length,...classes.map(k=>{const n=list.filter(r=>String(r.stratum||'Sin dato')===k).length;return n?n+' · '+pct(n,list.length):'—'})];
  if(rows.length)table('mix',['Tipo','Total',...classes].join('|'),[...groups.map(([t,l])=>counts(t,l)),counts('Total',rows)]);
  const prices=[];
@@ -51,7 +51,7 @@ function showStrategy(rows,mode){
    for(const [flag,key,label] of bases){
      const eligible=list.filter(r=>isReady(r,flag)),valid=eligible.filter(r=>r[key]>0),values=valid.map(r=>Number(r[key]));
      if(!eligible.length)continue;
-     const meters=valid.filter(r=>known(r)&&r.area>0).map(r=>r[key]/r.area);
+     const meters=valid.map(r=>rate31(r,r[key])).filter(v=>v!=null);
      prices.push([type,label,use,furnishing,valid.length+' / '+eligible.length,cop(mean(values)),cop(med(values)),cop(med(meters)),meters.length,priceSample31(eligible,key,[label,type,use,furnishing].join(" · "),strategy)]);
    }
  }

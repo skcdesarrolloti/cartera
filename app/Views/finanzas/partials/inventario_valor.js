@@ -2,7 +2,7 @@ function progress314(units,live,line,segment){
  const key=line==='arriendo'?'canon':'price'
  const rows=units.filter(r=>r.use===segment[0]&&r.furnished===segment[1]&&live[r.ref]&&quote31(live[r.ref],line)[0]==='on'&&(line==='arriendo'?r.rent:r.sale)&&r[key]>0)
  const amounts=rows.map(r=>Number(r[key]))
- const prices=sampleStats31(rows.map(r=>({rate:r.area>0&&!r.areaReview?r[key]/r.area:null})))
+ const prices=sampleStats31(rows.map(r=>({rate:rate31(r,r[key])})))
  return {n:rows.length,valid:prices.n,values:[rows.length?amounts.reduce((a,b)=>a+b,0)/rows.length:null,sampleStats31(amounts.map(rate=>({rate}))).median,prices.median,prices.cv]}
 }
 const valueForms314=[...inventory31.querySelectorAll('form[data-value314]')]

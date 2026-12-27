@@ -41,10 +41,10 @@ const help318={
 }
 function prepare318(r){
  const known=x=>Number.isFinite(x)&&x>=0?x:null
- const area=r.area>0&&!r.areaReview?+r.area:null
+ const {area}=surface31(r)
  const price=line31==='all'?null:line31==='venta'?r.price:r.canon
  const amount=price>0?+price:null
- const rate=area&&amount&&r.use!=='Sin confirmar'&&r.furnished!=='Sin confirmar'?amount/area:null
+ const rate=rate31(r,amount)
  const live=strategy.referenceDate===(mixConfig31.preview?mixConfig31.date:mixConfig31.cut)&&strategy.publicNow?.[r.ref]
  const status=live&&line31!=='all'?quote31(live,line31)[0]:'check'
  const labels={},missing='Sin dato'

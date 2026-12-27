@@ -34,11 +34,11 @@ $periodName=$m?$months[$m].' '.$year:(string)$year;
 :is(#inventario,#valor-oferta) .stock-box summary{cursor:pointer;padding:8px 0}
 </style>
 <?php if(!$windowEnd):?>
-<p class="warn">El período aún no comienza. Consulte las metas en 3.1.7. Los resultados se habilitarán al tener un corte. Las referencias de planeación corresponden a sus fechas indicadas.</p>
+<p class="warn" data-panel31="1" hidden>El período seleccionado aún no comienza. El resumen muestra el inventario vigente para planear. Consulte las metas en 3.1.7.</p>
 <?php elseif($selectedUnits===null):?>
-<p class="warn">Sin corte conciliado para la selección. No se sustituyen datos por los de hoy.</p>
+<p class="warn" data-panel31="1" hidden>Sin corte conciliado para la selección. No se sustituyen datos por los de hoy.</p>
 <?php else:?>
-<p>Inventario al <?= $h($windowEnd) ?> · Consultas desde <?= $h($strategy['windowStart']) ?>. La antigüedad puede comenzar antes del período.</p>
+<p data-panel31="2" hidden>Inventario al <?= $h($windowEnd) ?> · Consultas desde <?= $h($strategy['windowStart']) ?>. La antigüedad puede comenzar antes del período.</p>
 <?php endif ?>
 <?php require __DIR__.'/inventario_metas317.php'; ?>
 <div data-panel31="7" data-page317="6" hidden>
@@ -100,7 +100,7 @@ $periodName=$m?$months[$m].' '.$year:(string)$year;
 <?php if($windowEnd&&$windowEnd===($strategy['referenceDate']??null)&&!empty($strategy['publicNow'])): ?><option value="ready">Solo cotizables del corte actual</option><?php endif ?></select></label>
 <div id="stock-valtotals" aria-live="polite"></div>
 <details><summary>¿Qué revisar antes de usar el valor por m²?</summary>
-<p>Compare la mediana dentro del mismo barrio, tipo, rango de área, estrato, uso y amoblamiento. El promedio es sensible a los extremos. El cálculo usa el importe de la API y el área total informada. La administración se muestra aparte, sin sumarla de nuevo. Si las superficies o el precio no coinciden con Comercial, verifique la ficha antes de sugerir un ajuste.</p>
+<p>Compare la mediana dentro del mismo barrio, tipo, rango de área, estrato, uso y amoblamiento. El promedio es sensible a los extremos. Se usa el área total válida o, para lotes, solo el terreno ofrecido validado. Un área en revisión queda fuera de la mediana por m² y del CV. El importe se conserva en los totales. La administración se muestra aparte, sin sumarla de nuevo. Si las superficies o el precio no coinciden con Comercial, verifique la ficha antes de sugerir un ajuste.</p>
 <?php if(!empty($manager)&&empty($personalLine)): ?>
 <label>Simular sin estos códigos <input type="text" autocomplete="off" id="stock-skip314" style="width:200px" placeholder="Separados por comas"></label>
 <button type="button" id="stock-apply314">Simular</button> <button type="button" id="stock-clear314">Restablecer</button>
@@ -116,7 +116,7 @@ $periodName=$m?$months[$m].' '.$year:(string)$year;
 </div>
 <div class="stock-box" data-panel31="6" hidden><details id="stock-prior316"><summary>Inventario disponible al corte · detalle por grupo y filtros generales</summary><div id="stock-activity"></div><p>Las cotizaciones enviadas, visitas realizadas y cierres atribuibles por inmueble requieren eventos conciliados. Una ficha sin consultas registradas puede tener poca exposición.</p>
 <label>Agrupar por<select id="stock-group"><option value="type">Tipo de inmueble</option><option value="zone">Barrio</option><option value="band">Rango en pesos</option><option value="route">Ruta</option><option value="stratum">Estrato</option></select></label>
-<details open><summary>Explorar inventario por la agrupación elegida</summary>
+<details><summary>Ver detalle por grupo</summary>
 <div class="scroll" style="max-height:365px"><table><thead><tr><th>Grupo</th><th>Inmuebles</th><th>Canon mediano COP</th><th>Venta mediana COP</th><th>Con consultas</th><th>Sin consultas</th><th>m² medianos</th></tr></thead><tbody id="stock-groups"></tbody></table></div>
 <p class="muted" id="stock-note"></p>
 </details>
@@ -231,7 +231,7 @@ function render(){
  $('groups').replaceChildren();
  for(const [name,list] of [...groups].sort((a,b)=>b[1].length-a[1].length)){
    const tr=$('groups').insertRow(),canon=median(list.map(r=>r.rent?r.canon:null)),sale=median(list.map(r=>r.sale?r.price:null));
-   for(const val of [name,fmt(list.length),canon?money(canon):'—',sale?money(sale):'—',list.filter(r=>r.queries>0).length,list.filter(r=>r.queries===0).length,median(list.map(r=>r.area))??'—'])tr.insertCell().textContent=val;
+   for(const val of [name,fmt(list.length),canon?money(canon):'—',sale?money(sale):'—',list.filter(r=>r.queries>0).length,list.filter(r=>r.queries===0).length,median(list.map(r=>surface31(r).area))??'—'])tr.insertCell().textContent=val;
  }
  const filtered=[...groups.values()].flat();
  showStrategy(filtered,mode);

@@ -15,12 +15,27 @@ function profile319(r){
 function area319(r){
  return profile319(r).lot?(r.land>0?r.land:null):r.area
 }
+function raw319(r,key){
+ const map={'Tipo':'type','Barrio':'zone','Estrato o uso':'stratum','Destinación':'use','Canon':'canon','Precio de venta':'price','Inicio de vitrina':'age','Área total':'area','Amoblamiento':'furnished','Lote sin superficie':'land'}
+ const prop=map[key]||Object.keys(extras319).find(k=>extras319[k]===key)
+ return r[prop]??r.features?.[prop]
+}
+function state319(r,key){
+ if(!base319(r,key))return 'No aplica'
+ if(key==='Área por verificar')return r.flags.includes(key)?'Por verificar':'Con dato'
+ if(key==='Lote sin superficie'&&!r.flags.includes(key))return 'Con dato'
+ const v=raw319(r,key)
+ if(v==null||['','—','sin dato','sin confirmar','sin barrio','sin tipo','sin identificar','null','no aplica'].includes(String(v).trim().toLowerCase()))return 'Sin dato'
+ if(r.flags.includes(key)||r.absent.includes(key))return 'Inválido'
+ return 'Con dato'
+}
 function missing319(r,key){
  if(key==='Terreno ofrecido')return !(r.land>0)
- const prop=Object.keys(extras319).find(k=>extras319[k]===key)
- const v=r[prop]??r.features?.[prop]
- if(v==null||String(v).trim()===''||['sin confirmar','sin dato','no aplica'].includes(String(v).toLowerCase()))return true
- if(['Frente','Altura','Área privada'].includes(key))return !(+v>0)
+ const v=raw319(r,key)
+ if(v==null||['','—','sin confirmar','sin dato','no aplica','null'].includes(String(v).trim().toLowerCase()))return true
+ if(['Altura','Frente','Habitaciones','Baños','Parqueaderos','Área privada','Administración','Fecha de edición','Potencia eléctrica','Año de construcción'].includes(key)&&(!Number.isFinite(+v)||typeof v==='boolean'))return true
+ if(['Administración','Fecha de edición','Potencia eléctrica'].includes(key))return +v<0
+ if(['Frente','Altura','Área privada','Año de construcción'].includes(key))return !(+v>0)
  if(['Habitaciones','Baños','Parqueaderos'].includes(key))return !Number.isInteger(+v)||+v<0
  return false
 }
@@ -54,18 +69,20 @@ const core319={
  'Inicio de vitrina':'Antigüedad calculable, incluso si es de cero días.'
 }
 const extras319={land:'Terreno ofrecido',privateArea:'Área privada',rooms:'Habitaciones',route:'Ruta',validated:'Fecha de validación',stale:'Fecha de edición',admin:'Administración',administracion_incluida:'Administración incluida',parqueaderos:'Parqueaderos',banos:'Baños',piso:'Piso',ascensor:'Ascensor',vista:'Vista',estado_fisico:'Estado físico',anio_construccion:'Año de construcción',fotos_vigentes:'Fotos vigentes',frente_m:'Frente',altura_m:'Altura',acceso_carga:'Acceso de carga',potencia_kva:'Potencia eléctrica'}
-let line319='',page319='2',data319=[]
+let line319='',page319='2',data319=[],detailState319=''
 const filters319=['type','zone','stratum']
 function base319(r,k){
  if(k==='Lote sin superficie')return profile319(r).lot
  if(k==='Terreno ofrecido')return profile319(r).land
  if(k==='Amoblamiento')return profile319(r).home
  if(profile319(r).lot&&['Área total','Área por verificar','Área privada','Habitaciones','Parqueaderos','Baños','Piso','Ascensor'].includes(k))return false
- if(k==='Canon'||k==='Administración'||k==='Administración incluida')return r.rent
+ if(['Habitaciones','Piso','Ascensor','Altura','Frente','Acceso de carga','Administración incluida'].includes(k))return profile319(r).extra.includes(k)
+ if(k==='Canon'||k==='Administración')return r.rent
  if(k==='Precio de venta')return r.sale
  return k!=='Área por verificar'||r.area>0
 }
 function clear319(){
+ detailState319=''
  for(const k of filters319)$(k+'319').value=''
  $('issue319').value=''
  if($('code319'))$('code319').value=''
@@ -104,7 +121,7 @@ function draw319(){
  const box=$('results319'),status=$('status319'),issue=$('issue319'),saved=issue.value
  box.replaceChildren()
  const fields=Object.keys(core319).filter(k=>data319.some(r=>base319(r,k)))
- const extras=Object.values(extras319).filter(k=>data319.some(r=>base319(r,k)))
+ const extras=Object.values(extras319).filter(k=>line31!=='venta'||!['Administración','Administración incluida'].includes(k))
  issue.replaceChildren(new Option('Cualquier incidencia básica',''),new Option('Pendientes de la matriz','matrix'))
  for(const k of [...fields,...extras])issue.add(new Option(k,k))
  if([...issue.options].some(o=>o.value===saved))issue.value=saved
@@ -114,27 +131,28 @@ function draw319(){
  if(!rows.length)return
  const table=node318('table'),head=table.createTHead().insertRow(),body=table.createTBody()
  const add=values=>{const tr=body.insertRow();for(const v of values)tr.insertCell().append(v??'—')}
- function drill(k,n){
+ function drill(k,n,state=''){
   if(!n)return '0'
   const b=node318('button',fmt(n));b.type='button';b.className='link319';b.title='Ver fichas · '+k
-  b.onclick=()=>{page319='4';issue.value=k;if($('code319'))$('code319').value='';draw319()}
+  b.onclick=()=>{page319='4';issue.value=k;detailState319=state;if($('code319'))$('code319').value='';draw319()}
   return b
  }
  if(page319==='5')return matrix319(rows,box,status,table,head,add)
- const titles=detail?['Código','Tipo','Barrio','Estrato o uso','Área m²','Dato por revisar']:coverage?['Campo','Base','Con dato¹','Por revisar','Cobertura','Interpretación']:['Primera incidencia','Fichas','% del grupo','Qué significa']
+ const titles=detail?['Código','Tipo','Barrio','Estrato o uso','Área m²','Dato por revisar']:coverage?['Campo','Aplica','Con dato¹','Sin dato','Inválido','Por verificar','No aplica','Cobertura','Interpretación']:['Primera incidencia','Fichas','% del grupo','Qué significa']
  for(const title of titles)head.append(node318('th',title))
  if(detail){
   const code=$('code319')?.value.trim().replace(/^#/,'')||'',k=issue.value
-  const list=rows.filter(r=>(!code||String(r.code)===code)&&(k==='matrix'?r.matrix.length:k?r.flags.includes(k)||r.absent.includes(k):r.flags.length)).sort((a,b)=>b.flags.length-a.flags.length||Number(a.code)-Number(b.code))
-  status.textContent+=' Selección de detalle · '+list.length+' fichas.'
-  for(const r of list)add([r.code?'#'+r.code:'—',r.type,r.zone,r.stratum,area319(r)>0?fmt(+area319(r)):'—',k==='matrix'?r.matrix.join(' · '):[...r.flags,...(r.absent.includes(k)?[k+' sin dato']:[])].join(' · ')])
+  const list=rows.filter(r=>(!detailState319||state319(r,k)===detailState319)&&(!code||String(r.code)===code)&&(k==='matrix'?r.matrix.length:k?r.flags.includes(k)||r.absent.includes(k):r.flags.length)).sort((a,b)=>b.flags.length-a.flags.length||Number(a.code)-Number(b.code))
+  status.textContent+=(detailState319?' '+detailState319+' · ':' Selección de detalle · ')+list.length+' fichas.'
+  for(const r of list)add([r.code?'#'+r.code:'—',r.type,r.zone,r.stratum,area319(r)>0?fmt(+area319(r)):'—',(k==='matrix'?r.matrix:[...r.flags,...(r.absent.includes(k)?[k]:[])]).map(field=>field+' ('+state319(r,field)+')').join(' · ')])
   if(!list.length)return
  }else if(coverage){
-  box.append(node318('p','¹ Se verifica presencia y consistencia básica. Los campos complementarios solo informan cobertura. Pueden no aplicar o estar pendientes de la API. Pulse un faltante para ver los códigos.'))
+  box.append(node318('p','¹ Sin dato indica que falta información verificable en la fuente o la API. Inválido indica un valor incompatible con la regla. Por verificar exige revisión. No aplica queda fuera del porcentaje. Pulse una incidencia para consultar los códigos.'))
   for(const k of [...fields,...extras]){
-   const base=rows.filter(r=>base319(r,k)),n=base.filter(r=>r.flags.includes(k)||r.absent.includes(k)).length
-   if(!base.length)continue
-   add([k,base.length,base.length-n,drill(k,n),pct(base.length-n,base.length),core319[k]||(k==='Terreno ofrecido'?'Solo superficie validada de la porción ofrecida.':'Complementario · presencia del campo')])
+   const counts={}
+   for(const r of rows){const state=state319(r,k);counts[state]=(counts[state]||0)+1}
+   const na=counts['No aplica']||0,n=rows.length-na,good=counts['Con dato']||0
+   add([k,n,good,...['Sin dato','Inválido','Por verificar'].map(label=>drill(k,counts[label]||0,label)),na,pct(good,n),core319[k]||(k==='Terreno ofrecido'?'Solo superficie validada de la porción ofrecida.':'Complementario · presencia del campo')])
   }
  }else{
   box.append(node318('p','Cada ficha cuenta una vez. En Cobertura por campo puede consultar todos los faltantes.'))
@@ -146,8 +164,8 @@ function draw319(){
  }
  const scroll=node318('div');scroll.className='scroll';scroll.append(table);box.append(scroll)
 }
-for(const b of $('nav319').children)b.onclick=()=>{page319=b.dataset.q;draw319()}
-for(const k of [...filters319,'issue'])$(k+'319').onchange=draw319
+for(const b of $('nav319').children)b.onclick=()=>{detailState319='';page319=b.dataset.q;draw319()}
+for(const k of [...filters319,'issue'])$(k+'319').onchange=()=>{detailState319='';draw319()}
 if($('code319'))$('code319').oninput=draw319
 $('reset319').onclick=()=>{clear319();draw319()}
 
@@ -179,7 +197,7 @@ function matrix319(rows,box,status,table,head,add){
     $('type319').value=type
     if($('code319'))$('code319').value=''
     $('issue319').value='matrix'
-    page319='4';draw319()
+    detailState319='';page319='4';draw319()
    }
   }
   add([type,group.length,keys.filter(k=>['Canon','Precio de venta'].includes(k)).join(' / '),extra.join(' · '),button,keys.filter(k=>!available.has(k)).join(' · ')||'—'])

@@ -2,7 +2,7 @@ function bin314(area){
  return !(area>0)?'Sin área':area<50?'< 50':area<80?'50 a < 80':area<120?'80 a < 120':area<200?'120 a < 200':'200 o más'
 }
 function dimensions314(row){
- return {...row,zone:row.zone||'Sin barrio',type:row.type||'Sin tipo',level:String(row.stratum||'Sin dato'),range:row.areaReview?'Área en revisión':bin314(row.area)}
+ return {...row,zone:row.zone||'Sin barrio',type:row.type||'Sin tipo',level:String(row.stratum||'Sin dato'),range:row.review314||row.areaReview?'Área en revisión':bin314(row.area)}
 }
 function center314(list){
  const v=list.filter(x=>Number.isFinite(x)&&x>=0).sort((a,b)=>a-b),i=Math.floor(v.length/2)
@@ -33,7 +33,7 @@ function drawComps314(){
    const rent=line==='arriendo'
    const live=(valueInfo314.cut?catalog:planningStock).filter(r=>(rent?r.rent:r.sale)&&(!now||(strategy.publicNow?.[r.ref]&&quote31(strategy.publicNow[r.ref],line)[0]==='on'))).map(r=>{
     const amount=rent?r.canon:r.price
-    return {...r,amount,code:strategy.codesByRef?.[r.ref],review314:r.areaReview,rate:!r.areaReview&&r.area>0&&amount>0&&r.furnished!=='Sin confirmar'?amount/r.area:null}
+    return {...r,amount,code:strategy.codesByRef?.[r.ref],...surface31(r),rate:rate31(r,amount)}
    })
    const exits=period.exits.filter(r=>r.line===line).map(r=>({...r,exit314:true}))
    dataset[line]=[...live,...exits].map(dimensions314).filter(r=>market==='high'?r.use==='Vivienda'&&['5','6'].includes(r.level):r.use===market)

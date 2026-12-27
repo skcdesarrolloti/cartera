@@ -14,9 +14,9 @@ function profileReview315(r,line,live){
  const op=live[r.ref]
  const [status,label]=op?quote31(op,line):['check','Sin validar']
  const amount=line==='arriendo'?r.canon:r.price
- const rate=amount>0&&r.area>0&&!r.areaReview?amount/r.area:null
- const valid=rate&&r.furnished!=='Sin confirmar'&&r.use!=='Sin confirmar'&&r.zone!=='Sin barrio'&&r.type!=='Sin tipo'&&/^(?:[1-6]|Comercial|Rural)$/.test(r.stratum)
- return {...r,status,label,state:op?.state,due:op?.due,rate,key:valid?JSON.stringify([r.zone,r.type,r.use,String(r.stratum),r.furnished]):null}
+ const rate=rate31(r,amount)
+ const valid=rate&&r.zone!=='Sin barrio'&&r.type!=='Sin tipo'&&/^(?:[1-6]|Comercial|Rural)$/.test(r.stratum)
+ return {...r,...surface31(r),status,label,state:op?.state,due:op?.due,rate,key:valid?JSON.stringify([r.zone,r.type,r.use,String(r.stratum),r.furnished]):null}
 }
 function review315(box,line,filtered,pool){
  const profiles=pool.map(r=>profileReview315(r,line,strategy.publicNow||{}))

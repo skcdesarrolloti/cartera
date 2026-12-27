@@ -25,7 +25,7 @@
 </nav>
 <div data-page318="1">
 <h4>¿Qué decisión permite tomar?</h4>
-<p>Identificar qué tipo de oferta se concentra en cada barrio y qué segmentos conviene revisar por precio, disponibilidad o tiempo en vitrina. Cada referencia aporta una sola ficha al cruce. Los inmuebles mixtos aparecen en las líneas habilitadas y una vez en Consolidado.</p>
+<p>Identificar qué tipo de oferta se concentra en cada barrio y qué segmentos conviene revisar por precio, disponibilidad o tiempo en vitrina. Para el valor por m² del inventario se exige importe positivo, uso y amoblamiento identificados y superficie válida. En lotes solo se usa terreno ofrecido validado y no se exige amoblamiento. Las superficies en revisión quedan fuera del cálculo. Cada referencia aporta una sola ficha al cruce. Los inmuebles mixtos aparecen en las líneas habilitadas y una vez en Consolidado.</p>
 <p>Elija una o dos características en cada eje y una medida. Por ejemplo, cruce barrio y tipo con estrato y amoblamiento. Puede seleccionar varios valores por filtro. Dentro de un filtro se acepta cualquiera de los marcados y entre filtros se deben cumplir todos.</p>
 <p>Pulse una cifra para conocer las fichas que la componen. Los porcentajes usan el total filtrado. Las medianas y el CV se recalculan desde las fichas originales. Un guion indica que no hay base y un cero representa una medición conocida.</p>
 <p>Para estudiar precios, seleccione Arriendos o Ventas y compare superficies y usos semejantes. La antigüedad mide días activos. La ausencia de consultas no demuestra sobreprecio. Las metas y brechas están en 3.1.7. Para contrastar los precios pedidos con los pactados, elija «Comparar con cierres» en Medida. El cruce usa grupos equivalentes y cada negocio se cuenta una vez.</p>
@@ -58,7 +58,7 @@
 </div>
 <div data-page318="3" hidden>
 <p>Seleccione una pregunta para cargar el cruce. Se reemplazarán los filtros de esta consulta. Puede modificar los ejes o la medida después.</p>
-<div id="stock-presets318" class="nav31"></div>
+<details><summary>Consultas frecuentes y comparación con cierres</summary><div id="stock-presets318" class="nav31"></div></details>
 </div>
 <dialog id="stock-detail318" aria-labelledby="stock-title318">
 <form method="dialog"><button>Volver al cruce</button></form>
