@@ -40,13 +40,14 @@ $periodName=$m?$months[$m].' '.$year:(string)$year;
 <?php else:?>
 <p>Inventario al <?= $h($windowEnd) ?> · Consultas desde <?= $h($strategy['windowStart']) ?>. La antigüedad puede comenzar antes del período.</p>
 <?php endif ?>
-<div data-panel31="7" hidden>
+<?php require __DIR__.'/inventario_metas317.php'; ?>
+<div data-panel31="7" data-page317="6" hidden>
 <div class="stock-box">
 <h3>Metas propuestas · Empresa · <?= $h($periodName) ?></h3>
 <p id="stock-outlook"></p>
 <div id="stock-useplan"></div>
 <details><summary>Arriendos · metas por tipo, destinación y estrato</summary><div id="stock-rentplan"></div></details>
-<details><summary>Vitrina · plazos de salida por tipo</summary><div id="stock-deadlines"></div></details>
+
 <?php if(!$m):?>
 <details><summary>Ventas · mezcla propuesta por tipo de inmueble</summary><div id="stock-saleplan"></div></details>
 <?php endif ?>
@@ -58,8 +59,8 @@ $periodName=$m?$months[$m].' '.$year:(string)$year;
 <label>Precio máximo de venta COP<input id="stock-upper" type="number" style="width:145px" min="1" value="350000000"></label>
 <?php endif ?>
 <label>Comercio en entregas (%)<input id="stock-commerce" type="number" min="0" max="100" value="30"></label>
-<label>Reducir oferta envejecida (%)<input id="stock-reduce" type="number" min="0" max="100" value="20"></label>
-<?php foreach(['high'=>['Vivienda entregada en estratos 5 y 6 (%)',20,100],'gain'=>['Mejora del canon (%)',5,100],'speed'=>['Reducir días en vitrina (%)',10,100],'limit'=>['Revisar desde (días)',180,3650],'fresh'=>['Actualizar ficha cada (días)',90,3650],'sample'=>['Mínimo de casos',5,1000]] as $key=>[$text,$default,$max]):?>
+<input id="stock-reduce" type="hidden" value="20"><input id="stock-speed" type="hidden" value="10">
+<?php foreach(['high'=>['Vivienda entregada en estratos 5 y 6 (%)',20,100],'gain'=>['Mejora del canon (%)',5,100],'limit'=>['Revisar desde (días)',180,3650],'fresh'=>['Actualizar ficha cada (días)',90,3650],'sample'=>['Mínimo de casos',5,1000]] as $key=>[$text,$default,$max]):?>
 <label><?= $text ?><input id="stock-<?= $key ?>" type="number" min="<?= in_array($key,['gain','speed','high'])?0:1 ?>" max="<?= $max ?>" value="<?= $default ?>"></label>
 <?php endforeach ?>
 </div><p>Simulación durante esta consulta. Los ajustes conservan los presupuestos oficiales.</p></details>
@@ -198,11 +199,12 @@ const strategy=<?= json_encode($strategy,JSON_HEX_TAG|JSON_INVALID_UTF8_SUBSTITU
 const defaultLine31=<?= json_encode($sales?'venta':'arriendo') ?>;
 const valueInfo314=<?= json_encode(['segments'=>\App\Services\InventoryValue::SEGMENTS,'metrics'=>\App\Services\InventoryValue::METRICS,'base'=>\App\Services\InventoryValue::BASE,'cut'=>$windowEnd,'readable'=>isset($valueRecords)],JSON_HEX_TAG) ?>;
 <?php require __DIR__.'/inventario_vigencia.js';require __DIR__.'/inventario_31.js';require __DIR__.'/inventario_comparables.js';require __DIR__.'/inventario_valor.js';require __DIR__.'/inventario_revision.js';require __DIR__.'/inventario_rotacion.js';require __DIR__.'/inventario_calidad316.js';require __DIR__.'/inventario_productividad.js'; ?>
-select31(false);
 const mixGroups31=<?= json_encode(\App\Services\InventoryMix::GROUPS,JSON_HEX_TAG) ?>;
 const mixConfig31=<?= json_encode(['preview'=>!$windowEnd&&$year===2027&&!$m&&!empty($live['date'])&&!empty($live['units']),'date'=>$live['date']??null,'cut'=>$windowEnd,'readable'=>isset($mixRecords)],JSON_HEX_TAG) ?>;
-<?php require __DIR__.'/inventario_composicion.js'; ?>
+<?php require __DIR__.'/inventario_composicion.js';require __DIR__.'/inventario_metas317.js'; ?>
+select31(false);
 function render(){
+ syncRates317();
  const rows=inventoryLine(catalog,line31);
  const minimum=<?=  json_encode($minimum) ?>;
  const ranges=(prefix,limits)=>limits.map((v,i)=>prefix+(i?'más de '+money(limits[i-1]*minimum)+' hasta ':'hasta ')+money(v*minimum))
@@ -244,6 +246,7 @@ function render(){
  }
  const filtered=[...groups.values()].flat();
  showStrategy(filtered,mode);
+ if(part31==='7')draw317();
  report31(filtered,rows,r=>minimum?[r.rent&&band(r.canon,rents,rentLabels),r.sale&&band(r.price,sales,saleLabels)].filter(Boolean).join(' / '):'SMMLV pendiente');
  const selected=tabs.find(t=>t.dataset.mode===mode);
  $('summary').textContent=(mode==='all'?lineNames31[line31]:selected.firstChild.textContent)+' · '+fmt(counts[mode])+' inmuebles únicos'+(counts[mode]?'':' · Prueba con otros filtros');

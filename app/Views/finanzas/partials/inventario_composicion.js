@@ -18,7 +18,8 @@ for(const b of mixViews31)b.onclick=()=>{mixPage31=b.dataset.mix31;mixSwitch31(t
 mixSwitch31(false)
 for(const [id,index] of [['edit',6],['back',1]])mixEl31(id).onclick=()=>{
  if(id==='back'){mixPage31='5';mixSwitch31(true)}
- parts31[index].click()
+ if(id==='edit')page317='7'
+ parts31[index].click();
  (id==='edit'?mixEl31('editor'):$('sections')).scrollIntoView({block:'center'})
 }
 const mixFmt31=n=>n.toLocaleString('es-CO',{maximumFractionDigits:2})

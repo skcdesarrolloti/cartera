@@ -212,19 +212,24 @@ final class AdvisorReviewController
             return;
         }
         if($view==='markets'&&$mayUpdate&&!$personalLine){
+            $saveRotation=$r->method()==='POST'&&$r->post('saveRotation')==='1';
             $saveValue=$r->method()==='POST'&&$r->post('saveValue314')==='1';
             $saveMix=$r->method()==='POST'&&$r->post('saveMix31')==='1';
             $mixYear=\App\Services\InventoryMix::YEAR;
-            if(($saveMix||$saveValue)&&(!$manager||!$actor||$r->query('focus')!=='inventory'||!hash_equals($csrf,(string)$r->post('csrf','')))){
+            if(($saveRotation||$saveMix||$saveValue)&&(!$manager||!$actor||$r->query('focus')!=='inventory'||!hash_equals($csrf,(string)$r->post('csrf','')))){
                 http_response_code(403);return;
             }
-            if($saveValue||$saveMix||($r->method()==='GET'&&in_array($r->query('focus',''),['','inventory'],true))){
+            if($saveRotation||$saveValue||$saveMix||($r->method()==='GET'&&in_array($r->query('focus',''),['','inventory'],true))){
                 $mixRecords=null;
                 $mixNotice=$r->query('mixNotice','');
                 $valueNotice=$r->query('valueNotice','');
+                $rotationNotice=$r->query('rotationNotice','');
                 try{
                     $mixRepo=new \App\Repositories\PromotionBoard($db,$area);
-                    if($saveValue){
+                    if($saveRotation){
+                        $mixRepo->rotationGoals($line,(array)$r->post('rotation317'),$actor,(int)$r->post('rotationVersion',-1));
+                        $rotationNotice='saved';
+                    }elseif($saveValue){
                         $mixRepo->inventoryValue($line,(array)$r->post('value314'),$actor,(int)$r->post('version314',-1));
                         $mixNotice='saved';
                     }elseif($saveMix){
@@ -232,14 +237,15 @@ final class AdvisorReviewController
                         $mixNotice='saved';
                     }else{
                         $board31=$mixRepo->read();
+                        $rotationRecords=$board31['rotation317'][2027]??[];
                         $mixRecords=$board31['mix31'][$mixYear]??[];
                         $valueRecords=$board31['value314'][\App\Services\InventoryValue::YEAR]??[];
                         $qualityRecords=$board31['goals313'][max(2027,$year)]??[];
                         unset($board31);
                     }
-                }catch(\Throwable){$mixNotice=($saveMix||$saveValue)?'failed':'unavailable';}
-                if($saveValue||$saveMix){
-                    header('Location: '.$url.'?'.http_build_query(['view'=>'markets','focus'=>'inventory','line'=>$line,'year'=>$year,'month'=>$m,'tab31'=>7,($saveValue?'valueNotice':'mixNotice')=>$mixNotice]).'#inventario',true,303);
+                }catch(\Throwable){$mixNotice=($saveMix||$saveValue)?'failed':'unavailable';$rotationNotice=$valueNotice='failed';}
+                if($saveRotation||$saveValue||$saveMix){
+                    header('Location: '.$url.'?'.http_build_query(['view'=>'markets','focus'=>'inventory','line'=>$line,'year'=>$year,'month'=>$m,'tab31'=>7,'goalTab'=>7,($saveRotation?'rotationNotice':($saveValue?'valueNotice':'mixNotice'))=>($saveRotation?($rotationNotice??'failed'):($saveValue?$valueNotice:$mixNotice))]).'#inventario',true,303);
                     return;
                 }
             }

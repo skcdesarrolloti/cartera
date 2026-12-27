@@ -21,6 +21,17 @@ final class InventoryMix
         };
     }
 
+    public static function rotation(array $input):array
+    {
+        $targets=[];
+        foreach(['speed','reduce'] as $key){
+            $v=$input[$key]??null;
+            if(!is_scalar($v)||is_bool($v)||!preg_match('/^\d{1,3}(?:\.\d{1,2})?$/D',(string)$v)||(float)$v>100)throw new \InvalidArgumentException();
+            $targets[$key]=(float)$v;
+        }
+        return $targets;
+    }
+
     public static function validate(array $input):array
     {
         $result=[];

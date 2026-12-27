@@ -80,7 +80,7 @@ $('cross314').onclick=()=>switch314('compare')
 $('plan314').onclick=()=>switch314('plan')
 $('detail314').onclick=()=>switch314(false)
 $('edit314').onclick=()=>{
- parts31[6].click()
+ page317='7';parts31[6].click()
  $('config314').open=true
  $('editor314').scrollIntoView({block:'center'})
 }

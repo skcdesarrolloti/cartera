@@ -114,6 +114,8 @@ function inventorySales({table,note,by,mean,cop,param},strategy){
  const prices=groups.map(([,l])=>mean(l.map(r=>+r.price)));
  const amount=prices.reduce((s,v,i)=>s+v*counts[i],0);
  table(id,'Tipo|Opciones|Precio medio pedido|Cierres guía|Precio medio requerido',groups.map(([t,l],i)=>[t,l.length,cop(prices[i]),counts[i],counts[i]?cop(prices[i]*value/amount):'—']));
+ const difference=Math.round(value-amount)
+ note(id,difference>0?'Faltan '+cop(difference)+' para cubrir el presupuesto con esta mezcla.':'La mezcla cubre el presupuesto a precios pedidos. Verificar el efecto de las negociaciones.')
  note(id,'Se reparte por peso de cada tipo en la franja. Con precios pedidos medios la mezcla sumaría '+cop(amount)+'. La columna requerida escala esos promedios al presupuesto. Buscar inmuebles del valor adecuado y validar su disponibilidad antes de pautar.');
  if(groups.some(([,l],i)=>counts[i]>l.length||counts[i]&&(prices[i]*value/amount>high||prices[i]*value/amount<low)))note(id,'La franja no cubre la cantidad o el precio requerido de algún tipo. Revisar la selección.');
 }

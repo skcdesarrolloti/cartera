@@ -65,6 +65,17 @@ final class PromotionBoard
         $this->change(static fn(array $data)=>\App\Services\AdvisorQualityGoals::revise($data,$line,$values,$version,$actor));
     }
 
+    public function rotationGoals(string $line,array $input,int $actor,int $version):void
+    {
+        if(!in_array($line,['arriendo','venta'],true)||$actor<=0)throw new \InvalidArgumentException();
+        $values=\App\Services\InventoryMix::rotation($input);
+        $this->change(function($data)use($line,$values,$actor,$version){
+            if(($data['rotation317'][2027][$line]['version']??0)!==$version)throw new \RuntimeException();
+            $data['rotation317'][2027][$line]=['values'=>$values,'version'=>$version+1,'actor'=>$actor,'updated'=>date('c')];
+            return $data;
+        });
+    }
+
     public function availabilityGoals(int $year,string $line,array $input,int $actor,int $version):void
     {
         if($year<2027||$actor<=0)throw new \InvalidArgumentException();

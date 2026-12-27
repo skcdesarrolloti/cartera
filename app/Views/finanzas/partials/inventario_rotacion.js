@@ -30,7 +30,7 @@ function draw315(){
  for(const k of fields315)options(k+'315',[...new Set(Object.values(data).flat().map(r=>r[k]))].sort((a,b)=>a.localeCompare(b,'es',{numeric:true})))
  const args=['limit','sample','speed','reduce'].map(k=>Number($(k).value)),[limit,min,speed,reduce]=args
  const annual=p.start==='2026-01-01'&&p.end>='2026-12-01'&&p.end<'2027'
- $('goal315').textContent=(annual?'Propuesta 2027':'Simulación del corte')+' · Reducir '+speed+' % el plazo promedio de salida y '+reduce+' % la proporción de oferta con '+limit+' días o más. Mínimo '+min+' casos por indicador. Ajustes temporales en 3.1.7.'
+ $('goal315').textContent=(annual?'Propuesta 2027':'Simulación del corte')+' · Reducir '+speed+' % el plazo promedio de salida y '+reduce+' % la proporción de oferta con '+limit+' días o más. Mínimo '+min+' casos por indicador. Metas por línea en 3.1.7. En Consolidado se muestra una simulación de referencia.'
  for(const btn of $('group315').querySelectorAll('button'))btn.setAttribute('aria-pressed',String(btn.dataset.group315===group315))
  const box=$('table315');box.replaceChildren()
  const review=group315==='review'
