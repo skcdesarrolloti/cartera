@@ -213,7 +213,7 @@ function silent316(rows,p,table,note){
  const selected=items.filter(x=>keys.includes(x.lead))
  note((priority316+1)+'. '+name+' · '+selected.length+' fichas con más de 180 días en vitrina. '+guide)
  if(!priority316){
-  const modes=all?['arriendo','venta','mixta']:[...new Set(rows.map(r=>r.mode))]
+  const modes=line31==='all'?['arriendo','venta','mixta']:[...new Set(rows.map(r=>r.mode))]
   const groups=sections.slice(1).map(([name,keys],i)=>[(i+2)+'. '+name,keys])
   table(['Prioridad',...modes.map(m=>m==='mixta'?'Mixtos':lineNames31[m]),'Total'],[...groups,['Total',labels]].map(([name,keys])=>[name,...modes.map(m=>count(x=>x.mode===m&&keys.includes(x.lead))),count(x=>keys.includes(x.lead))]))
  }

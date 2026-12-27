@@ -38,3 +38,7 @@ assert.match(monthly(10,8,'venta'),/Cumple/)
 assert.match(monthly(10,8,'arriendo'),/Falta 1/)
 assert.match(monthly(0,0,'arriendo'),/Sin base/)
 assert.match(monthly(9,10,'venta'),/no pueden/)
+const showSilent=Function('line31','priority316','document','$','catalog','inventoryLine','strategy','lineNames31','situation316',src.slice(src.indexOf('function lead316('))+';return silent316')('all',0,{createElement:()=>({setAttribute(){}})},()=>({replaceChildren(){},append(){}}),[],()=>[],{}, {arriendo:'Arriendos',venta:'Ventas'},classify)
+const tables316=[]
+showSilent(['arriendo','venta','mixta'].map(mode=>({mode,active:true,vitrine:181,queries:0,quotes:0})),{},(cols,rows)=>tables316.push(rows),()=>{})
+assert.deepEqual(tables316[0].at(-1),['Total',1,1,1,3])
