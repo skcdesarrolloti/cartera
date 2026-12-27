@@ -334,7 +334,7 @@ main>.advisor-menu{overflow:visible}
        const tab=document.createElement('input');tab.type='hidden';tab.name='tab23';
        tab.value=document.querySelector('[data-unmet][aria-pressed=true]')?.dataset.unmet||'resumen';form.append(tab);
      }
-     if(['#comportamiento','#oferta-ficha','#acciones-mercadeo'].includes(location.hash)){
+     if(['#comportamiento','#oferta-ficha','#acciones-mercadeo','#acciones313'].includes(location.hash)){
        const trend=document.createElement('input');
        if(location.hash==='#comportamiento'){
          const tab=document.createElement('input');tab.type='hidden';tab.name='tab22';

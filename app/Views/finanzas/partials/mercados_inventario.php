@@ -94,7 +94,12 @@ $periodName=$m?$months[$m].' '.$year:(string)$year;
 <?php if($windowEnd&&$windowEnd===($strategy['referenceDate']??null)&&!empty($strategy['publicNow'])): ?><option value="ready">Solo cotizables del corte actual</option><?php endif ?></select></label>
 <div id="stock-valtotals" aria-live="polite"></div>
 <details><summary>¿Qué revisar antes de usar el valor por m²?</summary>
-<p>Compare la mediana dentro del mismo barrio, tipo, rango de área, estrato, uso y amoblamiento. El promedio es sensible a los extremos. El cálculo usa el importe de la API y el área total informada. La administración se muestra aparte, sin sumarla de nuevo. Si las superficies o el precio no coinciden con Comercial, verifique la ficha antes de sugerir un ajuste.</p></details>
+<p>Compare la mediana dentro del mismo barrio, tipo, rango de área, estrato, uso y amoblamiento. El promedio es sensible a los extremos. El cálculo usa el importe de la API y el área total informada. La administración se muestra aparte, sin sumarla de nuevo. Si las superficies o el precio no coinciden con Comercial, verifique la ficha antes de sugerir un ajuste.</p>
+<?php if(!empty($manager)&&empty($personalLine)): ?>
+<label>Simular sin estos códigos <input type="text" autocomplete="off" id="stock-skip314" style="width:200px" placeholder="Separados por comas"></label>
+<button type="button" id="stock-apply314">Simular</button> <button type="button" id="stock-clear314">Restablecer</button>
+<p>Solo recalcula esta tabla. Los demás indicadores y las fichas originales se conservan.</p>
+<?php endif ?></details>
 <nav><a id="stock-rates" class="btn" href="?view=markets&amp;focus=demand&amp;line=<?= $sales?'venta':'arriendo' ?>&amp;year=<?= (int)$year ?>&amp;month=<?= (int)$m ?>#oferta-segmentos">Comparar por estrato, área y valor por m²</a></nav>
 <p>Pulse el CV para revisar la muestra y los precios atípicos del grupo.</p><div id="stock-values"></div>
 </div>
@@ -237,6 +242,11 @@ function render(){
 }
 for(const tab of tabs)tab.onclick=()=>{mode=tab.dataset.mode;render()};
 
+let omit314=new Set();
+if($('apply314')){
+ $('apply314').onclick=()=>{omit314=new Set($('skip314').value.match(/[0-9]+/g)||[]);render()};
+ $('clear314').onclick=()=>{$('skip314').value='';omit314.clear();render()};
+}
 $('pricebase').onchange=render;
 $('action').onchange=render;
 $('group').onchange=render;

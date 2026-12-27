@@ -66,9 +66,10 @@ function showStrategy(rows,mode){
  const bases=[['rent','canon','Arriendo'],['sale','price','Venta']];
  const isReady=(r,flag)=>{
    const live=strategy.publicNow?.[r.ref];
-   return r[flag]&&($('pricebase').value!=='ready'||(live&&quote31(live,flag==='rent'?'arriendo':'venta')[0]==='on'));
+   return r[flag]&&!omit314.has(String(strategy.codesByRef?.[r.ref]))&&($('pricebase').value!=='ready'||(live&&quote31(live,flag==='rent'?'arriendo':'venta')[0]==='on'));
  };
  const totals=$('valtotals');totals.replaceChildren();
+ if(omit314.size)note('valtotals','Simulación sin códigos '+[...omit314].join(', ')+' · Coincidencias en la selección: '+rows.filter(r=>omit314.has(String(strategy.codesByRef?.[r.ref]))).length);
  for(const [flag,key,label] of bases){
    if((flag==='rent'&&line31==='venta')||(flag==='sale'&&line31==='arriendo'))continue;
    const selected=rows.filter(r=>isReady(r,flag)),amounts=selected.filter(r=>r[key]>0).map(r=>+r[key]);

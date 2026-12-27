@@ -4,7 +4,7 @@ $score313=!empty($reviewOnly);
 $year313=max(2027,$year);
 $record313=$pilotBoard['goals313'][$year313][$line]??[];
 $goals313=($record313['values']??[])+Availability313::goals($line);
-$link313=static fn($focus,$op,$target)=>'?'.http_build_query(['view'=>'markets','focus'=>$focus,'year'=>$year313,'month'=>$m,'line'=>$op,'scope'=>$op]).'#'.$target;
+$link313=static fn($focus,$op,$target)=>'?'.http_build_query(['view'=>'markets','focus'=>$focus,'year'=>$year313,'month'=>$m,'line'=>$op,'scope'=>$op,'trend'=>$focus==='demand'?1:null]).'#'.$target;
 ?>
 <details id="<?= $score313?'kpi313':'acciones313' ?>" style="scroll-margin-top:var(--bar-height,180px)">
 <summary>3.1.3 · Disponibilidad y vigencia · <?= $sales?'Ventas':'Arriendos' ?> · <?= $year313 ?></summary>
