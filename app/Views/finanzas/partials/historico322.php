@@ -12,3 +12,5 @@
 <?php else: ?><p>No hay base conciliada para recalcular la oferta.</p><?php endif ?>
 <p>Solo cuentan negocios propios confirmados con referencia vinculada a una ficha de venta con tareas. Para la mediana se exige duración conocida. Sin <?= $options322['sample'] ?> cierres fechados del perfil o del tipo, se usa una opción por cada <?= $options322['fallback'] ?> tareas mensuales, redondeando hacia arriba por perfil. Las ventas externas, anulaciones y pendientes no alimentan la conversión. No sume pendientes y registros sin confirmar.</p>
 <p>Escenario del consolidado anual con los parámetros de la consulta, independiente de los filtros locales. El balance original utiliza retiros marcados como vendidos. Compare los cupos antes de fijar metas.</p>
+
+<p><a href="?view=markets&amp;line=venta&amp;historico322=1&amp;externas322=todo">Consultar ventas de terceros por barrio, tipo, precio y gestión · 2024 a noviembre de 2026</a></p>

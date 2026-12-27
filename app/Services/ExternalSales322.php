@@ -53,17 +53,21 @@ final class ExternalSales322
             if(count($matches)===1)$days=reset($matches);
             $p=$u['promocion']??[];
             $start=substr($p['desde']??'',0,10);$stop=substr($p['hasta']??'',0,10);
-            $cycle=$start&&$start<=$date&&$stop>=$date&&(!isset($p['inicio_ciclo'])||$p['inicio_ciclo']<=$date);
+            $cycle=$start&&$start<=$date&&$stop===$date&&(!isset($p['inicio_ciclo'])||$p['inicio_ciclo']<=$date);
             $row=[$code?:'—',$date,$c['vendedor']??'desconocido',$flag,$u['barrio']??null,$u['tipo']??null,$u['modalidad']??null,$u['precio_venta']??null,$days,$u['consultas']['tareas']??null,$start,$stop];
             foreach(['leads','toques','cotizaciones','visitas','ofertas'] as $key){
                 $quality=$p['calidad'][$key]??[];
-                $row[]=$cycle&&is_numeric($p[$key]??null)&&($quality['estado']??'')==='completo'?$p[$key]:null;
-                $row[]=$cycle?($quality['observadas']??$p[$key]??null):null;
+                $row[]=$cycle&&in_array($key,['leads','cotizaciones','visitas'],true)&&is_numeric($p[$key]??null)&&($quality['estado']??'')==='completo'?$p[$key]:null;
+                $row[]=null;
             }
-            $row[]=$u['dias_publicado']['dias']??null;
-            $row[]=$u['dias_publicado']['incierto']??null;
-            $row[]=count($u['intervalos']??[]);
-            $row[]=$u['consultas']['unicas']??null;
+            // Excepciones comprobadas manualmente en Comercial el 27/12/2026. No alterar la fuente.
+            if($from==='2026-01-01'&&in_array((string)$code,['63420','97146','74955','72184','13293','47935','63682'],true)){
+                $row[3]='Revisar · arriendo directo en el panel';
+            }
+            if((string)$code==='11062'&&$date==='2024-04-29'&&!$u){
+                $row[4]='Manga';$row[7]=2800000000;
+                $row[3]='Ficha manual · tipo por verificar';
+            }
             $out[]=$row;
         }
         return compact('total','valid','out');
