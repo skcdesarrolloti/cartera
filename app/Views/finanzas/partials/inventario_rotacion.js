@@ -1,0 +1,55 @@
+function stats315(group,limit,min,speed,reduce){
+ const valid=x=>Number.isFinite(x)&&x>=0
+ const a=group.live.map(r=>r.age).filter(valid),b=group.exits.map(r=>r.duration).filter(valid)
+ const old=a.filter(x=>x>=limit).length
+ const mean=v=>v.length?v.reduce((s,n)=>s+n,0)/v.length:null
+ return [group.name,a.length+' / '+group.live.length,center314(a),mean(a),old,a.length?100*old/a.length:null,
+  a.length>=min?(100-reduce)*old/a.length:null,b.length+' / '+group.exits.length,center314(b),mean(b),b.length>=min?mean(b)*(1-speed/100):null]
+}
+let group315='type'
+const fields315=['type','zone','level']
+function draw315(){
+ const p=strategy.comparison314,now=mixConfigAvailable314(),cut=valueInfo314.cut
+ const show=p&&(cut||now)
+ $('view315').hidden=!show
+ $('period315').textContent=show?((cut?'':'Referencia de planeación, sin resultados del año seleccionado. ')+'Activos al '+p.end+' · Salidas del '+p.start+' al '+p.end+'. Plazos en días.'):'Sin corte disponible para este período.'
+ if(!show)return
+ const base=$('base315')
+ base.disabled=!now
+ if(!now)base.value='all'
+ const data={}
+ for(const line of line31==='all'?['arriendo','venta']:[line31]){
+  const active=inventoryLine(cut?catalog:planningStock,line).filter(r=>base.value==='all'||(strategy.publicNow?.[r.ref]&&quote31(strategy.publicNow[r.ref],line)[0]==='on'))
+  data[line]=active.concat(p.exits.filter(r=>r.line===line).map(r=>({...r,exit314:true}))).map(dimensions314)
+ }
+ for(const k of fields315)options(k+'315',[...new Set(Object.values(data).flat().map(r=>r[k]))].sort((a,b)=>a.localeCompare(b,'es',{numeric:true})))
+ const args=['limit','sample','speed','reduce'].map(k=>Number($(k).value)),[limit,min,speed,reduce]=args
+ const annual=p.start==='2026-01-01'&&p.end>='2026-12-01'&&p.end<'2027'
+ $('goal315').textContent=(annual?'Propuesta 2027':'Simulación del corte')+' · Reducir '+speed+' % el plazo promedio de salida y '+reduce+' % la proporción de oferta con '+limit+' días o más. Mínimo '+min+' casos por indicador. Ajustes temporales en 3.1.7.'
+ for(const btn of $('group315').querySelectorAll('button'))btn.setAttribute('aria-pressed',String(btn.dataset.group315===group315))
+ const box=$('table315');box.replaceChildren()
+ for(const [line,list] of Object.entries(data)){
+  const rows=list.filter(r=>fields315.every(k=>!$(k+'315').value||$(k+'315').value===r[k]))
+  const title=document.createElement('h4');title.textContent=lineNames31[line]+(rows.length?'':' · Sin casos para estos filtros');box.append(title)
+  if(!rows.length)continue
+  const groups=group314(rows,group315,fields315)
+  const scroll=document.createElement('div'),table=document.createElement('table')
+  scroll.className='scroll';scroll.append(table);box.append(scroll)
+  const add=(values,head)=>{
+   const tr=table.insertRow()
+   values.forEach((v,i)=>{
+    const cell=document.createElement(head||!i?'th':'td')
+    cell.textContent=typeof v==='number'?v.toLocaleString('es-CO',{maximumFractionDigits:1})+([5,6].includes(i)?' %':''):v??'—'
+    tr.append(cell)
+   })
+  }
+  add([{type:'Tipo',zone:'Barrio',level:'Estrato'}[group315],'Activos medibles / total','Edad mediana','Edad promedio','≥ '+limit+' días','Peso actual','Meta de peso','Salidas medibles / total','Salida mediana','Salida promedio','Meta de plazo'],true)
+  add(stats315({name:'Total filtrado',live:rows.filter(r=>!r.exit314),exits:rows.filter(r=>r.exit314)},...args),true)
+  for(const g of groups)add(stats315(g,...args),false)
+ }
+}
+for(const b of $('group315').querySelectorAll('button'))b.onclick=()=>{group315=b.dataset.group315;draw315()}
+$('fields315').onchange=draw315
+$('reset315').onclick=()=>{for(const s of $('fields315').querySelectorAll('select'))s.selectedIndex=0;draw315()}
+
+$('prior315').ontoggle=()=>{if(part31==='5')select31(false)}

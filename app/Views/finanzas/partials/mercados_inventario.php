@@ -30,7 +30,7 @@ $periodName=$m?$months[$m].' '.$year:(string)$year;
 :is(#inventario,#valor-oferta) .stock-box summary{cursor:pointer;padding:8px 0}
 </style>
 <?php if(!$windowEnd):?>
-<p class="warn">El período aún no comienza. Consulte las metas en 3.1.7. El inventario, los días en vitrina y las alertas se habilitarán cuando haya un corte del período.</p>
+<p class="warn">El período aún no comienza. Consulte las metas en 3.1.7. Los resultados se habilitarán al tener un corte. Las referencias de planeación corresponden a sus fechas indicadas.</p>
 <?php elseif($selectedUnits===null):?>
 <p class="warn">Sin corte conciliado para la selección. No se sustituyen datos por los de hoy.</p>
 <?php else:?>
@@ -67,7 +67,7 @@ $periodName=$m?$months[$m].' '.$year:(string)$year;
 <div id="stock-goals"></div></details>
 </div>
 </div>
-<?php require __DIR__.'/inventario_valor.php'; ?>
+<?php require __DIR__.'/inventario_valor.php';require __DIR__.'/inventario_rotacion.php'; ?>
 <div <?= $selectedUnits===null?'hidden':'' ?>>
 <div class="cards" id="stock-tabs" role="group" aria-label="Modalidad del inmueble">
 <?php foreach(['all'=>'Consolidado','arriendo'=>'Arriendo exclusivo','venta'=>'Venta exclusiva','mixta'=>'Arriendo y venta'] as $modeKey=>$label):?>
@@ -105,9 +105,9 @@ $periodName=$m?$months[$m].' '.$year:(string)$year;
 <p>Pulse el CV para revisar la muestra y los precios atípicos del grupo.</p><div id="stock-values"></div>
 </div>
 <div class="stock-box" data-panel31="5" hidden>
-<h3>Tiempo en vitrina por tipo · días</h3>
+<details id="stock-prior315"><summary>Detalle anterior por tipo y salidas del año previo · usa los filtros generales</summary>
 <div id="stock-age"></div>
-<p>Vitrina activa mide días desde el inicio del intervalo abierto al corte. Una republicación inicia otro intervalo. Sin inicio comprobable queda fuera del promedio. La comparación histórica usa la última salida por referencia marcada Arrendado o Vendido en el período comparable del año anterior. Puede incluir cierres de terceros. Se filtra por modalidad, tipo y barrio de la ficha. Falta el precio y el estrato originales de la salida.</p>
+<p>Vitrina activa mide días desde el inicio del intervalo abierto al corte. Una republicación inicia otro intervalo. Sin inicio comprobable queda fuera del promedio. La comparación histórica usa la última salida por referencia marcada Arrendado o Vendido en el período comparable del año anterior. Puede incluir cierres de terceros. Se filtra por modalidad, tipo y barrio de la ficha. Falta el precio y el estrato originales de la salida.</p></details>
 </div>
 <div class="stock-box" data-panel31="6" hidden><div id="stock-activity"></div><p>Las cotizaciones enviadas, visitas realizadas y cierres atribuibles por inmueble requieren eventos conciliados. Una ficha sin consultas registradas puede tener poca exposición.</p>
 <label>Agrupar por<select id="stock-group"><option value="type">Tipo de inmueble</option><option value="zone">Barrio</option><option value="band">Rango en pesos</option><option value="route">Ruta</option><option value="stratum">Estrato</option></select></label>
@@ -193,7 +193,7 @@ const strategy=<?= json_encode($strategy,JSON_HEX_TAG|JSON_INVALID_UTF8_SUBSTITU
 <?php require __DIR__.'/inventario_retos.js'; ?>
 const defaultLine31=<?= json_encode($sales?'venta':'arriendo') ?>;
 const valueInfo314=<?= json_encode(['segments'=>\App\Services\InventoryValue::SEGMENTS,'metrics'=>\App\Services\InventoryValue::METRICS,'base'=>\App\Services\InventoryValue::BASE,'cut'=>$windowEnd,'readable'=>isset($valueRecords)],JSON_HEX_TAG) ?>;
-<?php require __DIR__.'/inventario_vigencia.js';require __DIR__.'/inventario_31.js';require __DIR__.'/inventario_comparables.js';require __DIR__.'/inventario_valor.js'; ?>
+<?php require __DIR__.'/inventario_vigencia.js';require __DIR__.'/inventario_31.js';require __DIR__.'/inventario_comparables.js';require __DIR__.'/inventario_valor.js';require __DIR__.'/inventario_rotacion.js'; ?>
 select31(false);
 const mixGroups31=<?= json_encode(\App\Services\InventoryMix::GROUPS,JSON_HEX_TAG) ?>;
 const mixConfig31=<?= json_encode(['preview'=>!$windowEnd&&$year===2027&&!$m&&!empty($live['date'])&&!empty($live['units']),'date'=>$live['date']??null,'cut'=>$windowEnd,'readable'=>isset($mixRecords)],JSON_HEX_TAG) ?>;
