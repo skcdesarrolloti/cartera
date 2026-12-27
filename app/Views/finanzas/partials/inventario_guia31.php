@@ -8,7 +8,7 @@ $guide31=[
  6=>['Productividad','¿Cuántos inmuebles generan consultas?','Una tarea vinculada indica actividad. Cada inmueble cuenta una vez aunque tenga varias tareas. Las consultas sin desglose por operación de los mixtos se incluyen solo en el consolidado.'],
  7=>['Metas del inventario','¿Cómo se interpretan las metas del inventario?','Las metas de composición, valor y rotación se guardan por línea para 2027. Los cambios del escenario comercial solo duran esta consulta. Una diferencia de participación se mide en puntos porcentuales. Los retiros históricos no representan todo el inventario de aquel año.'],
  8=>['Tabla dinámica del inventario','¿Cómo combinar características sin duplicar inmuebles?','Seleccione filas y columnas. Cada celda cuenta inmuebles únicos. El porcentaje usa toda la selección filtrada. Los datos pendientes se conservan para que los totales cuadren.'],
- 9=>['Calidad de la información','¿Qué datos impiden comparar o interpretar una ficha?','La cobertura muestra cuántas fichas tienen un dato registrado. La cola asigna una sola prioridad por referencia, primero faltantes, luego precio, vitrina y actualización. Por eso puede tener menos casos de vitrina que el 3.1.5.']
+ 9=>['Calidad de la información','¿Qué datos impiden comparar o interpretar una ficha?','El diagnóstico cuenta una ficha por su primera incidencia. Cobertura por campo muestra todos los datos pendientes y permite consultar los códigos. Los KPI de Consultores miden la gestión del registro por separado.']
 ];
 ?>
 <style>

@@ -18,48 +18,15 @@ function showStrategy(rows,mode){
    const body=t.createTBody();
    for(const cells of data){const tr=body.insertRow();for(const v of cells)tr.insertCell().append(v??"—")}
  }
- for(const id of ['values','age','goals','mix','queue','quality','useplan'])$(id).replaceChildren();
- for(const id of ['rentplan','deadlines','saleplan','attributes','reference'])$(id)?.replaceChildren();
+ for(const id of ['values','age','goals','mix','quality','useplan'])$(id).replaceChildren();
+ for(const id of ['rentplan','deadlines','saleplan','reference'])$(id)?.replaceChildren();
  const tools={table,note,pct,med,days,cop,by,param,mean};
- inventoryProfile('attributes',rows,tools);
+
  inventoryProfile('reference',planningStock,tools);
  inventoryDeadlines(tools,{...strategy,exits,wait:line31==='venta'?null:strategy.wait});
  inventorySales(tools,strategy);
  const groups=by(rows,'type'),classes=by(rows,'stratum').map(([name])=>name).sort();
- const stale=r=>r.stale==null||r.stale>=param('fresh');
- const errors=r=>[! (r.area>0)&&'área',r.rent&&!(r.canon>0)&&'canon',r.sale&&!(r.price>0)&&'precio',!r.stratum&&'estrato o uso',r.zone==='Sin barrio'&&'barrio',r.type==='Sin tipo'&&'tipo',r.age==null&&'inicio'].filter(Boolean);
  const known=r=>r.use!=='Sin confirmar'&&r.furnished!=='Sin confirmar';
- const peers=new Map();
- for(const r of catalog){
-   if(!known(r)||!(r.area>0&&r.stratum&&r.zoneKey)||r.type==='Sin tipo')continue;
-   for(const [flag,key] of [['rent','canon'],['sale','price']]){
-     if(!r[flag]||!(r[key]>0))continue;
-     const id=JSON.stringify([r.zoneKey,r.type,r.stratum,r.use,r.furnished,key]);
-     if(!peers.has(id))peers.set(id,[]);
-     peers.get(id).push(r);
-   }
- }
- const queue=rows.map(r=>{
-   const missing=errors(r),old=r.age>=limit;
-   const signals=[];
-   if(old)for(const [flag,key] of [['rent','canon'],['sale','price']]){
-     if(!r[flag]||!(r.area>0&&r[key]>0))continue;
-     const others=(peers.get(JSON.stringify([r.zoneKey,r.type,r.stratum,r.use,r.furnished,key]))||[]).filter(x=>x.ref!==r.ref&&Math.abs(x.area/r.area-1)<=0.25);
-     if(others.length<Math.max(3,sample))continue;
-     const base=med(others.map(x=>x[key]/x.area)),value=r[key]/r.area;
-     if(value>base*1.2)signals.push((flag==='rent'?'Canon':'Venta')+' por m² '+cop(value)+' frente a '+cop(base)+' ('+others.length+' pares)');
-   }
-   const reason=[missing.length?'Completar '+missing.join(', '):'',...signals,old?(r.queries===0?'Revisar visibilidad':'Revisar condiciones'):'',stale(r)?'Confirmar ficha':''].filter(Boolean);
-   const category=missing.length?'Datos incompletos':signals.length?'Precio por m²':old?'Vitrina prolongada':'Actualización';
-   return {r,reason,category,score:8*Number(!!missing.length)+4*Number(!!signals.length)+2*Number(old)+Number(stale(r))};
- }).filter(x=>x.score).sort((a,b)=>b.score-a.score||b.r.age-a.r.age);
- const action=$('action').value;
- const focus=!action?queue.slice(0,10):action==='Todas'?queue:queue.filter(x=>x.category===action);
- $('priority').textContent=!rows.length?'Sin inmuebles para esta selección.':queue.length?
-   'Revisar '+queue.length+' de '+rows.length+' fichas únicas. '+by(queue,'category').map(([name,list])=>name+' ('+list.length+')').join(' · ')+'.':'Sin alertas para estos criterios.';
- note('queue','Meta · verificar el 100 % de las alertas. Cada ficha aparece una vez por su primera prioridad. Se muestran '+focus.length+' casos.');
- table('queue','Referencia|Tipo|Barrio|Días|Consultas|Acción sugerida',focus.map(({r,reason})=>[r.ref,r.type,r.zone,days(r.age),r.queries??'—',reason.join(' · ')]));
- note('queue','Precio por m² señala anuncios antiguos que superan en más de 20 % la mediana de al menos '+Math.max(3,sample)+' otras ofertas de la misma operación, barrio, tipo y estrato, con área comparable (±25 %). Se usa todo el corte. Confirmar acabados y condiciones antes de negociar.');
  const counts=(name,list)=>[name,list.length,...classes.map(k=>{const n=list.filter(r=>String(r.stratum||'Sin dato')===k).length;return n?n+' · '+pct(n,list.length):'—'})];
  if(rows.length)table('mix',['Tipo','Total',...classes].join('|'),[...groups.map(([t,l])=>counts(t,l)),counts('Total',rows)]);
  const prices=[];
@@ -89,11 +56,6 @@ function showStrategy(rows,mode){
    }
  }
  table('values','Tipo|Oferta|Destinación|Amoblamiento|Con precio|Promedio COP|Mediana COP|Mediana $/m²|Base m²|CV · atípicos',prices);
- const issues=rows.filter(r=>errors(r).length).length;
- if(rows.length){
-   const [zone,top]=by(rows,'zone')[0];
-   note('attributes',issues+' fichas incompletas · '+rows.filter(stale).length+' por actualizar o verificar. Mayor concentración en '+zone+' ('+pct(top.length,rows.length)+').');
- }
  const reduction=1-param('reduce')/100;
  const measured=rows.filter(r=>Number.isFinite(r.age)),over=measured.filter(r=>r.age>=limit).length;
  if(measured.length)note('age','Con '+limit+' días o más · '+over+' de '+measured.length+' ('+pct(over,measured.length)+'). Reto de bajar a '+pct(over*reduction,measured.length)+' al cierre. Priorizar cierres y verificar retiros. Republicar no acredita un negocio.');

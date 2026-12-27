@@ -1,0 +1,11 @@
+const fs=require('fs'),assert=require('node:assert/strict')
+const src=f=>fs.readFileSync(__dirname+'/../app/Views/finanzas/partials/inventario_'+f+'.js','utf8')
+const {audit319:a,inventoryLine:l}=new Function(src('31').split('const lineNames31')[0]+src('calidad319').split('const core319')[0]+';return {audit319,inventoryLine}')()
+const mixed={type:'Apartamento',zone:'Manga',rent:true,sale:true,mode:'mixta',area:85,canon:2000000,price:null,age:0,use:'Vivienda',furnished:'Sin amoblar',stratum:'5'}
+assert.deepEqual(a(l([mixed],'arriendo')[0]),[])
+assert.deepEqual(a(l([mixed],'venta')[0]),['Precio de venta'])
+assert.equal(l([mixed],'all').length,1)
+assert.deepEqual(a({...mixed,price:900,privateArea:101}),['Área por verificar'])
+assert.deepEqual(a({...mixed,price:900,areaReview:true,age:null,furnished:'Sin confirmar'}),['Área por verificar','Amoblamiento','Inicio de vitrina'])
+assert.deepEqual(a({...mixed,price:900,area:0,zone:'Sin barrio'}),['Barrio','Área total'])
+assert.deepEqual(a({...mixed,price:900,age:999,stale:365,queries:0}),[])
