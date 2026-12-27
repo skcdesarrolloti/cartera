@@ -5,11 +5,45 @@ function stats316(rows,key){
 function goal316(s){
  return s.n>=30?Math.min(100,Math.ceil(100*s.yes/s.n+5)):null
 }
+const cases316=[
+ ['Por verificar','Conciliar registros'],
+ ['1. Sin consultas ni cotizaciones','Mercadeo y Oferta'],
+ ['2. Cotización sin consulta','Mercadeo'],
+ ['3. Consulta sin cotización','Comercial y Oferta'],
+ ['4. Consulta y cotización sin visita','Oferta y Comercial'],
+ ['5. Visita sin negocio vinculado','Comercial'],
+ ['6. Con negocio conciliado','Todas las áreas']
+]
+const bands316=['0–30','31–90','91–180','Más de 180','Sin plazo']
+function band316(days){
+ return !Number.isFinite(days)||days<0?4:days<=30?0:days<=90?1:days<=180?2:3
+}
+function situation316(r){
+ if(r.closed>0)return 6
+ if(r.visits>0)return 5
+ if(r.queries===0&&r.quotes===0)return 1
+ if(r.queries===0&&r.quotes>0)return 2
+ if(r.queries>0&&r.quotes===0)return 3
+ if(r.queries>0&&r.quotes>0&&r.visits===0)return 4
+ return 0
+}
+function matrix316(rows){
+ const totals=Array(5).fill(0)
+ const grid=cases316.map(()=>Array(5).fill(0))
+ for(const r of rows){
+  const b=band316(r.vitrine)
+  grid[situation316(r)][b]++
+  totals[b]++
+ }
+ return [...[1,2,3,4,5,6,0].map(i=>[cases316[i][0],grid[i].reduce((a,b)=>a+b,0),...grid[i],cases316[i][1]]),['Total',rows.length,...totals,'']]
+}
 let part316='summary'
 const measures316={queries:'Consultas (tareas)',quotes:'Cotizaciones',visits:'Visitas',contracts:'Contratos vinculados',closed:'Negocios conciliados'}
 function draw316(){
  const p=strategy.productivity,box=$('results316'),scope=$('scope316'),all=line31==='all',goal=part316==='goals'
  box.replaceChildren()
+ const cases=part316==='cases',cross=cases||part316==='detail'
+ $('guide316').hidden=$('caseLabel316').hidden=$('bandLabel316').hidden=!cross
  const ref=new URL($('ref316').href)
  ref.searchParams.set('line',line31==='venta'?'venta':'arriendo')
  ref.searchParams.set('line31',line31)
@@ -29,11 +63,15 @@ function draw316(){
  for(const k of ['type','zone'])options(k+'316',[...new Set(base.map(r=>r[k]))].sort((a,b)=>a.localeCompare(b,'es')))
  const code=$('code316')?.value.trim().replace(/^#/,'')||'',state=$('state316').value
  const ops=all?['arriendo','venta']:[line31]
- const rows=base.filter(r=>(!code||r.code===code)&&(!state||r.active===(state==='on'))&&['type','zone'].every(k=>!$(k+'316').value||$(k+'316').value===r[k])).map(r=>{
-  const lines=ops.filter(k=>r.mode===k||r.mode==='mixta')
+ let rows=base.filter(r=>(!code||r.code===code)&&(!state||r.active===(state==='on'))&&['type','zone'].every(k=>!$(k+'316').value||$(k+'316').value===r[k])).map(r=>{
+  const lines=r.mode==='mixta'&&cross?['arriendo','venta']:ops.filter(k=>r.mode===k)
   const count=lines.reduce((s,k)=>s+(r.deals[k]||0),0)
   return {...r,closed:count|| (lines.every(k=>p.summary[k]?.complete)?0:null)}
  })
+ if(cross){
+  const which=$('case316').value,band=$('band316').value
+  rows=rows.filter(r=>(!which||situation316(r)===Number(which))&&(!band||band316(r.vitrine)===Number(band)))
+ }
  scope.textContent=lineNames31[line31]+' · '+p.from+' a '+p.end+' · '+p.rows.filter(r=>r.mode==='mixta').length+' mixtos con actividad compartida. '+(p.conflicts?p.conflicts+' fichas contradictorias excluidas.':'')
  const note=t=>{const para=document.createElement('p');para.textContent=t;box.append(para)}
  const num=n=>n==null?'—':n.toLocaleString('es-CO',{maximumFractionDigits:2})
@@ -60,8 +98,16 @@ function draw316(){
   }
   return
  }
- note(rows.length+' fichas seleccionadas de '+base.length+(mixed?' · Las tareas, cotizaciones, visitas y contratos corresponden al inmueble completo.':''))
+ note(rows.length+' fichas seleccionadas de '+base.length+(mixed&&cross?' · Las tareas, cotizaciones, visitas y contratos corresponden al inmueble completo. El cruce de situaciones considera los negocios de ambas líneas.':''))
  if(!rows.length){note('Sin coincidencias. Revise también la modalidad mixta o el consolidado.');return}
+ if(cases){
+  note('Cada ficha se cuenta una vez. Consulte el consolidado para incluir los mixtos sin duplicarlos. Los tramos corresponden a días en vitrina.')
+  table(['Situación','Fichas',...bands316,'Revisión inicial'],matrix316(rows))
+  const open=rows.filter(r=>r.active&&r.vitrine>180)
+  note(open.length+' disponibles con más de 180 días · '+open.filter(r=>[1,2].includes(situation316(r))).length+' en situaciones 1 y 2 · '+open.filter(r=>[3,4,5].includes(situation316(r))).length+' en 3 a 5 · '+open.filter(r=>situation316(r)===6).length+' con negocio vinculado · '+open.filter(r=>!situation316(r)).length+' por verificar.')
+  note(rows.filter(r=>r.visits==null).length+' fichas sin dato de visitas. En 1 a 3 se clasifica solo la actividad conocida. Si un negocio sigue sin conciliar, no se interpreta como pérdida.')
+  return
+ }
  if(part316==='summary'){
   table(['Actividad','Total observado','Fichas medibles','Con actividad','Sin actividad','Sin dato','Por ficha medible','% con actividad'],Object.entries(measures316).map(([k,label])=>{
    const s=stats316(rows,k),partial=k==='closed'&&s.n<rows.length
@@ -73,10 +119,12 @@ function draw316(){
    note(lineNames31[op]+' · '+(s?s.total+' negocios en el detalle válido'+(s.reconciled?'':' (reporte parcial)')+' · '+s.matched+' vinculados a estas publicaciones, incluidos mixtos · '+(s.total-s.matched)+' sin vínculo en esta base.'+(s.excluded?' Pendientes o ajenos a SKC, sin sumar: '+s.excluded+'.':''):'Reporte pendiente.'))
   }
  }else{
-  rows.sort((a,b)=>(b.queries??-1)-(a.queries??-1)||(b.quotes??-1)-(a.quotes??-1))
-  table(['Código','Tipo','Barrio','Modalidad','Tareas','Cotizaciones','Visitas','Negocios','Contratos','Días publicados','Período de promoción'],rows.map(r=>[r.code?'#'+r.code:'—',r.type,r.zone,r.mode,r.queries,r.quotes,r.visits,r.closed,r.contracts,r.days,r.period]))
+  rows.sort((a,b)=>(b.vitrine??-1)-(a.vitrine??-1)||(b.queries??-1)-(a.queries??-1)||(b.quotes??-1)-(a.quotes??-1))
+  table(['Código','Situación','Vitrina (días)','Estado','Revisión inicial','Tipo','Barrio','Modalidad','Tareas','Cotizaciones','Visitas','Negocios','Contratos','Días publicados','Período de promoción'],rows.map(r=>[r.code?'#'+r.code:'—',cases316[situation316(r)][0],r.vitrine,r.active?'Disponible':'Otra publicación',cases316[situation316(r)][1],r.type,r.zone,r.mode,r.queries,r.quotes,r.visits,r.closed,r.contracts,r.days,r.period]))
  }
 }
+for(const i of [1,2,3,4,5,6,0])$('case316').add(new Option(cases316[i][0],String(i)))
+bands316.forEach((v,i)=>$('band316').add(new Option(v,String(i))))
 for(const b of $('nav316').querySelectorAll('button'))b.onclick=()=>{part316=b.dataset.part316;draw316()}
 $('filters316').onchange=draw316
 if($('code316'))$('code316').oninput=()=>{part316='detail';draw316()}

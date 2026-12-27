@@ -24,9 +24,14 @@ final class InventoryProductivity
             $active=($r['situacion_al_corte']??null)==='disponible';
             $days=empty($r['dias_publicado']['incierto'])?self::countOf($r['dias_publicado']['dias']??null):null;
             $published=$active||$days>0;
+            $latest='';$duration=null;
             foreach($r['intervalos']??[] as $span){
                 $lo=substr((string)($span['inicio']??''),0,10);
                 $hi=empty($span['fin_desconocido'])?substr((string)($span['fin']??''),0,10):'';
+                if(!$active&&$hi>=$from&&$hi<=$end&&$hi>=$latest){
+                    $duration=$hi===$latest?null:InventoryStrategy::elapsed($lo,$hi);
+                    $latest=$hi;
+                }
                 if(($lo>=$from&&$lo<=$end)||($hi>=$from&&$hi<=$end)||
                     ($lo&&$lo<$from&&($hi>$end||(!$hi&&!empty($span['vigente'])))))$published=true;
             }
@@ -35,6 +40,7 @@ final class InventoryProductivity
             $until=$p['hasta']??'';
             $valid=$since>=$from&&$until<=$end&&$since<=$until;
             $row=['code'=>$code,'mode'=>$mode,'type'=>$r['tipo']??'—','zone'=>$r['barrio']??'—','active'=>$active,'days'=>$days,
+                'vitrine'=>$active?InventoryStrategy::age($r,$end):$duration,
                 'queries'=>self::countOf($r['consultas']['tareas']??null),'quotes'=>$valid?self::countOf($p['cotizaciones']??null):null,
                 'visits'=>$valid?self::countOf($p['visitas']??null):null,'contracts'=>$valid?self::countOf($p['contratos']??null):null,
                 'period'=>$valid?$since.' / '.$until:null,'deals'=>[]];

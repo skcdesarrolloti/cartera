@@ -16,3 +16,9 @@ if(P::build($s,$c,$end,$end)!==[])throw new Exception('period');
 
 $s['inmuebles'][]=['ref'=>'retired','modalidad'=>'arriendo','intervalos'=>[['fin'=>$end]]];
 if(count(P::build($s,$c,$from,$end)['rows'])!==3)throw new Exception('exit');
+$s['inmuebles']=[
+ ['ref'=>'A','modalidad'=>'venta','situacion_al_corte'=>'disponible','intervalos'=>[['inicio'=>'2026-12-01','vigente'=>true]]],
+ ['ref'=>'B','modalidad'=>'arriendo','intervalos'=>[['inicio'=>'2025-12-31','fin'=>'2026-01-31']]],
+ ['ref'=>'C','modalidad'=>'arriendo','intervalos'=>[['fin'=>$end]]]
+];
+if(array_column(P::build($s,[],$from,$end)['rows'],'vitrine')!==[26,31,null])throw new Exception('vitrine');
