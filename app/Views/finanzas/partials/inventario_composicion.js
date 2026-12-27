@@ -19,7 +19,7 @@ mixSwitch31(false)
 for(const [id,index] of [['edit',6],['back',1]])mixEl31(id).onclick=()=>{
  if(id==='back'){mixPage31='5';mixSwitch31(true)}
  parts31[index].click()
- $('sections').scrollIntoView({block:'center'})
+ (id==='edit'?mixEl31('editor'):$('sections')).scrollIntoView({block:'center'})
 }
 const mixFmt31=n=>n.toLocaleString('es-CO',{maximumFractionDigits:2})
 function mixRead31(form){
@@ -46,7 +46,11 @@ function mixRead31(form){
 }
 for(const form of mixForms31){
  form.oninput=()=>{mixRead31(form);drawMix31()}
- form.onreset=()=>queueMicrotask(()=>drawMix31())
+ form.onreset=event=>{
+   event.preventDefault()
+   for(const el of form.querySelectorAll('[data-field31]'))el.value=el.defaultValue
+   drawMix31()
+ }
  form.onsubmit=()=>mixRead31(form).valid
 }
 function mixTable31(id,headers,rows){
