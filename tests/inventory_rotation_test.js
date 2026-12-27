@@ -8,10 +8,14 @@ assert.equal(stats(g,180,5,10,20)[6],null)
 const profile=Function(read('comparables').split('const dims314')[0]+read('rotacion').split('let group315')[0]+';return profile315')()
 for(const [stratum,level] of [[5,'5'],['Comercial','Comercial'],['123456789','Por verificar']])assert.equal(profile({stratum}).level,level)
 const classify=Function(read('revision').split('function profileReview315')[0]+';return classify315')()
-const expired={age:365,state:'vencido',queries:0,exposure:{portales:1}}
+const expired={age:365,state:'vencido',queries:0,longWindow:true,exposure:{portales:1,cotizaciones:0,visitas:0}}
 assert.equal(classify(expired,'off',5,22)[0],'Evaluar retiro')
 assert.equal(classify({...expired,queries:null},'off',5,22)[0],'Recuperar')
 assert.equal(classify({...expired,exposure:null},'off',5,22)[0],'Recuperar')
 assert.equal(classify(expired,'on',4,22)[0],'Ajustar promoción')
 assert.equal(classify(expired,'on',5,22)[0],'Ajustar precio')
 assert.equal(classify(expired,'on',5,15)[0],'Ajustar promoción')
+
+for(const visitas of [null,1])assert.equal(classify({...expired,exposure:{...expired.exposure,visitas}},'off',0,null)[0],'Recuperar')
+assert.equal(classify({...expired,longWindow:false},'off',0,null)[0],'Recuperar')
+assert.equal(classify({...expired,exposure:{cotizaciones:2}},'on',0,null)[0],'Recuperar')

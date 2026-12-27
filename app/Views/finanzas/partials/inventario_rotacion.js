@@ -37,7 +37,7 @@ function draw315(){
  $('review315').hidden=!review
  $('goal315').hidden=$('help315').hidden=review
  if(review){
-  $('source315').textContent=now?'Tareas desde '+p.queryStart+' hasta '+p.end+' · Promoción por ficha hasta el corte. Los diagnósticos son propuestas sin cambios automáticos.':'El diagnóstico operativo requiere el corte actual. La vigencia de hoy no se aplica a cortes anteriores.'
+  $('source315').textContent=now?'Tareas desde '+(p.queryStart||p.start)+' hasta '+p.end+' · Promoción por ficha hasta el corte. Los diagnósticos son propuestas sin cambios automáticos.':'El diagnóstico operativo requiere el corte actual. La vigencia de hoy no se aplica a cortes anteriores.'
   const link=new URL($('reports313').href)
   link.searchParams.set('line',line31==='venta'?'venta':'arriendo')
   $('owner315').href=link.href

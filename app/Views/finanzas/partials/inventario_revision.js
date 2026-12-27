@@ -1,12 +1,14 @@
 function classify315(r,status,n,delta){
- const q=r.queries,ports=r.exposure?.portales
+ const q=r.queries,p=r.exposure,ports=p?.portales
+ const activity=p?.cotizaciones>0||p?.visitas>0
+ const noActivity=p?.cotizaciones===0&&p?.visitas===0&&r.longWindow
  if(status!=='on'){
-  if(status==='off'&&r.state==='vencido'&&r.age>=365&&q===0&&ports>0)return ['Evaluar retiro','Verificar continuidad con propietario']
+  if(status==='off'&&r.state==='vencido'&&r.age>=365&&q===0&&ports>0&&noActivity)return ['Evaluar retiro','Verificar continuidad con propietario']
   return ['Recuperar','Confirmar disponibilidad y condiciones']
  }
  if(n>=5&&delta>15+1e-9)return ['Ajustar precio','Validar diferencia con propietario']
- if(ports===0||q===0)return ['Ajustar promoción',ports===0?'Verificar publicación':'Revisar visibilidad y anuncio']
- return ['Recuperar',q>0?'Retomar consultas y revisar seguimiento':'Verificar atribución del interés']
+ if(ports===0||q===0&&!activity)return ['Ajustar promoción',ports===0?'Verificar publicación':'Revisar visibilidad y anuncio']
+ return ['Recuperar',q>0||activity?'Retomar consultas y revisar seguimiento':'Verificar atribución del interés']
 }
 function profileReview315(r,line,live){
  const op=live[r.ref]
@@ -23,6 +25,9 @@ function review315(box,line,filtered,pool){
   const peers=r.key?profiles.filter(x=>x.status==='on'&&x.ref!==r.ref&&x.key===r.key&&x.area>=.8*r.area&&x.area<=1.2*r.area):[]
   const median=center314(peers.map(x=>x.rate))
   const delta=median?(r.rate/median-1)*100:null
+  const period=strategy.comparison314
+  const start=[r.exposure?.from,period.queryStart||period.start].sort().at(-1)
+  r.longWindow=(Date.parse(period.end)-Date.parse(start))>=179*86400000
   const [action,reason]=classify315(r,r.status,peers.length,delta)
   return {...r,action,reason,median,delta,n:peers.length,code:strategy.codesByRef?.[r.ref]}
  }).sort((a,b)=>b.age-a.age)
@@ -32,7 +37,7 @@ function review315(box,line,filtered,pool){
  const info=document.createElement('p')
  info.textContent=items.length+' fichas · '+[...$('choice315').options].slice(1).map(o=>o.value+': '+count(r=>r.action===o.value)).join(' · ')+'. Se muestran '+rows.length+'.'
  const detail=document.createElement('p')
- detail.textContent='Vencidas: '+count(r=>r.state==='vencido')+' · Con tareas: '+count(r=>r.queries>0)+' · Cero: '+count(r=>r.queries===0)+' · Sin atribución: '+count(r=>r.queries==null)+' · Con m² medible: '+count(r=>r.rate!=null)+' · Con 5 o más comparables: '+count(r=>r.n>=5)+' · Con portales registrados: '+count(r=>r.exposure?.portales>0)+' · Sin dato de portales: '+count(r=>r.exposure?.portales==null)
+ detail.textContent='Vencidas: '+count(r=>r.state==='vencido')+' · Con tareas: '+count(r=>r.queries>0)+' · Cero: '+count(r=>r.queries===0)+' · Sin atribución: '+count(r=>r.queries==null)+' · Cero tareas con cotizaciones o visitas: '+count(r=>r.queries===0&&(r.exposure?.cotizaciones>0||r.exposure?.visitas>0))+' · Con m² medible: '+count(r=>r.rate!=null)+' · Con 5 o más comparables: '+count(r=>r.n>=5)+' · Con portales registrados: '+count(r=>r.exposure?.portales>0)+' · Sin dato de portales: '+count(r=>r.exposure?.portales==null)
  box.append(info,detail)
  if(!rows.length)return
  const scroll=document.createElement('div'),table=document.createElement('table')
