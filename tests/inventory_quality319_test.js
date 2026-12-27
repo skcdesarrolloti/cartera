@@ -9,3 +9,17 @@ assert.deepEqual(a({...mixed,price:900,privateArea:101}),['Área por verificar']
 assert.deepEqual(a({...mixed,price:900,areaReview:true,age:null,furnished:'Sin confirmar'}),['Área por verificar','Amoblamiento','Inicio de vitrina'])
 assert.deepEqual(a({...mixed,price:900,area:0,zone:'Sin barrio'}),['Barrio','Área total'])
 assert.deepEqual(a({...mixed,price:900,age:999,stale:365,queries:0}),[])
+
+const {profile319,missing319,area319}=new Function(src('calidad319').split('let line319')[0]+';return {profile319,missing319,area319}')()
+const lot={...mixed,type:'Lote',area:0,furnished:null,price:100}
+assert.deepEqual(a(lot),['Lote sin superficie'])
+assert.deepEqual(profile319(lot).extra,['Frente','Terreno ofrecido'])
+assert.equal(area319({...lot,area:500}),null)
+assert.equal(area319({...lot,land:420.8}),420.8)
+assert.equal(missing319({...lot,area:120},'Terreno ofrecido'),true)
+assert.equal(missing319({features:{parqueaderos:0}},'Parqueaderos'),false)
+assert.equal(missing319({features:{ascensor:false}},'Ascensor'),false)
+assert.equal(profile319({...mixed,admin:100}).extra.includes('Administración incluida'),true)
+assert.equal(profile319({...mixed,admin:100,rent:false}).extra.includes('Administración incluida'),false)
+assert.equal(profile319({...mixed,type:'Bodega'}).extra.includes('Acceso de carga'),true)
+assert.equal(profile319({...mixed,type:'Local'}).home,false)

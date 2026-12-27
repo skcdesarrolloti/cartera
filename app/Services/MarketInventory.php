@@ -110,6 +110,7 @@ final class MarketInventory
                 'days'=>empty($r['dias_publicado']['incierto'])?($r['dias_publicado']['dias']??null):null,
                 'age'=>InventoryStrategy::age($r,$date),'exposure'=>self::exposure($r['promocion']??[],$date),
                 'areaReview'=>InventoryValue::reviewArea($r),
+                'land'=>is_numeric($r['area_terreno_ofrecida_m2']??null)&&($r['terreno_validado']??false)===true?(float)$r['area_terreno_ofrecida_m2']:null,
                 'privateArea'=>$r['area_privada_m2']??null,'rooms'=>$r['habitaciones']??null,
                 'admin'=>$r['administracion']??null,'validated'=>$r['fecha_validacion']??null,
                 'features'=>array_intersect_key($r,array_flip(['parqueaderos','banos','piso','ascensor','vista','estado_fisico',
