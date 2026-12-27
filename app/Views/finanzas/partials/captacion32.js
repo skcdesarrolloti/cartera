@@ -19,6 +19,22 @@ function recovery323(data,a){
  return {n,need,extra:candidates.filter(d=>!d.restore),reserve:n-a.restore}
 }
 
+function replacement324(items,profiles){
+ const byKey=new Map(profiles.map(r=>[r.dataset.key324,r])),groups=new Map()
+ let returned=0
+ for(const x of items){
+  if(x[6]){returned++;continue}
+  if(!groups.has(x[5]))groups.set(x[5],{x,n:0})
+  groups.get(x[5]).n++
+ }
+ const rows=[...groups.values()].map(({x,n})=>{
+  const r=byKey.get(x[5]),v=r&&profile32(r)
+  const matched=v?.known?Math.min(n,v.first):0
+  const state=!v?'Sin perfil estimable':!v.known?'Falta corte':matched?'Incluido en captación':v.restore?'Revisar renovación':v.check?'Validar perfil':'Objetivo cubierto'
+  return {x,n,v,matched,state}
+ }).sort((a,b)=>b.matched-a.matched||b.n-a.n||a.x[0].localeCompare(b.x[0],'es'))
+ return {returned,rows,matched:rows.reduce((s,r)=>s+r.matched,0),total:aggregate32(profiles).first}
+}
 const q32=id=>box.querySelector('#'+id)
 const url32=new URL(location.href)
 let page32=/^[1-8]$/.test(url32.searchParams.get('tab32'))?url32.searchParams.get('tab32'):'1',selected32=[]
@@ -37,11 +53,37 @@ function table32(target,heads,values){
 }
 function exitTable32(){
  const target=q32('exits32'),key=q32('exit-axis32').value,items=exits32[op.value]||[]
- target.textContent=items.length?items.length+(items.length===1?' salida observada · ':' salidas observadas · ')+(op.value==='venta'?'Vendido':'Arrendado'):'Sin salidas verificables para esta línea y período.'
- const totals=new Map()
- for(const item of items)totals.set(item[key],(totals.get(item[key])||0)+1)
- const pairs=[...totals].sort(([x,a],[y,b])=>key==='2'?x.localeCompare(y):b-a)
- if(items.length)table32(target,[q32('exit-axis32').selectedOptions[0].text,'Salidas','Participación'],pairs.map(([x,n])=>[x,n,(n*100/items.length).toLocaleString('es-CO',{maximumFractionDigits:1})+' %']))
+ const profiles=rows.filter(r=>r.dataset.op===op.value&&r.dataset.goal!=='')
+ const result=replacement324(items,profiles)
+ const sale=op.value==='venta'
+ q32('line324').textContent=sale?'Ventas':'Arriendos'
+ for(const id of ['summary','match','detail']){
+  const b=q32(id+'324')
+  b.setAttribute('aria-pressed',String(view324===id))
+  b.onclick=()=>{view324=id;display32()}
+ }
+ q32('axis324').hidden=view324!=='summary'
+ q32('find324').hidden=view324!=='detail'
+ q32('status324').textContent=!items.length?'Sin salidas verificables en este período.':items.length+' salidas · '+result.returned+' nuevamente disponibles · '+(items.length-result.returned)+' sin retorno confirmado. '+(profiles.length&&profiles.every(r=>profile32(r).known)?'Reposiciones incluidas en captación prioritaria · '+result.matched+' de '+result.total+'. No se agregan al total.':'Cruce con oferta y demanda pendiente.')
+ target.replaceChildren()
+ if(!items.length)return
+ if(view324==='summary'){
+  const totals=new Map()
+  for(const item of items)totals.set(item[key],(totals.get(item[key])||0)+1)
+  const pairs=[...totals].sort(([x,a],[y,b])=>key==='2'?x.localeCompare(y):b-a)
+  table32(target,[q32('exit-axis32').selectedOptions[0].text,'Salidas','Participación'],pairs.map(([x,n])=>[x,n,(n*100/items.length).toLocaleString('es-CO',{maximumFractionDigits:1})+' %']))
+  return
+ }
+ const columns=['Barrio','Tipo','Estrato o uso',sale?'Precio COP':'Canon mensual COP']
+ if(view324==='match'){
+  target.textContent='Perfiles sin retorno confirmado. Los cupos de cada perfil ya pertenecen al balance. El guion indica que falta base para estimar.'
+  table32(target,[...columns,'Salidas','Objetivo','Cubiertos','Recuperables','Por validar','Reponer dentro del plan','Decisión'],result.rows.map(({x,n,v,matched,state})=>[x[0],x[1],x[3],x[4],n,v?.goal??'—',v?.known?v.covered:'—',v?.known?v.restore:'—',v?.known?v.check:'—',v?.known?matched:'—',state]))
+  return
+ }
+ const query=q32('filter324').value.trim().toLowerCase()
+ const selected=items.filter(x=>[x[0],x[1],x[7]].some(s=>s.toLowerCase().includes(query))).sort((a,b)=>b[8].localeCompare(a[8]))
+ target.textContent=selected.length+' fichas. Los días corresponden al último intervalo. El guion indica un dato sin confirmar o con acceso restringido.'
+ table32(target,['Código','Salida',...columns,'Días','Estado al corte'],selected.map(x=>[x[7],x[8],x[0],x[1],x[3],x[4],x[9],x[6]?'Disponible de nuevo':'Sin retorno confirmado']))
 }
 function pivot32(){
  const target=q32('pivot32'),x=q32('row32').value,y=q32('col32').value,k=q32('metric32').value
@@ -64,10 +106,11 @@ function pivot32(){
  table32(target,[axes32[x]+' / '+axes32[y],...names,'Total'],values)
 }
 const savedView32=url32.searchParams.get('sub32')
+let view324=['match','detail'].includes(savedView32)?savedView32:'summary'
 let view323=['pending','extra'].includes(savedView32)?savedView32:'need'
 let balanceView32=['requests','history','method'].includes(savedView32)?savedView32:'balance'
 let netView32=savedView32==='weekly'?'weekly':'net'
-function current32(){return page32==='3'?view323:page32==='2'?balanceView32:page32==='7'?netView32:''}
+function current32(){return page32==='4'?view324:page32==='3'?view323:page32==='2'?balanceView32:page32==='7'?netView32:''}
 function route32(){
  const hash=location.hash
  if(hash==='#invisible'){page32='7';netView32='weekly'}
@@ -222,10 +265,11 @@ function display32(){
  if(page32==='8')pivot32()
 }
 for(const b of box.querySelectorAll('[data-line32]'))b.onclick=()=>{
- if(op.value!==b.dataset.line32){op.value=b.dataset.line32;render()}
+ if(op.value!==b.dataset.line32){q32('filter324').value='';op.value=b.dataset.line32;render()}
 }
 for(const b of box.querySelectorAll('[data-tab32]'))b.onclick=()=>{page32=b.dataset.tab32;display32()}
 q32('exit-axis32').onchange=exitTable32
+q32('filter324').oninput=exitTable32
 if(q32('pivot32')){
  for(const id of ['row32','col32','metric32']){
   const s=q32(id)

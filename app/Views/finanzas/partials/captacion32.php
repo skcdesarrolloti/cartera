@@ -10,10 +10,14 @@ $sections32=[
  8=>['Tabla dinámica','¿Cómo cruzar los perfiles sin volver a contarlos?','Elija dos dimensiones diferentes y una medida. Los totales suman perfiles estimables de la operación y filtros seleccionados. Una celda vacía indica que no hay perfil medible. El cero es un resultado observado o calculado.']
 ];
 $strategy32=$insight['strategy']??[];
+$profile324=static fn($r)=>json_encode([\App\Services\DistrictCoverage::key($r['zone']),\App\Services\DistrictCoverage::key($r['type']),$r['stratum']??null,$r['low']??null],JSON_UNESCAPED_UNICODE);
 $exit32=[];
 foreach($strategy32['exits']??[] as $exit){
     $operation32=$exit['reason']==='Vendido'?'venta':'arriendo';
-    $exit32[$operation32][]=[$exit['zone'],$exit['type'],substr($exit['end'],0,7)];
+    $code=!empty($manager)&&empty($personalLine)?($strategy32['codesByRef'][$exit['ref']??'']??null):null;
+    $exit32[$operation32][]=[$exit['zone'],$exit['type'],substr($exit['end'],0,7),$exit['stratum']??'Pendiente',
+        $bandLabel($exit['low']??null,$exit['high']??null),$profile324($exit),$exit['returned']??false,
+        $code?'#'.$code:'—',$exit['end'],$exit['days']??'—'];
 }
 ?>
 <style>
@@ -45,7 +49,7 @@ foreach($strategy32['exits']??[] as $exit){
 <?php endforeach ?>
 </nav>
 <p data-source="venta" class="explanation" hidden>Ventas se mide en tareas de anuncios. Una persona puede generar varias. La estimación es preliminar.</p>
-<?php foreach($sections32 as $num32=>[, $question32,$help32]):if($num32===3)continue;?>
+<?php foreach($sections32 as $num32=>[, $question32,$help32]):if(in_array($num32,[3,4],true))continue;?>
 <details class="guide32" data-page32="<?= $num32 ?>" hidden><summary><?= $h($question32) ?> <span aria-label="Ayuda">?</span></summary><p><?= $h($help32) ?></p></details>
 <?php endforeach ?>
 <div data-page32="1" hidden>
@@ -66,8 +70,15 @@ foreach($strategy32['exits']??[] as $exit){
 </details></section>
 </div>
 <div data-page32="4" hidden>
-<p>Salidas de la línea completa · <?= $h($strategy32['from']??'—') ?> a <?= $h($strategy32['to']??'—') ?>. La selección del mes cambia el período histórico. Los filtros de perfiles no se aplican aquí.</p>
-<label>Desglosar por <select id="exit-axis32"><option value="1">Tipo</option><option value="0">Barrio</option><option value="2">Mes de salida</option></select></label>
+<section class="guide32"><h3>3.2.4 · Necesidades de reposición · <b id="line324"></b></h3>
+<p><strong>Objetivo.</strong> Identificar qué oferta conviene reemplazar sin volver a sumar los cupos de captación del 3.2.2. Salidas del <?= $h($strategy32['from']??'—') ?> al <?= $h($strategy32['to']??'—') ?>. Oferta al <?= $h($strategy32['referenceDate']??'—') ?>.</p>
+<details><summary>Cómo interpretar el cruce <span>?</span></summary>
+<p>Cada inmueble cuenta una vez por su última salida comercial fechada. Arrendado y vendido pueden incluir negocios de terceros. Se excluyen retiros sin motivo comercial comprobado. Una ficha que vuelve a estar disponible en la misma línea se separa antes de buscar reemplazo.</p>
+<p>Se compara barrio, tipo, estrato o uso y rango de precio de ficha. El precio puede haber cambiado desde la salida. Se toma el menor entre las salidas sin retorno del perfil y sus cupos prioritarios. Por ejemplo, tres salidas y un cupo prioritario justifican una reposición ya incluida. La coincidencia no confirma cuál fue el reemplazo físico.</p>
+<p>Compruebe primero las renovaciones y los pendientes del 3.2.3. Sin perfil estimable, revise solicitudes y rotación antes de proponer captaciones adicionales. El año y mes determinan el período de salidas del año anterior.</p></details></section>
+<nav class="nav32 subnav32" aria-label="Reposición"><button type="button" id="summary324">Salidas de vitrina</button><button type="button" id="match324">Qué reponer</button><button type="button" id="detail324">Detalle por código</button></nav>
+<p id="status324" aria-live="polite"></p>
+<label id="axis324">Desglosar por <select id="exit-axis32"><option value="1">Tipo</option><option value="0">Barrio</option><option value="2">Mes de salida</option><option value="3">Estrato o uso</option><option value="4">Rango de precio</option></select></label>
+<label id="find324" hidden>Buscar código, barrio o tipo <input id="filter324" type="search"></label>
 <div id="exits32"></div>
-<p>La reposición neta queda pendiente hasta identificar las bajas definitivas, las republicaciones y los reemplazos del mismo perfil. No se presupone una captación por cada salida.</p>
 </div>

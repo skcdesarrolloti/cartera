@@ -289,7 +289,7 @@ $action=match(true){
 };
 ?>
 <tr data-op="<?= $h($r['op']) ?>" data-zone="<?= $h($r['zone']) ?>" data-type="<?= $h($r['type']) ?>" data-stratum="<?= $h($r['stratum']??'Pendiente') ?>" data-price="<?= $h($range) ?>"
- data-ads="<?= (int)$r['ads'] ?>" data-uncertain="<?= $h(implode(', ',array_filter(array_map(static fn($ref)=>!empty($manager)&&empty($personalLine)&&isset($strategy32['codesByRef'][$ref])?'#'.$strategy32['codesByRef'][$ref]:null,$r['uncertainRefs']??[])))) ?>"
+ data-key324="<?= $h($profile324($r)) ?>" data-ads="<?= (int)$r['ads'] ?>" data-uncertain="<?= $h(implode(', ',array_filter(array_map(static fn($ref)=>!empty($manager)&&empty($personalLine)&&isset($strategy32['codesByRef'][$ref])?'#'.$strategy32['codesByRef'][$ref]:null,$r['uncertainRefs']??[])))) ?>"
  data-trials="<?= $h(json_encode($r['trials']??[])) ?>" data-model="<?= $h($r['source']??'') ?>" data-ready="<?= $r['ready']??'' ?>" data-renew="<?= count($r['renew']??[]) ?>"
  data-codes="<?= $h(implode(', ',array_filter(array_map(static fn($ref)=>!empty($manager)&&empty($personalLine)&&isset($strategy32['codesByRef'][$ref])?'#'.$strategy32['codesByRef'][$ref]:null,$r['renew']??[])))) ?>"
  data-rank="<?= $priorities[$operation][$keyFor($r)]??0 ?>" data-reason="<?= $h($r['verify']?$action:'Revisar mapa y disponibilidad') ?>" data-available="<?= $r['available'] ?>" data-hits="<?= $r['hits'] ?>" data-goal="<?= $r['goal'] ?>" data-gap="<?= $r['gap'] ?>" data-verify="<?= $r['verify'] ?>">

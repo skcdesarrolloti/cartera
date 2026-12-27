@@ -96,15 +96,17 @@ final class InventoryStrategy
                 }
             }
         }
-        // Una salida por referencia, la última con motivo comercial en el período.
-        foreach($data['current']['inmuebles']??[] as $r){
+        // El histórico puede contener fichas que ya no figuran en el corte operativo.
+        $history=substr($data['base']['corte']['fecha']??'',0,4)===(string)$prior?($data['base']['inmuebles']??[]):[];
+        foreach(array_merge($history,$data['current']['inmuebles']??[]) as $r){
             $ref=$r['ref']??null;
             if(!$ref)continue;
             foreach($r['intervalos']??[] as $span){
                 $end=substr($span['fin']??'',0,10);
                 $reason=$span['motivo_fin']??'';
                 if(!in_array($reason,['Arrendado','Vendido'],true)||$end<$from||$end>$to||!empty($span['fin_desconocido'])||$end<=($exits[$ref]['end']??''))continue;
-                $exits[$ref]=['end'=>$end,'reason'=>$reason,'type'=>$r['tipo']?:'Sin tipo','zone'=>$r['barrio']?:'Sin barrio',
+                $exits[$ref]=['ref'=>$ref,'stratum'=>$r['estrato']??null,'price'=>$r[$reason==='Vendido'?'precio_venta':'canon']??null,
+                    'end'=>$end,'reason'=>$reason,'type'=>$r['tipo']?:'Sin tipo','zone'=>$r['barrio']?:'Sin barrio',
                     'mode'=>$r['modalidad'],'days'=>self::elapsed($span['inicio']??null,$end)];
             }
         }

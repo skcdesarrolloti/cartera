@@ -266,7 +266,7 @@ final class MarketInventory
         $strategy+=compact('windowStart','windowEnd');
         $current=self::inventory($data['current']??[]);
         if(($current['date']??'')!==$now->format('Y-m-d'))$current=[];
-        foreach(['snapshot','current'] as $src)foreach($data[$src]['inmuebles']??[] as $u){
+        foreach(['base','snapshot','current'] as $src)foreach($data[$src]['inmuebles']??[] as $u){
             $code=$u['codigo_inmueble']??$u['promocion']['codigo']??'';
             if(!empty($u['ref'])&&preg_match('/^[0-9]+$/D',(string)$code))$strategy['codesByRef'][$u['ref']]=$code;
         }
@@ -375,6 +375,15 @@ final class MarketInventory
             }
         }
         $targets=self::targets($history,$current,$month,$reference,$options,$strategy['publicNow']??[]);
+        $liveRefs=[];
+        foreach($current['units']??[] as $unit)$liveRefs[$unit['ref']]=$unit;
+        foreach($strategy['exits'] as &$exit){
+            $sale=$exit['reason']==='Vendido';
+            $exit['returned']=!empty($liveRefs[$exit['ref']][$sale?'sale':'rent']);
+            $exit['stratum']=self::stratum($exit['stratum']);
+            [$exit['low'],$exit['high']]=self::band($sale?'venta':'arriendo',$exit['price'],$options);
+        }
+        unset($exit);
         $prior=null;
         if(isset($priorEnd)&&substr($data['prior']['corte']['fecha']??'',0,10)===$priorEnd
             &&substr($data['prior']['corte']['ventana_desde']??'',0,10)===$priorStart)
