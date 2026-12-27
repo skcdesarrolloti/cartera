@@ -22,17 +22,17 @@ let line31=params31.get('line31')==='all'?'all':defaultLine31,mode='all'
 let part31=/^[1-9]$/.test(params31.get('tab31'))?params31.get('tab31'):'1'
 const lineBtns31=[...$('lines').querySelectorAll('button')],parts31=[...$('sections').querySelectorAll('button')]
 const dims31={type:'Tipo',zone:'Barrio',stratum:'Estrato o uso',use:'Destinación',furnished:'Amoblamiento',mode:'Modalidad',route:'Ruta',area:'Área',age:'Vitrina',rooms:'Habitaciones',queries:'Consultas',stale:'Actualización',priceBand:'Rango de precio'}
-for(const field of [$('rows'),$('columns')])for(const [key,name] of Object.entries(dims31))field.add(new Option(name,key))
-$('columns').value='use'
+
 function select31(save){
  for(const b of parts31)b.setAttribute('aria-pressed',String(b.dataset.part31===part31))
  for(const b of lineBtns31)b.setAttribute('aria-pressed',String(b.dataset.line31===line31))
  for(const el of inventory31.querySelectorAll('[data-panel31]'))el.hidden=el.dataset.panel31!==part31
- for(const id of ['filterbox','tabs','balance','summary'])$(id).hidden=part31==='3'||part31==='7'||(part31==='6'&&!$('prior316').open)||(part31==='5'&&!$('prior315').open)||(part31==='1'&&id==='filterbox')
+ for(const id of ['filterbox','tabs','balance','summary'])$(id).hidden=part31==='3'||part31==='7'||part31==='8'||(part31==='6'&&!$('prior316').open)||(part31==='5'&&!$('prior315').open)||(part31==='1'&&id==='filterbox')
  syncRates317();switch317(false)
  if(part31==='3')availability31()
  if(part31==='5')draw315()
  if(part31==='6')draw316()
+ if(part31==='8')open318()
  valuePanel314()
  if(save){
    const u=new URL(location.href)
@@ -88,37 +88,4 @@ function report31(rows,base,bandOf){
  if(sales)$('outlook').textContent=strategy.plan?.sales?'Presupuesto de ventas · '+money(strategy.plan.sales):'Presupuesto de ventas pendiente para el período.'
 
  mixRows31=rows;drawMix31()
- const dim=k=>r=>{
-   if(k==='area')return !(r.area>0)?'Sin área':r.area<50?'< 50 m²':r.area<80?'50 a < 80 m²':r.area<120?'80 a < 120 m²':'≥ 120 m²'
-   if(k==='mode')return {arriendo:'Arriendo',venta:'Venta',mixta:'Arriendo y venta'}[r.mode]
-   if(k==='stale')return r.stale==null?'Sin fecha':r.stale>=fresh?'Revisar':'Reciente'
-   if(k==='age')return r.age==null?'Sin fecha':r.age>=limit?'≥ '+limit+' días':'< '+limit+' días'
-   if(k==='queries')return r.queries>0?'Con consultas':r.queries===0?'Sin consultas':'Sin dato atribuible'
-   if(k==='priceBand')return bandOf(r)
-   return String(r[k]??'Sin dato')
- }
- const draw=()=>{
-   const x=$('rows').value,y=$('columns').value,{rows:matrix,cols}=pivot31(rows,dim(x),dim(y))
-   const box=$('pivot');box.replaceChildren()
-   if(!rows.length){box.textContent='Sin fichas para esta selección.';return}
-   const t=document.createElement('table'),scroll=document.createElement('div')
-   scroll.className='scroll';scroll.append(t);box.append(scroll)
-   const labels=[...cols.keys()].sort((a,b)=>a.localeCompare(b,'es',{numeric:true}))
-   const row=(label,values,head=false)=>{
-     const tr=t.insertRow()
-     for(const [i,value] of [label,...values].entries()){
-       const td=document.createElement(head||!i?'th':'td')
-       td.textContent=head||!i?value:$('measure').value==='pct'?pct(value,rows.length):fmt(value)
-       tr.append(td)
-     }
-   }
-   row(dims31[x]+' / '+dims31[y],[...labels,'Total'],true)
-   for(const [name,cells] of matrix)row(name,[...labels.map(k=>cells.get(k)||0),[...cells.values()].reduce((a,b)=>a+b,0)])
-   row('Total',[...labels.map(k=>cols.get(k)),rows.length])
- }
- for(const field of [$('rows'),$('columns'),$('measure')])field.onchange=()=>{
-   if($('rows').value===$('columns').value)(field===$('rows')?$('columns'):$('rows')).value=field.value==='type'?'use':'type'
-   draw()
- }
- draw()
 }

@@ -72,7 +72,7 @@ $periodName=$m?$months[$m].' '.$year:(string)$year;
 <div id="stock-goals"></div></details>
 </div>
 </div>
-<?php require __DIR__.'/inventario_valor.php';require __DIR__.'/inventario_rotacion.php';require __DIR__.'/inventario_productividad.php'; ?>
+<?php require __DIR__.'/inventario_valor.php';require __DIR__.'/inventario_rotacion.php';require __DIR__.'/inventario_productividad.php';require __DIR__.'/inventario_pivot318.php'; ?>
 <div <?= $selectedUnits===null?'hidden':'' ?>>
 <div class="cards" id="stock-tabs" role="group" aria-label="Modalidad del inmueble">
 <?php foreach(['all'=>'Consolidado','arriendo'=>'Arriendo exclusivo','venta'=>'Venta exclusiva','mixta'=>'Arriendo y venta'] as $modeKey=>$label):?>
@@ -123,7 +123,6 @@ $periodName=$m?$months[$m].' '.$year:(string)$year;
 <details><summary>¿Cómo leer los rangos y las consultas?</summary><p>El canon excluye administración. Precios y características corresponden a la ficha disponible y pueden haber cambiado desde el corte. Los límites se calculan con el salario mínimo sin auxilio. En arriendo se usan 1, 2, 3, 5 y 10 salarios. En venta, 100, 200, 300, 500 y 1.000. Cada límite superior está incluido. Son segmentos de análisis comercial.</p>
 <p>Con consultas cuenta inmuebles con al menos una tarea vinculada durante el período. Un anuncio mixto puede recibir consultas de ambas líneas. Sin consultas puede indicar baja exposición, precio o poco tiempo publicado. No demuestra ausencia de demanda.</p></details></details>
 </div>
-<div class="stock-box" data-panel31="8" hidden><div class="nav31"><label>Filas <select id="stock-rows"></select></label><label>Columnas <select id="stock-columns"></select></label><label>Medida <select id="stock-measure"><option value="n">Inmuebles únicos</option><option value="pct">% del total filtrado</option></select></label></div><div id="stock-pivot"></div></div>
 <div class="stock-box" data-panel31="9" hidden>
 <p id="stock-priority" aria-live="polite"></p>
 <details open><summary>Características, calidad de fichas y datos pendientes del período</summary><div id="stock-attributes"></div></details>
@@ -201,7 +200,7 @@ const valueInfo314=<?= json_encode(['segments'=>\App\Services\InventoryValue::SE
 <?php require __DIR__.'/inventario_vigencia.js';require __DIR__.'/inventario_31.js';require __DIR__.'/inventario_comparables.js';require __DIR__.'/inventario_valor.js';require __DIR__.'/inventario_revision.js';require __DIR__.'/inventario_rotacion.js';require __DIR__.'/inventario_calidad316.js';require __DIR__.'/inventario_productividad.js'; ?>
 const mixGroups31=<?= json_encode(\App\Services\InventoryMix::GROUPS,JSON_HEX_TAG) ?>;
 const mixConfig31=<?= json_encode(['preview'=>!$windowEnd&&$year===2027&&!$m&&!empty($live['date'])&&!empty($live['units']),'date'=>$live['date']??null,'cut'=>$windowEnd,'readable'=>isset($mixRecords)],JSON_HEX_TAG) ?>;
-<?php require __DIR__.'/inventario_composicion.js';require __DIR__.'/inventario_metas317.js'; ?>
+<?php require __DIR__.'/inventario_composicion.js';require __DIR__.'/inventario_metas317.js';require __DIR__.'/inventario_pivot318.js'; ?>
 select31(false);
 function render(){
  syncRates317();

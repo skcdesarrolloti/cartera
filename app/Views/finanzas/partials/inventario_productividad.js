@@ -45,7 +45,10 @@ function draw316(){
  box.replaceChildren()
  const silent=part316==='silent'
  $('stateLabel316').hidden=silent
- $('method316').hidden=$('leadLabel316').hidden=!silent
+ const ready316=!!p?.rows&&p.end===strategy.referenceDate&&catalog.length>0
+ $('leadLabel316').replaceChildren()
+ $('method316').hidden=$('leadLabel316').hidden=!silent||!ready316
+ $('diagnosis316').closest('p').hidden=!!(silent&&all&&ready316&&p.from==='2026-01-01')
  const cases=part316==='cases',cross=cases||part316==='detail'
  $('guide316').hidden=$('caseLabel316').hidden=$('bandLabel316').hidden=!cross
  const ref=new URL($('ref316').href)
@@ -58,7 +61,7 @@ function draw316(){
  $('quality316').hidden=!quality
  $('filters316').hidden=goal||quality||!p?.rows
  for(const b of $('nav316').querySelectorAll('button')){
-  b.hidden=!p?.rows&&b.dataset.part316!=='quality'
+  b.hidden=!p?.rows&&!['quality','silent'].includes(b.dataset.part316)
   b.setAttribute('aria-pressed',String(b.dataset.part316===part316))
  }
  scope.textContent='Sin corte de productividad. Consulte el histórico 2026 para planear 2027.'
@@ -145,7 +148,15 @@ function draw316(){
 }
 for(const i of [1,2,3,4,5,6,0])$('case316').add(new Option(cases316[i][0],String(i)))
 bands316.forEach((v,i)=>$('band316').add(new Option(v,String(i))))
-for(const b of $('nav316').querySelectorAll('button'))b.onclick=()=>{part316=b.dataset.part316;draw316()}
+for(const b of $('nav316').querySelectorAll('button'))b.onclick=()=>{
+ if(b.dataset.part316==='silent'&&!strategy.productivity?.rows){$('diagnosis316').click();return}
+ part316=b.dataset.part316
+ const url=new URL(location.href)
+ if(part316==='silent')url.searchParams.set('part316','silent')
+ else url.searchParams.delete('part316')
+ history.replaceState(history.state,'',url)
+ draw316()
+}
 $('filters316').onchange=draw316
 if($('code316'))$('code316').oninput=()=>{if(part316!=='silent')part316='detail';draw316()}
 $('reset316').onclick=()=>{priority316=0;for(const s of $('filters316').querySelectorAll('select'))s.selectedIndex=0;if($('code316'))$('code316').value='';draw316()}

@@ -1,5 +1,8 @@
 <div class="stock-box" data-panel31="6" hidden>
 <h3>3.1.6 · Productividad del inventario</h3>
+<p class="card"><b>¿Dónde está realmente el problema?</b>
+<a id="stock-diagnosis316" class="btn active" href="?view=markets&amp;focus=inventory&amp;year=2026&amp;month=0&amp;line=arriendo&amp;line31=all&amp;tab31=6&amp;part316=silent#inventario">Abrir diagnóstico 1–7 · Consolidado 2026</a>
+<span id="stock-banner316">Referencia del 27/12/2026 · 244 fichas con más de 180 días sin consultas ni cotizaciones. El total puede cambiar al actualizar el corte.</span></p>
 <details><summary>Generalidades · ¿Qué genera cada inmueble mientras está en vitrina?</summary>
 <p>El objetivo es distinguir falta de exposición, interés sin visita y visitas sin cierre. Incluye fichas disponibles al corte y otras con publicación o salida documentada en el período. Una ficha cuenta una vez. Los días publicados se limitan al período. La columna Vitrina usa la antigüedad del 3.1.5 en las fichas disponibles. Una ficha en arriendo exclusivo con contrato vigente permanece en el histórico. Los mixtos ocupados pueden seguir disponibles para venta. Disponibilidad no garantiza habilitación para cotizar.</p>
 <p>Consulta significa tarea vinculada, no persona única. Comercial puede cotizar una alternativa que el cliente no consultó. La promoción puede cubrir solo parte del período. Las visitas se leen del registro de la ficha. Un contrato vinculado no prueba que SKC haya cerrado el negocio.</p>
@@ -16,6 +19,7 @@
 <button type="button" data-part316="goals">Metas propuestas 2027</button>
 </div>
 <?php require __DIR__.'/inventario_calidad316.php'; ?>
+<nav class="nav31" id="stock-leadLabel316" aria-label="Diagnóstico por prioridad" hidden></nav>
 <div id="stock-filters316" class="nav31">
 <label>Fichas<select id="stock-mode316"><option value="own">Exclusivas de la línea</option><option value="mixed">Mixtas · actividad compartida</option></select></label>
 <label id="stock-stateLabel316">Estado<select id="stock-state316"><option value="">Todo el período</option><option value="on">Disponibles al corte</option><option value="off">Otras publicadas</option></select></label>
@@ -24,7 +28,7 @@
 <?php if(!empty($manager)&&empty($personalLine)): ?><label>Código<input id="stock-code316" type="search" placeholder="#"></label><?php endif ?>
 <label id="stock-caseLabel316" hidden>Situación<select id="stock-case316"><option value="">Todas</option></select></label>
 <label id="stock-bandLabel316" hidden>Días en vitrina<select id="stock-band316"><option value="">Todos</option></select></label>
-<nav class="nav31" id="stock-leadLabel316" aria-label="Diagnóstico por prioridad" hidden></nav>
+
 <button type="button" id="stock-reset316">Limpiar filtros</button>
 </div>
 <details id="stock-guide316" hidden><summary>¿Cómo se clasifica una ficha y qué debe revisar cada área?</summary>
