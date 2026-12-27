@@ -23,7 +23,7 @@ final class MarketInventory
             if(!$key)continue;
             $item=['mode'=>$u['modalidad'],'zone'=>$u['barrio']??'—','type'=>$u['tipo']??'—',
                 'leased'=>!empty($u['contrato_al_corte']),'stock'=>$u['situacion_al_corte']??null,
-                'state'=>$state,'due'=>$p['vence_revision']??null,'ok'=>$p['cotizable']??null,'why'=>$p['motivo_bloqueo']??null];
+                'validated'=>substr((string)($u['fecha_validacion']??''),0,10),'state'=>$state,'due'=>$p['vence_revision']??null,'ok'=>$p['cotizable']??null,'why'=>$p['motivo_bloqueo']??null];
             if(isset($rows[$key])&&$rows[$key]!==$item)$rows[$key]['conflict']=true;
             else $rows[$key]=$item;
         }

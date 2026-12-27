@@ -60,6 +60,17 @@ final class PromotionBoard
         return $rows;
     }
 
+    public function availabilityGoals(int $year,string $line,array $input,int $actor,int $version):void
+    {
+        if($year<2027||$actor<=0)throw new \InvalidArgumentException();
+        $values=\App\Services\InventoryAvailability::goals($line,$input);
+        $this->change(function($data)use($year,$line,$values,$actor,$version){
+            if(($data['goals313'][$year][$line]['version']??0)!==$version)throw new \RuntimeException();
+            $data['goals313'][$year][$line]=['values'=>$values,'version'=>$version+1,'actor'=>$actor,'updated'=>date('c')];
+            return $data;
+        });
+    }
+
     public function inventoryMix(string $line,array $input,int $actor,int $version):void
     {
         if(!in_array($line,['arriendo','venta'],true)||$actor<=0)throw new \InvalidArgumentException();
@@ -135,7 +146,10 @@ final class PromotionBoard
                 $data['cases'][$oldKey]['inactive']=$day;
             }else $data['cases'][$oldKey]['inactive']=$day;
         }
-        unset($scan['cases']);
+        if(!empty($scan['availability'])&&$day>='2027-01-01'){
+            $data['ledger313']=\App\Services\InventoryAvailability::track($data['ledger313']??[],$scan['availability'],$day);
+        }
+        unset($scan['cases'],$scan['availability']);
         return array_replace($data,['waiting'=>$waiting,'day'=>$day,'dirty'=>false,'stats'=>$scan,'current'=>$live]);
     }
     public const STATES=['Revisado','Contactado','Respondió','Acuerdo','Validación confirmada'];

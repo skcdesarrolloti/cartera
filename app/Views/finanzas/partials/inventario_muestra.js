@@ -26,7 +26,7 @@ window.sampleButton31=function(rows,title){
     if(flagged&&!odd(r.rate)||!String(r.code||'').includes(filter.value.trim().replace(/^#/,'')))continue
     const tr=body.insertRow()
     const reason=odd(r.rate)?'Atípico · incluido':r.rate>0?'Incluido':!(r.area>0)?'Sin área válida':!(r.amount>0)?'Sin importe válido':'Uso o amoblamiento pendiente'
-    for(const v of [r.code?'#'+r.code:'Sin código',r.zone,r.type,r.stratum||'—',num(+r.area),num(+r.amount),num(r.rate),reason])tr.insertCell().textContent=v
+    for(const v of [r.code?'#'+r.code:'Sin código',r.zone,r.type,r.stratum||'—',num(+r.area),num(+r.amount),num(r.rate),reason,r.furnished||r.furniture||'—',num(+r.privateArea),r.admin==null?'—':Number(r.admin).toLocaleString('es-CO'),r.rooms??'—'])tr.insertCell().textContent=v
     if(odd(r.rate))tr.style.background='#ffedcb'
    }
    if(!body.rows.length)body.insertRow().insertCell().textContent='Sin coincidencias'

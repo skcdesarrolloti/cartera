@@ -88,6 +88,13 @@ $periodName=$m?$months[$m].' '.$year:(string)$year;
 <p id="stock-summary" aria-live="polite"></p>
 <div hidden id="stock-validity"></div>
 <div class="stock-box" data-panel31="4" hidden>
+<h3>3.1.4 · ¿Cuánto vale la oferta anunciada?</h3>
+<p>Arriendos suma el canon mensual de ficha. Ventas suma los precios pedidos. El valor potencial anunciado no equivale al ingreso de SKC. Los mixtos participan en cada línea sin sumar canon y precio de venta.</p>
+<label>Base de valoración<select id="stock-pricebase"><option value="catalog">Inventario del corte</option>
+<?php if($windowEnd&&$windowEnd===($strategy['referenceDate']??null)&&!empty($strategy['publicNow'])): ?><option value="ready">Solo cotizables del corte actual</option><?php endif ?></select></label>
+<div id="stock-valtotals" aria-live="polite"></div>
+<details><summary>¿Qué revisar antes de usar el valor por m²?</summary>
+<p>Compare la mediana dentro del mismo barrio, tipo, rango de área, estrato, uso y amoblamiento. El promedio es sensible a los extremos. El cálculo usa el importe de la API y el área total informada. La administración se muestra aparte, sin sumarla de nuevo. Si las superficies o el precio no coinciden con Comercial, verifique la ficha antes de sugerir un ajuste.</p></details>
 <nav><a id="stock-rates" class="btn" href="?view=markets&amp;focus=demand&amp;line=<?= $sales?'venta':'arriendo' ?>&amp;year=<?= (int)$year ?>&amp;month=<?= (int)$m ?>#oferta-segmentos">Comparar por estrato, área y valor por m²</a></nav>
 <p>Pulse el CV para revisar la muestra y los precios atípicos del grupo.</p><div id="stock-values"></div>
 </div>
@@ -230,6 +237,7 @@ function render(){
 }
 for(const tab of tabs)tab.onclick=()=>{mode=tab.dataset.mode;render()};
 
+$('pricebase').onchange=render;
 $('action').onchange=render;
 $('group').onchange=render;
 if($('scenario'))$('scenario').onchange=render;

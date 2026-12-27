@@ -46,7 +46,7 @@ final class PromotionWatch
             $tickets[$line]=MarketReconciliation::pages('reportes/tickets/conversion/detalle',
                 ['tema'=>$topic,'compradores'=>1,'rol'=>'gerencia','desde'=>$from,'hasta'=>$date],'filas','id');
         }
-        return self::build($date,$p,$s['inmuebles'],$tickets);
+        return self::build($date,$p,$s['inmuebles'],$tickets)+['availability'=>MarketInventory::operational($s)];
     }
     public static function build(string $date,array $p,array $units,array $tickets):array
     {

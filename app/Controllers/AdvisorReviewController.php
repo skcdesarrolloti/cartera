@@ -196,6 +196,18 @@ final class AdvisorReviewController
                 }
             }
         }
+        if($r->method()==='POST'&&$r->post('save313')==='1'){
+            if($view!=='markets'||$r->query('focus')!=='review'||!$manager||!$mayUpdate||$personalLine||!$actor||$year<2027||!hash_equals($csrf,(string)$r->post('csrf',''))){
+                http_response_code(403);return;
+            }
+            try{
+                (new \App\Repositories\PromotionBoard($db,$area))->availabilityGoals($year,$line,(array)$r->post('goals313'),$actor,(int)$r->post('version313',-1));
+                $status313='saved';
+            }catch(\Throwable){$status313='failed';}
+            header('Location: '.$url.'?'.http_build_query(['view'=>'markets','focus'=>'review','year'=>$year,'month'=>$m,'line'=>$line,'scope'=>$line,'status313'=>$status313]).'#kpi313',true,303);
+            return;
+        }
+        $status313=$r->query('status313','');
         if($r->method()==='POST'&&$r->post('saveBenefit')==='1'){
             header('Cache-Control: no-store');
             header('Content-Type: application/json; charset=utf-8');

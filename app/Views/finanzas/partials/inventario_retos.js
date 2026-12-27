@@ -63,12 +63,25 @@ function showStrategy(rows,mode){
  const counts=(name,list)=>[name,list.length,...classes.map(k=>{const n=list.filter(r=>String(r.stratum||'Sin dato')===k).length;return n?n+' · '+pct(n,list.length):'—'})];
  if(rows.length)table('mix',['Tipo','Total',...classes].join('|'),[...groups.map(([t,l])=>counts(t,l)),counts('Total',rows)]);
  const prices=[];
+ const bases=[['rent','canon','Arriendo'],['sale','price','Venta']];
+ const isReady=(r,flag)=>{
+   const live=strategy.publicNow?.[r.ref];
+   return r[flag]&&($('pricebase').value!=='ready'||(live&&quote31(live,flag==='rent'?'arriendo':'venta')[0]==='on'));
+ };
+ const totals=$('valtotals');totals.replaceChildren();
+ for(const [flag,key,label] of bases){
+   if((flag==='rent'&&line31==='venta')||(flag==='sale'&&line31==='arriendo'))continue;
+   const selected=rows.filter(r=>isReady(r,flag)),amounts=selected.filter(r=>r[key]>0).map(r=>+r[key]);
+   const p=document.createElement('p');
+   p.textContent=label+' · '+selected.length+' inmuebles · '+amounts.length+' con importe · '+(amounts.length?cop(sum(amounts))+(flag==='rent'?' al mes':'')+' · Mediana '+cop(med(amounts)):'Sin importes verificables');
+   totals.append(p);
+ }
  const unknown=rows.filter(r=>!known(r)).length;
  if(unknown)note('quality',unknown+' de '+rows.length+' referencias sin destinación o amoblamiento confirmado. Se excluyen de comparables y alertas por m². Meta de fichas clasificadas · 100 %.');
  if(rows.length)table('quality','Destinación|Unidades|Participación|Amoblado|Sin amoblar|Parcial|Sin confirmar',by(rows,'use').map(([use,list])=>[use,list.length,pct(list.length,rows.length),...['Amoblado','Sin amoblar','Parcial','Sin confirmar'].map(f=>list.filter(r=>r.furnished===f).length)]));
  for(const [type,units] of groups)for(const [use,bucket] of by(units,'use'))for(const [furnishing,list] of by(bucket,'furnished')){
-   for(const [flag,key,label] of [['rent','canon','Arriendo'],['sale','price','Venta']]){
-     const eligible=list.filter(r=>r[flag]),valid=eligible.filter(r=>r[key]>0),values=valid.map(r=>Number(r[key]));
+   for(const [flag,key,label] of bases){
+     const eligible=list.filter(r=>isReady(r,flag)),valid=eligible.filter(r=>r[key]>0),values=valid.map(r=>Number(r[key]));
      if(!eligible.length)continue;
      const meters=valid.filter(r=>known(r)&&r.area>0).map(r=>r[key]/r.area);
      prices.push([type,label,use,furnishing,valid.length+' / '+eligible.length,cop(mean(values)),cop(med(values)),cop(med(meters)),meters.length,priceSample31(eligible,key,[label,type,use,furnishing].join(" · "),strategy)]);

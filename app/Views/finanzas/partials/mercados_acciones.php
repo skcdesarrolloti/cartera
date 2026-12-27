@@ -30,7 +30,7 @@ if(isset($notice[$taskStatus??''])):?><p role="status" class="warn"><?= $notice[
 <?php
 $controlYear=max($year,\App\Services\MarketUnmet::CONTROL_START);
 ?>
-<?php require __DIR__.'/mercados_acciones221.php'; ?>
+<?php require __DIR__.'/mercados_vigencia313.php';require __DIR__.'/mercados_acciones221.php'; ?>
 <?php if(!empty($now223)): ?>
 <details id="acciones223"><summary>2.2.3 · Estrategias por medio · <?= $h($label) ?> · <?= $year+1 ?></summary>
 <p>Referencia de <?= $h($range) ?> <?= $year ?>. Los medios provisionales requieren validación antes de asignar presupuesto.</p>
