@@ -190,13 +190,6 @@ main>.advisor-menu{overflow:visible}
    for(const [a,nav] of [[sub.querySelector('a[href$="#caracterizacion"]'),demand],
                          [sub.querySelector('a[href$="#inventario"]'),supply],[demand.lastElementChild,potential]]){
      a.setAttribute('aria-controls',nav.id);
-     a.addEventListener('click',e=>{
-       if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
-       e.preventDefault();
-       if(nav===potential)showGroups('demanda',potential.hidden);
-       else showGroups(nav.dataset.group,nav===demand&&demand.lastElementChild.hasAttribute('aria-current'));
-       if(!e.detail&&!nav.hidden)nav.firstElementChild.focus();
-     });
    }
  }
  const reveal=(bar,item)=>{if(item)bar.scrollLeft=item.offsetLeft-(bar.clientWidth-item.offsetWidth)/2};
@@ -362,7 +355,14 @@ main>.advisor-menu{overflow:visible}
    if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
    const same=a.parentNode.classList.contains('report-nav')&&!a.hasAttribute('data-route');
    const target=new URL(same?location.href:a.href);
+   // El cambio de módulo debe cargar su primer informe y sus pestañas juntos.
    if(same&&!changed())return;
+   if(menus.length&&(a.parentElement.dataset.group||a.hasAttribute('aria-controls'))){
+     const currentLine=new URL(location.href).searchParams.get('line');
+     if(['arriendo','venta'].includes(currentLine)&&target.searchParams.has('line')){
+       target.searchParams.set('line',currentLine);
+     }
+   }
    if(same){e.preventDefault();target.hash=a.hash;}
    for(const k of ['year','advisor','periodo'])target.searchParams.set(k,fields[k].value);
    if(target.searchParams.get('view')==='precios'){target.searchParams.set('advisor','0');target.searchParams.set('backAdvisor',fields.advisor.value);}
