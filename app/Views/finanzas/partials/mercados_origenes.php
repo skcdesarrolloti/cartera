@@ -20,9 +20,9 @@
 #origenes [data-output331] input{max-width:100%}
 </style>
 <nav class="nav331" aria-label="Estrategia de captación">
-<button type="button" data-group33="strategy" aria-pressed="true">3.3.1 Generalidades y estrategia de captación</button>
-<button type="button" data-group33="sources" aria-pressed="false">3.3.2 Fuentes y resultados de captación</button>
-<button type="button" data-group33="economics" aria-pressed="false">3.3.3 Productividad y rentabilidad de los canales de captación</button>
+<button type="button" data-group33="strategy" aria-pressed="true">3.3.1 Estrategia</button>
+<button type="button" data-group33="sources" aria-pressed="false">3.3.2 Fuentes y resultados</button>
+<button type="button" data-group33="economics" aria-pressed="false">3.3.3 Productividad y rentabilidad</button>
 </nav>
 <nav class="nav331" data-tabs33="strategy" aria-label="Estrategia">
 <button type="button" data-view331="guide" aria-pressed="true">Generalidades</button>
