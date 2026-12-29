@@ -101,6 +101,37 @@ function scenario333(kind,p,data,capPay){
  })
  return {...r,support,baseline,vendor,assigned,pay,x,y,breakEven,total:baseline+r.fixed+r.bonus*r.rent}
 }
+// La distribución se aplica solo al resumen. Sin escritura en la contabilidad.
+function allocate333(accounts,chosen,counts){
+ const lines=['rent','sale','mixed']
+ const sums=Object.fromEntries(lines.map(k=>[k,{income:null,cost:null}]))
+ const errors=new Map(),portions=new Map()
+ for(const [code,allocation] of chosen){
+   const a=accounts[code],shares=lines.map(k=>allocation[k]??0)
+   if(a?.amount==null){errors.set(code,'Saldo incompleto');continue}
+   if(shares.some(v=>!Number.isFinite(v)||v<0||v>100)||shares.reduce((s,v)=>s+Math.round(v*100),0)>10000){
+     errors.set(code,'Revise los porcentajes. Máximo 100 % en total.');continue
+   }
+   if(!shares.some(Boolean)){errors.set(code,'Indique la parte a incluir.');continue}
+   const kind=code.startsWith('4')?'income':'cost'
+   let share=0,allocated=0
+   lines.forEach((k,i)=>{
+     if(!shares[i])return
+     share+=Math.round(shares[i]*100)
+     const next=Math.round(a.amount*share/100)
+     sums[k][kind]=(sums[k][kind]??0)+next-allocated
+     allocated=next
+   })
+   portions.set(code,allocated/100)
+ }
+ if(errors.size)return {errors,portions,totals:null}
+ const totals=lines.map(k=>{
+   const {income,cost}=sums[k],n=counts[k]
+   return {n,cost:cost==null?null:cost/100,income:income==null?null:income/100,
+     unit:cost==null||!n?null:cost/100/n,net:income==null||cost==null?null:(income-cost)/100}
+ })
+ return {errors,portions,totals}
+}
 const econ333=root.querySelector('[data-page331=economics]')
 const find333=s=>econ333.querySelector('[data-'+s+'333]')
 const cop333=n=>n==null?'Pendiente':n.toLocaleString('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0})
@@ -149,6 +180,107 @@ function tab333(parent,headers,data){
  const body=add333(table,'tbody')
  for(const row of data){const r=add333(body,'tr');row.forEach((v,i)=>add333(r,i?'td':'th',v))}
 }
+const chosen333=new Map()
+const detail333=find333('detail')
+detail333.onchange=()=>{view332='econ-'+detail333.value;render333()}
+function summary333(block){
+ const box=find333('pyg'),period=find333('period')
+ box.replaceChildren()
+ period.textContent=block?.closest('[data-comparison331]')?.querySelector('h3')?.textContent||''
+ if(!block){period.textContent=root.querySelector('[data-output331]').textContent||'Consultando el período…';return}
+ const year=Number(block.dataset.year332),groups=JSON.parse(block.dataset.base332)
+ const accounts=JSON.parse(block.dataset.controls333||'{}')
+ const heading=block.closest('[data-comparison331]').querySelector('h3')?.textContent||''
+ period.textContent=heading.split(' · ')[0]+' · '+year+' · Empresa consolidada'
+ const fallback=block.closest('[data-comparison331]').querySelector('.warn')
+ if(fallback)period.textContent+=' · '+fallback.textContent
+ const codes=Object.keys(accounts)
+ if(!codes.length){add333(box,'p','Cuentas del P&G sin datos disponibles o restringidas a Gerencia. Puede consultar Por fuente.');return}
+ const counts={},modes={rent:'Arriendos',sale:'Ventas',mixed:'Mixtos'}
+ for(const line of Object.keys(modes))counts[line]=rows332(groups,year,line,'items').base.b.n
+ const toolbar=add333(box,'div');toolbar.className='grid333'
+ const search=add333(add333(toolbar,'label','Buscar por código o nombre'),'input')
+ search.type='search';search.placeholder='Ej. 51955505 o publicidad'
+ const options=add333(add333(toolbar,'label','Cuenta del P&G'),'select')
+ const include=add333(toolbar,'button','Incluir cuenta');include.type='button'
+ const note=add333(box,'small')
+ const list=add333(box,'div'),result=add333(box,'div')
+ result.setAttribute('aria-live','polite')
+ const name=k=>k+' · '+(accounts[k].name||'Sin descripción')
+ const plain=v=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+ function choices(){
+   const match=plain(search.value.trim())
+   options.replaceChildren(new Option('Seleccione una cuenta',''))
+   for(const k of codes)if(!chosen333.has(k)&&plain(name(k)).includes(match)){
+     const a=accounts[k]
+     const opt=new Option(name(k)+' · '+(a.amount==null?'Faltan meses '+a.missing.join(', '):cop333(a.amount)),k)
+     opt.disabled=a.amount==null;options.add(opt)
+   }
+   if(options.length===2&&!options.options[1].disabled)options.selectedIndex=1
+   include.disabled=!options.value
+   note.textContent=options.length===1?'Sin otras cuentas para esta búsqueda.':'Las cuentas con meses sin dato quedan pendientes. Puede quitar una cuenta sin modificar los registros.'
+ }
+ search.oninput=choices
+ options.onchange=()=>{include.disabled=!options.value}
+ include.onclick=()=>{
+   const k=options.value
+   if(!k||chosen333.has(k)||accounts[k].amount==null)return
+   chosen333.set(k,{});search.value='';draw()
+   list.querySelectorAll('tr:last-child input')[0]?.focus()
+ }
+ function draw(){
+   choices();list.replaceChildren();result.replaceChildren()
+   if(!chosen333.size){add333(list,'p','Incluya una cuenta para distribuir su saldo entre arriendos, ventas y mixtos.');return}
+   const wrap=add333(list,'div');wrap.className='scroll'
+   const table=add333(wrap,'table'),head=table.createTHead().insertRow(),body=table.createTBody()
+   for(const label of ['Cuenta','Saldo real',...Object.values(modes).map(m=>m+' %'),'Incluido',''])add333(head,'th',label)
+   const outputs=new Map()
+   for(const [k,allocation] of chosen333){
+     const row=body.insertRow()
+     row.insertCell().textContent=name(k);row.insertCell().textContent=cop333(accounts[k].amount)
+     const inputs=[]
+     for(const [line,label] of Object.entries(modes)){
+       const input=add333(row.insertCell(),'input')
+       input.type='number';input.min=0;input.max=100;input.step='0.01';input.placeholder='0'
+       input.setAttribute('aria-label',k+' · '+label+' %')
+       input.value=Number.isFinite(allocation[line])?allocation[line]:''
+       input.oninput=()=>{
+         allocation[line]=!input.validity.valid?NaN:input.value===''?0:input.valueAsNumber
+         calculate()
+       }
+       inputs.push(input)
+     }
+     outputs.set(k,{cell:row.insertCell(),inputs})
+     const remove=add333(row.insertCell(),'button','Quitar');remove.type='button'
+     remove.setAttribute('aria-label','Quitar '+k)
+     remove.onclick=()=>{chosen333.delete(k);draw()}
+   }
+   function calculate(){
+     result.replaceChildren()
+     const {errors,portions,totals}=allocate333(accounts,chosen333,counts)
+     for(const [k,{cell,inputs}] of outputs){
+       cell.textContent=errors.get(k)||cop333(portions.get(k))
+       cell.className=errors.has(k)?'warn':''
+       for(const i of inputs)i.setAttribute('aria-invalid',String(errors.has(k)))
+     }
+     if(chosen333.has('51955505'))add333(result,'p','51955505 incluye transporte y el 2 % informado. Cuente cada pago una sola vez.').className='intro331'
+     if(!totals){add333(result,'p','Complete la distribución para ver los resultados.');return}
+     const money=v=>v==null?'—':cop333(v)
+     const names=[...Object.values(modes),'Total asignado']
+     const sum=k=>totals.some(t=>t[k]!=null)?totals.reduce((s,t)=>s+(t[k]??0),0):null
+     const cost=sum('cost'),income=sum('income')
+     const n=totals.some(t=>t.n==null)?null:sum('n')
+     const complete=totals.every(t=>(t.income==null)===(t.cost==null))
+     totals.push({n,cost,income,unit:n&&cost!=null?cost/n:null,net:complete&&cost!=null?income-cost:null})
+     add333(result,'h4','Resultado estimado de las cuentas elegidas · COP')
+     tab333(result,[['Línea'],['Fichas','Publicaciones nuevas del período. Los mixtos se cuentan aparte.'],['Gastos'],['Por ficha','Gastos seleccionados entre fichas nuevas.'],['Ingresos'],['Resultado','Ingresos menos gastos seleccionados. Requiere ambas partes.']],
+       totals.map(({n,cost,unit,income,net},i)=>[names[i],n??'—',money(cost),money(unit),money(income),money(net)]))
+     add333(result,'small','— indica falta de asignación o de base. El total por ficha usa todas las publicaciones. El resultado total requiere ingresos y gastos en cada línea con asignación. El reparto se conserva hasta recargar.')
+   }
+   calculate()
+ }
+ draw()
+}
 function render333(){
  if(!view332.startsWith('econ-'))return
  if(view332==='econ-pilot')loadAux333()
@@ -156,7 +288,9 @@ function render333(){
  for(const el of all('[data-econ333]'))el.hidden=el.dataset.econ333!==page
  const history=find333('history')
  history.hidden=['guide','pilot'].includes(page)
+ if(page==='guide')summary333(root.querySelector('[data-base332]'))
  if(history.hidden)return
+ detail333.value=page
  const block=root.querySelector('[data-base332]'),status=find333('status'),report=find333('report')
  report.replaceChildren()
  const structure=econ333.querySelector('[data-econ333=structure]'),pivot=econ333.querySelector('[data-econ333=pivot]')
@@ -174,12 +308,6 @@ function render333(){
  if(base.b.n==null){structure.hidden=pivot.hidden=true;return}
  const book=entries333[mode]
  for(const r of rows)if(!book.has(r.id))book.set(r.id,{bonus:mode==='sale'?0:null})
- const controls=find333('controls-view')
- controls.replaceChildren()
- const labels={'51955505':'Taxis y buses · incluye el 2 % informado','51951505':'Publicidad','51051805':'Comisiones de personal','51950505':'Corretaje externo','41559501':'Comisión de administración','41559503':'Comisión de venta'}
- const codes=Object.keys(labels).filter(k=>control[k])
- if(codes.length)tab333(controls,[['Cuenta'],['Concepto'],['Real consolidado · COP','Sin reparto automático por línea o por fuente. Un corte incompleto queda pendiente.']],codes.map(k=>[k,labels[k],control[k].amount==null?'Pendiente · meses '+control[k].missing.join(', '):cop333(control[k].amount)]))
- else add333(controls,'p','Saldos de empresa pendientes o restringidos a Gerencia.')
  const src=find333('source'),fields=find333('fields'),check=find333('check')
  const selected=src.value
  src.replaceChildren();fields.replaceChildren()
@@ -191,6 +319,7 @@ function render333(){
    for(const line of Object.values(entries333))for(const v of line.values())amount+=(v.transport??0)+(v.bonus??0)
    const bound=control['51955505']?.amount
    const excess=bound!=null&&amount>bound
+   if(excess)check.parentElement.open=true
    check.className=excess?'warn':'intro331'
    check.textContent='Estimación parcial de 51955505 entre todas las modalidades · '+cop333(amount)+'. '+(excess?'Supera el saldo. Revise duplicidades y cortes antes de utilizar el resultado.':bound==null?'Control pendiente.':'Saldo por conciliar · '+cop333(bound-amount)+'.')+' Ingrese totales del grupo en COP, incluidos intentos sin cierre. Cero requiere confirmación. No incluya otra vez el 2 % en los demás rubros.'
    return excess
@@ -222,7 +351,7 @@ function render333(){
    const keys={unit:['n','l1','unit'],productivity:['n','deals','efficiency','perDeal'],profit:['fee','total','contribution','margin','roi']}[page]||[metric.value]
    const chosen=Array.from(select.querySelectorAll('input:checked'),b=>b.value)
    const list=rows.filter(r=>page!=='pivot'||!chosen.length||chosen.includes(r.id)).map(r=>({label:r.label,...costRow333(r.b.n,book.get(r.id))}))
-   add333(report,'p','Real · fichas publicadas. Estimado · costos, cierres, ingresos y ratios ingresados en Estructura de costos. Pendiente · falta soporte. El estado de una ficha no prueba un cierre propio.')
+   add333(report,'p','Real · fichas publicadas. Estimado · importes y cierres de Estructura de costos. No se suman al resumen del P&G. Pendiente · falta soporte. El estado de una ficha no prueba un cierre propio.')
    const stage=page==='pivot'&&dim.value==='stage'
    metric.disabled=stage
    const comparison=(k)=>(a,b)=>order.value==='name'?a.label.localeCompare(b.label,'es'):a[k]==null?1:b[k]==null?-1:(a[k]-b[k])*(order.value==='desc'?-1:1)

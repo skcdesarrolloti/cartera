@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict')
 const script=require('node:fs').readFileSync(__dirname+'/../app/Views/finanzas/partials/captacion333.js','utf8')
-const {costRow333,pilot333,scale333,aux333,scenario333}=new Function(script.split('const econ333=')[0]+';return {costRow333,pilot333,scale333,aux333,scenario333}')()
+const {costRow333,pilot333,scale333,aux333,scenario333,allocate333}=new Function(script.split('const econ333=')[0]+';return {costRow333,pilot333,scale333,aux333,scenario333,allocate333}')()
 const p={fixed:3000000,ops:200000,burden:52,pay:300000,saved:0,base:1600000,rate:2,extra:100,
  rentn:20,salen:4,rc:25,sc:0,fee:156500,keep:60,y1:11.27,y2:7.64,y3:0,lr:1,ls:6,saleprofit:0}
 const r=pilot333(p)
@@ -78,3 +78,18 @@ for(const invalid of [{count:21},{goal:null},{unit:-1},{price:0},{count:1.5}]){
  assert.equal(scenario333('aux',{...tasks,['support_rent6_'+k]:invalid[k]},cfg,null),null)
 }
 console.log('OK 3.3.3.6.5 funciones complementarias')
+
+const accounts={'51955505':{amount:1000},'41559503':{amount:2400},'5105':{amount:null}}
+const selection=new Map([['51955505',{rent:50,sale:35,mixed:15}],['41559503',{sale:100}]])
+const calc=()=>allocate333(accounts,selection,{rent:5,sale:7,mixed:0})
+assert.equal(calc().totals[0].unit,100)
+assert.equal(calc().totals[0].net,null)
+assert.equal(calc().totals[1].net,2050)
+assert.equal(calc().totals[2].unit,null)
+selection.set('51955505',{rent:50.01,sale:50})
+assert.equal(calc().totals,null)
+selection.delete('51955505')
+assert.equal(calc().totals[1].net,null)
+selection.set('5105',{rent:100})
+assert.equal(calc().totals,null)
+console.log('OK distribución P&G')

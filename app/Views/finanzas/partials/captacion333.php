@@ -2,9 +2,9 @@
 $pages333=['guide'=>'Generalidades','structure'=>'Estructura de costos','unit'=>'Costo por captación','productivity'=>'Productividad comercial','profit'=>'Rentabilidad por fuente','pilot'=>'Simulador financiero','pivot'=>'Tabla dinámica'];
 ?>
 <nav class="nav331" data-tabs33="economics" aria-label="Productividad y rentabilidad" hidden>
-<?php $i333=0;foreach($pages333 as $key333=>$label333): ?>
-<button type="button" data-view331="econ-<?= $key333 ?>">3.3.3.<?= ++$i333 ?> <?= $label333 ?></button>
-<?php endforeach ?>
+<button type="button" data-view331="econ-guide">Resumen y P&amp;G</button>
+<button type="button" data-view331="econ-structure">Por fuente</button>
+<button type="button" data-view331="econ-pilot">Simulador</button>
 </nav>
 <div data-page331="economics" class="origin-board" hidden>
 <style>
@@ -16,13 +16,26 @@ $pages333=['guide'=>'Generalidades','structure'=>'Estructura de costos','unit'=>
 #origenes [data-page331=economics] output{display:block;margin:12px 0}
 #origenes [data-page331=economics] button:focus-visible{outline:3px solid #bf8100}
 </style>
-<div data-econ333="guide" class="intro331">
-<b>¿Qué aporta cada fuente después de cubrir sus costos?</b>
-<p><b>Objetivo.</b> Decidir dónde invertir para conseguir los perfiles faltantes del 3.2. Compare los recursos usados para captar, promocionar, cerrar y atender el negocio con los honorarios que conserva SuCasa.</p>
-<p><b>Alcance.</b> Las fichas incluyen intentos que no terminaron en negocio. Los mixtos van aparte. Para comparar canales use los mismos meses de publicación y el mismo plazo de seguimiento. Un comprador que llegó por un portal no cambia la fuente que aportó el inmueble.</p>
-<p><b>Real</b> · Publicaciones conciliadas del 3.3.2 y saldos contables de empresa disponibles para Gerencia. <b>Estimado</b> · Cifras ingresadas y cálculos exploratorios. <b>Pendiente</b> · Falta un soporte o un vínculo verificable. Un guion indica que el indicador no tiene divisor.</p>
-<p><b>Cómo usarlo.</b> En Estructura de costos elija la fuente y complete solo los datos conocidos. Las vistas comparten la misma simulación hasta recargar. Las cifras se expresan en COP. No se guardan asientos, pagos ni metas.</p>
-<details><summary>¿Dónde se registra cada dato?</summary>Financiera conserva cuentas y nómina. Comercial registra captación, avisos, beneficiario y contrato. Los beneficios del Club PPH se gestionan en Relacionamiento. El costo de los premios debe conciliarse con sus soportes antes de incluirlo. Las campañas y el control operativo de fachada siguen en Mercado y publicidad.</details>
+<style>
+#origenes [data-pyg333] input{padding:8px;border:1px solid #afc9dc;border-radius:6px;max-width:100%}
+#origenes [data-pyg333] input[type=number]{width:82px}
+#origenes [data-pyg333] button{color:#144863;background:#eef5fa;border:1px solid #c7dae7;padding:8px 12px;border-radius:7px;cursor:pointer}
+#origenes [data-pyg333] .grid333{align-items:end}
+#origenes [data-pyg333] .grid333 label:nth-child(2){grid-column:span 2}
+#origenes [data-pyg333] button:disabled{opacity:.55;cursor:default}
+#origenes [data-pyg333] th{white-space:nowrap}
+#origenes [data-pyg333] [aria-invalid=true]{border:2px solid #ad3024}
+@media(max-width:760px){#origenes [data-pyg333] .grid333 label:nth-child(2){grid-column:auto}}
+</style>
+<div data-econ333="guide">
+<h3>3.3.3.1 · Resumen de costos e ingresos</h3>
+<p data-period333></p>
+<div data-pyg333></div>
+<details class="intro331"><summary>¿Cómo se interpreta el resultado?</summary>
+<p>Elija cuentas de detalle del P&amp;G del período cerrado. Distribuya solo la parte que corresponde a captación. Los porcentajes de arriendo, venta y mixtos suman como máximo 100 % por cuenta. El resto queda fuera. Un campo vacío no asigna saldo.</p>
+<p>El saldo contable es real. La distribución es una estimación. El costo por ficha divide los gastos elegidos entre las nuevas publicaciones de la modalidad, incluidas las que no cerraron. Ingresos menos gastos es el resultado parcial de la selección, no la utilidad de los contratos captados en ese período.</p>
+<p>En 51955505, separe los desplazamientos y el 2 % según sus soportes. No incluya el mismo incentivo en otra cuenta. Los datos manuales por fuente y el simulador son análisis independientes. Cambiar la selección no modifica el P&amp;G. Al recargar se restablece la consulta.</p>
+</details>
 </div>
 <div data-history333 hidden>
 <nav class="nav331" aria-label="Modalidad de costos">
@@ -30,11 +43,14 @@ $pages333=['guide'=>'Generalidades','structure'=>'Estructura de costos','unit'=>
 <button type="button" data-mode331="<?= $op333 ?>"><?= $name333 ?></button>
 <?php endforeach ?>
 </nav>
+<div class="grid333"><label>Detalle por fuente<select data-detail333>
+<?php foreach(array_values($pages333) as $idx333=>$text333): if(in_array($idx333,[0,5],true))continue; ?>
+<option value="<?= array_keys($pages333)[$idx333] ?>">3.3.3.<?= $idx333+1 ?> <?= $text333 ?></option>
+<?php endforeach ?>
+</select></label></div>
 <p data-status333></p>
 <div data-econ333="structure" hidden>
-<div class="intro331"><b>Control de empresa · 51955505 Taxis y buses</b>
-<p>Esta cuenta reúne desplazamientos y el incentivo de primer arriendo según Gerencia. Separe los conceptos con sus comprobantes. Nunca sume el saldo completo al 2 % ni vuelva a cargar el pago en nómina. La clasificación laboral requiere revisión de Nómina.</p>
-<div data-controls-view333></div>
+<div class="intro331">Distribución manual por fuente en COP. Ingrese solo importes atribuibles a esa fuente. Se conserva al cambiar de vista hasta recargar. No se suma al resumen del P&amp;G.
 <details><summary>¿Qué incluye cada nivel?</summary>
 <p><b>1. Captación.</b> Prospección, personal asignado, premios del Club, transporte de captación e incentivo del primer arriendo. Incluya los intentos fallidos. El 2 % se calcula una sola vez sobre canon y administración sin IVA, únicamente cuando aplica. Verifique beneficiario, contrato anterior y pagos previos.</p>
 <p><b>2. Promoción.</b> Instalación, retoques, pauta y portales para anunciar el inmueble. Clasifique campañas para conseguir propietarios en captación.</p>
@@ -44,7 +60,7 @@ $pages333=['guide'=>'Generalidades','structure'=>'Estructura de costos','unit'=>
 </details></div>
 <div class="grid333"><label>Fuente de captación<select data-source333></select></label></div>
 <div data-fields333 class="grid333"></div>
-<output data-check333></output>
+<details><summary>Conciliar transporte y 2 % · 51955505</summary><output data-check333></output></details>
 </div>
 <div data-econ333="pivot" hidden>
 <div class="grid333">

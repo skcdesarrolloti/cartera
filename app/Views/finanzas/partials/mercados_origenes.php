@@ -135,7 +135,7 @@
    for(const p of all('[data-page331]'))p.hidden=p.dataset.page331!==(economics?'economics':sources?'compare':view332)
    for(const p of all('[data-extra332]'))p.hidden=p.dataset.extra332!==view332
    filter()
-   if(sources||view332==='plan'||(economics&&!['econ-guide','econ-pilot'].includes(view332)))compare(view332==='plan',false,false)
+   if(sources||view332==='plan'||(economics&&view332!=='econ-pilot'))compare(view332==='plan',false,false)
  }
 })()
 </script>

@@ -16,15 +16,26 @@ final class CaptureCosts333
     {
         if($cut<1||$month>$cut)return [];
         $out=[];
-        foreach(['51955505','51951505','51051805','51950505','41559501','41559503'] as $code){
+        // La lectura de indicadores ya filtra el perfil y retira cuentas padre.
+        $period=$month?[$month]:range(1,$cut);
+        $codes=[];
+        foreach($period as $i){
+            foreach($source[$year][$i]??[] as $code=>$row){
+                if(!preg_match('/^[4567][0-9]*$/D',(string)$code))continue;
+                $codes[$code]=trim((string)($row['name']??''));
+            }
+        }
+        ksort($codes,SORT_STRING);
+        foreach($codes as $code=>$name){
+            $code=(string)$code;
             $values=BudgetPreviousActualService::summarize($source,$year,$code)['months'];
             $sum=0;
             $missing=[];
-            foreach(range($month?:1,$month?:$cut) as $i){
+            foreach($period as $i){
                 if($values[$i]===null)$missing[]=$i;
                 else $sum+=$values[$i];
             }
-            $out[$code]=['amount'=>$missing?null:round($sum,2),'missing'=>$missing];
+            $out[$code]=['name'=>$name,'amount'=>$missing?null:round($sum,2),'missing'=>$missing];
         }
         return $out;
     }
