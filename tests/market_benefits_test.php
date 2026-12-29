@@ -11,4 +11,6 @@ foreach([$update,['actors'=>[]],['actors'=>['Otro']],['state'=>'Activo'],['start
     try{MarketBenefits::save($rows,$bad+$input,1);throw new Exception('Validación');}
     catch(InvalidArgumentException){}
 }
+$combo=MarketBenefits::save([],['actors'=>['Porteros','Captadores externos','Porteros']]+$input,1);
+if(reset($combo)['actors']!==['Porteros','Captadores externos'])throw new Exception('Beneficio compartido');
 echo "OK beneficios\n";

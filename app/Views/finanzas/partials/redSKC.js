@@ -43,6 +43,7 @@ function preview(){
  q('[data-selected]').textContent='Actores · '+(r.actors.length||'Todos')
  el(p,'b',topic+' · '+label(r))
  const cats=r.actors.length?r.actors:actors.map(c=>c.value),info=[]
+ if(r.actors.includes('18'))info.push('Captadores externos · Falta vincular al aliado con cada ficha. No sumar afiliaciones del Club PPH ni funcionarios internos.')
  if(cats.includes('1')){
   const s=red[topic],a=r.values.Tipo?s?.tipos.find(x=>x[0].toLowerCase()===r.values.Tipo.toLowerCase())?.[1]:s?.n
   info.push('Llamadas de '+topic+(r.values.Tipo?' · '+r.values.Tipo:'')+' · '+fmt(a))

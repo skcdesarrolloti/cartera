@@ -51,4 +51,6 @@ checkOrigins($window::window(2028,0,new DateTimeImmutable('2028-01-15 12:00'))==
 checkOrigins($window::window(2028,0,new DateTimeImmutable('2028-06-10 12:00'))===[2028,5,true]);
 checkOrigins($window::window(2028,6,new DateTimeImmutable('2028-06-10 12:00'))===[2028,5,false]);
 checkOrigins($window::months(['por_procedencia_por_mes'=>[['categoria'=>'Por ruta','month'=>2,'total'=>4],['categoria'=>'Ruta','month'=>2,'total'=>8]]],0,3)[2]['Por ruta']===4);
+$months=App\Services\CaptureStrategy331::months(['por_procedencia_por_mes'=>[['month'=>2,'categoria'=>'Club PPH','total'=>3]]],0,2);
+checkOrigins($months[1]['Aviso']===0&&$months[2]['Club PPH']===3&&$months[2]['Captadores']===0);
 echo "Procedencias y alcance individual OK\n";

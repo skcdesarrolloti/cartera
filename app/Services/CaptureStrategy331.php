@@ -4,7 +4,7 @@ namespace App\Services;
 
 final class CaptureStrategy331
 {
-    public const CHANNELS=['Por ruta','Captadores','Referido propietario'];
+    public const CHANNELS=['Por ruta','Captadores','Referido propietario','Club PPH','Aviso'];
 
     public static function window(int $year,int $month,\DateTimeImmutable $today):array
     {

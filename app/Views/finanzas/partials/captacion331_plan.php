@@ -22,6 +22,7 @@ $x=$counts331($a['items'],$key);$z=$counts331($b['items'],$key);
 $down=0;foreach($b['months'] as $i=>$row)if($row[$key]<$a['months'][$i][$key])++$down; ?>
 <tr><th><?= $key ?></th><td><?= $x ?></td><td><?= $z ?></td><td><?= Plan331::delta($x,$z) ?></td><td><?= $down ?> de <?= count($b['months']) ?></td></tr>
 <?php endforeach ?></tbody></table></div>
+<p>«Aviso» cuenta fichas cuya procedencia se registró así. Para revisar instalaciones y retoques consulte Mercado y publicidad → Avisos en fachada → Gestión de avisos. Club PPH conserva su procedencia propia. Un cero indica que no hubo fichas registradas en esa fuente.</p>
 <details><summary>¿Cuándo cambió cada fuente? · Detalle mensual</summary>
 <p>Cada par muestra <?= $before ?> → <?= $yr ?> por fecha de publicación. Un mes con menos captaciones cuenta como caída, independientemente de su tamaño.</p>
 <div class="scroll"><table><thead><tr><th>Mes</th><?php foreach(Plan331::CHANNELS as $key): ?><th><?= $key ?></th><?php endforeach ?></tr></thead>
@@ -42,11 +43,11 @@ $refs=static fn($group)=>array_sum(array_map(static fn($key)=>$group['items'][$k
 $other=static fn($g)=>$g['totals'][0]-array_sum(array_map(static fn($key)=>$g['items'][$key][0]??0,Plan331::CHANNELS));
 $fall=[];foreach(Plan331::CHANNELS as $key)if($counts331($a['items'],$key)>$counts331($b['items'],$key))$fall[]=$key;
 ?>
-<p>Referido sin subtipo · <?= $counts331($a['items'],'Referido') ?> → <?= $counts331($b['items'],'Referido') ?>. Referidos de las tres categorías · <?= $refs($a) ?> → <?= $refs($b) ?>. Resto de fuentes fuera de las tres filas del cuadro · <?= $other($a) ?> → <?= $other($b) ?>.</p>
+<p>Referido sin subtipo · <?= $counts331($a['items'],'Referido') ?> → <?= $counts331($b['items'],'Referido') ?>. Referidos de las tres categorías · <?= $refs($a) ?> → <?= $refs($b) ?>. Resto de fuentes fuera del cuadro · <?= $other($a) ?> → <?= $other($b) ?>.</p>
 <?php if($counts331($a['items'],'Ruta')||$counts331($b['items'],'Ruta')): ?><p>Existe otra etiqueta «Ruta» · <?= $counts331($a['items'],'Ruta') ?> → <?= $counts331($b['items'],'Ruta') ?>. Valide su equivalencia antes de sumar.</p><?php endif ?>
 <p><?= $counts331($b['items'],'Referido propietario')<$counts331($a['items'],'Referido propietario')&&$counts331($b['items'],'Referido')>$counts331($a['items'],'Referido')?'El aumento de referidos genéricos podría ocultar parte de la caída de propietarios. Compruebe el subtipo original.':'La evolución de los referidos genéricos no permite atribuir una reclasificación.' ?> Las publicaciones miden resultados registrados. Para separar el efecto de la gestión del registro se necesita el historial del origen por ficha y la actividad previa.</p>
 <b>Prioridades para <?= max($selected331,$yr+1) ?></b>
-<p><?= $fall?'Revisar primero las fuentes que disminuyeron · '.implode(', ',$fall).'.':'Ninguna de las tres fuentes disminuyó. Compruebe calidad y continuidad.' ?></p>
+<p><?= $fall?'Revisar primero las fuentes que disminuyeron · '.implode(', ',$fall).'.':'Ninguna de las fuentes disminuyó. Compruebe calidad y continuidad.' ?></p>
 <p>Por ruta · Compare recorridos realizados, oportunidades y publicaciones. Captadores · Revise asignaciones activas y precaptaciones que llegaron a publicación. Propietarios · Verifique el referente original y su subtipo en Llamadas. <?= $mode==='sale'?'Compruebe mandato y autorización de venta.':($mode==='rent'?'Confirme disponibilidad y canon.':'Conserve una sola ficha por inmueble.') ?></p>
 </div></div>
 <?php endforeach ?>

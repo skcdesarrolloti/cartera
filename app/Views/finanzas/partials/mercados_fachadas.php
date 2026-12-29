@@ -44,6 +44,8 @@ if($fa['live'])foreach($fa['rows'] as $fr)if($fr['ads'])$faCounts[$fr['name']]=$
 </div>
 <div data-fa hidden>
 <h3>¿Qué avisos requieren revisión?</h3>
+<p><b>Nuevos por colocar · <?= $fa['live']?array_sum(array_column($fa['rows'],'new')):'Sin corte' ?></b> · <b>Retoques vencidos · <?= $fa['live']?array_sum(array_column($fa['rows'],'late')):'Sin corte' ?></b></p>
+<p>Revise los nuevos antes de programar la ruta. Confirme autorización, responsable y fecha de instalación. Este saldo solo cubre los avisos registrados.</p>
 <p>Primero se muestran las incidencias. La ruta del aviso puede diferir de la del barrio. La instalación y el retoque se registran en el Dashboard Comercial.</p>
 <div class="filters"><select aria-label="Estado del aviso"><option value="">Todos los avisos</option><option value="sin |catálogo|verificar">Asignación por revisar</option><option value="vencid">Vencidos</option><option value="nuevo">Nuevos</option><option value="alerta|vencer">Por vencer</option></select><input placeholder="Código o barrio" aria-label="Código o barrio"></div>
 <div class="result"></div>
@@ -78,7 +80,7 @@ if($fa['live'])foreach($fa['rows'] as $fr)if($fr['ads'])$faCounts[$fr['name']]=$
 <script>
 (()=>{
  const root=document.getElementById('facades'), panels=[...root.querySelectorAll('[data-fa]')], buttons=[...root.querySelectorAll('nav button')]
- const d=<?= json_encode($fa,JSON_HEX_TAG|JSON_HEX_AMP|JSON_INVALID_UTF8_SUBSTITUTE) ?>, labels={ads:'Avisos',new:'Nuevos',late:'Vencidos',calls:'Llamadas',search:'Búsquedas',won:'Con cierre'}
+ const d=<?= json_encode($fa,JSON_HEX_TAG|JSON_HEX_AMP|JSON_INVALID_UTF8_SUBSTITUTE) ?>, labels={ads:'Avisos',new:'Nuevos por colocar',late:'Vencidos',calls:'Llamadas',search:'Búsquedas',won:'Con cierre'}
  const norm=x=>String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
  function el(p,t,x){const a=document.createElement(t);if(x!=null)a.textContent=x;p.append(a);return a}
  function table(i,head,body){
@@ -92,7 +94,7 @@ if($fa['live'])foreach($fa['rows'] as $fr)if($fr['ads'])$faCounts[$fr['name']]=$
  const value=(rows,k)=>(k==='calls'?d.calls:['won','search'].includes(k)?d.demand:d.live)?rows.reduce((s,r)=>s+r[k],0):'—'
  const pct=(a,b)=>b>0?(a*100/b).toLocaleString('es-CO',{maximumFractionDigits:1})+' %':'—'
  const catalog=d.rows.filter(r=>/^R\d+$|^Sin ruta$/.test(r.route)&&!r.name.includes(' o '))
- for(const k of ['ads','late','calls','search','won']){
+ for(const k of ['ads','new','late','calls','search','won']){
    const card=el(root.querySelector('#faTotals'),'div',labels[k]);card.className='card';el(card,'b',value(d.rows,k))
  }
  const inputs=i=>[...panels[i].querySelectorAll('select,input')]

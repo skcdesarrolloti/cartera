@@ -51,6 +51,9 @@
 <button type="button" data-mode331="sale">Ventas</button>
 <button type="button" data-mode331="mixed">Mixtos</button>
 </nav>
+<div class="intro331"><b>Captador de inmuebles · Cargo interno</b>
+<p>0 ocupantes · Vacante según Gerencia al 29/12/2026. Este dato corresponde al último reporte manual de personal y es independiente del período de captaciones.</p>
+<details><summary>¿Conviene volver a cubrir el cargo?</summary><p>Compare durante un piloto las necesidades del 3.2 atendidas, las fichas cotizables adicionales y el margen de negocios propios frente al costo total del puesto. Registre por separado los aportes de terceros y del Club PPH. Falta el historial de ocupación para atribuir resultados al cargo por año.</p></details></div>
 <div data-agents331 aria-live="polite" class="origin-board"></div>
 </div>
 <div data-page331="detail" hidden>

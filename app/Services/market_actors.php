@@ -16,4 +16,5 @@ return [
 ['Nuevos codeudores','Primera alta de garantía','Solo con permiso independiente','Alta del período'],
 ['Nuevas copropiedades','Primera alta de convenio','Alianza','Alta del período'],
 ['Porteros','Club PPH · cargo Portero','Referir','Lugar de trabajo'],
-['Asesores frecuentes','Llamadas y referidos','Alianza externa','Rol y frecuencia por validar']];
+['Asesores frecuentes','Llamadas y referidos','Alianza externa','Rol y frecuencia por validar'],
+['Captadores externos','Tarea de captación y aporte verificado','Acercar inmuebles al inventario','Identidad del tercero y vínculo con la ficha']];

@@ -31,8 +31,9 @@ $redTabs=['Generalidades','Actores y segmentos','Cobertura e influencia geográf
 <div class="gridRed" data-totals></div>
 </div>
 <div data-panel hidden>
-<h3>17 segmentos de Mercadeo</h3>
+<h3><?= count($redActors) ?> segmentos de Mercadeo</h3>
 <p>El origen indica dónde verificar el vínculo. «Nuevo» es la primera alta del período. Las copropiedades se cuentan separadamente de sus representantes. Los conteos únicos por actor esperan el cruce de la API.</p>
+<details><summary>¿Cómo distinguir al captador externo?</summary><p>Es el aliado que aporta un inmueble con vínculo comprobado. Un asesor frecuente o un portero puede cumplir también ese rol. Conserve una sola persona con sus roles y una fuente principal por aporte. La afiliación al Club PPH por sí sola no demuestra una captación.</p></details>
 <?php $pt(['Actor','Fuente de referencia','Posible colaboración','Evidencia a revisar'],array_map(static fn($i,$r)=>[($i+1).'. '.$r[0],...array_slice($r,1)],array_keys($redActors),$redActors)); ?>
 </div>
 <div data-panel hidden>
