@@ -165,7 +165,7 @@ function brief326(r){
      const note=dialog.querySelector('[data-need4]')
      const key=v=>String(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s/g,'')
      let count=0
-     for(const row of dialog.querySelectorAll('tbody tr')){
+     for(const row of dialog.querySelectorAll('#legacy41 tbody tr')){
        const x=row.dataset
        row.hidden=!(x.op4===op.value&&key(x.zone4)===key(d.zone)&&key(x.type4)===key(d.type)
          &&(!d.min4||+x.price4>=+d.min4)&&(!d.max4||+x.price4<+d.max4)
@@ -174,7 +174,9 @@ function brief326(r){
      }
      note.hidden=false
      note.textContent=[op.value,d.zone,d.type,d.stratum,d.price].join(' · ')+'. '+
-       (count?'Referencias parciales en la muestra: '+count+'. Validar estrato o uso, área, presupuesto, administración, disponibilidad y exclusividad. No descuentan cupos del 3.2.':'Sin coincidencias en la muestra limitada. El barrio puede tener oferta. Consulte las diez fuentes desde 4. Competencia.')
+       (count?'Referencias parciales en la muestra: '+count+'. Validar estrato o uso, área, presupuesto, administración, disponibilidad y exclusividad. No descuentan cupos del 3.2.':'Sin coincidencias en la muestra limitada. El barrio puede tener oferta. Consulte el corte mensual desde 4. Competencia.')
+     dialog.querySelector('#panel41').hidden=true
+     dialog.querySelector('#legacy41').hidden=false
      dialog.showModal();dialog.scrollTop=0
    }
    const link=document.createElement('a');link.href=u;link.className='btn';link.textContent='5.4 Preparar segmento'

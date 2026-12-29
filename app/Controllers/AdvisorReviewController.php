@@ -185,6 +185,19 @@ final class AdvisorReviewController
         }
         $m=(int)$r->query('month',$r->query('periodo',0));
         if($r->query('month')===null&&$r->query('periodo')===null&&in_array($view,['month','markets'],true))$m=StrategicObjectivesService::closedMonth($year);
+        if($r->query('competition41')==='1'){
+            if($view!=='markets'||!$mayUpdate||$personalLine||$r->method()!=='GET'){http_response_code(403);return;}
+            $cuts=[];
+            foreach(glob(dirname(__DIR__).'/Data/competencia/????-??-??.json') ?: [] as $file){
+                $date=basename($file,'.json');
+                $cuts[substr($date,0,7)]=['date'=>$date,'rows'=>json_decode(file_get_contents($file),true,512,JSON_THROW_ON_ERROR)];
+            }
+            krsort($cuts);
+            header('Cache-Control: private, no-store');
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(array_values($cuts),JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);
+            return;
+        }
         if($r->query('historico322')==='1'){
             if($view!=='markets'||!$manager||!$mayUpdate||$personalLine||$r->method()!=='GET'){http_response_code(403);return;}
             header('Cache-Control: private, no-store');

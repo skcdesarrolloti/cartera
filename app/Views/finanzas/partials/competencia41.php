@@ -1,0 +1,54 @@
+<style>
+#competition-scope [hidden]{display:none!important}
+#competition-scope{white-space:normal;text-align:left;font-weight:400;line-height:1.45;overflow:auto}
+#competition-scope h2{margin:0}
+#panel41 .bar41{display:flex;flex-wrap:wrap;align-items:end;gap:8px;margin:12px 0}
+#panel41 label{font-weight:600;font-size:.9rem;flex:1 1 145px;min-width:0}
+#panel41 select,#panel41 button{display:block;width:100%;font:inherit;border:1px solid #bfd6e3;background:white;color:#123d5c;border-radius:7px;padding:9px;cursor:pointer}
+#panel41 button{width:auto;background:#edf5f8;font-weight:600}
+#panel41 button[aria-pressed=true]{background:#006f68;color:white}
+#panel41 .grid41{overflow:auto;max-height:43vh}
+#panel41 thead th{position:sticky;top:0}
+#panel41 td:nth-child(n+2),#panel41 th:nth-child(n+2){text-align:right;font-variant-numeric:tabular-nums}
+#panel41 small{display:block;color:#48637b}
+#panel41 .light41{display:inline-block;padding:3px 8px;border-radius:6px;font-size:.87rem;font-weight:600}
+#panel41 .l0{background:#edf0f4;color:#455466}
+#panel41 .l1{background:#fce4e2;color:#902520}
+#panel41 .l2{background:#fff0c4;color:#704900}
+#panel41 .l3{background:#d5f4ea;color:#075747}
+#panel41 [role=status]{padding:10px;background:#edf7f7;border-left:3px solid #008479}
+</style>
+<section id="panel41">
+<h3>4.1 Presencia inmobiliaria en Cartagena</h3>
+<div class="bar41" id="op41">
+<button type="button">Arriendos</button><button type="button">Ventas</button>
+</div>
+<div class="bar41" id="tabs41">
+<button type="button">Generalidades</button><button type="button">Por inmobiliaria</button>
+<button type="button">Por barrio</button><button type="button">Precios por m²</button>
+<button type="button">Histórico mensual</button>
+</div>
+<div id="guide41" hidden>
+<p><b>Objetivo.</b> Ubicar quién ofrece el tipo de inmueble que SuCasa necesita en cada barrio. Use los perfiles del 3.2 para elegir barrio, tipo y operación. Confirme la vigencia antes de decidir una captación.</p>
+<p><b>Selección.</b> Seguimos 15 firmas y una adicional por el empate de Cartagena Inmuebles SAS y OG Realty Partners en 263 anuncios en el directorio de Aptología. La selección inicial es independiente de los códigos observados en cada corte.</p>
+<p><b>Alcance.</b> Son publicaciones observadas en catálogos y muestras indexadas. Una propiedad anunciada por dos firmas puede aparecer en ambas. Una ficha mixta cuenta una vez en cada línea. Sin observar significa que la muestra no permite confirmar existencias.</p>
+<p><b>Seguimiento.</b> Cada mes se incorpora un corte fechado de fuentes públicas o autorizadas. El selector es independiente del período contable. No se suman meses ni se reconstruyen meses sin evidencia. Revise si cambió la cobertura antes de interpretar una variación.</p>
+</div>
+<div id="filters41" class="bar41">
+<label>Corte de Competencia<select id="cut41"></select></label>
+<label>Barrio<select id="zone41"></select></label>
+<label>Tipo de inmueble<select id="type41"></select></label>
+<label>Inmobiliaria<select id="firm41"></select></label>
+<button type="button" id="clear41">Limpiar filtros</button>
+</div>
+<p role="status" id="summary41">Cargando cortes…</p>
+<div id="results41">
+<p id="hint41"></p>
+<div class="grid41"><table id="table41"></table></div>
+<details><summary>¿Cómo se calculan la participación, el precio y el semáforo?</summary>
+<p>Participación observada = códigos distintos de la firma ÷ códigos de todas las firmas para el mismo corte, operación, barrio y tipo. Al filtrar una firma se conserva la base. En «Por barrio» la base es cada barrio. Sin firma seleccionada se muestra quién lidera, incluidos empates.</p>
+<p>El precio es la mediana de los precios publicados en COP divididos individualmente por su área en m². En arriendos corresponde al canon anunciado mensual. Faltantes, moneda no verificable y datos en revisión quedan fuera del precio. No se ajusta por administración, amoblamiento o estado. El precio publicado no demuestra un cierre.</p>
+<p>El semáforo indica cantidad de referencias con precio y área dentro de cada grupo. Gris sin datos, rojo 1–2, amarillo 3–4 y verde desde 5. Es un criterio orientativo de muestra. Incluso en verde, contraste las características antes de valorar.</p>
+</details>
+</div>
+</section>

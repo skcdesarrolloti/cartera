@@ -1,7 +1,7 @@
 <style>
 .advisor-menu #open-competition{background:transparent;border:none;color:#496179;padding:9px 2px;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer}
 .advisor-menu #open-competition:hover{color:#00776d}
-#competition-scope{width:min(900px,88vw);box-sizing:border-box;max-height:82vh;border:1px solid #c7dfec;border-radius:14px;color:#153d5b;padding:24px;line-height:1.5;white-space:normal}
+#competition-scope{width:min(1190px,94vw);box-sizing:border-box;max-height:82vh;border:1px solid #c7dfec;border-radius:14px;color:#153d5b;padding:24px;line-height:1.5;white-space:normal}
 #competition-scope::backdrop{background:#102f4966}
 #competition-scope li{margin:8px 0}
 #competition-scope table{width:100%;border-collapse:collapse;font-size:.93rem;white-space:normal}
@@ -11,8 +11,9 @@
 </style>
 <dialog id="competition-scope" aria-labelledby="competition-title">
 <h2 id="competition-title">4. Competencia</h2>
-<h3>4.1 Inmobiliarias de referencia en Cartagena</h3>
-<p>Buscamos dónde hay oferta para los perfiles que le faltan a SuCasa. Elegimos diez firmas por su presencia pública en vivienda, comercio o captación local. La selección inicial no mide cuota de mercado.</p>
+<?php require __DIR__.'/competencia41.php'; ?>
+<div id="legacy41" hidden>
+<h3>3.2 · Referencias de contraste por perfil</h3>
 <p data-need4 hidden style="background:#eef8f7;padding:12px"></p>
 <p><small>Revisión del 29/12/2026 · Muestra manual de publicaciones y servicios. Los precios son de oferta. Verifique vigencia y condiciones en la fuente.</small></p>
 <?php
@@ -40,6 +41,7 @@ $urls4=["https://www.araujoysegovia.com/consignar/arriendo/cartagena/","https://
 <tr hidden data-extra4 data-op4="arriendo" data-zone4="Mamonal" data-type4="Oficina" data-price4="3872000" data-level4="4">
 <td><a target="_blank" rel="noopener noreferrer" href="https://asesorarinmobiliaria.com/inmueble/oficina-en-arriendo-en-mamonal-cartagena_9511156/">Asesorar</a></td><td>Arriendo · Oficina · Mamonal · #9511156 · $3.872.000</td><td>Separar administración de $289.000 y verificar área útil y uso.</td></tr>
 </tbody></table>
+</div>
 <details><summary>Cómo ampliar la comparación y usar el 3.2</summary>
 <ul>
 <li><strong>4.1 Selección.</strong> Presencia local, cobertura y coincidencia con nuestros mercados prioritarios.</li>
@@ -56,11 +58,5 @@ $urls4=["https://www.araujoysegovia.com/consignar/arriendo/cartagena/","https://
 <button type="button" class="btn" id="close-competition">Volver</button>
 </dialog>
 <script>
-(()=>{
- const scope=document.getElementById('competition-scope')
- document.getElementById('open-competition').onclick=()=>{scope.querySelector('[data-need4]').hidden=true
-   for(const row of scope.querySelectorAll('tbody tr'))row.hidden=row.hasAttribute('data-extra4')
-   scope.showModal();scope.scrollTop=0}
- document.getElementById('close-competition').onclick=()=>scope.close()
-})()
+<?php readfile(__DIR__.'/competencia41.js'); ?>
 </script>
