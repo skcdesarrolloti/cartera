@@ -54,11 +54,24 @@
 </nav>
 <div class="intro331"><b>Captador de inmuebles · Cargo interno</b>
 <p>0 ocupantes · Vacante según Gerencia al 29/12/2026. Este dato corresponde al último reporte manual de personal y es independiente del período de captaciones.</p>
-<details><summary>¿Conviene volver a cubrir el cargo?</summary><p>Compare durante un piloto las necesidades del 3.2 atendidas, las fichas cotizables adicionales y el margen de negocios propios frente al costo total del puesto. Registre por separado los aportes de terceros y del Club PPH. Falta el historial de ocupación para atribuir resultados al cargo por año.</p></details></div>
+<p>Evalúe su costo en Club PPH y avisos en fachada.</p></div>
 <div data-agents331 aria-live="polite" class="origin-board"></div>
 </div>
 <div data-page331="field" hidden>
 <div data-field331 aria-live="polite" class="origin-board"></div>
+<div class="intro331" data-pilot331>
+<h4>Decisión de Gerencia · ¿Se justifica recuperar el cargo?</h4>
+<p>Pruebe durante 90 días con un responsable identificado. Priorice aliados del Club con vínculo vigente y perfiles faltantes del 3.2. El equipo operativo conserva la instalación y el retoque. Compare con rutas similares sin intervención, antes y después, y verifique cada negocio adicional.</p>
+<details><summary>Simular el punto de equilibrio del piloto</summary>
+<p>Use el costo total del piloto, incluidos desplazamientos y prestaciones. Para cada negocio propio use el margen que queda a SuCasa después de sus costos variables, sin descontar dos veces el costo del cargo. Use el mismo horizonte de ingresos y costos.</p>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px">
+<?php foreach(['cost'=>'Costo total del piloto en COP','rent'=>'Margen por arriendo en COP','sale'=>'Margen por venta en COP','nr'=>'Arriendos adicionales','ns'=>'Ventas adicionales'] as $k=>$label): ?>
+<label><?= $label ?><input type="number" min="0" step="1" style="display:block;width:100%;box-sizing:border-box" data-cost331="<?= $k ?>" placeholder="<?= in_array($k,['nr','ns'])?'0':'Por definir' ?>"></label>
+<?php endforeach ?>
+</div>
+<p aria-live="polite" data-balance331>Ingrese el costo y al menos un margen. La simulación no modifica metas ni presupuestos.</p>
+</details>
+</div>
 </div>
 <div data-page331="detail" hidden>
 <?php $originCompany=true;$originMonth=$m;require __DIR__.'/captaciones_panel.php'; ?>
@@ -80,6 +93,31 @@
    for(const b of all('[data-mode331]'))b.setAttribute('aria-pressed',String(b.dataset.mode331===mode))
    for(const p of all('[data-line331]'))p.hidden=p.dataset.line331!==mode
  }
+ function pilot331(){
+   const panel=root.querySelector('[data-pilot331]'),out=panel.querySelector('[data-balance331]')
+   const fmt=n=>n.toLocaleString('es-CO')
+   panel.oninput=()=>{
+     const vals={}
+     for(const input of panel.querySelectorAll('[data-cost331]')){
+       const n=Number(input.value)
+       if(!input.validity.valid||!Number.isSafeInteger(n)||n<0){out.textContent='Ingrese valores enteros sin negativos.';return}
+       vals[input.dataset.cost331]=n
+     }
+     const {cost,rent,sale,nr,ns}=vals
+     if(!cost||!(rent||sale)){out.textContent='Ingrese el costo total y al menos un margen positivo.';return}
+     const lines=[]
+     if(rent)lines.push('Solo arriendo · '+fmt(Math.ceil(cost/rent))+' negocios')
+     if(sale)lines.push('Solo venta · '+fmt(Math.ceil(cost/sale))+' negocios')
+     if(nr&&!rent||ns&&!sale)lines.push('Falta el margen de una línea con negocios.')
+     else if(!Number.isSafeInteger(nr*rent+ns*sale))lines.push('Revise los valores ingresados.')
+     else {
+       const net=nr*rent+ns*sale-cost
+       lines.push(net===0?'Punto de equilibrio':(net>0?'Excedente':'Faltante')+' del piloto · $'+fmt(Math.abs(net))+' COP')
+     }
+     out.textContent=lines.join('  /  ')
+   }
+ }
+ pilot331()
  async function compare(plan,agents,field){
    const output=root.querySelector(field?'[data-field331]':agents?'[data-agents331]':plan?'[data-plan331]':'[data-output331]')
    if(output.dataset.loaded)return
