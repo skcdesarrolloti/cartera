@@ -15,7 +15,7 @@
 <tr><td>Antes de vencer</td><td class="wrap">Usar la alerta vigente del 3.1.3 en cualquier etapa. Solicitar confirmación antes del plazo de Comercial.</td><td class="wrap">Comprobar nueva validación y habilitación. Escalar al consultor si no responde.</td></tr>
 </tbody></table></div>
 <p><strong>Una sola comunicación.</strong> Agrupe los hitos coincidentes y ambas modalidades de un mixto. Revise el historial antes de contactar. Respete permisos y bajas. Detenga la gestión al retirar o cerrar la oferta correspondiente. Financiera prepara el informe y solo Comercial gestiona el envío autorizado. Este calendario es una guía operativa sin envíos automáticos.</p>
-<a href="<?= $h(str_replace('#acciones-mercadeo','&actions=reports#acciones-mercadeo',$link313('demand',$line,'acciones-mercadeo'))) ?>">Informes a propietarios · PDF</a> ·
+<a href="<?= $h(str_replace('#relacionamiento','&rel=8#relacionamiento',$link313('relaciones',$line,'relacionamiento'))) ?>">Informes a propietarios · PDF</a> ·
 <a href="<?= $h($link313('review',$line,'kpi313')) ?>">Metas de comunicación</a> ·
 <a href="<?= $h(str_replace('#inventario','&tab31=5#inventario',$link313('inventory',$line,'inventario'))) ?>">Consultar antigüedad y rotación</a>
 <?php $rules322=($pilotBoard['rules']??[])+\App\Services\PromotionWatch::rules(); ?>

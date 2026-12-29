@@ -1,15 +1,45 @@
 <section id="acciones-mercadeo" hidden>
+<style>
+#acciones-mercadeo .owner-tabs{display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid #ccddea;padding-bottom:12px;margin-bottom:16px}
+#acciones-mercadeo .owner-tabs :is(button,a){background:#eaf2f8;color:#17456a;border:none;border-radius:7px;padding:10px 15px;font:inherit;cursor:pointer;text-decoration:none}
+#acciones-mercadeo .owner-tabs [aria-pressed=true]{background:#00746a;color:white}
+</style>
 <h2>Acciones de Mercadeo</h2>
 <nav class="owner-tabs" aria-label="Apartados de Acciones de Mercadeo">
 <button type="button" id="action-strategy" aria-pressed="true">Estrategias y tareas</button>
 <a href="?view=markets&amp;focus=promotion&amp;year=<?= $year ?>&amp;month=<?= $m ?>&amp;line=<?= $line ?>">Revisión diaria</a>
-<button type="button" id="action-reports" aria-pressed="false">Informes a propietarios · PDF</button>
 <button type="button" id="action-club" aria-pressed="false" aria-controls="club-plan">Club PPH · Actualización de datos</button>
-<button type="button" id="action-benefits" aria-pressed="false" aria-controls="benefit-plan">Beneficios por actor</button>
 </nav>
-<div id="benefit-plan" hidden><?php require __DIR__.'/mercados_beneficios.php'; ?></div>
 <div id="club-plan" hidden><?php require __DIR__.'/mercados_club.php'; ?></div>
-<?php require __DIR__.'/mercados_informes_propietarios.php'; ?>
+<script>
+(()=>{
+ const select=id=>{
+   const club=id==='club'
+   document.getElementById('club-plan').hidden=!club
+   document.getElementById('action-strategies').hidden=club
+   for(const key of ['strategy','club'])document.getElementById('action-'+key).setAttribute('aria-pressed',String(id===key))
+   const field=document.getElementById('club-action')
+   field.disabled=!club
+ }
+ const field=document.createElement('input');field.type='hidden';field.id='club-action';field.name='actions';field.value='club';document.getElementById('advisor-year').append(field)
+ function loadAction(){
+   const url=new URL(location.href),id=url.searchParams.get('actions')
+   if(['reports','benefits'].includes(id)&&['','#acciones-mercadeo'].includes(url.hash)){
+     url.search=new URLSearchParams({view:'markets',focus:'relaciones',rel:id==='reports'?8:5,line:'<?= $line ?>',year:<?= (int)$year ?>,month:<?= (int)$m ?>})
+     url.hash='relacionamiento';location.replace(url);return
+   }
+   select(id==='club'&&['','#acciones-mercadeo'].includes(url.hash)?'club':'strategy')
+ }
+ for(const key of ['strategy','club'])document.getElementById('action-'+key).onclick=()=>{
+   const url=new URL(location.href)
+   if(key==='club')url.searchParams.set('actions',key);else url.searchParams.delete('actions')
+   url.hash='acciones-mercadeo';history.replaceState(history.state,'',url);select(key)
+ }
+ document.addEventListener('DOMContentLoaded',loadAction)
+ window.addEventListener('hashchange',loadAction)
+})()
+</script>
+<a href="?view=markets&amp;focus=relaciones&amp;rel=8&amp;year=<?= $year ?>&amp;month=<?= $m ?>&amp;line=<?= $line ?>#relacionamiento">5.8 Informes a propietarios · PDF</a>
 <div id="action-strategies">
 <h3><?= $label ?> · <?= $h($range) ?> <?= $year ?></h3>
 <nav aria-label="Línea de acciones">

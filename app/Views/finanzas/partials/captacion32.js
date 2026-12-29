@@ -156,6 +156,19 @@ function brief326(r){
  add('p',d.hits+(op.value==='venta'?' tareas':' búsquedas')+' en '+d.ads+' anuncios. Base del cálculo · '+d.model+'.')
  add('p',d.exits?d.exits+' salidas compatibles sin retorno. Medianas de ficha · '+fmt324(d.area)+' m² · '+fmt324(d.rate)+' COP/m² · '+fmt324(d.time)+' días. El guion indica dato pendiente.':'Sin salidas compatibles para orientar área y rotación.')
  add('p',(d.group==='Comercio'?'Confirmar uso permitido, área útil, frente y acceso.':'Confirmar área, habitaciones, amoblamiento y parqueadero.')+(op.value==='venta'?' Validar forma de pago y presupuesto.':' Validar canon, administración y fecha de ocupación.'))
+ const relation=document.getElementById('relationships-link'),dialog=document.getElementById('competition-scope')
+ if(relation&&dialog){
+   const u=new URL(relation.href)
+   for(const [k,v] of Object.entries({rel:4,line:op.value,zone32:d.zone,type32:d.type,level32:d.stratum,price32:d.price}))u.searchParams.set(k,v)
+   const lookup=document.createElement('button');lookup.type='button';lookup.textContent='4. Competencia · cruce previsto'
+   lookup.onclick=()=>{
+     const note=dialog.querySelector('[data-need4]')
+     note.hidden=false;note.textContent=[op.value,d.zone,d.type,d.stratum,d.price].join(' · ')+'. Pendiente conectar anuncios autorizados y verificar disponibilidad.'
+     dialog.showModal()
+   }
+   const link=document.createElement('a');link.href=u;link.className='btn';link.textContent='5.4 Preparar segmento'
+   target.append(lookup,' ',link,' ')
+ }
  const close=document.createElement('button');close.type='button';close.textContent='Cerrar detalle';close.onclick=()=>target.hidden=true;target.append(close)
  target.scrollIntoView({block:'center'})
 }

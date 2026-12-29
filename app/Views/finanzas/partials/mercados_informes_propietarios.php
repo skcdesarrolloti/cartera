@@ -1,8 +1,5 @@
 <?php $ownerToday=(new DateTimeImmutable('today',new DateTimeZone('America/Bogota')))->format('Y-m-d'); ?>
 <style>
-#acciones-mercadeo .owner-tabs{display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid #ccddea;padding-bottom:12px;margin-bottom:16px}
-#acciones-mercadeo .owner-tabs :is(button,a){background:#eaf2f8;color:#17456a;border:none;border-radius:7px;padding:10px 15px;font:inherit;cursor:pointer;text-decoration:none}
-#acciones-mercadeo .owner-tabs [aria-pressed=true]{background:#00746a;color:white}
 #owner-report [hidden],#owner-report[hidden],#action-strategies[hidden]{display:none!important}
 #owner-report :is(input,select,textarea){width:100%;min-width:0;padding:9px;border:1px solid #b1c8da;border-radius:6px;font:inherit;box-sizing:border-box}
 #owner-report .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:12px;margin:12px 0}
@@ -19,7 +16,7 @@
 <div id="owner-report" hidden data-csrf="<?= $h($csrf??'') ?>" data-day="<?= $ownerToday ?>">
 <h3>Informes a propietarios · Por vencer y vencidos</h3>
 <div data-report-market="promocion"></div>
-<p>Consulta del día · <?= $ownerToday ?> · Todas las modalidades. El período de estrategias se conserva al volver. No se envían mensajes ni se modifican inmuebles.</p>
+<p>Consulta del día · <?= $ownerToday ?> · Todas las modalidades. El período de relacionamiento se conserva al volver. No se envían mensajes ni se modifican inmuebles.</p>
 <p><b>Revisión obligatoria de Mercadeo.</b> Comprueba los datos y aprueba el informe en el Panel Comercial antes del envío. Solo ese panel puede contactar al propietario y programar la revisión a los 15 días.</p>
 <p><a class="download" href="https://sucasainmobiliaria.com.co/dashboard-comercial/public/index.php?tab=inmuebles&amp;property_subtab=avisos_propietario">Abrir Avisos a propietarios en Comercial</a></p>
 <details><summary>¿Cómo pasar de la promoción a una ficha actualizada?</summary>

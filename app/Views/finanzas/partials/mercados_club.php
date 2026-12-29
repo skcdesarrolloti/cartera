@@ -30,7 +30,7 @@ $clubLink='?view=markets&year=2027&month=0&line='.($line==='venta'?'venta':'arri
 <p><b>Piloto 2027 · 30 días desde la aprobación</b> · En preparación, sin envíos. La base de revisión es común a ambas líneas.</p>
 <div class="note"><b>¿Qué gana el aliado?</b>
 <p>Validar su vínculo y elegir un beneficio que le sirva. Por ejemplo, una guía para comparar opciones de vivienda según su presupuesto. La actualización y el acceso al beneficio son independientes del permiso para recibir publicidad.</p>
-<button type="button" onclick="document.getElementById('action-benefits').click()">Revisar beneficios por actor</button></div>
+<a href="<?= $h($clubLink.'&focus=relaciones&rel=5#relacionamiento') ?>">5.5 Revisar beneficios por actor</a></div>
 <h3>Meta de cierre · Revisar las <?= $clubBase ?> fichas</h3>
 <p>Mercadeo valida el beneficio, los recursos y el plazo de entrega antes de iniciar. Las fichas pendientes de revisión no equivalen a destinatarios autorizados.</p>
 <div class="blocks">
@@ -48,7 +48,7 @@ $clubLink='?view=markets&year=2027&month=0&line='.($line==='venta'?'venta':'arri
 <p>Ante una negativa, registrar y tramitar la restricción en Comercial. Respetar los permisos y exclusiones antes de cualquier contacto. No convertir una actualización en una autorización de publicidad.</p>
 </details>
 <a class="btn" href="<?= $h($clubLink.'&focus=review#kpi-club') ?>">Ver metas y cuatro KPI del área</a>
-<a href="<?= $h($clubLink.'&focus=portals&portalTab=red#mercado-canales') ?>">Consultar Red de relaciones</a>
+<a href="<?= $h($clubLink.'&focus=relaciones&rel=2#relacionamiento') ?>">Consultar Red de relaciones</a>
 <?php else: ?>
 <p><b>2027 · Piloto único de 30 días · Empresa</b> · Se evalúa una vez para ambas líneas. Las metas son propuestas del piloto, sin puntos adicionales en Compensación.</p>
 <p class="note"><b>Resultado pendiente de la API de Comercial.</b> Falta el registro de revisiones por ficha, tiempo efectivo y validación de aliados únicos. Sin evidencia no se asigna cero ni se califica al funcionario.</p>

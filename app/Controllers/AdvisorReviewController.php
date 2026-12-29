@@ -472,14 +472,19 @@ final class AdvisorReviewController
         }
         $demandOnly=$view==='markets'&&$r->method()==='GET'&&$r->query('focus')==='demand'&&$r->query('portalPdf')===null;
         $legacyPortal=$r->query('focus')==='portal-history';
-        $portalOnly=$view==='markets'&&$r->method()==='GET'&&$r->query('focus')==='portals'&&$r->query('portalPdf')===null;
+        $relationships=$r->query('focus')==='relaciones'||($r->query('focus')==='portals'&&$r->query('portalTab')==='red');
+        $portalOnly=$view==='markets'&&$r->method()==='GET'&&($relationships||$r->query('focus')==='portals')&&$r->query('portalPdf')===null;
         if($portalOnly){
             if(!$mayUpdate||$personalLine){http_response_code(403);return;}
             header('Cache-Control: private, no-store');
-            $portalTab=$r->query('portalTab','origen');
+            $portalTab=$relationships?'red':$r->query('portalTab','origen');
             if(!is_string($portalTab)||!isset(\App\Services\MarketPortals::TABS[$portalTab])){http_response_code(400);return;}
             $portalCursor=max(0,(int)$r->query('cursor',0));
             $portalErrors=$r->query('errors')==='1';
+            if($relationships){
+                try{$benefitRows=(new \App\Repositories\PromotionBoard($db,$area))->read()['benefits']??[];}
+                catch(\Throwable){unset($benefitRows);}
+            }
             if($portalTab==='fachadas')ReportReadSteps::begin($area,false,!$m);
             $portalReport=\App\Services\MarketPortals::allowed($portalTab,\App\Services\MarketPortals::canInspect($auth))
                 ?\App\Services\MarketPortals::load($portalTab,$year,$m,$sales,$portalCursor,$portalErrors)

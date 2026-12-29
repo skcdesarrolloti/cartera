@@ -27,7 +27,7 @@ foreach($modules as $key=>$label){
 <?php if(isset($qualityKpi)): ?><input type="hidden" name="kpiInfo" value="1"><?php endif ?>
 <?php if(isset($listingQuality)||isset($qualityKpi)): ?><input type="hidden" name="qualityInfo" value="1"><?php endif ?>
 <?php if(!empty($portalOnly)): ?>
-<input type="hidden" name="focus" value="portals"><input type="hidden" name="portalTab" value="<?= $h($portalTab) ?>">
+<input type="hidden" name="focus" value="<?= !empty($relationships)?'relaciones':'portals' ?>"><input type="hidden" name="portalTab" value="<?= $h($portalTab) ?>">
 <?php if($portalErrors): ?><input type="hidden" name="errors" value="1"><?php endif ?>
 <?php endif ?>
 <?php if(!empty($teamTiming)):?><input type="hidden" name="timing" value="1"><?php endif ?>
@@ -105,12 +105,12 @@ if($workArea==='month'){
         'oferta'=>['Oferta',[
             '3.1 Caracterización y gestión del inventario'=>$tabs['3. Oferta'],
             '3.2 Necesidades de captación'=>$markets.'#objetivo-oferta',
-            '3.3 Captación, referidos y fidelización'=>$markets.'#origenes',
+            '3.3 Estrategia de captación y crecimiento del inventario'=>$markets.'#origenes',
             '3.4 Valoración y preparación del inmueble'=>(!empty($inventoryOnly)?'':$to('markets').'&focus=inventory').'#valor-oferta'
         ]]
     ];
     $tabs['Mercado y publicidad']=$view==='marketing'&&$year!==2027?'#historico':$markets.'#mercado-canales';
-    if(!empty($portalOnly))$tabs['Mercado y publicidad']='#mercado-canales';
+    if(!empty($portalOnly)&&empty($relationships))$tabs['Mercado y publicidad']='#mercado-canales';
     elseif(!empty($mayUpdate)&&$view==='markets'&&empty($legacyPortal))
         $tabs['Mercado y publicidad']=$to('markets').'&focus=portals#mercado-canales';
     $tabs['Acciones de Mercadeo']=(isset($previousTrend)?'':$to('markets').'&focus=demand&trend=1').'#acciones-mercadeo';
@@ -133,6 +133,9 @@ foreach($tabs as $label=>$dest):?>
 <a <?= str_starts_with($dest,'#')?'':'data-route' ?> href="<?= $h($dest) ?>"><?= $h($label) ?></a>
 <?php if($label==='3. Oferta'&&!empty($marketGroups)): ?>
 <button type="button" id="open-competition" aria-haspopup="dialog" aria-controls="competition-scope">4. Competencia</button>
+<?php if(!empty($mayUpdate)&&empty($personalLine)): ?>
+<a id="relationships-link" <?= !empty($relationships)?'':'data-route' ?> href="<?= $h((!empty($relationships)?'':$to('markets').'&focus=relaciones').'#relacionamiento') ?>">5. Relacionamiento y fidelización</a>
+<?php endif ?>
 <?php endif ?>
 <?php endforeach ?>
 </nav>
@@ -256,6 +259,7 @@ main>.advisor-menu{overflow:visible}
      acciones322:'acciones-mercadeo',kpi322:'revision-mercadeo',acciones315:'acciones-mercadeo',kpi314:'revision-mercadeo',acciones314:'acciones-mercadeo',kpi316:'revision-mercadeo',kpi313:'revision-mercadeo',acciones313:'acciones-mercadeo','kpi-club':'revision-mercadeo',pilot24:'revision-mercadeo',campaigns24:'acciones-mercadeo',control23:'revision-mercadeo','kpi-piloto':'revision-mercadeo','presupuesto-portales':'objetivos-mercadeo',invisible:'objetivo-oferta',estrategia:'objetivo-oferta','historico-demanda':'objetivo-oferta',
      portales:'mercado-canales',cupos:'mercado-canales',necesidades:'seguimiento',acuerdos:'seguimiento',solicitudes:'seguimiento'
    });
+   if(document.getElementById('relacionamiento')&&key==='mercado-canales')aliases[key]='relacionamiento';
    const mapped=aliases[key]||key;
    if(key==='acciones322'&&document.getElementById('acciones315'))document.getElementById('acciones315').open=true;
    if(['kpi316','kpi322'].includes(key)&&document.getElementById('kpi313'))document.getElementById('kpi313').open=true;

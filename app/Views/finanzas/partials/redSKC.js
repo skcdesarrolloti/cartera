@@ -114,5 +114,15 @@ for(const a of all('[data-network-source]'))a.addEventListener('networkReport',e
  a.textContent=(club?'Llamadas y Club PPH':'Orígenes')+' · '+(d.future?'Período futuro':(d.time||'Corte pendiente')+(missing.length?' · Pendiente '+missing.join(', '):''))
  draw()
 })
+const profile=new URL(location.href).searchParams
+if(profile.get('zone32')&&profile.get('type32')){
+ const level=profile.get('level32')||'',purpose=level.toLowerCase()==='comercial'?'Comercio':''
+ for(const [k,value] of Object.entries({'Finalidad':'Captar',Barrio:profile.get('zone32'),Tipo:profile.get('type32'),Estrato:/^[1-6]$/.test(level)?level:'',Destinación:purpose,[topic==='Venta'?'Precio en millones COP':'Canon en millones COP']:profile.get('price32')})){
+   if(!value)continue
+   const select=fields[k],v=value.slice(0,160)
+   if(![...select.options].some(o=>o.value===v))select.add(new Option(v,v))
+   select.value=v
+ }
+}
 list();draw()
 })()

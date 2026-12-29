@@ -27,7 +27,7 @@ foreach([2026,2027] as $year){
                 throw new Exception('Falta el consolidado o el período anual');
             if(str_contains($html,'class="module-row"')||str_contains($html,'aria-label="Informes comerciales"')||!str_contains($html,'value="2837"'))throw new Exception('Selector');
             if(in_array($view,['markets','marketing'],true)){
-                foreach(['2.1 Caracterización de la demanda','3.1 Caracterización y gestión del inventario','3.2 Necesidades de captación','3.3 Captación, referidos y fidelización','Mercado y publicidad','Plan y seguimiento'] as $title)
+                foreach(['2.1 Caracterización de la demanda','3.1 Caracterización y gestión del inventario','3.2 Necesidades de captación','3.3 Estrategia de captación y crecimiento del inventario','Mercado y publicidad','Plan y seguimiento'] as $title)
                     if(!str_contains($html,'>'.$title.'</a>'))throw new Exception('Mercados · '.$title);
             }
             if($view==='month'){

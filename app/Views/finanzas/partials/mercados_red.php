@@ -19,7 +19,7 @@ $redTabs=['Generalidades','Actores y segmentos','Cobertura e influencia geográf
 #redSKC summary{cursor:pointer;color:#006d66;font-weight:bold}
 </style>
 <h3>Red de relaciones y oportunidades comerciales · <?= $opTitle ?> · <?= $m?sprintf('%02d / %d',$m,$year):$year ?></h3>
-<nav aria-label="Red de relaciones"><?php foreach($redTabs as $iRed=>$nameRed): ?><button type="button" data-red-tab="<?= $iRed ?>" aria-pressed="<?= $iRed?'false':'true' ?>"><?= ($iRed+1).'. '.$nameRed ?></button><?php endforeach ?></nav>
+<nav aria-label="Red de relaciones"><?php foreach($redTabs as $iRed=>$nameRed): ?><button type="button" data-red-tab="<?= $iRed ?>" aria-pressed="<?= $iRed?'false':'true' ?>"><?= $nameRed ?></button><?php endforeach ?></nav>
 <div data-report-market="red" data-network-source="red">Consultando Llamadas y Club PPH…</div>
 <div data-report-market="origenes" data-network-source="origenes">Consultando orígenes…</div>
 <div data-panel>
@@ -27,7 +27,7 @@ $redTabs=['Generalidades','Actores y segmentos','Cobertura e influencia geográf
 <p>Empiece por la necesidad de SKC. Para captar un apartamento en Parque Heredia, distinga a quien busca allí de quien conoce el conjunto o tiene una propiedad. Compruebe el vínculo antes de proponer una campaña.</p>
 <b>Cómo interpretar el alcance</b>
 <p>Una persona puede llamar varias veces y tener varios roles. Las afiliaciones son de toda la empresa. Las llamadas se muestran por motivo y los casos por origen. Las cifras no se suman.</p>
-<details><summary>¿Cómo usar las siete consultas?</summary>Elija los actores, revise el territorio y prepare un segmento. Consulte las señales de reactivación y valide permisos y cobertura. Las campañas se gestionan en Acciones de Mercadeo. Aquí no se envían mensajes.</details></div>
+<details><summary>¿Cómo usar la red de relaciones?</summary>Elija los actores, revise el territorio y prepare un segmento. Consulte las señales de reactivación y valide permisos y cobertura. Las campañas se gestionan en Acciones de Mercadeo. Aquí no se envían mensajes.</details></div>
 <div class="gridRed" data-totals></div>
 </div>
 <div data-panel hidden>

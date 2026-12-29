@@ -128,7 +128,7 @@ $periodName=$m?$months[$m].' '.$year:(string)$year;
 <h3 id="stock-now"></h3>
 <p>La cotización requiere habilitación de Comercial y disponibilidad en el corte actual. Un contrato vigente excluye el arriendo, pero permite evaluar la venta de un mixto. El consolidado cuenta una referencia una sola vez si se puede ofrecer en alguna línea.</p>
 <p id="stock-ready"></p><p id="stock-reasons"></p>
-<nav><a class="btn" id="stock-reports313" href="?view=markets&amp;focus=demand&amp;trend=1&amp;actions=reports&amp;year=<?= (int)$year ?>&amp;month=<?= (int)$m ?>&amp;line=<?= $sales?'venta':'arriendo' ?>#acciones-mercadeo">Revisar informes a propietarios · PDF</a>
+<nav><a class="btn" id="stock-reports313" href="?view=markets&amp;focus=relaciones&amp;rel=8&amp;year=<?= (int)$year ?>&amp;month=<?= (int)$m ?>&amp;line=<?= $sales?'venta':'arriendo' ?>#relacionamiento">Revisar informes a propietarios · PDF</a>
 <a href="https://sucasainmobiliaria.com.co/dashboard-comercial/public/index.php?tab=inmuebles&amp;property_subtab=avisos_propietario">Aprobación y respuestas en Comercial</a></nav>
 <details id="stock-directory"><summary>Consultar inmuebles y motivos por código</summary>
 <label>Estado<select id="stock-state"><option value="off">Bloqueados</option><option value="check">Por confirmar</option><option value="alerta">Por vencer</option><option value="on">Cotizables</option><option value="">Todos</option></select></label>
@@ -149,7 +149,7 @@ $periodName=$m?$months[$m].' '.$year:(string)$year;
 <p>Separe canon y administración. Distinga precios anunciados de negocios propios confirmados. Si faltan referencias equivalentes, solicite una revisión. El promedio del barrio por sí solo no permite recomendar un ajuste.</p></details>
 <nav><a href="#inventario">3.1 Composición y valor del período</a>
 <a href="https://sucasainmobiliaria.com.co/dashboard-comercial/public/index.php?tab=calculadora_mercado">Calculadora de mercado · Comercial</a>
-<a href="?view=markets&amp;focus=demand&amp;trend=1&amp;actions=reports&amp;year=<?= (int)$year ?>&amp;month=<?= (int)$m ?>&amp;line=<?= $sales?'venta':'arriendo' ?>#acciones-mercadeo">Informes a propietarios · Acciones</a></nav>
+<a href="?view=markets&amp;focus=relaciones&amp;rel=8&amp;year=<?= (int)$year ?>&amp;month=<?= (int)$m ?>&amp;line=<?= $sales?'venta':'arriendo' ?>#relacionamiento">Informes a propietarios · 5.8</a></nav>
 <?php if($live):?>
 <p><b>Corte operativo del <?= $h($live['date']) ?> · Todas las modalidades.</b> Independiente de la selección histórica de <?= $h($periodName) ?>.</p>
 <details class="stock-box"><summary>Diagnóstico de la oferta actual · <?= $h($live['date']) ?> · Empresa</summary>

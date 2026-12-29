@@ -115,35 +115,7 @@
    }catch(err){store.clear();el('status').textContent=err.message+' Puedes preparar por código.'}
    finally{syncing=false;draw()}
  }
- function select(id){
-   const reports=id==='reports',club=id==='club'
-   root.hidden=!reports
-   document.getElementById('club-plan').hidden=!club
-   document.getElementById('benefit-plan').hidden=id!=='benefits'
-   document.getElementById('action-strategies').hidden=reports||club||id==='benefits'
-   for(const key of ['reports','strategy','club','benefits'])document.getElementById('action-'+key).setAttribute('aria-pressed',String(key===id))
-   const year=document.getElementById('advisor-year')
-   if(year){
-     let input=year.querySelector('input[name="actions"]')
-     if(!input){input=document.createElement('input');input.type='hidden';input.name='actions';year.append(input)}
-     input.value=id;input.disabled=id==='strategy'
-   }
-   if(reports&&!loaded)sync()
- }
- for(const id of ['reports','strategy','club','benefits'])document.getElementById('action-'+id).onclick=()=>{
-   const url=new URL(location.href)
-   if(id==='strategy')url.searchParams.delete('actions')
-   else url.searchParams.set('actions',id)
-   url.hash='acciones-mercadeo'
-   history.replaceState(history.state,'',url)
-   select(id)
- }
- function selectAction(){
-   const id=new URL(location.href).searchParams.get('actions')
-   select(location.hash==='#campaigns24'?'strategy':['club','reports','benefits'].includes(id)?id:'strategy')
- }
- document.addEventListener('DOMContentLoaded',selectAction)
- window.addEventListener('hashchange',()=>{if(['#acciones-mercadeo','#campaigns24'].includes(location.hash))selectAction()})
+ root.addEventListener('owner-open',()=>{root.hidden=false;if(!loaded)sync()})
  if(el('save'))el('save').onclick=async()=>{
    const b=el('save');b.disabled=true
    try{
