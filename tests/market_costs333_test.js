@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict')
 const script=require('node:fs').readFileSync(__dirname+'/../app/Views/finanzas/partials/captacion333.js','utf8')
-const {costRow333,pilot333,scale333,aux333}=new Function(script.split('const econ333=')[0]+';return {costRow333,pilot333,scale333,aux333}')()
+const {costRow333,pilot333,scale333,aux333,scenario333}=new Function(script.split('const econ333=')[0]+';return {costRow333,pilot333,scale333,aux333,scenario333}')()
 const p={fixed:3000000,ops:200000,burden:52,pay:300000,saved:0,base:1600000,rate:2,extra:100,
  rentn:20,salen:4,rc:25,sc:0,fee:156500,keep:60,y1:11.27,y2:7.64,y3:0,lr:1,ls:6,saleprofit:0}
 const r=pilot333(p)
@@ -37,3 +37,20 @@ const aux={config:{umbral_avisos:90,factor_seguridad:2,factor_prestacional:1,val
 assert.deepEqual(aux333(aux,'avisos',97.8,337),{threshold:90,compliance:108.66,rate:2525.2525,total:851010.09})
 assert.equal(aux333(null,'avisos',97.8,337),null)
 assert.equal(aux333(aux,'avisos',null,337),null)
+
+const cfg={config:{...aux.config,umbral_precaptaciones:100,valor_transporte_precaptaciones:400},
+ avisos:[{desde:100,hasta:104.99,ajuste:1,valor_unitario:2500}],
+ precaptaciones:[{desde:100,hasta:104.99,ajuste:0.92,valor_unitario:370.37}]}
+const inputs={...p,volume:200,price:3000,part:100,pre:40,ar:90,pr:100,rentn:8,salen:0,extra:0}
+const sim=k=>scenario333(k,inputs,cfg,300000)
+assert.equal(sim('external').total,600000)
+assert.equal(sim('aux').vendor,0)
+assert.equal(sim('aux').pay,514814.82)
+assert.deepEqual(sim('aux').breakEven,[28,15,12])
+assert.equal(sim('mixed').vendor,300000)
+assert.equal(sim('mixed').assigned,100)
+assert.equal(sim('cap').total,4256000)
+assert.equal(scenario333('mixed',{...inputs,part:201},cfg),null)
+assert.equal(scenario333('aux',inputs,null),null)
+assert.equal(scenario333('cap',inputs,cfg,null),null)
+console.log('OK escenarios')

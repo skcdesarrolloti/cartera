@@ -48,6 +48,31 @@ function pilot333(p){
  return {rent,sale,annual,bonus,fixed,rentNet,saleNet,net:rentNet+saleNet-fixed,flow,recovery,
    minRent:minimum(annual*p.rc/100,saleNet),minSale:minimum(p.saleprofit*p.sc/100,rentNet)}
 }
+function scenario333(kind,p,data,capPay){
+ const external=kind==='external',cap=kind==='cap'
+ const assigned=external||cap?0:kind==='aux'?p.volume:p.part
+ if(p.volume==null||p.price==null||assigned==null||assigned>p.volume||assigned<0||
+    (kind==='mixed'&&(assigned===0||assigned===p.volume)))return null
+ const baseline=p.volume*p.price, vendor=(p.volume-assigned)*p.price
+ if(external)return {baseline,vendor,assigned,pay:0,total:baseline}
+ let pay=capPay,x,y
+ if(!cap){
+   x=aux333(data,'avisos',p.ar,assigned)
+   y=aux333(data,'precaptaciones',p.pr,p.pre)
+   if(!x||!y)return null
+   pay=x.total+y.total
+ }
+ if(pay==null)return null
+ const params={...p,pay,saved:baseline-vendor}
+ const r=pilot333(params)
+ const unit=pilot333({...params,rentn:1,salen:0})
+ const breakEven=[11,23,35].map(i=>{
+   const gain=unit.flow[i].net+(i+1)*unit.fixed
+   const gap=(i+1)*r.fixed-r.flow[i].sales
+   return gap<=0?0:gain>0?Math.ceil(gap/gain-1e-10):null
+ })
+ return {...r,baseline,vendor,assigned,pay,x,y,breakEven,total:baseline+r.fixed+r.bonus*r.rent}
+}
 const econ333=root.querySelector('[data-page331=economics]')
 const find333=s=>econ333.querySelector('[data-'+s+'333]')
 const cop333=n=>n==null?'Pendiente':n.toLocaleString('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0})
@@ -189,6 +214,12 @@ function setup333(){
  const p={},specs={},fields=k=>q('[data-fields6="'+k+'"]')
  const profile=q('[data-profile6]'),retry=q('[data-retry6]')
  const year=Number(sim.dataset.year6)
+ const scenario=q('[data-case6]'),summary=q('[data-summary6]')
+ const cases={external:'Proveedor externo',aux:'Auxiliar de planta',cap:'Captador y proveedor',mixed:'Combinado'}
+ let current='aux'
+ const settings={aux:{},cap:{rentn:20,salen:4,due:20,timely:19,extra:100},mixed:{}}
+ const selected=()=>current==='cap'?profile.value:'aux'
+
  const out=[...sim.querySelectorAll('[data-result6]')]
  const profiles={
    cap:[['Precaptaciones',4],['Captaciones',52],['Oferta inmobiliaria',9],['Colocaciones en pesos',5],['Número de negocios',5],['Vinculados Club PPH',5],['Actualizaciones · umbral 85 %',10],['Tareas · umbral 85 %',5],['Avisos nuevos · umbral 90 %',5]],
@@ -210,18 +241,22 @@ function setup333(){
      const head=document.createElement('span');head.append(el.parentElement.firstChild,b);el.before(head,box)
    })
  }
+ addFields('vendor',[
+ ['volume','Retoques mensuales del servicio',200,10000,'Misma carga para todos. Referencia aproximada de 2026.'],
+ ['price','Tarifa externa por retoque',3000,1e8,'Tarifa actual del proveedor. Valide la tarifa histórica por fecha.']])
+ addFields('split',[['part','Retoques asumidos por el auxiliar',100,10000,'Entre uno y el volumen total menos uno. El proveedor atiende el resto.']])
  addFields('rent',[
  ['fee','Honorario mensual sin IVA',156500,1e10,'Mediana del honorario calculado por contrato. Excluye el dinero del propietario.'],
  ['keep','Margen retenido (%)',60,100,'Supuesto de contribución después del servicio, antes de contratar.'],
  ...[11.27,7.64,0].map((x,i)=>['y'+(i+1),'Meses efectivos · año '+(i+1),x,12,'Meses promedio aportados en este año, entre 0 y 12. Incluya los contratos que ya terminaron con cero meses.'])])
  addFields('sale',[['saleprofit','Aporte por venta propia',0,1e11,'Valor adicional que conserva SuCasa por venta. El escenario inicial no anticipa ventas.']])
  addFields('activity',[
- ['rentn','Captaciones de arriendo',20,10000,'Por mes, con ficha validada y disponible.'],
+ ['rentn','Captaciones de arriendo',8,10000,'Por mes, con ficha validada y disponible.'],
  ['rc','Conversión arriendo (%)',25,100,'Proporción de captaciones que produce un arriendo adicional.'],
- ['salen','Captaciones de venta',4,10000,'Por mes, excluya las fichas mixtas ya registradas.'],
+ ['salen','Captaciones de venta',0,10000,'Por mes, excluya las fichas mixtas ya registradas.'],
  ['sc','Conversión venta (%)',0,100,'Proporción que culmina en venta propia.'],
- ['due','Avisos nuevos exigibles',20,10000,'Total asignado del mes, incluidos los pendientes.'],
- ['timely','Instalados en plazo',19,10000,'Con fecha y evidencia de instalación.'],
+ ['due','Avisos nuevos exigibles',0,10000,'Total asignado del mes, incluidos los pendientes.'],
+ ['timely','Instalados en plazo',0,10000,'Con fecha y evidencia de instalación.'],
  ['target','Meta operativa (%)',95,100,'Meta propuesta de puntualidad, independiente de los umbrales del perfil.']])
  addFields('cost',[
  ['fixed','Costo laboral fijo mensual',3000000,1e10,'Incluya cargas fijas. Ejemplo sin aprobación presupuestal.'],
@@ -229,17 +264,17 @@ function setup333(){
  ['burden','Cargas sobre variables (%)',52,100,'Supuesto sobre el incentivo y la compensación antes de cargas. Valide con Nómina.'],
  ['base','Base del primer arriendo',1600000,1e10,'Canon más administración sin IVA.'],
  ['rate','Incentivo primer arriendo (%)',2,100,'Solo si aplica al nuevo cargo. Cero lo desactiva.'],
- ['extra','Arriendos con pago adicional (%)',100,100,'Fracción de cierres con incentivo nuevo. Excluya el ya cubierto por otra partida.'],
- ['saved','Ahorro externo verificado al mes',0,1e10,'Solo facturas evitadas. Cero mientras se mantenga el proveedor.']])
+ ['extra','Arriendos con pago adicional (%)',0,100,'Fracción de cierres con incentivo nuevo. Excluya el ya cubierto por otra partida.'],
+ ])
  addFields('calendar',[
  ['year','Año inicial',year,2100,'Proyección desde enero de este año.'],
  ['lr','Demora arriendo (meses)',1,36,'Meses completos entre captación y comienzo del ingreso.'],
  ['ls','Demora venta (meses)',6,36,'Meses completos hasta el ingreso por la venta.']])
  addFields('aux',[
- ['units','Avisos reconocidos',null,10000,'Unidades del auxiliar aceptadas por Comercial.'],
- ['ar','Resultado global avisos (%)',null,500,'Porcentaje de empresa usado en la escala.'],
- ['pre','Precaptaciones reconocidas',0,10000,'Registros del auxiliar validados en Comercial.'],
- ['pr','Resultado global precaptaciones (%)',null,500,'Porcentaje de empresa usado en la escala.']])
+
+ ['ar','Resultado global avisos (%)',90,500,'Porcentaje de empresa usado en la escala.'],
+ ['pre','Precaptaciones reconocidas',40,10000,'Registros del auxiliar validados en Comercial.'],
+ ['pr','Resultado global precaptaciones (%)',100,500,'Porcentaje de empresa usado en la escala.']])
  let scales=null,loading=false
  async function load(){
    if(scales||loading)return
@@ -261,7 +296,37 @@ function setup333(){
  function update(){
    const [v,a,e,h]=out
    for(const el of out)el.replaceChildren()
-   const k=profile.value
+   const k=selected()
+   summary.replaceChildren()
+   const compare=q('[data-compare6]')
+   compare.replaceChildren()
+   if(readyCompare()){
+     const rows=Object.entries(cases).map(([kind,name])=>{
+       const input=kind===current||kind==='external'?p:{...p,...settings[kind]}
+       const missing=kind!=='external'&&(['rentn','salen','rc','sc','ops','extra','rate','due','timely','target'].some(key=>input[key]==null)||input.timely>input.due||!input.target)
+       const alt=missing?null:scenario333(kind,input,scales,p[profile.value+'Pay'])
+       if(!alt)return [name,'Pendiente','—','—','—','—']
+       return [name,cop333(alt.total),kind==='external'?'Base':fmt(alt.rent)+' / '+fmt(alt.sale),...[11,23,35].map(i=>cop333(alt.flow?.[i].net??0))]
+     })
+     tab333(compare,[['Alternativa'],['Total mensual','Incluye servicio residual, cargo e incentivos estabilizados.'],['Arriendos / ventas','Cierres adicionales esperados al mes.'],['Saldo 12 meses'],['Saldo 24 meses'],['Saldo 36 meses']],rows)
+   }else add333(compare,'p','Complete los parámetros comunes de valor, costo y demora.')
+   function readyCompare(){
+     return ['price','volume','fixed','burden','fee','keep','y1','y2','y3','lr','ls','year','saleprofit','base'].every(key=>p[key]!=null)&&p.fixed>0&&p.y1>=p.y2&&p.y2>=p.y3
+   }
+   const external=current==='external'
+   q('[data-nav6]').hidden=external
+   fields('split').hidden=current!=='mixed'
+   const assigned=current==='aux'?p.volume:current==='mixed'?p.part:0
+   if(p.volume==null||p.price==null||assigned==null||(current==='mixed'&&(assigned<=0||assigned>=p.volume))){
+     signal(summary,'wait','Revise el volumen y la tarifa. El escenario combinado requiere al menos un retoque para cada responsable.');return
+   }
+   const baseline=p.volume*p.price, retained=(p.volume-assigned)*p.price
+   add333(summary,'b',cases[current]+' · '+(p.volume-assigned)+' retoques externos y '+assigned+' internos')
+   add333(summary,'p','Proveedor al mes '+cop333(retained)+' · Gasto externo sustituido '+cop333(baseline-retained)+'. El saldo de cada alternativa se mide frente al servicio actual.')
+   if(external){
+     add333(summary,'p','Solo servicio de fachada. Sin salario, compensación de empleado ni cierres adicionales atribuidos.')
+     tab333(summary,[['Horizonte'],['Servicio externo'],['Costo adicional frente a hoy']],[12,24,36].map(n=>[n+' meses',cop333(baseline*n),cop333(0)]));return
+   }
    const ready=(...groups)=>groups.every(g=>specs[g].every(([id])=>p[id]!=null))
    if(!ready('rent','sale')||p.y2>p.y1||p.y3>p.y2){
      out.forEach(el=>signal(el,'wait','Revise el valor económico. Los meses de cada año deben estar entre 0 y 12 y no aumentar.'));return
@@ -274,12 +339,12 @@ function setup333(){
    signal(v,'wait',p.y3?'Margen y permanencia futura sujetos a validación.':'Año 3 sin aporte adicional por contrato. Use una estimación solo si puede sustentarla.')
    let pay=null
    if(k==='aux'){
-     const x=aux333(scales,'avisos',p.ar,p.units),y=aux333(scales,'precaptaciones',p.pr,p.pre)
+     const x=aux333(scales,'avisos',p.ar,assigned),y=aux333(scales,'precaptaciones',p.pr,p.pre)
      if(scales?.config)add333(a,'p','Umbrales de Comercial · Avisos '+pct(scales.config.umbral_avisos*1)+' · Precaptaciones '+pct(scales.config.umbral_precaptaciones*1))
      if(x&&y){
        pay=x.total+y.total
        tab333(a,[['Actividad'],['Unidades'],['Cumplimiento','Resultado global dividido por el umbral.'],['Tarifa COP'],['Subtotal COP']],[
-         ['Avisos',p.units,pct(x.compliance),fmt(x.rate),fmt(x.total)],
+         ['Retoques',assigned,pct(x.compliance),fmt(x.rate),fmt(x.total)],
          ['Precaptaciones',p.pre,pct(y.compliance),fmt(y.rate),fmt(y.total)]])
        add333(a,'p','Compensación estimada mensual · $ '+fmt(pay)+' antes de cargas. La liquidación definitiva corresponde a Comercial.')
      }else signal(a,'wait','Complete las dos actividades con los resultados globales y las unidades. La escala debe estar disponible.')
@@ -307,10 +372,13 @@ function setup333(){
    }else{signal(a,'loss','Revise metas y actividad. Los avisos puntuales no pueden superar los exigibles.');pay=null}
    const pending=msg=>[e,h].forEach(el=>signal(el,'wait',msg))
    if(pay==null){signal(a,'wait','Falta confirmar la compensación del perfil. Use cero solo para simular sin incentivo por cumplimiento.');pending('Complete Productividad del captador para calcular el costo mensual.');return}
-   if(!ready('cost')||!p.fixed||p.saved>=p.fixed+p.ops+pay*(1+p.burden/100)){pending('Revise los costos y ahorros en Punto de equilibrio. El costo fijo y el costo neto deben ser positivos.');return}
-   const r=pilot333({...p,pay})
+   if(!ready('cost')||!p.fixed){pending('Revise los costos y ahorros en Punto de equilibrio. El costo laboral fijo debe ser positivo.');return}
+   const r=scenario333(current,p,scales,pay)
+   if(!r)return
+   add333(summary,'p','Costo mensual total con la actividad esperada '+cop333(r.total)+' · Variación frente al proveedor '+cop333(r.total-baseline)+'. Incluye los incentivos previstos una vez iniciados los cierres.')
+
    const min=n=>n==null?'Sin aporte suficiente':fmt(n)
-   add333(e,'p','Costo mensual compartido '+cop333(r.fixed)+' · Incluye compensación de '+cop333(pay)+' antes de cargas. Incentivo adicional por arriendo, con cargas '+cop333(r.bonus)+'.')
+   add333(e,'p','Costo mensual adicional antes del primer arriendo '+cop333(r.fixed)+' · Incluye compensación de '+cop333(pay)+' antes de cargas. Incentivo adicional por arriendo, con cargas '+cop333(r.bonus)+'.')
    tab333(e,[['Línea'],['Cierres esperados'],['Aporte por cierre','Después del incentivo de primer arriendo.'],['Aporte de los cierres'],['Captaciones mínimas','Total por mes manteniendo la otra línea constante. No sume los dos mínimos.']],[
      ['Arriendos',fmt(r.rent),cop333(r.annual),cop333(r.rentNet),min(r.minRent)],
      ['Ventas',fmt(r.sale),cop333(p.saleprofit),cop333(r.saleNet),min(r.minSale)]])
@@ -320,10 +388,12 @@ function setup333(){
    const headers=[['Mes'],['Arriendos','Aporte acumulado de todas las generaciones de contratos.'],['Ventas','Solo operaciones propias cerradas.'],['Costos','Un cargo más incentivos y operación, descontando ahorros.'],['Saldo acumulado']]
    tab333(h,[['Cierre'],...headers.slice(1),['Estado']],r.flow.filter(x=>x.m%12===0).map(x=>[x.m+' meses · '+(p.year+x.m/12-1),...row(x).slice(1),x.net>=0?'🟢 Cubierto':'🔴 Déficit']))
    signal(h,r.recovery?'ok':'loss',r.recovery?'Recuperación sostenida hasta el mes 36 desde el mes '+r.recovery+' · '+new Date(p.year,r.recovery-1,1).toLocaleDateString('es-CO',{month:'long',year:'numeric'}):'Sin recuperación sostenida en los 36 meses.')
+   add333(h,'p','Captaciones de arriendo al mes para cubrir el costo acumulado, manteniendo las ventas esperadas · '+r.breakEven.map((n,i)=>(i+1)*12+' meses: '+min(n)).join(' · '))
    const details=add333(h,'details');add333(details,'summary','Ver acumulados mes a mes');tab333(details,headers,r.flow.map(row))
  }
  function choose(){
-   const k=profile.value
+   const k=selected()
+   q('[data-capprofiles6]').hidden=current!=='cap'
    q('[data-aux6]').hidden=k!=='aux';q('[data-weights6]').hidden=k==='aux'
    if(k==='aux'){if(view332==='econ-pilot')load()}
    else{
@@ -333,10 +403,10 @@ function setup333(){
    update()
  }
  sim.oninput=ev=>{
-   if(ev.target===profile)return
-   if(fields('activity').contains(ev.target)){
+   if(ev.target===profile||ev.target===scenario)return
+   if(current==='cap'&&fields('activity').contains(ev.target)){
      p.capPay=p.promoPay=null
-     if(profile.value!=='aux')fields('pay').querySelector('input').value=''
+     if(current==='cap')fields('pay').querySelector('input').value=''
    }
    if(fields('weights').contains(ev.target)){
      fields('pay').querySelector('input').value=''
@@ -344,12 +414,26 @@ function setup333(){
    }
    update()
  }
+ const local=['activity','aux'].flatMap(g=>specs[g]).concat(specs.cost.filter(([key])=>['extra','ops','rate'].includes(key)))
+ for(const values of Object.values(settings))for(const [key,,fallback] of local)values[key]??=fallback
+ scenario.onchange=()=>{
+   if(current!=='external')for(const [key] of local)settings[current][key]=p[key]
+   current=scenario.value
+   for(const section of sim.querySelectorAll('[data-stage6]'))section.hidden=current==='external'||section.dataset.stage6!==q('[data-step6][aria-pressed=true]').dataset.step6
+   if(current==='external'){update();return}
+   for(const [key,,fallback] of local){
+     const el=q('[name=sim333_'+key+']')
+     el.value=Object.hasOwn(settings[current],key)?settings[current][key]??'':fallback
+     el.oninput()
+   }
+   choose()
+ }
  profile.onchange=choose
  for(const b of sim.querySelectorAll('[data-step6]'))b.onclick=()=>{
    for(const t of sim.querySelectorAll('[data-step6]'))t.setAttribute('aria-pressed',String(b===t))
    for(const section of sim.querySelectorAll('[data-stage6]'))section.hidden=section.dataset.stage6!==b.dataset.step6
  }
  choose()
- return ()=>{if(profile.value==='aux')load()}
+ return ()=>{if(current!=='external'&&selected()==='aux')load()}
 }
 const loadAux333=setup333()

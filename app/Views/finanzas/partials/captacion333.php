@@ -68,9 +68,20 @@ $pages333=['guide'=>'Generalidades','structure'=>'Estructura de costos','unit'=>
 #origenes [data-sim6] .grid333[hidden]{display:none}
 </style>
 <div data-sim6 data-year6="<?= max((int)$year,(int)date('Y')+1) ?>">
-<h3>3.3.3.6 · Simulador financiero del captador</h3>
+<h3>3.3.3.6 · Simulador financiero de captación y fachada</h3>
 <p>Escenario de planeación en COP. Cambie los supuestos para comparar los negocios adicionales con el costo de un solo cargo. Los cambios duran hasta recargar la página. No afectan la nómina ni Compensaciones.</p>
-<nav class="nav331" aria-label="Análisis del captador">
+<div class="grid333"><label>Escenario a evaluar<select data-case6>
+<option value="external">1. Proveedor externo · situación actual</option>
+<option value="aux" selected>2. Auxiliar de planta · reemplazo completo</option>
+<option value="cap">3. Captador de planta · conservar proveedor</option>
+<option value="mixed">4. Combinado · reparto de retoques</option>
+</select></label></div>
+<div data-fields6="vendor" class="grid333"></div>
+<div data-fields6="split" class="grid333" hidden></div>
+<div data-summary6 class="intro331"></div>
+<details><summary>Comparar las cuatro alternativas</summary><p>Saldos acumulados frente al proveedor actual. El captador requiere ingresar la compensación en Productividad. Ajuste las metas de cada alternativa antes de compararlas.</p><div data-compare6></div></details>
+<details><summary>¿Qué comparten los escenarios?</summary><p>La comparación mantiene el mismo volumen, tarifa externa, horizonte, margen por contrato y costo fijo del puesto. Cada alternativa conserva sus propias metas de negocio y operación. La modalidad combinada incluye un auxiliar y un proveedor parcial. Cada retoque tiene un único responsable. Los ejemplos no representan pagos realizados ni metas aprobadas.</p></details>
+<nav class="nav331" data-nav6 aria-label="Análisis del captador">
 <?php foreach(['Valor económico del contrato','Productividad del captador','Punto de equilibrio','Recuperación de la inversión'] as $i6=>$txt6): ?>
 <button type="button" data-step6="<?= $i6 ?>" aria-pressed="<?= $i6===0?'true':'false' ?>">3.3.3.6.<?= $i6+1 ?> <?= $txt6 ?></button>
 <?php endforeach ?>
@@ -88,15 +99,15 @@ $pages333=['guide'=>'Generalidades','structure'=>'Estructura de costos','unit'=>
 <p>Seleccione un único perfil de referencia. El cumplimiento ponderado sirve para evaluar la gestión. El auxiliar usa las escalas de Comercial. Para comparar con Promoción o Actualización y Captación, ingrese el pago mensual de Compensaciones. La ponderación es orientativa. Comercial determina las tasas y los umbrales de pago. El nuevo cargo aún requiere aprobación. Los $3.000 por aviso son del proveedor externo y quedan fuera del salario y de los incentivos del empleado.</p>
 <p>Cuente fichas nuevas cotizables, sin repetir las mixtas. Use solo cierres adicionales. Los avisos puntuales son los instalados en el plazo de Comercial. Registre el cumplimiento de la empresa por separado para el perfil auxiliar.</p></details>
 <div class="grid333" data-fields6="activity"></div>
-<div class="grid333"><label>Perfil de referencia<select data-profile6><option value="aux" selected>Auxiliar de Servicios Inmobiliarios · avisos y precaptaciones</option><option value="cap">Actualización y Captación</option><option value="promo">Promoción</option></select></label></div>
+<div class="grid333" data-capprofiles6><label>Perfil de referencia<select data-profile6><option value="cap">Actualización y Captación</option><option value="promo">Promoción</option></select></label></div>
 <div data-weights6><p>Porcentaje de cumplimiento de cada variable · pesos consultados en diciembre de 2026. Los supuestos parten del 100 % salvo avisos nuevos, que se calcula con las instalaciones en plazo. Al cambiar la evaluación, actualice también el importe de Compensaciones.</p><div class="grid333" data-fields6="weights"></div><div class="grid333" data-fields6="pay"></div></div>
-<div data-aux6 hidden><div class="grid333" data-fields6="aux"></div><small>La escala vigente se consulta en Comercial. Ingrese el resultado global de la empresa y las unidades reconocidas a la persona. Se divide el resultado global por el umbral de cada actividad para elegir la tarifa. Las precaptaciones son oportunidades registradas antes de captar. El perfil contractual evalúa revisiones y casos al día. Evite sumar otra vez el transporte incluido en la escala.</small><button type="button" data-retry6 hidden>Reintentar consulta</button></div>
+<div data-aux6 hidden><div class="grid333" data-fields6="aux"></div><small>Auxiliar de Servicios Inmobiliarios · la escala vigente se consulta en Comercial. Solo se simulan como avisos remunerados los retoques asumidos por el auxiliar. Ingrese el resultado global de la empresa y las unidades reconocidas a la persona. Se divide el resultado global por el umbral de cada actividad para elegir la tarifa. Las precaptaciones son oportunidades registradas antes de captar. El perfil contractual evalúa revisiones y casos al día. Evite sumar otra vez el transporte incluido en la escala.</small><button type="button" data-retry6 hidden>Reintentar consulta</button></div>
 <div data-result6></div>
 </section>
 <section data-stage6="2" hidden>
 <details open><summary>¿Cuántas captaciones cubren el cargo?</summary>
 <p>Conserve la otra línea y varíe las captaciones mensuales hasta cubrir los costos con el aporte del primer año de cada contrato. Cada mínimo es una alternativa. Este cálculo supone la misma compensación mensual y no considera el retraso de cobro. Para ver cuándo se recupera el dinero, vaya a la cuarta pestaña.</p>
-<p>El 2 % es opcional y aplica solo a primeros arriendos elegibles. Si ya lo paga SuCasa y se traslada sin costo adicional, deje en cero la proporción incremental. Excluya de operación los conceptos ya incluidos en el fijo. Solo descuente pagos externos si se dejan de realizar efectivamente.</p></details>
+<p>El 2 % es opcional y aplica solo a primeros arriendos elegibles. Si ya lo paga SuCasa y se traslada sin costo adicional, deje en cero la proporción incremental. Excluya de operación los conceptos ya incluidos en el fijo. El ahorro se calcula con los retoques reasignados por la tarifa del proveedor.</p></details>
 <div class="grid333" data-fields6="cost"></div><div data-result6></div>
 </section>
 <section data-stage6="3" hidden>
