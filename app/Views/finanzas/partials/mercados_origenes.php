@@ -16,6 +16,7 @@
 <button type="button" data-view331="detail">Detalle por consultor y canal</button>
 <button type="button" data-view331="plan">Estrategia y diagnóstico</button>
 <button type="button" data-view331="agents">Captadores</button>
+<button type="button" data-view331="field">Club PPH y avisos en fachada</button>
 </nav>
 <div data-page331="guide" class="intro331">
 <b>¿De dónde vienen los inmuebles que incorporamos?</b>
@@ -56,6 +57,9 @@
 <details><summary>¿Conviene volver a cubrir el cargo?</summary><p>Compare durante un piloto las necesidades del 3.2 atendidas, las fichas cotizables adicionales y el margen de negocios propios frente al costo total del puesto. Registre por separado los aportes de terceros y del Club PPH. Falta el historial de ocupación para atribuir resultados al cargo por año.</p></details></div>
 <div data-agents331 aria-live="polite" class="origin-board"></div>
 </div>
+<div data-page331="field" hidden>
+<div data-field331 aria-live="polite" class="origin-board"></div>
+</div>
 <div data-page331="detail" hidden>
 <?php $originCompany=true;$originMonth=$m;require __DIR__.'/captaciones_panel.php'; ?>
 <?php if(!empty($manager)&&!empty($mayUpdate)):?>
@@ -76,12 +80,12 @@
    for(const b of all('[data-mode331]'))b.setAttribute('aria-pressed',String(b.dataset.mode331===mode))
    for(const p of all('[data-line331]'))p.hidden=p.dataset.line331!==mode
  }
- async function compare(plan,agents){
-   const output=root.querySelector(agents?'[data-agents331]':plan?'[data-plan331]':'[data-output331]')
+ async function compare(plan,agents,field){
+   const output=root.querySelector(field?'[data-field331]':agents?'[data-agents331]':plan?'[data-plan331]':'[data-output331]')
    if(output.dataset.loaded)return
    output.dataset.loaded='1';output.textContent=plan?'Comparando fuentes, meses y consultores…':'Consultando captaciones y negocios de ambos años…'
    try{
-     const q=new URLSearchParams({view:'origins',compare331:1,agents331:agents?1:0,strategy331:plan?1:0,year:<?= (int)$year ?>,month:<?= (int)$m ?>,advisor:0})
+     const q=new URLSearchParams({view:'origins',compare331:1,field331:field?1:0,agents331:agents?1:0,strategy331:plan?1:0,year:<?= (int)$year ?>,month:<?= (int)$m ?>,advisor:0})
      const response=await fetch(root.querySelector('[data-service]').dataset.service+'?'+q,{cache:'no-store'})
      const result=new DOMParser().parseFromString(await response.text(),'text/html').querySelector('[data-comparison331]')
      if(!response.ok||!result)throw Error()
@@ -92,7 +96,7 @@
  for(const b of all('[data-view331]'))b.onclick=()=>{
    for(const tab of all('[data-view331]'))tab.setAttribute('aria-pressed',String(tab===b))
    for(const p of all('[data-page331]'))p.hidden=p.dataset.page331!==b.dataset.view331
-   if(['compare','plan','agents'].includes(b.dataset.view331)){filter();compare(b.dataset.view331==='plan',b.dataset.view331==='agents')}
+   if(['compare','plan','agents','field'].includes(b.dataset.view331)){filter();compare(b.dataset.view331==='plan',b.dataset.view331==='agents',b.dataset.view331==='field')}
  }
 })()
 </script>
