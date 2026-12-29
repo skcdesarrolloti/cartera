@@ -307,7 +307,7 @@
      tr.after(extra);btn.setAttribute('aria-expanded','true');btn.textContent='Ocultar inmuebles';show()
    }
  }
- const tabs47=[8,6,5,7], cache47=new Map(), custom47=el('custom47')
+ const modules47=[1,2,3,4,9,10,8,11], tabs47=[8,6,5,7], cache47=new Map(), custom47=el('custom47')
  const fields47=[...custom47.querySelectorAll('input,select')]
  const params47=new URLSearchParams(location.search)
  const year47=params47.get('year')||el('report-year')?.value
@@ -329,7 +329,7 @@
      }catch{}
      finally{
        if(!cache47.get(key))cache47.set(key,{})
-       if(tab>=5&&tab!==8)render()
+       if(tabs47.includes(tab)&&tab!==8)render()
      }
    })()
    return null
@@ -426,17 +426,21 @@
    table.parentElement.scrollTop=0
  }
  function render(){
-   const in47=tab>=5
-   el('tabs41').hidden=in47
+   const in47=tabs47.includes(tab)
+   const section=in47?6:modules47.indexOf(tab||1)
+   el('service46').hidden=tab!==10
+   el('plan48').hidden=tab!==11
+   el('criteria46').textContent=op?'Ventas · Avalúo orientativo, comisión, exclusividad, acompañamiento documental e informe de visitas.':'Arriendos · Estudio del canon, administración, garantías de pago, mantenimiento e informes al propietario.'
+   el('tabs41').hidden=section!==0
    el('tabs47').hidden=!in47
    el('guide47').hidden=tab!==8
    custom47.hidden=tab!==7||!cuts.length
 
    firm.closest('label').hidden=tab===1||in47
-   const general=tab===0||tab===8
+   const general=tab===0||tab===8||tab>=10
    el('guide41').hidden=tab!==0
    el('filters41').hidden=el('results41').hidden=general||!cuts.length
-   for(const [id,index] of [['op41',op],['tabs41',tab],['tabs47',tabs47.indexOf(tab)],['modules47',+in47]]){
+   for(const [id,index] of [['op41',op],['tabs41',tab],['tabs47',tabs47.indexOf(tab)],['modules47',section]]){
      Array.from(el(id).children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)))
    }
    if(!cuts.length)return
@@ -445,7 +449,8 @@
    if(gaps.getAttribute('aria-pressed')!=='true')historyBtn.setAttribute('aria-pressed','false')
    el('helpRent41').hidden=!historicMode()
    gaps.hidden=el('priorityLabel41').hidden=el('method41').hidden=tab!==5
-   el('metrics41').hidden=in47
+   el('metrics41').hidden=in47||tab>=9
+   if(tab>=10){el('summary41').textContent=line()+' · '+(tab===10?'Criterios por verificar':'Alcance previsto');return}
    if(in47){
      if(tab===8){el('summary41').textContent=line()+' · Elija una de las tres consultas para comenzar.';return}
      const stock=source47('stock'),demand=tab===6?source47('demand'):{}
@@ -468,12 +473,27 @@
    summary.textContent=line()+' · '+date(current.date)+' · '+(general?fmt(data.length)+' referencias observadas':fmt(shown.length)+' de '+fmt(base.length)+(base.length===1?' referencia · ':' referencias · ')+fmt(shown.filter(r=>r[6]&&r[7]).length)+' con precio y área')+' · Cobertura parcial del mercado.'
    if(general)return
    const metric=op?'Venta/m²':'Canon/m² al mes'
+   if(tab===9){
+     el('hint41').textContent='Calidad de los datos observados por firma. Revise los anuncios originales para confirmar fotos, videos y visibilidad. Un campo ausente en el corte puede estar publicado en el portal.'
+     table.replaceChildren()
+     row(table.createTHead(),['Inmobiliaria','Anuncios','Con barrio','Con precio','Con área','Con enlace','Barrio, precio y área'])
+     const body=table.createTBody()
+     for(const [id,items] of [...group(shown,0)].sort((a,b)=>b[1].length-a[1].length)){
+       const n=fn=>items.filter(fn).length
+       const located=r=>r[3]!=='Ubicación por validar'
+       row(body,[firms[id],fmt(items.length),fmt(n(located)),fmt(n(r=>r[6]>0)),fmt(n(r=>r[7]>0)),fmt(n(r=>/^https:\/\//i.test(r[5]))),pct(100*n(r=>located(r)&&r[6]>0&&r[7]>0)/items.length)])
+       inventory41(body.rows[body.rows.length-1],items,firms[id])
+     }
+     if(!body.rows.length)row(body,['Sin anuncios observados.'])
+     table.parentElement.scrollTop=0
+     return
+   }
    const labels=[[],['Inmobiliaria','Referencias','Participación'],['Barrio','Base del barrio',firm.value?'Firma':'Mayor presencia','Referencias','Participación'],['Barrio','Tipo','Referencias'],['Corte','Base','Referencias','Participación','Cambio mensual']]
    el('hint41').textContent=[
      '', 'Despliegue una firma para ver sus inmuebles. Al filtrar por barrio o tipo solo aparecen las firmas con referencias observadas.',
      'Elija una inmobiliaria para ver su participación dentro de cada barrio. En empate se informa la cantidad por firma.',
      'Precios de oferta por barrio y tipo. El semáforo mide el tamaño de la muestra, no la exactitud del precio.',
-     'Desde el corte elegido hacia atrás. Seleccione una firma para medir cambios en puntos porcentuales entre meses consecutivos. '+(cuts.length===1?'Solo hay un corte disponible.':'La cobertura puede cambiar entre cortes.')
+     'Histórico mensual de publicaciones. Una disminución no prueba un cierre. Seleccione una firma para medir cambios en puntos porcentuales entre meses consecutivos. '+(cuts.length===1?'Con un solo corte aún no se mide la rotación.':'La cobertura puede cambiar entre cortes.')
    ][tab]
    table.replaceChildren()
    row(table.createTHead(),[...labels[tab],metric,'Con precio y área','Muestra'])
@@ -498,8 +518,10 @@
          const ranked=sorted(group(list.filter(selected),0))
          const best=ranked[0]?.[1].length
          const leaders=ranked.filter(x=>x[1].length===best)
+         const start=body.rows.length
          if(!best)row(body,[name,fmt(list.length),firms[+firm.value],'Sin observar','—',...price([])])
          for(const [id,rows] of leaders)row(body,[name,fmt(list.length),firms[id],fmt(best),pct(100*best/list.length),...price(rows)])
+         if(list.length)inventory41(body.rows[start],list.map(r=>[...r.slice(0,8),{...r[8],origin47:firms[r[0]]}]),name+' · Todas las referencias del filtro')
        }
      }
    }
@@ -523,7 +545,7 @@
  for(const id of ['op41','tabs41','modules47','tabs47']){
    Array.from(el(id).children).forEach((b,i)=>b.onclick=()=>{
      if(id==='op41'){if(op!==i)reset47();op=i}
-     else tab=id==='modules47'?(i?8:1):id==='tabs47'?tabs47[i]:i
+     else tab=id==='modules47'?modules47[i]:id==='tabs47'?tabs47[i]:i
      for(const [k,v] of cache47)if(v&&!v.stock&&!v.rows&&v.closed!==false)cache47.delete(k)
      render()
    })

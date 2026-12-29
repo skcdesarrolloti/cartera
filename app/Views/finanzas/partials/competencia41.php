@@ -38,16 +38,31 @@
 </style>
 <div id="panel41">
 <div class="bar41" id="modules47">
-<button type="button">4.1 Presencia inmobiliaria en Cartagena</button>
+<button type="button">4.1 Presencia inmobiliaria</button>
+<button type="button">4.2 Inventario por barrio</button>
+<button type="button">4.3 Precios por m²</button>
+<button type="button">4.4 Rotación visible</button>
+<button type="button">4.5 Promoción</button>
+<button type="button">4.6 Captación y servicio</button>
 <button type="button">4.7 Cruce de demanda, oferta y competencia</button>
+<button type="button">4.8 Captación dirigida</button>
 </div>
 <div class="bar41" id="op41">
 <button type="button">Arriendos</button><button type="button">Ventas</button>
 </div>
 <div class="bar41" id="tabs41">
 <button type="button">Generalidades</button><button type="button">Por inmobiliaria</button>
-<button type="button">Por barrio</button><button type="button">Precios por m²</button>
-<button type="button">Histórico mensual</button></div>
+</div>
+<div id="service46" hidden>
+<h3>4.6 Captación y servicio · Guía de comparación</h3>
+<p>Compare lo que recibe el propietario por la tarifa publicada. Registre la fuente y la fecha antes de comparar dos propuestas.</p>
+<p id="criteria46"></p>
+<p>Faltan condiciones verificadas por firma. Un servicio sin evidencia queda pendiente y no se califica como ausente.</p>
+</div>
+<div id="plan48" hidden>
+<h3>4.8 Captación dirigida · Pendiente de desarrollo</h3>
+<p>Partir de los perfiles sin cobertura del 4.7, verificar disponibilidad, exclusividad y colaboración con la inmobiliaria. Consultar en el numeral 5 los aliados autorizados. Registrar la gestión una sola vez en el Dashboard Comercial.</p>
+</div>
 <div class="bar41" id="tabs47" hidden>
 <button type="button">Generalidades</button><button type="button">Demanda registrada</button>
 <button type="button">Necesidades de captación</button><button type="button">Consulta personalizada</button>

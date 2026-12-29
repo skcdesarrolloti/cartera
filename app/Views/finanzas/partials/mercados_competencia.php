@@ -38,19 +38,6 @@ $urls4=["https://www.araujoysegovia.com/consignar/arriendo/cartagena/","https://
 <td><a target="_blank" rel="noopener noreferrer" href="https://asesorarinmobiliaria.com/inmueble/oficina-en-arriendo-en-mamonal-cartagena_9511156/">Asesorar</a></td><td>Arriendo · Oficina · Mamonal · #9511156 · $3.872.000</td><td>Separar administración de $289.000 y verificar área útil y uso.</td></tr>
 </tbody></table>
 </div>
-<details><summary>Cómo ampliar la comparación y usar el 3.2</summary>
-<ul>
-<li><strong>4.1 Selección.</strong> Presencia local, cobertura y coincidencia con nuestros mercados prioritarios.</li>
-<li><strong>4.2 Inventario.</strong> Oferta única por barrio, tipo, área, estrato y destinación.</li>
-<li><strong>4.3 Precios.</strong> Mediana por m² entre comparables, separando amoblamiento y administración.</li>
-<li><strong>4.4 Rotación visible.</strong> Días observados, cambios de precio, retiros y republicaciones.</li>
-<li><strong>4.5 Promoción.</strong> Portales, posicionamiento web, fotos, videos y claridad de los anuncios.</li>
-<li><strong>4.6 Captación y servicio.</strong> Beneficios, tarifas publicadas, garantías e informes al propietario.</li>
-<li><strong>4.7 Cruce de demanda, oferta y competencia.</strong> Comparar el perfil requerido con anuncios únicos y vigentes. Distinguir coincidencias completas, parciales y datos por confirmar.</li>
-<li><strong>4.8 Captación dirigida.</strong> Revisar disponibilidad, exclusividad y colaboración entre inmobiliarias. Usar 5.4 para preparar presentaciones voluntarias. Comprobar las brechas frente a SKC.</li>
-</ul>
-<p>Usaremos fuentes públicas o autorizadas con fecha de consulta. Un anuncio retirado no demuestra un cierre. Las acciones y sus indicadores seguirán en sus módulos actuales.</p>
-</details>
 <a class="btn" id="close-competition" hidden href="#objetivo-oferta">Volver al 3.2</a>
 </section>
 <script>
