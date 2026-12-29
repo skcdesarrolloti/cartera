@@ -57,24 +57,52 @@ $pages333=['guide'=>'Generalidades','structure'=>'Estructura de costos','unit'=>
 <div data-report333></div>
 </div>
 <div data-econ333="pilot" hidden>
-<div class="intro331"><b>¿Justifica la actividad adicional recuperar el cargo de captador?</b>
-<p>Cargo eliminado. El escenario parte sin contratación. Use el costo integral de Puestos presupuestados, sin las partidas variables simuladas aquí. El piloto es independiente de las fichas históricas. Las cifras se refieren a un mes de trabajo y a los negocios adicionales de esas captaciones en un plazo comparable.</p>
-<label><input type="checkbox" data-enable333> Simular la vinculación del captador · Plan <?= max((int)$year,(int)date("Y")+1) ?></label></div>
-<div data-scenario333 hidden>
-<div class="grid333" data-fixed333></div>
-<details><summary>¿Cómo se valida el incentivo y la colocación de avisos?</summary>
-<p>Una ficha nueva, autorizada, completa y cotizable por inmueble y ciclo. Un aviso por instalación inicial verificada con código, fecha y evidencia. Excluya retoques y duplicados. El plazo es el de Comercial. Compare avisos instalados dentro de plazo con los exigibles del mes, incluyendo los pendientes.</p>
-<p>El escenario supone un solo beneficiario del 2 % por el primer arriendo elegible. Si se traslada el mismo pago desde una consultora, descuéntelo del costo incremental indicando el porcentaje sustituido sin descontar las cargas nuevas. Ingrese la contribución incremental que deja cada negocio después de los demás costos y antes de los nuevos pagos simulados. Si sustituye un pago, el margen base debe incluir el gasto anterior. En venta use la contribución después de las comisiones propias de venta.</p>
-<p>El porcentaje de cargas es una estimación de los costos laborales adicionales sobre incentivos, por validar con Nómina. Las tarifas de captación e instalación requieren aprobación. No confunda la ponderación de evaluación con pesos por aviso.</p></details>
-<div class="grid333">
-<?php foreach(['rent'=>'Arriendos','sale'=>'Ventas'] as $key333=>$label333): ?>
-<div class="intro331"><b><?= $label333 ?></b><div data-pilot-line333="<?= $key333 ?>" class="grid333"></div></div>
+<style>
+#origenes [data-sim6] input{max-width:100%}
+#origenes [data-sim6] summary{cursor:pointer;font-weight:600}
+#origenes [data-sim6] .signal6{padding:9px 12px;border-radius:6px;border-left:4px solid;margin:10px 0}
+#origenes .ok6{color:#075844;background:#e1f6ee}
+#origenes .wait6{color:#794b00;background:#fff3d3}
+#origenes .loss6{color:#922636;background:#ffecef}
+#origenes [data-sim6] label:has(input:invalid){color:#922636}
+#origenes [data-sim6] .grid333[hidden]{display:none}
+</style>
+<div data-sim6 data-year6="<?= max((int)$year,(int)date('Y')+1) ?>">
+<h3>3.3.3.6 · Simulador financiero del captador</h3>
+<p>Escenario de planeación en COP. Cambie los supuestos para comparar los negocios adicionales con el costo de un solo cargo. Los cambios duran hasta recargar la página. No afectan la nómina ni Compensaciones.</p>
+<nav class="nav331" aria-label="Análisis del captador">
+<?php foreach(['Valor económico del contrato','Productividad del captador','Punto de equilibrio','Recuperación de la inversión'] as $i6=>$txt6): ?>
+<button type="button" data-step6="<?= $i6 ?>" aria-pressed="<?= $i6===0?'true':'false' ?>">3.3.3.6.<?= $i6+1 ?> <?= $txt6 ?></button>
 <?php endforeach ?>
-</div>
-<output data-answer333 aria-live="polite" class="intro331"></output>
-<details><summary>¿Cómo se determina el mínimo?</summary>
-<p>Se conserva el volumen previsto de la otra línea y se busca cuántas captaciones en total de esta línea cubren el faltante con la conversión estimada. Los cierres se redondean hacia abajo. Se mantienen fijos los avisos asignados. El margen unitario debe excluir todos los costos simulados aquí. El modelo no atribuye ingresos a una instalación por sí sola.</p>
-<p>La meta de puntualidad se redondea hacia arriba. Antes de contratar, contraste el tiempo disponible con las rutas y los cierres reales de un piloto de 90 días. Revise de nuevo las ventas a 180 y 365 días.</p></details>
-</div>
-</div>
-</div>
+</nav>
+<section data-stage6="0">
+<details open><summary>¿Cuánto aporta un negocio adicional?</summary>
+<p>En arriendos, estime los honorarios mensuales sin IVA sobre canon y administración. El margen es el porcentaje que queda tras atender el contrato, antes del cargo simulado. En ventas, indique el aporte único después de comisiones y costos directos.</p>
+<p>Referencia de enero a noviembre de 2026 · 153 arriendos. Mediana de honorarios $156.500 y base mediana $1.600.000. Son medianas independientes. Los 11,27 meses del primer año se estimaron con 222 contratos y los 18,91 acumulados a dos años con 101. El tercer año comienza sin ingresos adicionales por falta de evidencia. Ajuste los meses si tiene soporte.</p></details>
+<h4>Arriendos · ingreso recurrente</h4><div class="grid333" data-fields6="rent"></div>
+<h4>Ventas · una sola vez</h4><div class="grid333" data-fields6="sale"></div>
+<div data-result6></div>
+</section>
+<section data-stage6="1" hidden>
+<details open><summary>¿Qué se reconoce al empleado?</summary>
+<p>Seleccione un único perfil de referencia. El cumplimiento ponderado sirve para evaluar la gestión. Ingrese el pago del perfil según el resultado mensual de Compensaciones, que aplica sus propias escalas y ajustes. La ponderación es orientativa. Comercial determina las tasas y los umbrales de pago. El nuevo cargo aún requiere aprobación. Los $3.000 por aviso son del proveedor externo y quedan fuera del salario y de los incentivos del empleado.</p>
+<p>Cuente fichas nuevas cotizables, sin repetir las mixtas. Use solo cierres adicionales. Los avisos puntuales son los instalados en el plazo de Comercial. Registre el cumplimiento de la empresa por separado para el perfil auxiliar.</p></details>
+<div class="grid333" data-fields6="activity"></div>
+<div class="grid333"><label>Perfil de referencia<select data-profile6><option value="cap">Actualización y Captación</option><option value="promo">Promoción</option><option value="aux">Auxiliar de servicios · escalas</option></select></label></div>
+<div data-weights6><p>Porcentaje de cumplimiento de cada variable · pesos consultados en diciembre de 2026. Los supuestos parten del 100 % salvo avisos nuevos, que se calcula con las instalaciones en plazo. Al cambiar la evaluación, actualice también el importe de Compensaciones.</p><div class="grid333" data-fields6="weights"></div><div class="grid333" data-fields6="pay"></div></div>
+<div data-aux6 hidden><div class="grid333" data-fields6="aux"></div><small>La escala vigente se consulta en Comercial. Indique el cumplimiento global de cada actividad y las unidades reconocidas al auxiliar. Evite sumar otra vez el transporte incluido en la escala.</small><button type="button" data-retry6 hidden>Reintentar consulta</button></div>
+<div data-result6></div>
+</section>
+<section data-stage6="2" hidden>
+<details open><summary>¿Cuántas captaciones cubren el cargo?</summary>
+<p>Conserve la otra línea y varíe las captaciones mensuales hasta cubrir los costos con el aporte del primer año de cada contrato. Cada mínimo es una alternativa. Este cálculo supone la misma compensación mensual y no considera el retraso de cobro. Para ver cuándo se recupera el dinero, vaya a la cuarta pestaña.</p>
+<p>El 2 % es opcional y aplica solo a primeros arriendos elegibles. Si ya lo paga SuCasa y se traslada sin costo adicional, deje en cero la proporción incremental. Excluya de operación los conceptos ya incluidos en el fijo. Solo descuente pagos externos si se dejan de realizar efectivamente.</p></details>
+<div class="grid333" data-fields6="cost"></div><div data-result6></div>
+</section>
+<section data-stage6="3" hidden>
+<details open><summary>¿Cómo se acumulan ingresos y gastos?</summary>
+<p>Se capta cada mes. Los cierres empiezan tras la demora indicada en cada línea. Cada generación de arriendos aporta sus meses efectivos repartidos uniformemente en cada año. Cada venta aporta una sola vez. El cargo se paga desde el inicio. Se mantienen constantes los precios y las metas. El resultado es una proyección sin descuento financiero.</p></details>
+<div class="grid333" data-fields6="calendar"></div><div data-result6></div>
+</section>
+<small>Verde · objetivo cubierto. Amarillo · pendiente o por validar. Rojo · déficit o incumplimiento. Las estimaciones de costos y márgenes deben conciliarse con Financiera.</small>
+</div></div></div>

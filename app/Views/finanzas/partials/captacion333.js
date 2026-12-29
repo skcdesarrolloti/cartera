@@ -7,30 +7,33 @@ function costRow333(n,x){
  return {...x,n,l1,total,contribution,unit:ratio(l1,n),perDeal:ratio(total,x.deals),
    efficiency:ratio(x.deals,total/1e6),margin:ratio(contribution,x.fee),roi:ratio(contribution,total)}
 }
+function scale333(rows,pct){
+ if(!Array.isArray(rows)||pct==null)return null
+ const r=rows.find(x=>pct>=Number(x.desde)&&pct<=Number(x.hasta))
+ return r&&r.valor_unitario!=null&&Number.isFinite(+r.valor_unitario)?+r.valor_unitario:null
+}
 function pilot333(p){
  const factor=1+p.burden/100
- const fixed=p.fixed+p.ops
- const bonus=p.base*p.rate/100
- function line(k,n){
-   const deals=Math.floor(n*p[k+'conversion']/100)
-   const commission=k==='rent'?Math.round(deals*bonus):0
-   const awards=n*p[k+'pay']+p[k+'installed']*p.sign
-   const variable=(commission+awards)*factor-commission*p.replaced/100
-   const receipts=deals*p[k+'profit']
-   return {n,deals,commission,awards,variable,net:receipts-variable,
-     required:Math.ceil(p[k+'due']*p.target/100),timely:p[k+'timely']}
+ const fixed=p.fixed+p.ops+p.pay*factor-p.saved
+ const bonus=p.base*p.rate/100*p.extra/100*factor
+ const rent=p.rentn*p.rc/100,sale=p.salen*p.sc/100
+ const monthly=p.fee*p.keep/100
+ const annual=monthly*p.y1-bonus
+ const rentNet=annual*rent,saleNet=p.saleprofit*sale
+ const minimum=(v,other)=>other>=fixed?0:v>0?Math.ceil((fixed-other)/v-1e-10):null
+ const flow=[]
+ let rents=0,sales=0,costs=0,active=0
+ for(let m=1;m<=36;m++){
+   const age=m-p.lr
+   if(age>0)active+=rent*p['y'+Math.ceil(age/12)]/12
+   rents+=active*monthly
+   if(m>p.ls)sales+=sale*p.saleprofit
+   costs+=fixed+(age>0?rent*bonus:0)
+   flow.push({m,rents,sales,costs,net:rents+sales-costs})
  }
- const rent=line('rent',p.rentn),sale=line('sale',p.salen)
- const minimum=(k,other)=>{
-   if(other.net+line(k,0).net>=fixed)return 0
-   const unit=p[k+'profit']-(k==='rent'?bonus*(factor-p.replaced/100):0)
-   if(unit*p[k+'conversion']/100<=factor*p[k+'pay'])return null
-   // Buscar el primer entero viable incluso si los cierres producen saltos.
-   for(let n=1;n<=10000;n++)if(line(k,n).net+other.net>=fixed)return n
-   return Infinity
- }
- return {rent,sale,net:rent.net+sale.net-fixed,total:fixed+rent.variable+sale.variable,
-   minRent:minimum('rent',sale),minSale:minimum('sale',rent)}
+ const recovery=flow.find((v,i)=>v.net>=0&&flow.slice(i).every(x=>x.net>=0))?.m
+ return {rent,sale,annual,bonus,fixed,rentNet,saleNet,net:rentNet+saleNet-fixed,flow,recovery,
+   minRent:minimum(annual*p.rc/100,saleNet),minSale:minimum(p.saleprofit*p.sc/100,rentNet)}
 }
 const econ333=root.querySelector('[data-page331=economics]')
 const find333=s=>econ333.querySelector('[data-'+s+'333]')
@@ -168,48 +171,166 @@ function render333(){
 }
 
 function setup333(){
- const data={},box=find333('scenario'),out=find333('answer'),enable=find333('enable')
- inputs333(find333('fixed'),[
-   ['fixed','Costo laboral fijo mensual con cargas'],['ops','Transporte y operación adicionales al mes'],
-   ['burden','Cargas sobre incentivos (%)',null,100],['sign','Pago por instalación verificada (COP)'],
-   ['target','Meta de instalación en plazo (%)',95,100],['rate','Primer arriendo (%)',2,100],
-   ['base','Canon más administración sin IVA'],['replaced','% del incentivo que sustituye pago existente',0,100]
- ],data)
- for(const k of ['rent','sale']){
-   inputs333(econ333.querySelector('[data-pilot-line333='+k+']'),[
-     ['n','Captaciones nuevas cotizables',null,10000],['pay','Pago por captación validada'],
-     ['conversion',k==='rent'?'Conversión a primer arriendo (%)':'Conversión a venta propia (%)',null,100],
-     ['profit','Contribución por cierre adicional (COP)'],
-     ['due','Avisos exigibles del mes',null,10000],['installed','De esos, instalaciones verificadas',null,10000],
-     ['timely','De esas, instalaciones en plazo',null,10000]
-   ],data,k)
+ const sim=econ333.querySelector('[data-sim6]'),q=s=>sim.querySelector(s)
+ const p={},specs={},fields=k=>q('[data-fields6="'+k+'"]')
+ const profile=q('[data-profile6]'),retry=q('[data-retry6]')
+ const year=Number(sim.dataset.year6)
+ const out=[...sim.querySelectorAll('[data-result6]')]
+ const profiles={
+   cap:[['Precaptaciones',4],['Captaciones',52],['Oferta inmobiliaria',9],['Colocaciones en pesos',5],['Número de negocios',5],['Vinculados Club PPH',5],['Actualizaciones · umbral 85 %',10],['Tareas · umbral 85 %',5],['Avisos nuevos · umbral 90 %',5]],
+   promo:[['Tareas arriendo',10],['Tareas venta',5],['Oferta inmobiliaria',10],['Desocupaciones en pesos',6],['Desocupaciones en número',7],['Colocaciones en pesos',15],['Número de negocios',12],['Avisos nuevos',8],['Retoques',23],['Tareas',4]]
  }
+ const addFields=(k,rows)=>{
+   specs[k]=rows
+   inputs333(fields(k),rows,p)
+   fields(k).querySelectorAll('input').forEach((el,i)=>{
+     const [id,label,,max,tip]=rows[i]
+     el.name='sim333_'+id
+     if(max===12||max===500)el.step='0.01'
+     if(id==='year')el.min=2023
+     const b=document.createElement('button')
+     b.type='button';b.dataset.help332='';b.textContent='?';b.setAttribute('aria-label','Ayuda · '+label)
+     const box=document.createElement('small')
+     box.hidden=true;box.textContent=tip||'Cumplimiento de esta variable en porcentaje. El peso indicado proviene del perfil de Comercial.'
+     b.onclick=e=>{e.preventDefault();box.hidden=!box.hidden}
+     const head=document.createElement('span');head.append(el.parentElement.firstChild,b);el.before(head,box)
+   })
+ }
+ addFields('rent',[
+ ['fee','Honorario mensual sin IVA',156500,1e10,'Mediana del honorario calculado por contrato. Excluye el dinero del propietario.'],
+ ['keep','Margen retenido (%)',60,100,'Supuesto de contribución después del servicio, antes de contratar.'],
+ ...[11.27,7.64,0].map((x,i)=>['y'+(i+1),'Meses efectivos · año '+(i+1),x,12,'Meses promedio aportados en este año, entre 0 y 12. Incluya los contratos que ya terminaron con cero meses.'])])
+ addFields('sale',[['saleprofit','Aporte por venta propia',0,1e11,'Valor adicional que conserva SuCasa por venta. El escenario inicial no anticipa ventas.']])
+ addFields('activity',[
+ ['rentn','Captaciones de arriendo',20,10000,'Por mes, con ficha validada y disponible.'],
+ ['rc','Conversión arriendo (%)',25,100,'Proporción de captaciones que produce un arriendo adicional.'],
+ ['salen','Captaciones de venta',4,10000,'Por mes, excluya las fichas mixtas ya registradas.'],
+ ['sc','Conversión venta (%)',0,100,'Proporción que culmina en venta propia.'],
+ ['due','Avisos nuevos exigibles',20,10000,'Total asignado del mes, incluidos los pendientes.'],
+ ['timely','Instalados en plazo',19,10000,'Con fecha y evidencia de instalación.'],
+ ['target','Meta operativa (%)',95,100,'Meta propuesta de puntualidad, independiente de los umbrales del perfil.']])
+ addFields('cost',[
+ ['fixed','Costo laboral fijo mensual',3000000,1e10,'Incluya cargas fijas. Ejemplo sin aprobación presupuestal.'],
+ ['ops','Operación mensual adicional',200000,1e10,'Supuesto editable de campo. Incluya solo los desplazamientos adicionales del empleado. Sustituya por su presupuesto.'],
+ ['burden','Cargas sobre variables (%)',52,100,'Supuesto sobre el incentivo y la compensación antes de cargas. Valide con Nómina.'],
+ ['base','Base del primer arriendo',1600000,1e10,'Canon más administración sin IVA.'],
+ ['rate','Incentivo primer arriendo (%)',2,100,'Solo si aplica al nuevo cargo. Cero lo desactiva.'],
+ ['extra','Arriendos con pago adicional (%)',100,100,'Fracción de cierres con incentivo nuevo. Excluya el ya cubierto por otra partida.'],
+ ['saved','Ahorro externo verificado al mes',0,1e10,'Solo facturas evitadas. Cero mientras se mantenga el proveedor.']])
+ addFields('calendar',[
+ ['year','Año inicial',year,2100,'Proyección desde enero de este año.'],
+ ['lr','Demora arriendo (meses)',1,36,'Meses completos entre captación y comienzo del ingreso.'],
+ ['ls','Demora venta (meses)',6,36,'Meses completos hasta el ingreso por la venta.']])
+ addFields('aux',[
+ ['units','Avisos reconocidos',0,10000,'Unidades del auxiliar aceptadas por Comercial.'],
+ ['ar','Cumplimiento global avisos (%)',100,500,'Porcentaje de empresa usado en la escala.'],
+ ['pre','Precaptaciones reconocidas',0,10000,'Registros del auxiliar validados en Comercial.'],
+ ['pr','Cumplimiento global precaptaciones (%)',100,500,'Porcentaje de empresa usado en la escala.']])
+ let scales=null,loading=false
+ async function load(){
+   if(scales||loading)return
+   loading=true;retry.hidden=true
+   try{
+     const url=new URL(root.querySelector('[data-service]').dataset.service,location.href)
+     url.search=new URLSearchParams({view:'origins',compare331:1,scales333:1,advisor:0,year:Math.min(year,new Date().getFullYear()),month:0})
+     const res=await fetch(url,{cache:'no-store'})
+     const data=await res.json()
+     if(!res.ok||!data.avisos?.length||!data.precaptaciones?.length)throw Error()
+     scales=data
+   }catch{retry.hidden=false}
+   loading=false;update()
+ }
+ retry.onclick=load
+ const signal=(el,kind,msg)=>{add333(el,'p',msg).className='signal6 '+kind+'6'}
+ const pct=n=>n.toLocaleString('es-CO',{maximumFractionDigits:2})+' %'
+ const fmt=n=>n.toLocaleString('es-CO',{maximumFractionDigits:2})
  function update(){
-   box.hidden=!enable.checked
-   if(box.hidden)return
-   out.replaceChildren()
-   const missing=Object.values(data).filter(x=>x==null).length
-   for(const k of ['rent','sale']){
-     const d=data[k+'due'],i=data[k+'installed'],t=data[k+'timely']
-     if((d!=null&&i>d)||(i!=null&&t>i)){out.textContent='Revise los avisos. Los instalados no pueden superar los exigibles y los puntuales no pueden superar los instalados.';return}
-     if(d!=null&&data.target!=null){
-       const target=Math.ceil(d*data.target/100)
-       add333(out,'p',(k==='rent'?'Arriendo':'Venta')+' · '+(d?target+' de '+d+' avisos deben quedar en plazo. '+(t==null?'':t>=target?'Meta alcanzada.':'Brecha de '+(target-t)+' avisos.'):'Sin avisos exigibles.'))
+   const [v,a,e,h]=out
+   for(const el of out)el.replaceChildren()
+   const k=profile.value
+   const ready=(...groups)=>groups.every(g=>specs[g].every(([id])=>p[id]!=null))
+   if(!ready('rent','sale')||p.y2>p.y1||p.y3>p.y2){
+     out.forEach(el=>signal(el,'wait','Revise el valor económico. Los meses de cada año deben estar entre 0 y 12 y no aumentar.'));return
+   }
+   let months=0
+   tab333(v,[['Horizonte'],['Meses acumulados'],['Honorarios'],['Aporte arriendo','Antes del incentivo de primer arriendo y del costo del cargo.'],['Aporte venta','Una operación en todo el horizonte.']], [p.y1,p.y2,p.y3].map((x,i)=>{
+     months+=x
+     return [(i+1)*12+' meses',fmt(months),cop333(p.fee*months),cop333(p.fee*months*p.keep/100),cop333(p.saleprofit)]
+   }))
+   signal(v,'wait',p.y3?'Margen y permanencia futura sujetos a validación.':'Año 3 sin aporte adicional por contrato. Use una estimación solo si puede sustentarla.')
+   let pay=null
+   if(k==='aux'){
+     const x=scale333(scales?.avisos,p.ar),y=scale333(scales?.precaptaciones,p.pr)
+     if(ready('aux')&&x!=null&&y!=null){
+       pay=Math.round(p.units*x+p.pre*y)
+       add333(a,'p','Escala vigente · Aviso $ '+fmt(x)+' · Precaptación $ '+fmt(y)+' · Total mensual '+cop333(pay))
+     }else signal(a,'wait','Pendiente de escala o de cantidades válidas. No se presume pago cero.')
+   }else{
+     const signId=k+(k==='cap'?8:7)
+     if(p.due>0&&p.timely!=null&&p.timely<=p.due){
+       const value=Number((100*p.timely/p.due).toFixed(2))
+       const signInput=fields('weights').querySelector('[name=sim333_'+signId+']')
+       signInput.value=value;signInput.readOnly=true
+       p[signId]=value
+     }else{
+       const el=fields('weights').querySelector('[name=sim333_'+signId+']')
+       if(el.readOnly){el.readOnly=false;el.value='';p[signId]=null}
+     }
+     if(ready('weights')){
+       const score=profiles[k].reduce((s,[,w],i)=>s+p[k+i]*w/100,0)
+       signal(a,score>=100?'ok':'loss','Cumplimiento ponderado de referencia · '+pct(score)+'. El pago se valida en Comercial.')
+       pay=p[k+'Pay']
      }
    }
-   if(missing){add333(out,'p','Complete los '+missing+' campos pendientes. Use cero solo cuando esté confirmado o la línea no participe. Los pagos son COP por evento.');return}
-   if(!data.fixed||!data.target){add333(out,'p','Indique un costo laboral positivo y una meta de puntualidad mayor que cero.');return}
-   const r=pilot333(data)
-   const fmt=n=>n===null?'Sin margen suficiente':n===Infinity?'Más de 10.000':n
-   add333(out,'b','Estimación mensual · Costo incremental '+cop333(r.total)+' · '+(r.net<0?'Faltante ':'Excedente ')+cop333(Math.abs(r.net)))
-   tab333(out,[['Línea'],['Cierres estimados','Se redondea hacia abajo la cantidad de captaciones por la conversión.'],['Captación y avisos'],['Incentivo bruto'],['Costo variable incremental','Incluye cargas y descuenta el pago sustituido.'],['Mínimo de fichas','Total mensual necesario en esta línea si la otra cumple el volumen previsto. No sume ambos mínimos.']],['rent','sale'].map(k=>{
-     const v=r[k]
-     return [k==='rent'?'Arriendo':'Venta',v.deals,cop333(v.awards),cop333(v.commission),cop333(v.variable),fmt(k==='rent'?r.minRent:r.minSale)]
-   }))
-   const timely=['rent','sale'].every(k=>r[k].timely>=r[k].required)
-   add333(out,'p',r.net<0?'El aporte adicional no cubre el cargo.':!timely?'El costo está cubierto, pero falta puntualidad en fachada.':!data.rentdue&&!data.saledue?'Costo cubierto. Falta evaluar una carga real de avisos.':'Se cubren ambos criterios del escenario. Valide la capacidad en campo antes de contratar.')
-   add333(out,'small','Los mínimos son alternativas. No se suman. El cargo se paga una sola vez. La simulación supone que cada cierre de arriendo es elegible y que los avisos verificados se pagan incluso si son tardíos.')
+   if(ready('activity')&&p.timely<=p.due&&p.target>0){
+     const goal=Math.ceil(p.due*p.target/100)
+     signal(a,!p.due?'wait':p.timely>=goal?'ok':'loss',p.due?'Avisos en plazo · '+pct(100*p.timely/p.due)+' · Se requieren '+goal+' de '+p.due+'.':'Sin avisos exigibles.')
+     add333(a,'p','Cierres mensuales esperados · Arriendos '+fmt(p.rentn*p.rc/100)+' · Ventas '+fmt(p.salen*p.sc/100)+'. Las fracciones representan promedios de varios meses.')
+   }else{signal(a,'loss','Revise metas y actividad. Los avisos puntuales no pueden superar los exigibles.');pay=null}
+   const pending=msg=>[e,h].forEach(el=>signal(el,'wait',msg))
+   if(pay==null){signal(a,'wait','Falta confirmar la compensación del perfil. Use cero solo para simular sin incentivo por cumplimiento.');pending('Complete Productividad del captador para calcular el costo mensual.');return}
+   if(!ready('cost')||!p.fixed||p.saved>=p.fixed+p.ops+pay*(1+p.burden/100)){pending('Revise los costos y ahorros en Punto de equilibrio. El costo fijo y el costo neto deben ser positivos.');return}
+   const r=pilot333({...p,pay})
+   const min=n=>n==null?'Sin aporte suficiente':fmt(n)
+   add333(e,'p','Costo mensual compartido '+cop333(r.fixed)+' · Incluye compensación de '+cop333(pay)+' antes de cargas. Incentivo adicional por arriendo, con cargas '+cop333(r.bonus)+'.')
+   tab333(e,[['Línea'],['Cierres esperados'],['Aporte por cierre','Después del incentivo de primer arriendo.'],['Aporte de los cierres'],['Captaciones mínimas','Total por mes manteniendo la otra línea constante. No sume los dos mínimos.']],[
+     ['Arriendos',fmt(r.rent),cop333(r.annual),cop333(r.rentNet),min(r.minRent)],
+     ['Ventas',fmt(r.sale),cop333(p.saleprofit),cop333(r.saleNet),min(r.minSale)]])
+   signal(e,r.net>=0?'ok':'loss',(r.net>=0?'Excedente':'Déficit')+' por grupo mensual tras su primer año · '+cop333(Math.abs(r.net)))
+   if(!ready('calendar')){signal(h,'wait','Revise el año y las demoras de 0 a 36 meses.');return}
+   const row=x=>[x.m,cop333(x.rents),cop333(x.sales),cop333(x.costs),cop333(x.net)]
+   const headers=[['Mes'],['Arriendos','Aporte acumulado de todas las generaciones de contratos.'],['Ventas','Solo operaciones propias cerradas.'],['Costos','Un cargo más incentivos y operación, descontando ahorros.'],['Saldo acumulado']]
+   tab333(h,[['Cierre'],...headers.slice(1),['Estado']],r.flow.filter(x=>x.m%12===0).map(x=>[x.m+' meses · '+(p.year+x.m/12-1),...row(x).slice(1),x.net>=0?'🟢 Cubierto':'🔴 Déficit']))
+   signal(h,r.recovery?'ok':'loss',r.recovery?'Recuperación sostenida hasta el mes 36 desde el mes '+r.recovery+' · '+new Date(p.year,r.recovery-1,1).toLocaleDateString('es-CO',{month:'long',year:'numeric'}):'Sin recuperación sostenida en los 36 meses.')
+   const details=add333(h,'details');add333(details,'summary','Ver acumulados mes a mes');tab333(details,headers,r.flow.map(row))
  }
- enable.onchange=box.oninput=update;update()
+ function choose(){
+   const k=profile.value
+   q('[data-aux6]').hidden=k!=='aux';q('[data-weights6]').hidden=k==='aux'
+   if(k==='aux')load()
+   else{
+     addFields('weights',profiles[k].map(([label,w],i)=>[k+i,label+' · peso '+w+' %',100,500,label.startsWith('Avisos nuevos')?'Se calcula con los avisos en plazo sobre los exigibles. Si no hay exigibles, indique el porcentaje reconocido por Comercial.':undefined]))
+     addFields('pay',[[k+'Pay','Compensación mensual bruta (COP)',null,1e10,'Ingrese el importe según el cumplimiento del escenario. Excluya cargas y el incentivo de primer arriendo si ya se calcula aparte.']])
+   }
+   update()
+ }
+ sim.oninput=ev=>{
+   if(ev.target===profile)return
+   if(fields('activity').contains(ev.target)){
+     p.capPay=p.promoPay=null
+     if(profile.value!=='aux')fields('pay').querySelector('input').value=''
+   }
+   if(fields('weights').contains(ev.target)){
+     fields('pay').querySelector('input').value=''
+     p[profile.value+'Pay']=null
+   }
+   update()
+ }
+ profile.onchange=choose
+ for(const b of sim.querySelectorAll('[data-step6]'))b.onclick=()=>{
+   for(const t of sim.querySelectorAll('[data-step6]'))t.setAttribute('aria-pressed',String(b===t))
+   for(const section of sim.querySelectorAll('[data-stage6]'))section.hidden=section.dataset.stage6!==b.dataset.step6
+ }
+ choose()
 }
 setup333()

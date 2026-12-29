@@ -39,6 +39,21 @@ final class AdvisorReviewController
         if(session_status()===PHP_SESSION_ACTIVE)session_write_close();
         if($r->query('compare331')==='1'){
             if($person!==0){http_response_code(403);return;}
+            if($r->query('scales333')==='1'){
+                header('Content-Type: application/json; charset=utf-8');
+                header('Cache-Control: private, no-store');
+                try{
+                    [$raw,$status]=\App\Services\ReportesApi::send('compensacion/aux-servicios-escalas');
+                    $data=json_decode($raw?:'{}',true);
+                    if($status===200 && !empty($data['success']) && !empty($data['configuracion']['vigente'])){
+                        echo json_encode($data['escalas']??[],JSON_THROW_ON_ERROR);
+                        return;
+                    }
+                }catch(\Throwable){}
+                http_response_code(503);
+                echo '{}';
+                return;
+            }
             $selected331=$yr;
             [$yr,$last,$available]=\App\Services\CaptureStrategy331::window($yr,$period,$today);
             if($r->query('field331')==='1'){
