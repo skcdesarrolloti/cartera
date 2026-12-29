@@ -160,11 +160,22 @@ function brief326(r){
  if(relation&&dialog){
    const u=new URL(relation.href)
    for(const [k,v] of Object.entries({rel:4,line:op.value,zone32:d.zone,type32:d.type,level32:d.stratum,price32:d.price}))u.searchParams.set(k,v)
-   const lookup=document.createElement('button');lookup.type='button';lookup.textContent='4. Competencia · cruce previsto'
+   const lookup=document.createElement('button');lookup.type='button';lookup.textContent='4. Competencia · revisar muestra'
    lookup.onclick=()=>{
      const note=dialog.querySelector('[data-need4]')
-     note.hidden=false;note.textContent=[op.value,d.zone,d.type,d.stratum,d.price].join(' · ')+'. Pendiente conectar anuncios autorizados y verificar disponibilidad.'
-     dialog.showModal()
+     const key=v=>String(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s/g,'')
+     let count=0
+     for(const row of dialog.querySelectorAll('tbody tr')){
+       const x=row.dataset
+       row.hidden=!(x.op4===op.value&&key(x.zone4)===key(d.zone)&&key(x.type4)===key(d.type)
+         &&(!d.min4||+x.price4>=+d.min4)&&(!d.max4||+x.price4<+d.max4)
+         &&(!x.level4||!/^([1-6])$/.test(d.stratum)||x.level4===d.stratum))
+       if(!row.hidden)count++
+     }
+     note.hidden=false
+     note.textContent=[op.value,d.zone,d.type,d.stratum,d.price].join(' · ')+'. '+
+       (count?'Referencias parciales en la muestra: '+count+'. Validar estrato o uso, área, presupuesto, administración, disponibilidad y exclusividad. No descuentan cupos del 3.2.':'Sin coincidencias en la muestra limitada. El barrio puede tener oferta. Consulte las diez fuentes desde 4. Competencia.')
+     dialog.showModal();dialog.scrollTop=0
    }
    const link=document.createElement('a');link.href=u;link.className='btn';link.textContent='5.4 Preparar segmento'
    target.append(lookup,' ',link,' ')

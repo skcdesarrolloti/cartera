@@ -113,8 +113,6 @@ function setup34(){
  function draw(save=true){
    result.replaceChildren();q('[data-help34]').hidden=true
    const rent=line==='arriendo',amount=rent?'Canon mensual':'Precio de venta'
-   const tool=document.querySelector('#market-links [data-tab="valor-oferta"] a')
-   if(tool)tool.hidden=!rent
    if(save&&location.hash==='#valor-oferta'){
      const url=new URL(location.href);url.searchParams.set('line',line);url.searchParams.set('tab34',tab)
      history.replaceState(history.state,'',url)

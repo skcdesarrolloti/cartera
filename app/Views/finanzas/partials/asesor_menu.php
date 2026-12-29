@@ -144,21 +144,16 @@ foreach($tabs as $label=>$dest):?>
 <style>
 main>.advisor-menu{overflow:visible}
 @media(max-width:899px),(max-height:719px){main>.advisor-menu{position:relative;z-index:5}}
-.advisor-menu .report-nav[hidden],.advisor-menu .market-drop[hidden]{display:none}
-.advisor-menu .market-drop{position:absolute;z-index:10;width:340px;max-width:calc(100% - 12px);box-sizing:border-box;overflow:auto;background:white;padding:6px;border:1px solid #d6e4ec;border-radius:10px;box-shadow:0 8px 22px #14395a24}
-.advisor-menu .report-nav[data-group]:not([hidden]){display:grid;grid-template-columns:1fr;gap:2px;margin:0;white-space:normal;overflow:visible}
-.advisor-menu .report-nav[data-group] a{display:block;padding:10px;border:0;border-radius:6px}
-.advisor-menu .report-nav[data-group] a:hover{background:#edf6fb}
-.advisor-menu .report-nav[data-group="potencial"]{margin-left:14px;border-left:2px solid #008477;padding-left:4px}
+.advisor-menu .report-nav[hidden]{display:none!important}
+.advisor-menu .report-nav[data-group]:not([hidden]){display:flex;flex-wrap:wrap;gap:4px;margin:0;background:#f4f8fa;padding:4px;border-radius:8px;white-space:normal}
+.advisor-menu .report-nav[data-group] a{padding:6px 10px;font-size:.9rem;border:0;border-radius:6px}
+.advisor-menu .report-nav[data-group] a:hover{background:#e2f1f1}
+.advisor-menu .report-nav[data-group] a[aria-current]{background:#006d68;color:white}
 .advisor-menu a[aria-expanded]::after{content:" ▾";font-size:.8em}
-.advisor-menu a[aria-expanded=true]::after{content:" ▴"}
-.advisor-menu>#menu-oferta:not([hidden]){display:flex;flex-wrap:wrap;gap:4px;background:#f4f8fa;padding:4px;border-radius:8px}
-.advisor-menu>#menu-oferta a{padding:6px 10px;font-size:.9rem}
-.advisor-menu>#menu-oferta a[aria-current]{background:#006d68;color:white}
-@media(max-width:600px){.advisor-menu>#menu-oferta:not([hidden]){display:grid;grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.advisor-menu .report-nav[data-group]:not([hidden]){display:grid;grid-template-columns:1fr 1fr}}
 #market-links:not(:has([data-tab]:not([hidden]))){display:none!important}
 </style>
-<div class="market-drop" hidden>
+
 <?php foreach($marketGroups as $group=>[$title,$links]): ?>
 <nav hidden id="menu-<?= $group ?>" class="report-nav" data-group="<?= $group ?>" aria-label="<?= $h($title) ?>">
 <?php foreach($links as $label=>$dest): ?>
@@ -166,11 +161,9 @@ main>.advisor-menu{overflow:visible}
 <?php endforeach ?>
 </nav>
 <?php endforeach ?>
-</div>
 <?php endif ?>
 <?php if($view==='markets'):?>
 <nav id="market-links" style="display:flex;flex-wrap:wrap;gap:6px 18px;padding:10px 4px;font-size:.9rem">
-<span data-tab="valor-oferta" hidden><a href="<?= $h($base.\App\Controllers\RentalDemandController::PATH.'?'.http_build_query(['view'=>'precios','year'=>$year,'month'=>$period,'advisor'=>0,'origin'=>'markets','backAdvisor'=>$selectedAdvisor,'backLine'=>$line])) ?>">Inteligencia de precios de arriendo</a></span>
 <?php if(!empty($canDiagnose)&&empty($portalOnly)):?><span data-tab="mercado-canales" hidden><a href="#portales">Diagnóstico de portales</a> · <a href="#cupos">Cupos</a></span><?php endif ?>
 <span data-tab="<?= $year===2027?'seguimiento':'mercado-canales' ?>" hidden><a href="<?= $h($to('marketing')) ?>"><?= $year===2027?'Plan de mercadeo y calendario':'Canales y publicidad' ?></a></span>
 <span data-tab="seguimiento" hidden><a href="#necesidades">Gestión de necesidades inmobiliarias</a> · <a href="#acuerdos">Compromisos</a><?php if(!empty($showRequests)):?> · <a href="#solicitudes">Solicitudes</a><?php endif ?></span>
@@ -182,84 +175,29 @@ main>.advisor-menu{overflow:visible}
  const header=document.querySelector('.advisor-menu'),year=document.getElementById('report-year');
  new ResizeObserver(()=>header.parentElement.style.setProperty('--bar-height',(header.offsetHeight+10)+'px')).observe(header);
  const sub=header.querySelector('.report-nav');
- const drop=header.querySelector('.market-drop');
- let positionSupply;
- if(drop){
-   const demand=drop.querySelector('[data-group=demanda]'), supply=drop.querySelector('[data-group=oferta]'), potential=drop.querySelector('[data-group=potencial]');
-   const triggers=new Map([[sub.querySelector('a[href$="#caracterizacion"]'),demand],[sub.querySelector('a[href$="#inventario"]'),supply],[demand.lastElementChild,potential]]);
-   const offer=sub.querySelector('a[href$="#inventario"]');
-   const titles=[...supply.children].map(a=>a.textContent);
-   const short=['3.1 Inventario','3.2 Necesidades','3.3 Captación','3.4 Valoración y preparación'];
-   positionSupply=active=>{
-     if(active===(supply.parentNode===header))return;
-     hide();
-     (active?header:drop).insertBefore(supply,active?drop:potential);
-     supply.hidden=!active;
-     if(active)offer.removeAttribute('aria-expanded');
-     else offer.setAttribute('aria-expanded','false');
-     [...supply.children].forEach((a,i)=>{
-       a.title=titles[i];
-       a.textContent=active?(short[i]||titles[i]):titles[i];
-     });
-   };
-   let opener=null, pinned=null, timer;
-   const cancel=()=>clearTimeout(timer);
-   function hide(){
-     cancel();
-     drop.hidden=true;
-     for(const [a,nav] of triggers){if(nav.parentNode!==drop)continue;nav.hidden=true;a.setAttribute('aria-expanded','false')}
-     opener=pinned=null;
+ const menus=[...header.querySelectorAll('nav[data-group]')];
+ const showGroups=(group,detail=false)=>{
+   for(const nav of menus){
+     nav.hidden=nav.dataset.group==='potencial'?!detail:nav.dataset.group!==group;
+     header.querySelector('[aria-controls="'+nav.id+'"]')?.setAttribute('aria-expanded',String(!nav.hidden));
    }
-   function show(a){
-     cancel();
-     const nav=triggers.get(a);
-     if(nav.parentNode!==drop)return;
-     if(nav!==potential){
-       if(opener===a)return;
-       hide();
-       opener=a;
-       const rect=a.getBoundingClientRect(), box=header.getBoundingClientRect();
-       drop.hidden=false;
-       drop.style.left=Math.max(4,Math.min(rect.left-box.left,box.width-drop.offsetWidth-6))+'px';
-       drop.style.top=(rect.bottom-box.top-1)+'px';
-       drop.style.maxHeight=Math.max(150,window.innerHeight-rect.bottom-12)+'px';
-     }
-     nav.hidden=false;
-     a.setAttribute('aria-expanded','true');
-   }
-   function leave(){cancel();timer=setTimeout(()=>{if(!pinned&&!drop.contains(document.activeElement))hide()},200)}
-   for(const [a,nav] of triggers){
+ };
+ if(menus.length){
+   const [demand,potential,supply]=menus;
+   const labels=['2.1 Caracterización','2.2 Comportamiento','2.3 Insatisfecha','2.4 Invisible y potencial',
+                 '3.1 Inventario','3.2 Necesidades','3.3 Captación','3.4 Valoración y preparación'];
+   [...demand.children,...supply.children].forEach((a,i)=>{a.title=a.textContent;a.textContent=labels[i]});
+   for(const [a,nav] of [[sub.querySelector('a[href$="#caracterizacion"]'),demand],
+                         [sub.querySelector('a[href$="#inventario"]'),supply],[demand.lastElementChild,potential]]){
      a.setAttribute('aria-controls',nav.id);
-     a.setAttribute('aria-expanded','false');
-     a.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')show(a)});
-     if(nav!==potential)a.addEventListener('pointerleave',leave);
      a.addEventListener('click',e=>{
-       if(e.ctrlKey||e.metaKey||e.shiftKey)return;
+       if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
        e.preventDefault();
-       if(nav.parentNode!==drop){
-         hide();
-         nav.querySelector('[aria-current]')?.focus();
-         return;
-       }
-       if(a===pinned&&!nav.hidden){
-         if(nav===potential){nav.hidden=true;a.setAttribute('aria-expanded','false');pinned=opener}
-         else hide();
-         return;
-       }
-       show(a);pinned=a;
-       if(!e.detail)nav.firstElementChild.focus();
-     });
-     a.addEventListener('keydown',e=>{
-       if(['ArrowDown',' '].includes(e.key)){e.preventDefault();show(a);pinned=a;nav.firstElementChild.focus()}
+       if(nav===potential)showGroups('demanda',potential.hidden);
+       else showGroups(nav.dataset.group,nav===demand&&demand.lastElementChild.hasAttribute('aria-current'));
+       if(!e.detail&&!nav.hidden)nav.firstElementChild.focus();
      });
    }
-   drop.addEventListener('pointerenter',cancel);
-   drop.addEventListener('pointerleave',leave);
-   document.addEventListener('click',e=>{if(!triggers.has(e.target.closest('a'))&&(!drop.contains(e.target)||e.target.closest('a')))hide()});
-   document.addEventListener('focusin',e=>{if(!drop.contains(e.target)&&!triggers.has(e.target))hide()});
-   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&opener){opener.focus();hide()}});
-   window.addEventListener('hashchange',hide);
-   window.addEventListener('resize',hide);
  }
  const reveal=(bar,item)=>{if(item)bar.scrollLeft=item.offsetLeft-(bar.clientWidth-item.offsetWidth)/2};
  if(<?= json_encode(!empty($demandOnly)) ?> && !location.hash && new URLSearchParams(location.search).get("trend")==="1")history.replaceState(null,"","#comportamiento");
@@ -300,7 +238,7 @@ main>.advisor-menu{overflow:visible}
    const potential=['invisible24','demostrado24'].includes(panel);
    const demand=potential||['caracterizacion','comportamiento','insatisfecha'].includes(panel);
    const supply=detail||['inventario','objetivo-oferta','origenes','valor-oferta'].includes(panel);
-   positionSupply?.(!!supply);
+   showGroups(supply?'oferta':demand?'demanda':'',potential);
    for(const bar of header.querySelectorAll('.report-nav')){
      const group=bar.dataset.group;
      let active=group?[...bar.children].find(a=>a.hash===matched?.hash):matched;
