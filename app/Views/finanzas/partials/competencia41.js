@@ -229,17 +229,82 @@
      head.textContent='Ver '+sorted.length+(sorted.length===1?' aviso':' avisos')
      detail.append(head)
      for(const {r,s} of sorted){
-       const item=document.createElement('p'),link=document.createElement('a')
-       link.textContent=firms[r[0]]+' #'+r[2]
-       if(/^https:\/\//i.test(r[5])){link.href=r[5];link.target='_blank';link.rel='noopener noreferrer'}
-       item.append(link,text('',labels[s]+(r[6]?' · '+money(r[6]):'')+(r[7]?' · '+fmt(r[7])+' m²':'')))
+       const item=document.createElement('details'),summary=document.createElement('summary')
+       summary.textContent=firms[r[0]]+' #'+r[2]+' · '+labels[s]+(r[6]?' · '+money(r[6]):'')
+       item.append(summary,property41(r))
        detail.append(item)
      }
      row(body,[text(p.zone,p.type),String(p.stratum??'Pendiente'),band(p),String(p[field]),...(only?[diagnosis(p,sorted)]:[String(n),badge]),sorted.length?detail:'—'])
    }
    table.parentElement.scrollTop=0
  }
+ function outbound(label,url){
+   const a=document.createElement('a')
+   a.textContent=label;a.href=url;a.target='_blank';a.rel='noopener noreferrer'
+   return a
+ }
+ function property41(r){
+   const [,mode,code,place,kind,url,amount,area,m={}]=r
+   const card=document.createElement('article')
+   card.className='property41'
+   const title=document.createElement('strong')
+   title.textContent=kind+' · '+place+' · #'+code
+   const value=amount?money(amount)+(mode==='Arriendo'?' al mes':''):'Precio por confirmar'
+   card.append(title,text(value+(amount&&area?' · '+money(Math.round(amount/area))+'/m²':'')))
+   const fields=[['Área'+(m.basis?' '+m.basis.toLowerCase():''),area?areaLabel(area):null],
+     ['Habitaciones',m.hab],['Baños',m.bath],['Parqueaderos',m.park],['Estrato',m.level],['Piso',m.floor],
+     ['Lote',m.lot&&m.lot!==area?areaLabel(m.lot):null],['Administración',m.admin?money(m.admin):null],
+     ['Construcción',m.year],['Estado',m.state],['Uso',m.use],['Amoblado',m.furnished]]
+   card.append(text(fields.filter(x=>x[1]!=null).map(([k,v])=>k+' '+v).join(' · ')||'Sin características adicionales'))
+   const links=document.createElement('div')
+   if(/^https:\/\//i.test(url))links.append(outbound('Ver anuncio original',url))
+   if(m.lat&&m.lng){
+     const pin=m.lat+','+m.lng
+     links.append(outbound('Waze · punto publicado','https://www.waze.com/ul?ll='+encodeURIComponent(pin)+'&navigate=yes'),text(pin))
+   }else if(place!=='Ubicación por validar'){
+     links.append(outbound('Waze · buscar sector','https://www.waze.com/ul?q='+encodeURIComponent(place+', Cartagena, Bolívar, Colombia')))
+   }else links.append(text('Ubicación pendiente'))
+   card.append(links)
+   return card
+ }
+ function inventory41(tr,list,name){
+   const btn=document.createElement('button')
+   btn.type='button';btn.className='expand41';btn.setAttribute('aria-expanded','false')
+   btn.textContent='Ver inmuebles'
+   tr.cells[0].append(btn)
+   let extra
+   btn.onclick=()=>{
+     if(extra){extra.remove();extra=null;btn.setAttribute('aria-expanded','false');btn.textContent='Ver inmuebles';return}
+     extra=document.createElement('tr');extra.className='extra41'
+     const box=extra.insertCell();box.colSpan=tr.cells.length
+     const types=[...group(list,4)].sort((a,b)=>b[1].length-a[1].length)
+     const heading=document.createElement('strong')
+     heading.textContent=name+' · '+types.map(([t,items])=>t+' ('+items.length+')').join(' · ')
+     const cards=document.createElement('div');cards.className='cards41'
+     const tools=document.createElement('div');tools.className='bar41'
+     const search=document.createElement('input');search.type='search';search.placeholder='Código, barrio o tipo'
+     search.setAttribute('aria-label','Buscar inmueble de '+name)
+     const result=text(''),prev=document.createElement('button'),next=document.createElement('button')
+     prev.type=next.type='button';prev.textContent='Anterior';next.textContent='Siguiente'
+     let page=0
+     function show(){
+       const q=norm(search.value.replace(/^#/,''))
+       const rows=list.filter(r=>[r[2],r[3],r[4]].some(v=>norm(v).includes(q)))
+       const start=page*8
+       cards.replaceChildren(...rows.slice(start,start+8).map(property41))
+       result.textContent=rows.length?(start+1)+'–'+Math.min(start+8,rows.length)+' de '+rows.length:'Sin coincidencias'
+       prev.hidden=next.hidden=rows.length<=8
+       prev.disabled=page===0;next.disabled=start+8>=rows.length
+     }
+     search.oninput=()=>{page=0;show()}
+     prev.onclick=()=>{page--;show()};next.onclick=()=>{page++;show()}
+     tools.append(search,result,prev,next)
+     box.append(heading,text('','Solo se muestran datos disponibles. El punto publicado puede corresponder al conjunto o al sector. Confirme la dirección y la disponibilidad con la firma antes de desplazarse.'),tools,cards)
+     tr.after(extra);btn.setAttribute('aria-expanded','true');btn.textContent='Ocultar inmuebles';show()
+   }
+ }
  function render(){
+   firm.closest('label').hidden=tab===1
    const general=tab===0
    el('guide41').hidden=!general
    el('filters41').hidden=el('results41').hidden=general||!cuts.length
@@ -259,15 +324,15 @@
      options(sel,keys.map(k=>[k,k]),'Todos')
    }
    const filtered=r=>r[1]===line()&&(!zone.value||zone.value===r[3])&&(!type.value||type.value===r[4])
-   const selected=r=>firm.value===''||String(r[0])===firm.value
+   const selected=r=>tab===1||firm.value===''||String(r[0])===firm.value
    const base=data.filter(filtered),shown=base.filter(selected)
    const summary=el('summary41')
-   summary.textContent=line()+' · '+date(current.date)+' · '+(general?fmt(data.length)+' referencias observadas':fmt(shown.length)+' de '+fmt(base.length)+' referencias · '+fmt(shown.filter(r=>r[6]&&r[7]).length)+' con precio y área')+' · Cobertura parcial del mercado.'
+   summary.textContent=line()+' · '+date(current.date)+' · '+(general?fmt(data.length)+' referencias observadas':fmt(shown.length)+' de '+fmt(base.length)+(base.length===1?' referencia · ':' referencias · ')+fmt(shown.filter(r=>r[6]&&r[7]).length)+' con precio y área')+' · Cobertura parcial del mercado.'
    if(general)return
    const metric=op?'Venta/m²':'Canon/m² al mes'
    const labels=[[],['Inmobiliaria','Referencias','Participación'],['Barrio','Base del barrio',firm.value?'Firma':'Mayor presencia','Referencias','Participación'],['Barrio','Tipo','Referencias'],['Corte','Base','Referencias','Participación','Cambio mensual']]
    el('hint41').textContent=[
-     '', 'Cada código cuenta una vez por firma y operación. La mediana general mezcla segmentos. Filtre por barrio y tipo para comparar.',
+     '', 'Despliegue una firma para ver sus inmuebles. Al filtrar por barrio o tipo solo aparecen las firmas con referencias observadas.',
      'Elija una inmobiliaria para ver su participación dentro de cada barrio. En empate se informa la cantidad por firma.',
      'Precios de oferta por barrio y tipo. El semáforo mide el tamaño de la muestra, no la exactitud del precio.',
      'Desde el corte elegido hacia atrás. Seleccione una firma para medir cambios en puntos porcentuales entre meses consecutivos. '+(cuts.length===1?'Solo hay un corte disponible.':'La cobertura puede cambiar entre cortes.')
@@ -277,10 +342,11 @@
    const body=table.createTBody()
    if(tab===1){
      const byFirm=group(base,0)
-     const items=firms.map((name,i)=>[name,i,byFirm.get(i)||[]]).filter(x=>selected([x[1]])).sort((a,b)=>b[2].length-a[2].length)
+     const items=firms.map((name,i)=>[name,i,byFirm.get(i)||[]]).filter(x=>!zone.value&&!type.value||x[2].length).sort((a,b)=>b[2].length-a[2].length)
      for(const [name,i,list] of items){
        const source=current.date==='2026-12-29'?([2,7,11,15].includes(i)?'Muestra indexada':i===12?'Primera página':'Catálogo observado'):''
        row(body,[text(name,source),list.length?fmt(list.length):'Sin observar',list.length?pct(100*list.length/base.length):'—',...price(list)])
+       if(list.length)inventory41(body.rows[body.rows.length-1],list,name)
      }
    }
    if(tab===2||tab===3){

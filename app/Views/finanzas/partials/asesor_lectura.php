@@ -74,6 +74,7 @@ main table button.row-guide:is(:hover,:focus-visible){background:#125989;color:w
   if(node.nodeType!==1||node.matches('.row-guide'))return
   const selector='th,td:first-child'
   const add=c=>{
+   if(c.closest('.extra41'))return
    if(!label(c)||c.querySelector('.row-guide,[class*="help"],.deal-question,[popovertarget]')||[...c.querySelectorAll('button')].some(b=>b.textContent.trim()==='?'))return
    const b=document.createElement('button')
    b.type='button';b.className='row-guide';b.setAttribute('aria-label','Cómo leer '+label(c).slice(0,95));b.setAttribute('aria-haspopup','dialog')

@@ -4,8 +4,8 @@
 #competition-scope h2{margin:0}
 #panel41 .bar41{display:flex;flex-wrap:wrap;align-items:end;gap:8px;margin:12px 0}
 #panel41 label{font-weight:600;font-size:.9rem;flex:1 1 145px;min-width:0}
-#panel41 select,#panel41 button{display:block;width:100%;font:inherit;border:1px solid #bfd6e3;background:white;color:#123d5c;border-radius:7px;padding:9px;cursor:pointer}
-#panel41 button{width:auto;background:#edf5f8;font-weight:600}
+#panel41 select,#panel41 button:not(.row-guide){display:block;width:100%;font:inherit;border:1px solid #bfd6e3;background:white;color:#123d5c;border-radius:7px;padding:9px;cursor:pointer}
+#panel41 button:not(.row-guide){width:auto;background:#edf5f8;font-weight:600}
 #panel41 button[aria-pressed=true]{background:#006f68;color:white}
 #panel41 .grid41{overflow:auto;max-height:65vh}
 #panel41 thead th{position:sticky;top:0}
@@ -22,6 +22,16 @@
 #panel41 #table41 details[open]{min-width:240px}
 #panel41 #table41 a{color:#005a8b;text-decoration:underline}
 #panel41 #table41 details p{margin:6px 0;border-top:1px solid #e5eef2}
+#panel41 button.row-guide{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;padding:0;width:20px;height:20px;min-height:0}
+#panel41 #table41 button.expand41{display:inline-block;font-size:.88rem;padding:5px 10px;margin-top:4px;color:#006f68}
+#panel41 #table41 .extra41>td{background:#f2f7fa;padding:14px;text-align:left;white-space:normal}
+#panel41 .cards41{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,355px),1fr));gap:10px}
+#panel41 .property41{display:grid;align-content:start;gap:6px;padding:12px;border:1px solid #c6dce5;border-radius:9px;background:#fff;overflow-wrap:anywhere}
+#panel41 .property41>span:first-of-type{color:#006e65;font-weight:600}
+#panel41 .property41>div{display:flex;gap:6px 15px;flex-wrap:wrap;font-size:.9em}
+#panel41 .extra41 input{width:min(100%,265px);padding:8px;border:1px solid #bfd6e3;border-radius:7px}
+#panel41 .extra41 .bar41{align-items:center}
+#panel41 #table41 details[open] .property41{min-width:280px}
 </style>
 <div id="panel41">
 <h3>4.1 Presencia inmobiliaria en Cartagena</h3>
