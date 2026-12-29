@@ -41,6 +41,13 @@ final class AdvisorReviewController
             if($person!==0){http_response_code(403);return;}
             $selected331=$yr;
             [$yr,$last,$available]=\App\Services\CaptureStrategy331::window($yr,$period,$today);
+            if($r->query('agents331')==='1'){
+                try{$audit=$available?\App\Services\CaptureAgents331::read($yr,$period,$last):[];}
+                catch(\Throwable){$audit=[];}
+                header('Content-Type: text/html; charset=utf-8');
+                require dirname(__DIR__).'/Views/finanzas/partials/captacion331_agents.php';
+                return;
+            }
             if($r->query('strategy331')==='1'){
                 try{$audit=$available?\App\Services\CaptureStrategy331::read($yr,$period,$last):[];}
                 catch(\Throwable){$audit=[];}
