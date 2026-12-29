@@ -834,6 +834,14 @@ final class AdvisorReviewController
                 catch(\Throwable){$message='La consulta de Mercadeo está incompleta. Vuelve a actualizar.';}
                 ReportReadSteps::finish();
             }
+            if($view==='markets'&&$r->query('needs41')==='1'){
+                if(!$mayUpdate||$personalLine||$r->method()!=='GET'){http_response_code(403);return;}
+                header('Cache-Control: private, no-store');
+                header('Content-Type: application/json; charset=utf-8');
+                if(empty($marketData['market'])){http_response_code(503);echo '{}';return;}
+                echo json_encode(\App\Services\CompetitionNeeds::report($marketData['market'],$year,$m),JSON_THROW_ON_ERROR);
+                return;
+            }
             if($view==='markets'&&$r->query('portalPdf')==='1'){
                 if(empty($marketData['channels'])&&empty($marketData['market'])){http_response_code(409);echo 'Sin datos conciliados para este corte.';return;}
                 $caption=$m?Review::MONTHS[$m].' '.$year:($cut?'Enero a '.mb_strtolower(Review::MONTHS[$cut]).' de '.$year:'Plan '.$year);

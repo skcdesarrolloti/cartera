@@ -12,14 +12,12 @@ $planFor=static function(int $k)use($budget,$m){
 };
 $planQty=$planFor(5);
 $historyYear=$insight['baseYear']??$year;
-$priorities=[];
-$keyFor=static fn($r)=>implode('|',[\App\Services\DistrictCoverage::key($r['zone']),$r['type'],$r['stratum'],$r['low']]);
-foreach($insight['weekly']['lines']??[] as $mode=>$summary){
-    foreach($summary['rows'] as $item)if($item['qty']>0)$priorities[$mode][$keyFor($item)]=$item['rank'];
-}
+$priorities=\App\Services\CompetitionNeeds::priorities($insight);
+$keyFor=[\App\Services\CompetitionNeeds::class,'key'];
 $groups=[];
 foreach($targets as $row)$groups[$row['op']][\App\Services\DistrictCoverage::key($row['zone'])][]=$row;
 ?>
+<script type="application/json" id="needsData41"><?= json_encode(\App\Services\CompetitionNeeds::report($insight,$year,$m),JSON_HEX_TAG) ?></script>
 <section id="objetivo-oferta">
 <style>
 #objetivo-oferta .projection-fields{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin:14px 0}

@@ -47,6 +47,90 @@
    badge.className='light41 l'+k
    return [n?'$ '+fmt(Math.round((v[Math.floor(n/2)]+v[Math.floor((n-1)/2)])/2)):'—',fmt(n),badge]
  }
+ const priority=el('priority41')
+ let report=null,pending=false
+ const norm=v=>String(v).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\s]/g,'')
+ const money=v=>'$'+fmt(Number(v))
+ const band=p=>p.high==null?'Desde '+money(p.low):(p.low?money(p.low)+' a ':'')+'menos de '+money(p.high)
+ async function loadNeeds(){
+   if(pending)return
+   pending=true
+   try{
+     const inline=el('needsData41')
+     if(inline)report=JSON.parse(inline.textContent)
+     else{
+       const url=new URL(location.href)
+       const params=new URLSearchParams({view:'markets',needs41:'1'})
+       for(const [key,val] of url.searchParams){
+         if(['year','month','periodo','line'].includes(key)||key.startsWith('projection['))params.append(key,val)
+       }
+       url.search=params.toString()
+       const res=await fetch(url)
+       if(!res.ok)throw Error()
+       report=await res.json()
+     }
+     if(!Array.isArray(report?.rows))throw Error()
+     if(tab===5)render()
+   }catch{
+     report=null
+     if(tab===5)el('summary41').textContent='No se pudo consultar el 3.2. Vuelva a elegir Cruce con 3.2 para reintentar.'
+   }finally{pending=false}
+ }
+ function cross(current,data){
+   const hint=el('hint41'),summary=el('summary41')
+   table.replaceChildren()
+   hint.textContent='Los cupos son necesidades de SuCasa. Las referencias son anuncios de terceros. Abra el detalle para consultar firma, código y precio. El estrato o uso sigue por confirmar.'
+   if(!report){
+     summary.textContent='Consultando los perfiles del 3.2…'
+     loadNeeds();return
+   }
+   const field=priority.value
+   const all=report.rows.filter(p=>p.op===line().toLowerCase()&&p[field]>0)
+   for(const [sel,k] of [[zone,'zone'],[type,'type']]){
+     const keys=[...new Set(all.map(p=>p[k]))].sort((a,b)=>a.localeCompare(b,'es'))
+     options(sel,keys.map(k=>[k,k]),'Todos')
+   }
+   const profiles=all.filter(p=>(!zone.value||p.zone===zone.value)&&(!type.value||p.type===type.value))
+   const period=(report.month?'Mes '+report.month:'Año')+' '+report.year
+   const context='3.2 · '+period+' · '+line()+' · Publicaciones del '+date(current.date)
+   if(!profiles.length){
+     summary.textContent=context+' · '+(!report.available?'Sin base de perfiles estimables.':(zone.value||type.value)?'Sin perfiles para estos filtros.':'Sin cupos en esta categoría. Revise la otra opción de Necesidad del 3.2.')
+     return
+   }
+   const pool=data.filter(r=>r[3]!=='Ubicación por validar'&&(!firm.value||firm.value===String(r[0])))
+   const matches=new Set(),companies=new Set()
+   let total=0,found=0,covered=0
+   const list=profiles.map(p=>{
+     const nearby=pool.filter(r=>norm(r[3])===norm(p.zone)&&norm(r[4])===norm(p.type))
+     const status=r=>!r[6]?2:r[6]>=p.low&&(p.high==null||r[6]<p.high)?3:1
+     const sorted=nearby.map(r=>({r,s:status(r)})).sort((a,b)=>b.s-a.s||a.r[6]-b.r[6])
+     const good=sorted.filter(x=>x.s===3)
+     total+=p[field]
+     if(good.length){found++;covered+=p[field]}
+     good.forEach(({r})=>{matches.add(r);companies.add(r[0])})
+     return {p,sorted,n:good.length,level:sorted[0]?.s||0}
+   })
+   summary.textContent=context+' · '+found+' de '+profiles.length+' perfiles con coincidencia · '+covered+' de '+total+' cupos pertenecen a esos perfiles · '+matches.size+(matches.size===1?' referencia en ':' referencias en ')+companies.size+(companies.size===1?' firma.':' firmas.')
+   if(report.base)hint.textContent='Base del 3.2 · '+(report.month?'Mes '+report.month:'Meses 1 a '+report.end)+' de '+report.base+(report.stock?' · Inventario al '+report.stock:'')+'. '+hint.textContent
+   row(table.createTHead(),['Barrio y tipo','Estrato o uso',op?'Precio de venta':'Canon mensual','Cupos','En rango','Señal','Inmobiliarias y avisos'])
+   const body=table.createTBody()
+   const labels=['Sin observar','Fuera de rango','Sin precio','En rango']
+   for(const {p,sorted,n,level} of list.sort((a,b)=>b.level-a.level||b.p[field]-a.p[field]||b.n-a.n)){
+     const badge=text(labels[level]);badge.className='light41 l'+level
+     const detail=document.createElement('details'),head=document.createElement('summary')
+     head.textContent='Ver '+sorted.length+(sorted.length===1?' aviso':' avisos')
+     detail.append(head)
+     for(const {r,s} of sorted){
+       const item=document.createElement('p'),link=document.createElement('a')
+       link.textContent=firms[r[0]]+' #'+r[2]
+       if(/^https:\/\//i.test(r[5])){link.href=r[5];link.target='_blank';link.rel='noopener noreferrer'}
+       item.append(link,text('',labels[s]+(r[6]?' · '+money(r[6]):'')+(r[7]?' · '+fmt(r[7])+' m²':'')))
+       detail.append(item)
+     }
+     row(body,[text(p.zone,p.type),String(p.stratum??'Pendiente'),band(p),String(p[field]),String(n),badge,sorted.length?detail:'—'])
+   }
+   table.parentElement.scrollTop=0
+ }
  function render(){
    const general=tab===0
    el('guide41').hidden=!general
@@ -56,6 +140,9 @@
    }
    if(!cuts.length)return
    const current=cuts[+cut.value], data=current.rows.filter(x=>x[1]===line())
+   el('priorityLabel41').hidden=el('method41').hidden=tab!==5
+   el('metrics41').hidden=tab===5
+   if(tab===5){cross(current,data);return}
    for(const [sel,i] of [[zone,3],[type,4]]){
      const keys=[...group(data,i).keys()].filter(k=>k!=='Ubicación por validar').sort((a,b)=>a.localeCompare(b,'es'))
      options(sel,keys.map(k=>[k,k]),'Todos')
@@ -119,8 +206,8 @@
  for(const id of ['op41','tabs41']){
    Array.from(el(id).children).forEach((b,i)=>b.onclick=()=>{if(id==='op41')op=i;else tab=i;render()})
  }
- for(const field of [cut,zone,type,firm])field.onchange=render
- el('clear41').onclick=()=>{zone.value=type.value=firm.value='';render()}
+ for(const field of [cut,zone,type,firm,priority])field.onchange=render
+ el('clear41').onclick=()=>{zone.value=type.value=firm.value='';priority.value='first';render()}
  options(firm,firms.map((name,i)=>[i,name]).sort((a,b)=>a[1].localeCompare(b[1],'es')),'Todas')
  el('open-competition').onclick=async()=>{
    el('legacy41').hidden=true

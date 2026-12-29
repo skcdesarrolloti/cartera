@@ -17,6 +17,11 @@
 #panel41 .l2{background:#fff0c4;color:#704900}
 #panel41 .l3{background:#d5f4ea;color:#075747}
 #panel41 [role=status]{padding:10px;background:#edf7f7;border-left:3px solid #008479}
+#panel41 #table41 summary{padding:3px 0;color:#075e84}
+#panel41 #table41 details{min-width:135px;text-align:left}
+#panel41 #table41 details[open]{min-width:240px}
+#panel41 #table41 a{color:#005a8b;text-decoration:underline}
+#panel41 #table41 details p{margin:6px 0;border-top:1px solid #e5eef2}
 </style>
 <section id="panel41">
 <h3>4.1 Presencia inmobiliaria en Cartagena</h3>
@@ -26,7 +31,7 @@
 <div class="bar41" id="tabs41">
 <button type="button">Generalidades</button><button type="button">Por inmobiliaria</button>
 <button type="button">Por barrio</button><button type="button">Precios por m²</button>
-<button type="button">Histórico mensual</button>
+<button type="button">Histórico mensual</button><button type="button">Cruce con 3.2</button>
 </div>
 <div id="guide41" hidden>
 <p><b>Objetivo.</b> Ubicar quién ofrece el tipo de inmueble que SuCasa necesita en cada barrio. Use los perfiles del 3.2 para elegir barrio, tipo y operación. Confirme la vigencia antes de decidir una captación.</p>
@@ -39,13 +44,18 @@
 <label>Barrio<select id="zone41"></select></label>
 <label>Tipo de inmueble<select id="type41"></select></label>
 <label>Inmobiliaria<select id="firm41"></select></label>
+<label id="priorityLabel41" hidden>Necesidad del 3.2<select id="priority41"><option value="first">Captar primero</option><option value="check">Por validar</option></select></label>
 <button type="button" id="clear41">Limpiar filtros</button>
 </div>
 <p role="status" id="summary41">Cargando cortes…</p>
 <div id="results41">
 <p id="hint41"></p>
 <div class="grid41"><table id="table41"></table></div>
-<details><summary>¿Cómo se calculan la participación, el precio y el semáforo?</summary>
+<details id="method41" hidden><summary>¿Qué significa una coincidencia?</summary>
+<p>Tomamos los cupos del 3.2 después de descontar la cobertura y la posible recuperación. La selección del encabezado define la necesidad y el corte de Competencia define los anuncios. Una referencia puede aparecer en varios estratos. El resumen la cuenta una sola vez por firma y modalidad.</p>
+<p>Verde indica coincidencia de barrio, tipo y precio publicado en COP, con límite inferior incluido y superior excluido. Amarillo indica precio pendiente y rojo, precios fuera del rango. Gris indica que no observamos el mismo barrio y tipo. Cuando hay varias situaciones se muestra la mejor coincidencia y el detalle conserva las demás.</p>
+<p>Confirme área, estrato o uso, administración, vigencia y posibilidad de colaboración. Un aviso puede estar en varias firmas y no reduce los cupos del 3.2.</p></details>
+<details id="metrics41"><summary>¿Cómo se calculan la participación, el precio y el semáforo?</summary>
 <p>Participación observada = códigos distintos de la firma ÷ códigos de todas las firmas para el mismo corte, operación, barrio y tipo. Al filtrar una firma se conserva la base. En «Por barrio» la base es cada barrio. Sin firma seleccionada se muestra quién lidera, incluidos empates.</p>
 <p>El precio es la mediana de los precios publicados en COP divididos individualmente por su área en m². En arriendos corresponde al canon anunciado mensual. Faltantes, moneda no verificable y datos en revisión quedan fuera del precio. No se ajusta por administración, amoblamiento o estado. El precio publicado no demuestra un cierre.</p>
 <p>El semáforo indica cantidad de referencias con precio y área dentro de cada grupo. Gris sin datos, rojo 1–2, amarillo 3–4 y verde desde 5. Es un criterio orientativo de muestra. Incluso en verde, contraste las características antes de valorar.</p>
