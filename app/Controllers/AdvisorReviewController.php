@@ -51,6 +51,7 @@ final class AdvisorReviewController
                     foreach(\App\Services\MarketOrigins::queries($y,$period,$last) as $k=>$query){
                         if(!str_starts_with($k,'prior_'))$queries[$y.'_'.$k]=$query;
                     }
+                    $dealQueries[$y.'_sales']=['linea'=>'venta','route'=>'reportes/negocios/cerrados','year'=>$y,'month_from'=>$period?:1,'month_to'=>$period?:$last,'incluir_negocios'=>1];
                     $dealQueries[$y.'_deals']=['route'=>'reportes/negocios/cerrados','year'=>$y,'month_from'=>$period?:1,'month_to'=>$period?:$last,'incluir_negocios'=>1];
                 }
                 try{$data=\App\Services\RentalDemand::read($queries);}

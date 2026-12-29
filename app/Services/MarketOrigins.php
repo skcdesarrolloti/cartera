@@ -39,6 +39,15 @@ final class MarketOrigins
             foreach($project['rows'] as $row)if($row[6]<=$cut)$count++;
             $result['deals'][$key]=['count'=>$count,'complete'=>$project['complete']&&$count===count($project['rows'])];
         }
+        if(isset($source['sales'])){
+            $seen=[];
+            $sales=SalesHistory322::extract($source['sales'],$year,$cut,$seen);
+            if($sales){
+                $n=count(array_filter($sales['deals'],static fn($d)=>!$month||(int)substr($d['fecha_ejecucion'],5,2)===$month));
+                $result['deals']['venta']=['count'=>$n,'complete'=>$sales['confirmed']===$n,
+                    'unsigned'=>$sales['unsigned'],'pending'=>$sales['pending'],'outside'=>$sales['outside'],'confirmed'=>$sales['confirmed']];
+            }
+        }
         return $result;
     }
 

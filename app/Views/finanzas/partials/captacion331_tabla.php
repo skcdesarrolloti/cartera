@@ -32,9 +32,12 @@ if(!$i)$numbers[]=$value; ?>
 <?php if($mode!=='mixed'): ?>
 <h3>Negocios por fecha de ejecución · <?= $title ?></h3>
 <?php foreach($comparison as $y=>$c):$deal=$c['deals'][$mode==='sale'?'venta':'arriendo']??null; ?>
-<b><?= $y ?></b> · <?= !$deal?'Pendiente':$deal['count'].($deal['complete']?'':' en detalle parcial') ?>&nbsp;&nbsp;
+<p><b><?= $y ?></b> · <?= !$deal?'Pendiente':$deal['count'].($mode==='sale'?' ventas propias confirmadas':' entregas de arriendo').($deal['complete']?'':' · detalle por conciliar') ?>
+<?php if($mode==='sale'&&$deal): ?>
+ · Propias por confirmar <?= $deal['unsigned']??'—' ?> · Externas <?= $deal['outside']??'—' ?> · Pendientes de clasificación <?= $deal['pending']??'—' ?>
+<?php endif ?></p>
 <?php endforeach ?>
-<p>Incluye inmuebles captados en otros años y mixtos. Las ventas requieren intermediación propia confirmada. Falta vincular el contrato único con la fuente del inmueble para atribuir estos negocios. No divida los cierres del año entre las captaciones de la tabla.</p>
+<p>La ejecución puede incluir inmuebles captados en otros años y mixtos. <?= $mode==='sale'?'El resultado exige intermediación propia confirmada. Cero confirmadas no descarta operaciones pendientes de soporte.':'' ?> Falta vincular el contrato único con la fuente del inmueble para atribuir estos negocios. No divida los cierres del año entre las captaciones de la tabla.</p>
 <?php else: ?><p>Un inmueble ofrecido en ambas modalidades se cuenta una vez aquí. Sus resultados por ejecución se consultan en la línea correspondiente.</p><?php endif ?>
 </div>
 <?php endforeach;endif ?>
