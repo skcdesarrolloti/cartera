@@ -569,6 +569,8 @@
    }catch{el('notice47').textContent='No se guardaron los cambios de '+ln+'. Revise el total y actualice la página para comprobar la versión.'}
    finally{saving47=false;total47()}
  }
+ const amount47=(n,singular,plural)=>n+' '+(n===1?singular:plural)
+ const partial47=(n,a)=>amount47(n,'parcial','parciales')+' · '+amount47(a,'negociable','negociables')
  function rank47(list,cfg){
    const maxHits=Math.max(0,...list.map(q=>q.p.hits||0))
    const days=list.map(q=>q.p.days).filter(v=>v!=null&&v>=0).map(n=>Math.max(1,n))
@@ -597,7 +599,7 @@
      q.index=q.weight&&p.ready!=null&&p.hits>0?Math.round(q.sum/q.weight*100)/100:null
      q.action=p.first?'Captar':'Validar'
      q.urgency=q.index==null?'Sin evidencia':q.index>=85?'Inmediata':q.index>=70?'Alta':q.index>=50?'Media':'Baja'
-     q.evidence={demand:p.hits+' / '+maxHits,gap:q.net+' / '+p.goal,competition:complete+' completas, '+partial+' parciales, '+near+' negociables',value:money(Math.round(p.valueM2||0))+' / '+money(Math.round(Math.max(0,...peers))),speed:fastest+' / '+Math.max(1,p.days)+' días',strategy:String(p.stratum),loss:p.lost+' / '+p.hits}
+     q.evidence={demand:p.hits+' / '+maxHits,gap:q.net+' / '+p.goal,competition:amount47(complete,'completa','completas')+' · '+partial47(partial,near),value:money(Math.round(p.valueM2||0))+' / '+money(Math.round(Math.max(0,...peers))),speed:fastest+' / '+Math.max(1,p.days)+' días',strategy:String(p.stratum),loss:p.lost+' / '+p.hits}
    }
    list.sort((a,b)=>Number(a.index==null)-Number(b.index==null)||Number(!a.p.first)-Number(!b.p.first)||b.index-a.index||b.net-a.net||b.p.hits-a.p.hits||[a.p.zone,a.p.type,a.p.stratum,a.p.low].join('|').localeCompare([b.p.zone,b.p.type,b.p.stratum,b.p.low].join('|'),'es',{numeric:true}))
    list.forEach((q,i)=>{q.rank=i+1;q.week=q.index!=null&&i<cfg.capacity})
@@ -653,7 +655,7 @@
    const queue=el('queue47').value
    const shown=items.filter(q=>(!zone.value||q.p.zone===zone.value)&&(!type.value||q.p.type===type.value)&&(queue==='all'||q.week===(queue==='week')))
    const context='3.2 · '+report.year+(report.month?' mes '+report.month:'')+' · Base '+(report.base||report.year)+(report.end&&!report.month?' hasta mes '+report.end:'')+' · Oferta '+(report.stock||'sin fecha')+' · Competencia '+date(current.date)
-   summary.textContent=line()+' · Semana del '+date(monday.toISOString().slice(0,10))+' · '+used.length+' de '+cfg.capacity+' perfiles esta semana · '+used.filter(q=>q.p.first).length+' para captar · '+used.filter(q=>!q.p.first).length+' para validar · '+(items.length-used.length)+' en espera · '+(cfg.capacity-used.length)+' libres'
+   summary.textContent=line()+' · Semana del '+date(monday.toISOString().slice(0,10))+' · '+used.length+' de '+cfg.capacity+' perfiles esta semana · '+used.filter(q=>q.p.first).length+' para captar · '+used.filter(q=>!q.p.first).length+' para validar · '+(items.length-used.length)+' en espera · '+amount47(cfg.capacity-used.length,'cupo libre','cupos libres')
    hint.textContent=context+'. '+shown.length+' perfiles visibles. '+(tab===15?'El índice promedio se calcula sobre perfiles con nota.':'Abra el puntaje para ver el cálculo y «Ver inmuebles» para consultar SuCasa y la competencia.')+' Filtrar no cambia los puestos. '+(shown.some(q=>q.weight<100)?'Índices provisionales. Revise el respaldo de cada cálculo. ':'')+(stock.stock?'':'Detalle de SuCasa sin dato. ')
    if(!report.available&&!items.length){summary.textContent=line()+' · Sin base estimable del 3.2 para este período.';return}
    if(!shown.length){hint.textContent+=' No hay perfiles para esta selección. Revise la lista de espera y los filtros.';return}
@@ -665,7 +667,7 @@
      const urgency=text(q.urgency)
      urgency.className='light41 '+({Inmediata:'l1',Alta:'priorityHigh47',Media:'l2',Baja:'l3'}[q.urgency]||'l0')
      const task=q.index==null?'Revisar evidencia':[p.first?'Captar '+p.first:'',p.check?'Validar '+p.check:''].filter(Boolean).join(' · ')
-     row(body,[text(String(q.rank),q.week?'Semana':'Espera'),text(p.zone,p.type),String(p.stratum),band(p),String(p.hits??'—'),text((p.ready??'—')+' cotizables',p.renewCount+' por renovar'),text(g.external.length+' completas',g.partial.length+' parciales · '+g.alternative.length+' negociables'),task,urgency,score47(q,cfg)])
+     row(body,[text(String(q.rank),q.week?'Semana':'Espera'),text(p.zone,p.type),String(p.stratum),band(p),String(p.hits??'—'),text(amount47(p.ready??'—','cotizable','cotizables'),p.renewCount+' por renovar'),text(amount47(g.external.length,'completa','completas'),partial47(g.partial.length,g.alternative.length)),task,urgency,score47(q,cfg)])
      show47(body,[...detail47(own),...detail47(g)])
    }
    table.parentElement.scrollTop=0
