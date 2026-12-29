@@ -185,6 +185,29 @@ final class AdvisorReviewController
         }
         $m=(int)$r->query('month',$r->query('periodo',0));
         if($r->query('month')===null&&$r->query('periodo')===null&&in_array($view,['month','markets'],true))$m=StrategicObjectivesService::closedMonth($year);
+        if($r->query('priority47')==='1'){
+            header('Cache-Control: private, no-store');
+            header('Content-Type: application/json; charset=utf-8');
+            if(!$mayUpdate||$personalLine||$requested!=='markets'||!in_array($r->method(),['GET','POST'],true)){
+                http_response_code(403);return;
+            }
+            $edit=$manager&&$actor>0;
+            $token=$_SESSION['advisor_review_csrf']??=bin2hex(random_bytes(32));
+            $save=$r->method()==='POST';
+            if($save&&(!$edit||!hash_equals($token,(string)$r->post('csrf',''))||$r->post('line')!==$line)){
+                http_response_code(403);return;
+            }
+            try{
+                $board=new \App\Repositories\PromotionBoard($db,$area);
+                if($save)$board->priorities47($line,(array)$r->post('settings',[]),$actor);
+                $saved=$board->read();
+                echo json_encode(['token'=>$edit?$token:null,
+                    'arriendo'=>\App\Services\CompetitionNeeds::settings($saved,'arriendo'),
+                    'venta'=>\App\Services\CompetitionNeeds::settings($saved,'venta')],JSON_THROW_ON_ERROR);
+            }catch(\InvalidArgumentException){http_response_code(422);}
+            catch(\Throwable){http_response_code($save?409:503);}
+            return;
+        }
         if($r->query('competition41')==='1'){
             if($view!=='markets'||!$mayUpdate||$personalLine||$r->method()!=='GET'){http_response_code(403);return;}
             $cuts=[];

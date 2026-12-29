@@ -62,6 +62,10 @@ final class PromotionBoard
         return $rows;
     }
 
+    public function priorities47(string $line,array $inputs,int $actor):void
+    {
+        $this->change(static fn(array $data)=>\App\Services\CompetitionNeeds::revise($data,$line,$inputs,$actor));
+    }
     public function advisorQualityGoals(string $line,array $values,int $version,int $actor):void
     {
         $this->change(static fn(array $data)=>\App\Services\AdvisorQualityGoals::revise($data,$line,$values,$version,$actor));

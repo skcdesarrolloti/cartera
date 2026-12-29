@@ -36,6 +36,11 @@
 #panel41 #custom47 input{display:block;width:100%;box-sizing:border-box;padding:9px;border:1px solid #bfd6e3;border-radius:7px;font:inherit}
 #panel41 #guide47{background:#f2f7fa;padding:14px;border-radius:8px}
 #panel41 #guide47 p{margin:6px 0}
+#panel41 #entries47 input{display:block;width:100%;padding:8px;border:1px solid #bfd6e3;border-radius:6px;font:inherit;box-sizing:border-box}
+#panel41 #entries47 label{flex:1 1 200px}
+#panel41 #table41 .score47[open]{min-width:285px}
+#panel41 .priorityHigh47{background:#ffdfbf;color:#803700}
+#panel41 #methodPriority47{background:#f2f7fa;border-radius:8px;padding:0 10px}
 </style>
 <div id="panel41">
 <div class="bar41" id="modules47">
@@ -65,12 +70,34 @@
 <p>Partir de los perfiles sin cobertura del 4.7, verificar disponibilidad, exclusividad y colaboración con la inmobiliaria. Consultar en el numeral 5 los aliados autorizados. Registrar la gestión una sola vez en el Dashboard Comercial.</p>
 </div>
 <div class="bar41" id="tabs47" hidden>
-<button type="button">Generalidades</button><button type="button">Demanda registrada</button>
-<button type="button">Necesidades de captación</button><button type="button">Consulta personalizada</button>
-<button type="button">Oportunidades de captación identificadas</button>
+<button type="button">4.7.1 Generalidades y metodología</button>
+<button type="button">4.7.2 Necesidades prioritarias de captación</button>
+<button type="button">4.7.3 Demanda registrada</button>
+<button type="button">4.7.4 Disponibilidad y necesidades de captación</button>
+<button type="button">4.7.5 Oportunidades de captación identificadas</button>
+<button type="button">4.7.6 Consulta personalizada</button>
+<button type="button">4.7.7 Parámetros de priorización</button>
+<button type="button">4.7.8 Tabla dinámica</button>
 </div>
+<details id="methodPriority47" hidden>
+<summary>¿Cómo se calcula la prioridad semanal?</summary>
+<p><strong>Índice sobre 100 = suma de (nota × peso) ÷ suma de pesos con datos.</strong> Cada nota va de 0 a 100. El respaldo es la suma de los pesos con datos. Por ejemplo, si solo se conocen demanda (80 puntos con peso 25) y brecha (100 con peso 20), el índice es (80 × 25 + 100 × 20) ÷ 45 = 88,89. El respaldo es 45 %. El resultado es provisional y no representa probabilidad de cierre.</p>
+<p>Se comparan perfiles pendientes de la misma operación antes de filtrar. El 3.2 ya descuenta lo cotizable y recuperable. Se ordenan primero los perfiles para captar y después los que se deben validar. En cada grupo se ordena por índice descendente, cupos netos, consultas y nombre del perfil. Cada perfil ocupa un lugar semanal aunque requiera varios inmuebles. Los demás pasan a espera. Sin datos suficientes quedan en revisión.</p>
+<p><b>Prioridad</b> · Desde 85 inmediata, desde 70 alta, desde 50 media y por debajo de 50 baja. Gris indica que falta evidencia. La prioridad mide urgencia. Los colores de coincidencia de 4.7.5 miden compatibilidad con anuncios.</p>
+<div class="scroll"><table><thead><tr><th>Criterio</th><th>Peso vigente</th><th>Cómo se obtiene la nota</th></tr></thead><tbody id="rules47"></tbody></table></div>
+<p>Las bandas del 3.2 proceden de inmuebles consultados. Confirme el presupuesto y la vigencia del cliente. La lista se recalcula al consultar la semana o cambiar los cortes o parámetros. Es una propuesta de trabajo, sin asignaciones automáticas.</p>
+</details>
+<div hidden id="config47">
+<h3>Capacidad y pesos de la operación seleccionada</h3>
+<p>La capacidad se expresa en perfiles por semana. Cero pausa la selección. Los porcentajes deben sumar 100. Guardar actualiza la operación para todo el equipo y todos los períodos consultados.</p>
+<form id="weights47"><div id="entries47" class="bar41"></div>
+<div class="bar41"><strong id="sum47"></strong>
+<button id="save47" type="submit" hidden>Guardar cambios</button>
+<button id="reset47" type="button" hidden>Descartar cambios</button></div></form>
+<p id="notice47" aria-live="polite"></p></div>
 <div id="guide47" hidden>
 <b>¿Qué nos piden, qué podemos ofrecer y qué publican otras inmobiliarias?</b>
+<p><b>Necesidades prioritarias.</b> Abra 4.7.2 para ver qué buscar esta semana y despliegue el puntaje de cada fila. Ajuste los pesos en 4.7.7 y compare segmentos en 4.7.8.</p>
 <p><b>Demanda registrada.</b> Parta de las búsquedas distintas del 2.1 en los meses cerrados del período. Cada búsqueda cuenta una vez aunque acepte varios barrios. Una búsqueda histórica no implica que el cliente siga activo. Confirme los datos inferidos de notas o anuncios.</p>
 <p><b>Necesidades de captación.</b> Consulte los cupos que el 3.2 prioriza o pide validar. Ya consideran la oferta propia. No vuelva a restarla. Compare por barrio, tipo y banda de precio. En arriendo puede revisar las colocaciones históricas de los perfiles sin coincidencia.</p>
 <p><b>Consulta personalizada.</b> Pruebe otra combinación de requisitos. Un campo vacío deja el criterio abierto. Esta simulación no crea solicitudes ni cambia el presupuesto registrado.</p>
@@ -85,6 +112,7 @@
 <p><b>Seguimiento.</b> Cada mes se incorpora un corte fechado de fuentes públicas o autorizadas. El selector es independiente del período contable. No se suman meses ni se reconstruyen meses sin evidencia. Revise si cambió la cobertura antes de interpretar una variación.</p>
 </div>
 <div id="filters41" class="bar41">
+<label id="queueLabel47" hidden>Lista de trabajo<select id="queue47"><option value="week">Esta semana</option><option value="wait">En espera</option><option value="all">Todas las necesidades</option></select></label>
 <label>Corte de Competencia<select id="cut41"></select></label>
 <label>Barrio<select id="zone41"></select></label>
 <label>Tipo de inmueble<select id="type41"></select></label>
@@ -102,6 +130,9 @@
 <?php endforeach ?>
 <label>Amoblamiento<select name="furnished"><option value="">Indiferente</option><option>Amoblado</option><option>Sin amoblar</option><option>Parcial</option></select></label>
 </div>
+<div hidden id="pivot47" class="bar41">
+<label>Filas<select id="rows47"></select></label><label>Columnas<select id="cols47"></select></label>
+<label>Medida<select id="metric47"><option value="profiles">Perfiles</option><option value="first">Cupos por captar</option><option value="check">Cupos por validar</option><option value="hits">Consultas</option><option value="index">Índice promedio</option></select></label></div>
 <p role="status" id="summary41">Cargando cortes…</p>
 <details id="budget47" hidden><summary>¿Qué presupuesto llega desde Llamadas?</summary><div></div></details>
 <div id="results41">
