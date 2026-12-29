@@ -48,7 +48,7 @@ $value=$qualityRecord['values'][$key]??$default; ?>
 (()=>{
  const status=document.getElementById('budgetStatus47'),result=document.getElementById('budgetResult47')
  const buttons=document.querySelectorAll('#kpi-calidad [data-budget-year]')
- const target=<?= json_encode($qualityRecord['values']['budget']??null) ?>
+ const target=<?= json_encode($qualityRecord['values']['budget']??null) ?>;
  const fmt=x=>x.toLocaleString('es-CO',{maximumFractionDigits:2})
  for(const b of buttons)b.onclick=async()=>{
    const y=b.dataset.budgetYear,live=y==='2027'
