@@ -79,10 +79,10 @@ $pages333=['guide'=>'Generalidades','structure'=>'Estructura de costos','unit'=>
 <div data-fields6="vendor" class="grid333"></div>
 <div data-fields6="split" class="grid333" hidden></div>
 <div data-summary6 class="intro331"></div>
-<details><summary>Comparar las cuatro alternativas</summary><p>Saldos acumulados frente al proveedor actual. El captador requiere ingresar la compensación en Productividad. Ajuste las metas de cada alternativa antes de compararlas.</p><div data-compare6></div></details>
+<details><summary>Comparar las cuatro alternativas</summary><p>Saldos acumulados frente al proveedor actual. El captador requiere ingresar la compensación en Productividad. Ajuste las metas de cada alternativa antes de compararlas. Los saldos incluyen los costos y ahorros de las funciones complementarias.</p><div data-compare6></div></details>
 <details><summary>¿Qué comparten los escenarios?</summary><p>La comparación mantiene el mismo volumen, tarifa externa, horizonte, margen por contrato y costo fijo del puesto. Cada alternativa conserva sus propias metas de negocio y operación. La modalidad combinada incluye un auxiliar y un proveedor parcial. Cada retoque tiene un único responsable. Los ejemplos no representan pagos realizados ni metas aprobadas.</p></details>
 <nav class="nav331" data-nav6 aria-label="Análisis del captador">
-<?php foreach(['Valor económico del contrato','Productividad del captador','Punto de equilibrio','Recuperación de la inversión'] as $i6=>$txt6): ?>
+<?php foreach(['Valor económico del contrato','Productividad del captador','Punto de equilibrio','Recuperación de la inversión','Valor económico de las funciones complementarias'] as $i6=>$txt6): ?>
 <button type="button" data-step6="<?= $i6 ?>" aria-pressed="<?= $i6===0?'true':'false' ?>">3.3.3.6.<?= $i6+1 ?> <?= $txt6 ?></button>
 <?php endforeach ?>
 </nav>
@@ -114,6 +114,26 @@ $pages333=['guide'=>'Generalidades','structure'=>'Estructura de costos','unit'=>
 <details open><summary>¿Cómo se acumulan ingresos y gastos?</summary>
 <p>Se capta cada mes. Los cierres empiezan tras la demora indicada en cada línea. Cada generación de arriendos aporta sus meses efectivos repartidos uniformemente en cada año. Cada venta aporta una sola vez. El cargo se paga desde el inicio. Se mantienen constantes los precios y las metas. El resultado es una proyección sin descuento financiero.</p></details>
 <div class="grid333" data-fields6="calendar"></div><div data-result6></div>
+</section>
+<section data-stage6="4" hidden>
+<h4>¿Qué costo puede evitar el auxiliar?</h4>
+<p data-support-note hidden>Para evaluar el apoyo del auxiliar elija Auxiliar de planta o Combinado. El captador conserva sus propias metas.</p>
+<div data-support-panel>
+<p>Las seis funciones son de apoyo. Se parte de cero y se cuenta únicamente el gasto que dejaría de pagarse por una tarea concreta. La gestión contractual se evalúa aparte como propuesta.</p>
+<details><summary>Cómo valorar el apoyo sin duplicar resultados</summary>
+<p>Por mes, multiplique las gestiones que sustituyen un servicio pagado por su tarifa comprobable. Reste el costo adicional de ejecutar todas las gestiones previstas. Use una factura o cotización comparable. El tiempo liberado por sí solo no reduce el gasto.</p>
+<p>Registre cada diligencia una sola vez. Si sirve para ambas líneas, elija la principal. Excluya el salario, los desplazamientos ya presupuestados, los retoques del proveedor y el incentivo de primer arriendo. Registre los negocios propios una sola vez en Productividad. Esta pestaña no añade cierres.</p>
+<p>Ejemplo hipotético de gestión contractual. De 20 entregas al mes, 12 reemplazan envíos de $10.000. Si cada una de las 20 entregas cuesta $2.000 adicionales, el ahorro mensual sería $80.000.</p>
+</details>
+<div class="nav331" aria-label="Línea de las funciones complementarias">
+<button type="button" data-support-mode="rent" aria-pressed="true">Arriendos</button>
+<button type="button" data-support-mode="sale" aria-pressed="false">Ventas</button>
+</div>
+<div data-support-editor></div>
+<p>Los valores se conservan al cambiar de línea y escenario durante la simulación. Recargar la página restablece los ejemplos. No se modifican las tareas de Comercial ni la nómina.</p>
+<div data-support-totals aria-live="polite"></div>
+<div data-result6></div>
+</div>
 </section>
 <small>Verde · objetivo cubierto. Amarillo · pendiente o por validar. Rojo · déficit o incumplimiento. Las estimaciones de costos y márgenes deben conciliarse con Financiera.</small>
 </div></div></div>

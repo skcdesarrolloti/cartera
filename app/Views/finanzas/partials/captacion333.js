@@ -48,6 +48,32 @@ function pilot333(p){
  return {rent,sale,annual,bonus,fixed,rentNet,saleNet,net:rentNet+saleNet-fixed,flow,recovery,
    minRent:minimum(annual*p.rc/100,saleNet),minSale:minimum(p.saleprofit*p.sc/100,rentNet)}
 }
+const functions333=[
+ ['Disponibilidad vencida','Mercadeo contacta al propietario y confirma la disponibilidad. Cuente solo diligencias de campo solicitadas por la analista.'],
+ ['Oferta directa del propietario','Compruebe la autorización y el canal de contacto antes de invertir en publicidad. Si el interesado negocia directamente con el dueño, registre el riesgo de pérdida. La detección no equivale a una captación.'],
+ ['Club PPH','Relacionamiento dirige el programa. El auxiliar puede entregar material o documentos. Valore solo la mensajería que se deje de contratar.'],
+ ['Avisos y publicaciones','La funcionaria actual programa los avisos en Comercial. Cuente únicamente verificaciones extraordinarias con evidencia. Los retoques de Francisco ya se descuentan en el escenario.'],
+ ['Captación dirigida por referidos','Captación gestiona los referidos según el perfil del 3.2. El auxiliar solo verifica datos o condiciones en campo. El negocio conserva su fuente original.'],
+ ['Oportunidades de la competencia','El numeral 4 identifica ofertas compatibles con el 3.2. Registre únicamente verificaciones de campo autorizadas, sin atribuir al auxiliar la investigación o el cierre.'],
+ ['Apoyo contractual · propuesta','Contractual conserva la revisión y aprobación. Evalúe entregas, recogida de documentos y radicaciones con constancia. Compare el gasto externo evitado con el costo adicional del recorrido.']
+]
+function supportRow333(p,key){
+ const [goal,unit,count,price]=['goal','unit','count','price'].map(k=>Object.hasOwn(p,key+'_'+k)?p[key+'_'+k]:0)
+ if(![goal,unit,count,price].every(n=>Number.isSafeInteger(n)&&n>=0)||count>goal||(count>0&&!price))return null
+ const cost=goal*unit,saving=count*price
+ return {goal,cost,saving,net:saving-cost}
+}
+function support333(p){
+ const lines={}
+ let cost=0,saving=0
+ for(const line of ['rent','sale']){
+   const rows=functions333.map((_,i)=>supportRow333(p,'support_'+line+i))
+   const sum=k=>rows.reduce((n,r)=>n+r[k],0)
+   lines[line]=rows.includes(null)?null:{rows,cost:sum('cost'),saving:sum('saving'),net:sum('net')}
+   if(lines[line]){cost+=lines[line].cost;saving+=lines[line].saving}
+ }
+ return lines.rent&&lines.sale?{lines,cost,saving,net:saving-cost}:null
+}
 function scenario333(kind,p,data,capPay){
  const external=kind==='external',cap=kind==='cap'
  const assigned=external||cap?0:kind==='aux'?p.volume:p.part
@@ -63,7 +89,9 @@ function scenario333(kind,p,data,capPay){
    pay=x.total+y.total
  }
  if(pay==null)return null
- const params={...p,pay,saved:baseline-vendor}
+ const support=cap?{cost:0,saving:0,net:0}:support333(p)
+ if(!support)return null
+ const params={...p,pay,ops:p.ops+support.cost,saved:baseline-vendor+support.saving}
  const r=pilot333(params)
  const unit=pilot333({...params,rentn:1,salen:0})
  const breakEven=[11,23,35].map(i=>{
@@ -71,7 +99,7 @@ function scenario333(kind,p,data,capPay){
    const gap=(i+1)*r.fixed-r.flow[i].sales
    return gap<=0?0:gain>0?Math.ceil(gap/gain-1e-10):null
  })
- return {...r,baseline,vendor,assigned,pay,x,y,breakEven,total:baseline+r.fixed+r.bonus*r.rent}
+ return {...r,support,baseline,vendor,assigned,pay,x,y,breakEven,total:baseline+r.fixed+r.bonus*r.rent}
 }
 const econ333=root.querySelector('[data-page331=economics]')
 const find333=s=>econ333.querySelector('[data-'+s+'333]')
@@ -275,6 +303,58 @@ function setup333(){
  ['ar','Resultado global avisos (%)',90,500,'Porcentaje de empresa usado en la escala.'],
  ['pre','Precaptaciones reconocidas',40,10000,'Registros del auxiliar validados en Comercial.'],
  ['pr','Resultado global precaptaciones (%)',100,500,'Porcentaje de empresa usado en la escala.']])
+ const supportGroups=[]
+ const panels={}
+ for(const line of ['rent','sale']){
+   const pane=panels[line]=add333(q('[data-support-editor]'),'div')
+   pane.hidden=line==='sale'
+   add333(pane,'h4',(line==='rent'?'Arriendos':'Ventas')+' · Metas mensuales y costos en COP')
+   functions333.forEach(([name,guide],i)=>{
+     const key='support_'+line+i
+     supportGroups.push(key)
+     const box=add333(pane,'details')
+     const title=add333(box,'summary',(i===6?'':(i+1)+'. ')+name)
+     const status=add333(title,'span')
+     status.dataset.supportStatus=key
+     add333(box,'p',guide)
+     const grid=add333(box,'div')
+     grid.className='grid333';grid.dataset.fields6=key
+     addFields(key,[
+       ['goal','Meta de gestiones',10000,'Cantidad de diligencias adicionales que asumirá el auxiliar cada mes.'],
+       ['unit','Costo extra por gestión',1e9,'Solo gastos nuevos por gestión, incluso cuando no sustituya un servicio externo.'],
+       ['count','Servicios externos evitados',10000,'Parte de la meta que reemplaza servicios pagados distintos de los retoques. No puede superar la meta.'],
+       ['price','Tarifa evitada por servicio',1e9,'Costo unitario que dejará de facturarse. Si falta soporte, deje los servicios evitados en cero.']
+     ].map(([id,label,max,tip])=>[key+'_'+id,label,0,max,tip]))
+   })
+ }
+ for(const b of sim.querySelectorAll('[data-support-mode]'))b.onclick=()=>{
+   for(const t of sim.querySelectorAll('[data-support-mode]')){
+     t.setAttribute('aria-pressed',String(b===t))
+     panels[t.dataset.supportMode].hidden=t!==b
+   }
+ }
+ function showSupport(){
+   const enabled=current==='aux'||current==='mixed'
+   q('[data-support-note]').hidden=enabled
+   q('[data-support-panel]').hidden=!enabled
+   if(!enabled)return true
+   const box=q('[data-support-totals]')
+   box.replaceChildren()
+   const support=support333(p)
+   for(const key of supportGroups){
+     const line=key.startsWith('support_rent')?'rent':'sale'
+     const i=Number(key.slice(-1))
+     const row=supportRow333(p,key)
+     const status=q('[data-support-status="'+key+'"]')
+     status.textContent=!row?' · Revisar datos':row.goal?' · '+row.goal+' gestiones · Neto '+cop333(row.net):' · Sin asignar'
+     if(!row)signal(box,'wait',(line==='rent'?'Arriendos':'Ventas')+' · '+functions333[i][0]+'. Complete los campos. Los servicios evitados requieren tarifa positiva y no pueden superar la meta.')
+   }
+   if(!support)return false
+   const {rent,sale}=support.lines
+   tab333(box,[['Línea'],['Gasto evitado','Servicios sustituidos por tarifa.'],['Costo extra','Meta mensual por costo de cada gestión.'],['Aporte mensual','Gasto evitado menos costo extra. Un valor negativo aumenta el costo del cargo.']],
+     [rent,sale,support].map((x,i)=>[['Arriendos','Ventas','Total'][i],cop333(x.saving),cop333(x.cost),cop333(x.net)]))
+   return true
+ }
  let scales=null,loading=false
  async function load(){
    if(scales||loading)return
@@ -294,10 +374,11 @@ function setup333(){
  const pct=n=>n.toLocaleString('es-CO',{maximumFractionDigits:2})+' %'
  const fmt=n=>n.toLocaleString('es-CO',{maximumFractionDigits:2})
  function update(){
-   const [v,a,e,h]=out
+   const [v,a,e,h,f]=out
    for(const el of out)el.replaceChildren()
    const k=selected()
    summary.replaceChildren()
+   const validSupport=showSupport()
    const compare=q('[data-compare6]')
    compare.replaceChildren()
    if(readyCompare()){
@@ -308,7 +389,7 @@ function setup333(){
        if(!alt)return [name,'Pendiente','—','—','—','—']
        return [name,cop333(alt.total),kind==='external'?'Base':fmt(alt.rent)+' / '+fmt(alt.sale),...[11,23,35].map(i=>cop333(alt.flow?.[i].net??0))]
      })
-     tab333(compare,[['Alternativa'],['Total mensual','Incluye servicio residual, cargo e incentivos estabilizados.'],['Arriendos / ventas','Cierres adicionales esperados al mes.'],['Saldo 12 meses'],['Saldo 24 meses'],['Saldo 36 meses']],rows)
+     tab333(compare,[['Alternativa'],['Costo neto mensual','Incluye servicio residual, cargo, incentivos y costo extra menos gastos evitados.'],['Arriendos / ventas','Cierres adicionales esperados al mes.'],['Saldo 12 meses'],['Saldo 24 meses'],['Saldo 36 meses']],rows)
    }else add333(compare,'p','Complete los parámetros comunes de valor, costo y demora.')
    function readyCompare(){
      return ['price','volume','fixed','burden','fee','keep','y1','y2','y3','lr','ls','year','saleprofit','base'].every(key=>p[key]!=null)&&p.fixed>0&&p.y1>=p.y2&&p.y2>=p.y3
@@ -370,13 +451,28 @@ function setup333(){
      signal(a,!p.due?'wait':p.timely>=goal?'ok':'loss',p.due?'Avisos en plazo · '+pct(100*p.timely/p.due)+' · Se requieren '+goal+' de '+p.due+'.':'Sin avisos exigibles.')
      add333(a,'p','Cierres mensuales esperados · Arriendos '+fmt(p.rentn*p.rc/100)+' · Ventas '+fmt(p.salen*p.sc/100)+'. Las fracciones representan promedios de varios meses.')
    }else{signal(a,'loss','Revise metas y actividad. Los avisos puntuales no pueden superar los exigibles.');pay=null}
-   const pending=msg=>[e,h].forEach(el=>signal(el,'wait',msg))
+   const pending=msg=>[e,h,f].forEach(el=>signal(el,'wait',msg))
    if(pay==null){signal(a,'wait','Falta confirmar la compensación del perfil. Use cero solo para simular sin incentivo por cumplimiento.');pending('Complete Productividad del captador para calcular el costo mensual.');return}
    if(!ready('cost')||!p.fixed){pending('Revise los costos y ahorros en Punto de equilibrio. El costo laboral fijo debe ser positivo.');return}
+   if(!validSupport){pending('Revise las metas y costos en 3.3.3.6.5.');return}
    const r=scenario333(current,p,scales,pay)
    if(!r)return
-   add333(summary,'p','Costo mensual total con la actividad esperada '+cop333(r.total)+' · Variación frente al proveedor '+cop333(r.total-baseline)+'. Incluye los incentivos previstos una vez iniciados los cierres.')
+   add333(summary,'p','Costo mensual neto con la actividad esperada '+cop333(r.total)+' · Variación frente al proveedor '+cop333(r.total-baseline)+'. Incluye los incentivos previstos una vez iniciados los cierres.')
 
+   if(k==='aux'){
+     if(r.support.cost||r.support.saving)add333(summary,'p','Funciones complementarias · Aporte mensual incluido '+cop333(r.support.net)+'.')
+     if(!ready('calendar'))signal(f,'wait','Complete las demoras y el año en Recuperación de la inversión.')
+     else{
+       add333(f,'h4','¿Alcanza para cubrir el cargo frente al proveedor actual?')
+       tab333(f,[['Plazo'],['Saldo sin apoyo','Resultado ordinario, incluidos los retoques.'],['Aporte de apoyo','Ahorro neto mensual por el plazo.'],['Saldo con apoyo','Mismo saldo que en Recuperación de la inversión.'],['Ahorro mensual faltante','Ahorro adicional constante requerido para cubrir el déficit en este plazo.']],
+         [12,24,36].map(m=>{
+           const net=r.flow[m-1].net,change=m*r.support.net
+           return [m+' meses',cop333(net-change),cop333(change),cop333(net),cop333(Math.ceil(Math.max(0,-net)/m))]
+         }))
+       const saldo=r.flow[35].net
+       signal(f,saldo<0?'loss':'ok',saldo<0?'Queda un déficit a 36 meses. Revise costos y servicios realmente sustituibles.':'El saldo a 36 meses cubre el cargo bajo estos supuestos. Valide la capacidad y los soportes.')
+     }
+   }
    const min=n=>n==null?'Sin aporte suficiente':fmt(n)
    add333(e,'p','Costo mensual adicional antes del primer arriendo '+cop333(r.fixed)+' · Incluye compensación de '+cop333(pay)+' antes de cargas. Incentivo adicional por arriendo, con cargas '+cop333(r.bonus)+'.')
    tab333(e,[['Línea'],['Cierres esperados'],['Aporte por cierre','Después del incentivo de primer arriendo.'],['Aporte de los cierres'],['Captaciones mínimas','Total por mes manteniendo la otra línea constante. No sume los dos mínimos.']],[
@@ -414,7 +510,7 @@ function setup333(){
    }
    update()
  }
- const local=['activity','aux'].flatMap(g=>specs[g]).concat(specs.cost.filter(([key])=>['extra','ops','rate'].includes(key)))
+ const local=['activity','aux',...supportGroups].flatMap(g=>specs[g]).concat(specs.cost.filter(([key])=>['extra','ops','rate'].includes(key)))
  for(const values of Object.values(settings))for(const [key,,fallback] of local)values[key]??=fallback
  scenario.onchange=()=>{
    if(current!=='external')for(const [key] of local)settings[current][key]=p[key]

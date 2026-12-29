@@ -54,3 +54,27 @@ assert.equal(scenario333('mixed',{...inputs,part:201},cfg),null)
 assert.equal(scenario333('aux',inputs,null),null)
 assert.equal(scenario333('cap',inputs,cfg,null),null)
 console.log('OK escenarios')
+
+// El apoyo sustituye gastos, sin crear cierres ni volver a descontar retoques.
+const tasks={...inputs,support_rent6_goal:20,support_rent6_count:12,support_rent6_price:10000,support_rent6_unit:2000,
+ support_sale2_goal:5,support_sale2_unit:3000}
+const supported=scenario333('aux',tasks,cfg,null)
+assert.equal(supported.support.lines.rent.net,80000)
+assert.equal(supported.support.lines.sale.net,-15000)
+assert.equal(supported.support.net,65000)
+assert.equal(supported.rent,sim('aux').rent)
+assert.equal(supported.sale,sim('aux').sale)
+for(const m of [12,24,36]){
+ const base=sim('aux').flow[m-1], alt=supported.flow[m-1]
+ assert.equal(Math.round(alt.net-base.net),65000*m)
+ assert.equal(alt.rents,base.rents)
+ assert.equal(alt.sales,base.sales)
+}
+assert.equal(scenario333('cap',tasks,cfg,300000).total,sim('cap').total)
+assert.equal(scenario333('external',tasks,null,null).total,600000)
+assert.equal(scenario333('mixed',tasks,cfg,null).vendor,300000)
+for(const invalid of [{count:21},{goal:null},{unit:-1},{price:0},{count:1.5}]){
+ const [k]=Object.keys(invalid)
+ assert.equal(scenario333('aux',{...tasks,['support_rent6_'+k]:invalid[k]},cfg,null),null)
+}
+console.log('OK 3.3.3.6.5 funciones complementarias')
