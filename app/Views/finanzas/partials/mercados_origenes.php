@@ -38,7 +38,13 @@
 </div>
 <div data-page331="plan" hidden class="intro331">
 <b>¿Qué fuente debemos activar para cubrir una necesidad del 3.2?</b>
-<p>En arriendos, priorice las fuentes que aportan inmuebles cotizables del perfil solicitado. En ventas, valide disponibilidad, mandato y precio antes de ampliar la captación. Contraste los mixtos por separado.</p>
+<p><b>Base de decisión · enero a noviembre de 2025 y 2026.</b> Esta referencia del plan 2027 se conserva al cambiar el período del cuadro.</p>
+<h4>Arriendos · sostener los referidos y revisar la cobertura en calle</h4>
+<p>Las tres categorías de referidos pasaron de 171 a 183 captaciones y aportaron 81 de las 124 fichas de 2026 que figuran arrendadas. Revise qué perfiles del 3.2 pueden resolver los propietarios y aliados. Las entradas por ruta bajaron de 62 a 22 y Club PPH de 26 a 5. Compruebe cambios de registro y actividad por barrio antes de ampliar recorridos.</p>
+<h4>Ventas · recuperar fuentes y comprobar la intermediación</h4>
+<p>Inmobiliaria pasó de 73 a 24 captaciones, captadores de 28 a 3 y referidos de propietarios de 25 a 5. Revise qué incluye cada categoría y por qué disminuyó. El sitio web pasó de 1 a 12, con una ficha marcada vendida. Compruebe mandato, precio y cierre propio antes de aumentar la inversión.</p>
+<h4>Mixtos · asignar una sola gestión por inmueble</h4>
+<p>Pasaron de 61 a 48. Confirme con el propietario qué modalidad prefiere y conserve ambas opciones en la misma ficha hasta conocer el resultado.</p>
 <p>Registre la procedencia inicial y el código de cada nuevo inmueble. Revise a los 30, 60 y 90 días las consultas, visitas y negocios propios por fuente. La ejecución corresponde a Acciones de Mercadeo y las metas a los KPI.</p>
 </div>
 <div data-page331="detail" hidden>

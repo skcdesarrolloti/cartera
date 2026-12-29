@@ -46,15 +46,18 @@ final class AdvisorReviewController
             }
             $comparison=[];
             if($yr>2023&&$last&&$period<=$last){
-                $queries=[];
+                $queries=$dealQueries=[];
                 foreach([$yr-1,$yr] as $y){
                     foreach(\App\Services\MarketOrigins::queries($y,$period,$last) as $k=>$query){
                         if(!str_starts_with($k,'prior_'))$queries[$y.'_'.$k]=$query;
                     }
-                    $queries[$y.'_deals']=['route'=>'reportes/negocios/cerrados','year'=>$y,'month_from'=>$period?:1,'month_to'=>$period?:$last,'incluir_negocios'=>1];
+                    $dealQueries[$y.'_deals']=['route'=>'reportes/negocios/cerrados','year'=>$y,'month_from'=>$period?:1,'month_to'=>$period?:$last,'incluir_negocios'=>1];
                 }
                 try{$data=\App\Services\RentalDemand::read($queries);}
                 catch(\Throwable){$data=[];}
+                // Cierres informa la fecha en cada negocio. No siempre devuelve year en la raíz.
+                try{$data+=\App\Services\AdvisorReview::readSeries($dealQueries);}
+                catch(\Throwable){/* Se conservan las captaciones aunque falte el informe de cierres. */}
                 foreach([$yr-1,$yr] as $y){
                     $source=[];
                     foreach($data as $k=>$value)if(str_starts_with($k,$y.'_'))$source[substr($k,5)]=$value;
