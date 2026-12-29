@@ -15,6 +15,13 @@ $rows=[
 $s=Profile::profile($rows,false);
 $balance=Profile::profile($rows,false,balance47:true)['requests47'];
 checkDemand(!isset($s['requests47']) && array_sum(array_column($balance,'count'))===3);
+$trace=Profile::profile([
+    ['id_busqueda'=>'D','creada'=>'2026-02-01','demanda'=>['canon_tope'=>null,'tiene_presupuesto'=>true]],
+    ['id_busqueda'=>'D','creada'=>'2026-01-01','demanda'=>$base],
+    ['id_busqueda'=>'E','creada'=>'2026-02-01','demanda'=>['tiene_presupuesto'=>false]],
+    ['id_busqueda'=>'F','creada'=>'2026-02-01','demanda'=>['canon_tope_descartado'=>true]+$base],
+],false,balance47:true)['budget47'];
+foreach(['empty','absent','previous','yesMissing','no','invalid'] as $key47)checkDemand($trace[$key47]===1);
 checkDemand(count($balance[0]['zones'])===2 && $balance[0]['high']===2000000.0 && !isset($balance[0]['id_busqueda']));
 checkDemand($s['count']===3 && $s['complete']===2 && $s['open']===1 && $s['typed']===2);
 checkDemand(count($s['districts'])===2);

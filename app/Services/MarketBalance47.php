@@ -45,7 +45,7 @@ final class MarketBalance47
         if(!$cut||$month>$cut)return ['closed'=>false];
         $s=MarketDemandProfile::load($year,$month?:1,$month?:$cut,$sale,summaryOnly:true,balance47:true)['search']??null;
         if(!isset($s['requests47']))return ['closed'=>true,'rows'=>null];
-        return ['closed'=>true,'rows'=>array_values($s['requests47']),'count'=>$s['count'],
+        return ['closed'=>true,'rows'=>$s['requests47'],'budget'=>$s['budget47'],'count'=>$s['count'],
             'year'=>$year,'from'=>$month?:1,'to'=>$month?:$cut];
     }
 }

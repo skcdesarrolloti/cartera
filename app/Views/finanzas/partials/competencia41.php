@@ -13,6 +13,7 @@
 #panel41 small{display:block;color:#48637b}
 #panel41 .light41{display:inline-block;padding:3px 8px;border-radius:6px;font-size:.87rem;font-weight:600}
 #panel41 .l0{background:#edf0f4;color:#455466}
+#panel41 .l4{background:#ffdfbf;color:#803700}
 #panel41 .l1{background:#fce4e2;color:#902520}
 #panel41 .l2{background:#fff0c4;color:#704900}
 #panel41 .l3{background:#d5f4ea;color:#075747}
@@ -66,13 +67,15 @@
 <div class="bar41" id="tabs47" hidden>
 <button type="button">Generalidades</button><button type="button">Demanda registrada</button>
 <button type="button">Necesidades de captación</button><button type="button">Consulta personalizada</button>
+<button type="button">Oportunidades de captación identificadas</button>
 </div>
 <div id="guide47" hidden>
 <b>¿Qué nos piden, qué podemos ofrecer y qué publican otras inmobiliarias?</b>
 <p><b>Demanda registrada.</b> Parta de las búsquedas distintas del 2.1 en los meses cerrados del período. Cada búsqueda cuenta una vez aunque acepte varios barrios. Una búsqueda histórica no implica que el cliente siga activo. Confirme los datos inferidos de notas o anuncios.</p>
 <p><b>Necesidades de captación.</b> Consulte los cupos que el 3.2 prioriza o pide validar. Ya consideran la oferta propia. No vuelva a restarla. Compare por barrio, tipo y banda de precio. En arriendo puede revisar las colocaciones históricas de los perfiles sin coincidencia.</p>
 <p><b>Consulta personalizada.</b> Pruebe otra combinación de requisitos. Un campo vacío deja el criterio abierto. Esta simulación no crea solicitudes ni cambia el presupuesto registrado.</p>
-<p><b>Cómo decidir.</b> En demanda y consulta personalizada, verde indica oferta cotizable, amarillo pide confirmar datos o renovar la ficha, rojo señala que debe revisar la captación y gris indica información insuficiente. En captación el color indica si se observan anuncios en la banda solicitada.</p>
+<p><b>Oportunidades de captación identificadas.</b> Parta de los cupos netos del 3.2. Elija «Captar primero» o «Por validar». Abra los inmuebles para ver firma, código y condiciones. Un anuncio externo nunca cubre un cupo de SuCasa.</p>
+<p><b>Semáforo.</b> Verde indica coincidencia completa con los criterios conocidos, amarillo una coincidencia parcial por datos pendientes, naranja una alternativa negociable, rojo una necesidad de captación y gris información insuficiente. En demanda y simulación se evalúa la oferta propia. En oportunidades se evalúan los anuncios externos para los cupos pendientes. El verde no confirma disponibilidad del tercero.</p>
 <p>Compare las fechas de cada fuente. Cero significa que no se encontró coincidencia en la base consultada. «Sin dato» indica que falta la fuente. Cada firma aporta un registro por código y operación. Una misma propiedad puede aparecer en varias firmas o perfiles. Confirme vigencia, administración y condiciones antes de cotizar. No sume las filas de inventario.</p>
 </div>
 <div id="guide41" hidden>
@@ -87,6 +90,7 @@
 <label>Tipo de inmueble<select id="type41"></select></label>
 <label>Inmobiliaria<select id="firm41"></select></label>
 <label id="priorityLabel41" hidden>Necesidad del 3.2<select id="priority41"><option value="first">Captar primero</option><option value="check">Por validar</option></select></label>
+<label id="marginLabel47" hidden>Margen negociable<select id="margin47"><option value="0">Sin margen</option><option value="5" selected>Hasta 5 %</option><option value="10">Hasta 10 %</option><option value="15">Hasta 15 %</option></select></label>
 <button type="button" id="gaps41" aria-pressed="false" hidden>Solo sin coincidencia</button>
 <button type="button" id="rentHistory41" aria-pressed="false" hidden>Colocaciones SuCasa</button>
 <button type="button" id="clear41">Limpiar filtros</button>
@@ -99,6 +103,7 @@
 <label>Amoblamiento<select name="furnished"><option value="">Indiferente</option><option>Amoblado</option><option>Sin amoblar</option><option>Parcial</option></select></label>
 </div>
 <p role="status" id="summary41">Cargando cortes…</p>
+<details id="budget47" hidden><summary>¿Qué presupuesto llega desde Llamadas?</summary><div></div></details>
 <div id="results41">
 <p id="hint41"></p>
 <div class="grid41"><table id="table41"></table></div>
@@ -108,7 +113,7 @@
 <p>Si hay cierres en rango, busque oferta similar y confirme las condiciones actuales. Si solo hay cierres dentro del precio con otra superficie, confirme si el cliente acepta ese metraje. Para sugerir revisar al alza exigimos tres comparables como mínimo, al menos uno en 2026 y todos por encima o en el límite superior excluido. Si todos están por debajo, explore opciones más económicas. Con datos parciales o dispersos, valide antes de cambiar. Verifique amoblamiento, administración y vigencia de los atributos al cierre. Las sugerencias no modifican metas ni precios.</p></details>
 <details id="method41" hidden><summary>¿Qué significa una coincidencia?</summary>
 <p>Tomamos los cupos del 3.2 después de descontar la cobertura y la posible recuperación. La selección del encabezado define la necesidad y el corte de Competencia define los anuncios. Una referencia puede aparecer en varios estratos. El resumen la cuenta una sola vez por firma y modalidad.</p>
-<p>Verde indica coincidencia de barrio, tipo y precio publicado en COP, con límite inferior incluido y superior excluido. Amarillo indica precio pendiente y rojo, precios fuera del rango. Gris indica que no observamos el mismo barrio y tipo. Cuando hay varias situaciones se muestra la mejor coincidencia y el detalle conserva las demás.</p>
+<p>«En rango» cuenta anuncios por barrio, tipo y precio. El semáforo también verifica estrato o uso. Un estrato distinto descarta el anuncio. El margen negociable solo admite precios por encima del tope con los demás criterios confirmados. El límite superior del 3.2 está excluido. El margen no cambia los presupuestos.</p>
 <p>Confirme área, estrato o uso, administración, vigencia y posibilidad de colaboración. Un aviso puede estar en varias firmas y no reduce los cupos del 3.2.</p>
 <p>En «Solo sin coincidencia», el diagnóstico contrasta los extremos publicados con el presupuesto. Con cinco o más precios de al menos dos firmas por encima del rango se recomienda revisar el presupuesto. Con oferta a ambos lados se investiga el segmento intermedio. Una muestra escasa requiere verificación local. No se cambian precios automáticamente.</p></details>
 <details id="metrics41"><summary>¿Cómo se calculan la participación, el precio y el semáforo?</summary>

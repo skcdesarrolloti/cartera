@@ -186,6 +186,7 @@ final class MarketDemandProfile
 
     public static function profile(array $rows,bool $sales,?string $through=null,?array $index=null,?array $supply=null,bool $balance47=false):array
     {
+        $audit47=array_fill_keys(['direct','empty','absent','invalid','note','conflict','previous','generic','yes','no','yesMissing'],0);
         $requests47=$facade=$labels225=$unmet=$latest=$chains=[];
         foreach($rows as $row){
             if(($row['estado']['grupo']??'')==='excluida')continue;
@@ -258,6 +259,34 @@ final class MarketDemandProfile
             $budgets[$band]['count']++;
             $cross=self::cross($attrs,$values,$origin,$segments[$key],$band,$sales);
             if($balance47){
+                $field47=$sales?'precio_compra_maximo':'canon_tope';
+                $raw47=$d[$field47]??null;
+                $status47=match(true){
+                    $origin['price']==='direct'=>'direct',
+                    $discarded=>'invalid',
+                    !array_key_exists($field47,$d)=>'absent',
+                    $raw47===null||$raw47===''=>'empty',
+                    default=>'invalid'
+                };
+                $audit47[$status47]++;
+                $flag47=mb_strtolower(trim((string)($d['tiene_presupuesto']??'')));
+                $yes47=in_array($flag47,['1','si','sí','true'],true);
+                if($yes47)$audit47['yes']++;
+                if(($d['tiene_presupuesto']??null)===false||in_array($flag47,['0','no','false'],true))$audit47['no']++;
+                if($status47!=='direct'){
+                    if($yes47)$audit47['yesMissing']++;
+                    if($origin['price']==='note')$audit47['note']++;
+                    if(count($prices)>1)$audit47['conflict']++;
+                    $generic=$d['presupuesto']??$d['presupuesto_maximo']??null;
+                    if(is_numeric($generic)&&$generic>0)$audit47['generic']++;
+                    foreach($chains[$id] as $task47){
+                        $prior=$task47['demanda']??[];
+                        if($task47['creada']<$row['creada']&&is_numeric($prior[$field47]??null)&&$prior[$field47]>0
+                            &&strtoupper($prior['moneda']??'COP')==='COP'&&($sales||empty($prior['canon_tope_descartado']))){
+                            $audit47['previous']++;break;
+                        }
+                    }
+                }
                 // Una búsqueda puede aceptar varias alternativas. Conservar el tope sin redondearlo a una banda.
                 $profile47=['zones'=>array_values($values['area']),'types'=>array_values($values['type']),
                     'high'=>$price===null?null:(float)$price,'sources'=>$origin];
@@ -350,7 +379,7 @@ final class MarketDemandProfile
         }
         unset($district);
         usort($districts,static fn($a,$b)=>($b['direct']+$b['note'])<=>($a['direct']+$a['note']) ?: $order($a,$b) ?: strcasecmp($a['name'],$b['name']));
-        return ($balance47?['requests47'=>array_values($requests47)]:[])+['facade'=>$facade,'quality21'=>MarketQuality21::result($quality21),'unmet'=>$unmet,'behavior'=>$supply===null?[]:MarketBehavior::summarize($chains,$index??[],$sales,$labels225),'count'=>count($latest),'coverage'=>$index!==null,'scenario'=>DemandTimeScenario::calculate($simulationRows)]+compact('typed','located','open','priced','complete','segments','zones','sources','conflicts','districts','attributes','crosses','types','budgets','levels','directProfiles','outcomes','timingGroups');
+        return ($balance47?['requests47'=>array_values($requests47),'budget47'=>$audit47]:[])+['facade'=>$facade,'quality21'=>MarketQuality21::result($quality21),'unmet'=>$unmet,'behavior'=>$supply===null?[]:MarketBehavior::summarize($chains,$index??[],$sales,$labels225),'count'=>count($latest),'coverage'=>$index!==null,'scenario'=>DemandTimeScenario::calculate($simulationRows)]+compact('typed','located','open','priced','complete','segments','zones','sources','conflicts','districts','attributes','crosses','types','budgets','levels','directProfiles','outcomes','timingGroups');
     }
 
     private static function cross(array $attrs,array $values,array $origin,array $segment,string $band,bool $sales):array
