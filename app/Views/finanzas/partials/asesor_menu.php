@@ -132,7 +132,7 @@ if(!empty($teamTiming))foreach($tabs as $key=>$target){
 foreach($tabs as $label=>$dest):?>
 <a <?= str_starts_with($dest,'#')?'':'data-route' ?> href="<?= $h($dest) ?>"><?= $h($label) ?></a>
 <?php if($label==='3. Oferta'&&!empty($marketGroups)): ?>
-<button type="button" id="open-competition" aria-haspopup="dialog" aria-controls="competition-scope">4. Competencia</button>
+<a id="open-competition" <?= $view==='markets'?'':'data-route' ?> href="<?= $view==='markets'?'':$h($to('markets').'&focus=inventory') ?>#competition-scope">4. Competencia</a>
 <?php if(!empty($mayUpdate)&&empty($personalLine)): ?>
 <a id="relationships-link" <?= !empty($relationships)?'':'data-route' ?> href="<?= $h((!empty($relationships)?'':$to('markets').'&focus=relaciones').'#relacionamiento') ?>">5. Relacionamiento y fidelización</a>
 <?php endif ?>
@@ -140,7 +140,6 @@ foreach($tabs as $label=>$dest):?>
 <?php endforeach ?>
 </nav>
 <?php if(!empty($marketGroups)): ?>
-<?php require __DIR__.'/mercados_competencia.php'; ?>
 <style>
 main>.advisor-menu{overflow:visible}
 @media(max-width:899px),(max-height:719px){main>.advisor-menu{position:relative;z-index:5}}
@@ -170,6 +169,7 @@ main>.advisor-menu{overflow:visible}
 </nav>
 <?php elseif($view==='marketing'):?><a href="<?= $h($to('markets',$year===2027?'#seguimiento':'#mercado-canales')) ?>">← Volver a Inteligencia de Mercados</a><?php endif ?>
 </header>
+<?php if(!empty($marketGroups)&&$view==='markets')require __DIR__.'/mercados_competencia.php'; ?>
 <script>
 (()=>{
  const header=document.querySelector('.advisor-menu'),year=document.getElementById('report-year');
@@ -225,7 +225,7 @@ main>.advisor-menu{overflow:visible}
      const old=[...sub.children].find(a=>a.hash==='#'+mapped);
      if(old)local.push(old);
    }
-   const matched=local.find(a=>a.hash==='#'+mapped)||local.find(a=>a.hash==='#'+key)||(key==='acuerdos'&&local.find(a=>a.hash==='#solicitudes'))||local[0]||sub.firstElementChild;
+   const matched=local.find(a=>a.hash==='#'+mapped)||local.find(a=>a.hash==='#'+key)||(key==='acuerdos'&&local.find(a=>a.hash==='#solicitudes'))||local.find(a=>a.id!=='open-competition')||sub.firstElementChild;
    const detail=<?= json_encode(!empty($demandOnly)) ?>&&['oferta-segmentos','oferta-ficha'].includes(key)&&document.getElementById(key);
    const panel=detail?key:matched?.hash.slice(1);
    const potential=['invisible24','demostrado24'].includes(panel);

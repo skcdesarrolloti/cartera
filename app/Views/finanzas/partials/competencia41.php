@@ -7,7 +7,7 @@
 #panel41 select,#panel41 button{display:block;width:100%;font:inherit;border:1px solid #bfd6e3;background:white;color:#123d5c;border-radius:7px;padding:9px;cursor:pointer}
 #panel41 button{width:auto;background:#edf5f8;font-weight:600}
 #panel41 button[aria-pressed=true]{background:#006f68;color:white}
-#panel41 .grid41{overflow:auto;max-height:43vh}
+#panel41 .grid41{overflow:auto;max-height:65vh}
 #panel41 thead th{position:sticky;top:0}
 #panel41 td:nth-child(n+2),#panel41 th:nth-child(n+2){text-align:right;font-variant-numeric:tabular-nums}
 #panel41 small{display:block;color:#48637b}
@@ -23,7 +23,7 @@
 #panel41 #table41 a{color:#005a8b;text-decoration:underline}
 #panel41 #table41 details p{margin:6px 0;border-top:1px solid #e5eef2}
 </style>
-<section id="panel41">
+<div id="panel41">
 <h3>4.1 Presencia inmobiliaria en Cartagena</h3>
 <div class="bar41" id="op41">
 <button type="button">Arriendos</button><button type="button">Ventas</button>
@@ -45,6 +45,7 @@
 <label>Tipo de inmueble<select id="type41"></select></label>
 <label>Inmobiliaria<select id="firm41"></select></label>
 <label id="priorityLabel41" hidden>Necesidad del 3.2<select id="priority41"><option value="first">Captar primero</option><option value="check">Por validar</option></select></label>
+<button type="button" id="gaps41" aria-pressed="false" hidden>Solo sin coincidencia</button>
 <button type="button" id="clear41">Limpiar filtros</button>
 </div>
 <p role="status" id="summary41">Cargando cortes…</p>
@@ -54,11 +55,12 @@
 <details id="method41" hidden><summary>¿Qué significa una coincidencia?</summary>
 <p>Tomamos los cupos del 3.2 después de descontar la cobertura y la posible recuperación. La selección del encabezado define la necesidad y el corte de Competencia define los anuncios. Una referencia puede aparecer en varios estratos. El resumen la cuenta una sola vez por firma y modalidad.</p>
 <p>Verde indica coincidencia de barrio, tipo y precio publicado en COP, con límite inferior incluido y superior excluido. Amarillo indica precio pendiente y rojo, precios fuera del rango. Gris indica que no observamos el mismo barrio y tipo. Cuando hay varias situaciones se muestra la mejor coincidencia y el detalle conserva las demás.</p>
-<p>Confirme área, estrato o uso, administración, vigencia y posibilidad de colaboración. Un aviso puede estar en varias firmas y no reduce los cupos del 3.2.</p></details>
+<p>Confirme área, estrato o uso, administración, vigencia y posibilidad de colaboración. Un aviso puede estar en varias firmas y no reduce los cupos del 3.2.</p>
+<p>En «Solo sin coincidencia», el diagnóstico contrasta los extremos publicados con el presupuesto. Con cinco o más precios de al menos dos firmas por encima del rango se recomienda revisar el presupuesto. Con oferta a ambos lados se investiga el segmento intermedio. Una muestra escasa requiere verificación local. No se cambian precios automáticamente.</p></details>
 <details id="metrics41"><summary>¿Cómo se calculan la participación, el precio y el semáforo?</summary>
 <p>Participación observada = códigos distintos de la firma ÷ códigos de todas las firmas para el mismo corte, operación, barrio y tipo. Al filtrar una firma se conserva la base. En «Por barrio» la base es cada barrio. Sin firma seleccionada se muestra quién lidera, incluidos empates.</p>
 <p>El precio es la mediana de los precios publicados en COP divididos individualmente por su área en m². En arriendos corresponde al canon anunciado mensual. Faltantes, moneda no verificable y datos en revisión quedan fuera del precio. No se ajusta por administración, amoblamiento o estado. El precio publicado no demuestra un cierre.</p>
 <p>El semáforo indica cantidad de referencias con precio y área dentro de cada grupo. Gris sin datos, rojo 1–2, amarillo 3–4 y verde desde 5. Es un criterio orientativo de muestra. Incluso en verde, contraste las características antes de valorar.</p>
 </details>
 </div>
-</section>
+</div>

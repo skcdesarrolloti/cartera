@@ -177,7 +177,8 @@ function brief326(r){
        (count?'Referencias parciales en la muestra: '+count+'. Validar estrato o uso, área, presupuesto, administración, disponibilidad y exclusividad. No descuentan cupos del 3.2.':'Sin coincidencias en la muestra limitada. El barrio puede tener oferta. Consulte el corte mensual desde 4. Competencia.')
      dialog.querySelector('#panel41').hidden=true
      dialog.querySelector('#legacy41').hidden=false
-     dialog.showModal();dialog.scrollTop=0
+     dialog.dataset.from32='1'
+     location.hash='competition-scope'
    }
    const link=document.createElement('a');link.href=u;link.className='btn';link.textContent='5.4 Preparar segmento'
    target.append(lookup,' ',link,' ')

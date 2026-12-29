@@ -1,15 +1,11 @@
 <style>
-.advisor-menu #open-competition{background:transparent;border:none;color:#496179;padding:9px 2px;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer}
-.advisor-menu #open-competition:hover{color:#00776d}
-#competition-scope{width:min(1190px,94vw);box-sizing:border-box;max-height:82vh;border:1px solid #c7dfec;border-radius:14px;color:#153d5b;padding:24px;line-height:1.5;white-space:normal}
-#competition-scope::backdrop{background:#102f4966}
 #competition-scope li{margin:8px 0}
 #competition-scope table{width:100%;border-collapse:collapse;font-size:.93rem;white-space:normal}
 #competition-scope :is(td,th){padding:8px;text-align:left;white-space:normal;border-bottom:1px solid #dae5ed}
 #competition-scope summary{cursor:pointer;font-weight:bold;padding:12px 0}
 #competition-scope th{background:#eef6fa}
 </style>
-<dialog id="competition-scope" aria-labelledby="competition-title">
+<section hidden id="competition-scope" aria-labelledby="competition-title">
 <h2 id="competition-title">4. Competencia</h2>
 <?php require __DIR__.'/competencia41.php'; ?>
 <div id="legacy41" hidden>
@@ -55,8 +51,8 @@ $urls4=["https://www.araujoysegovia.com/consignar/arriendo/cartagena/","https://
 </ul>
 <p>Usaremos fuentes públicas o autorizadas con fecha de consulta. Un anuncio retirado no demuestra un cierre. Las acciones y sus indicadores seguirán en sus módulos actuales.</p>
 </details>
-<button type="button" class="btn" id="close-competition">Volver</button>
-</dialog>
+<a class="btn" id="close-competition" hidden href="#objetivo-oferta">Volver al 3.2</a>
+</section>
 <script>
 <?php readfile(__DIR__.'/competencia41.js'); ?>
 </script>
