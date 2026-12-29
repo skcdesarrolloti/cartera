@@ -79,6 +79,8 @@
    const target=document.getElementById(supply?'offerLookup':'home225')
    if(!target||box.parentElement===target)return
    target.append(box)
+   const requested=new URLSearchParams(location.search).get('code34')
+   if(supply&&!input.value&&/^\d{1,12}$/.test(requested||''))input.value=requested
    if(input.value)show(input.value)
  }
  document.addEventListener('DOMContentLoaded',switchView)

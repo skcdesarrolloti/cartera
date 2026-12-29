@@ -140,16 +140,7 @@ $periodName=$m?$months[$m].' '.$year:(string)$year;
 </section>
 <section id="valor-oferta" hidden>
 <h2>3.4 Valoración y preparación del inmueble</h2>
-<?php if(!empty($mayUpdate)&&empty($personalLine)): ?>
-<nav><a class="btn" href="?view=markets&amp;focus=demand&amp;trend=1&amp;line=<?= $sales?'venta':'arriendo' ?>&amp;year=<?= (int)$year ?>&amp;month=<?= (int)$m ?>#oferta-ficha">Diagnóstico por código del inmueble</a></nav>
-<?php endif ?>
-<p><b>¿Está listo para publicarse?</b> Confirme disponibilidad, uso permitido, área privada y construida, estado, fotografías y condiciones con el propietario. Revise las alertas antes de recomendar un precio.</p>
-<details class="stock-box"><summary>¿Cómo elegir los comparables?</summary>
-<p>Separe arriendo y venta, vivienda y comercio, amoblados y sin amoblar. Compare barrio, tipo, estrato y superficie. Excluya el propio inmueble y los anuncios duplicados. El intervalo del 80 % al 120 % del área está en prueba.</p>
-<p>Separe canon y administración. Distinga precios anunciados de negocios propios confirmados. Si faltan referencias equivalentes, solicite una revisión. El promedio del barrio por sí solo no permite recomendar un ajuste.</p></details>
-<nav><a href="#inventario">3.1 Composición y valor del período</a>
-<a href="https://sucasainmobiliaria.com.co/dashboard-comercial/public/index.php?tab=calculadora_mercado">Calculadora de mercado · Comercial</a>
-<a href="?view=markets&amp;focus=relaciones&amp;rel=8&amp;year=<?= (int)$year ?>&amp;month=<?= (int)$m ?>&amp;line=<?= $sales?'venta':'arriendo' ?>#relacionamiento">Informes a propietarios · 5.8</a></nav>
+<?php require __DIR__.'/valoracion34.php'; ?>
 <?php if($live):?>
 <p><b>Corte operativo del <?= $h($live['date']) ?> · Todas las modalidades.</b> Independiente de la selección histórica de <?= $h($periodName) ?>.</p>
 <details class="stock-box"><summary>Diagnóstico de la oferta actual · <?= $h($live['date']) ?> · Empresa</summary>
@@ -166,14 +157,15 @@ $periodName=$m?$months[$m].' '.$year:(string)$year;
 </table></div>
 <details><summary>Revisar antes de publicar · <?= count($live['issues']) ?> alertas</summary>
 <p>Verifica los casos con Captación antes de retirar anuncios. Un mixto ocupado puede mantenerse en venta.</p>
-<div class="scroll"><table><tr><th>Control</th><th>Inmueble</th><th>Referencia de Reportes</th></tr>
-<?php foreach($live['issues'] as $issue):?><tr><?php foreach($issue as $cell):?><td><?= $h($cell) ?></td><?php endforeach ?></tr><?php endforeach ?></table></div></details>
+<div class="scroll"><table><tr><th>Control</th><th>Inmueble</th><th>Código</th></tr>
+<?php foreach($live['issues'] as $issue):?><tr><?php foreach($issue as $idx34=>$cell):?><td><?= $h($idx34===2?(string)($strategy['codesByRef'][$cell]??'Sin código'):$cell) ?></td><?php endforeach ?></tr><?php endforeach ?></table></div></details>
 </details>
 <details><summary>Estrato de los anuncios publicados hoy</summary>
 <div class="scroll"><table><tr><th>Clasificación</th><th>Solo arriendo</th><th>Mixtos</th><th>Solo venta</th></tr>
 <?php foreach($insight['strata'] as $label=>$row):?><tr><td><?= $h($label) ?></td><?php foreach(['arriendo','mixta','venta'] as $k):?><td><?= isset($insight['counts'][$k])?($row[$k]??0):'—' ?></td><?php endforeach ?></tr><?php endforeach ?></table></div>
 <p>El estrato agregado procede de Reportes antes de la depuración. Las categorías Comercial, Rural y Suburbano se conservan separadas.</p></details>
 </details><?php else:?><p class="warn">Sin corte operativo disponible para revisar la publicación.</p><?php endif ?>
+</details>
 <script>
 (()=>{
 const catalog=<?= json_encode($selectedUnits??[],JSON_HEX_TAG|JSON_INVALID_UTF8_SUBSTITUTE) ?>;
@@ -260,6 +252,7 @@ $('params').addEventListener('change',e=>{
 });
 $('reset').onclick=()=>{$('group').selectedIndex=0;for(const s of $('controls').querySelectorAll('select'))s.selectedIndex=0;render()};
 render();
+<?php require __DIR__.'/valoracion34.js'; ?>
 })();
 </script>
 </section>
