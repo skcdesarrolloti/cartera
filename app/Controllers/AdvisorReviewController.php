@@ -39,13 +39,17 @@ final class AdvisorReviewController
         if(session_status()===PHP_SESSION_ACTIVE)session_write_close();
         if($r->query('compare331')==='1'){
             if($person!==0){http_response_code(403);return;}
-            $last=\App\Services\StrategicObjectivesService::closedMonth($yr,$today);
-            if(!$last&&$yr>(int)$today->format('Y')-1){
-                --$yr;
-                $last=\App\Services\StrategicObjectivesService::closedMonth($yr,$today);
+            $selected331=$yr;
+            [$yr,$last,$available]=\App\Services\CaptureStrategy331::window($yr,$period,$today);
+            if($r->query('strategy331')==='1'){
+                try{$audit=$available?\App\Services\CaptureStrategy331::read($yr,$period,$last):[];}
+                catch(\Throwable){$audit=[];}
+                header('Content-Type: text/html; charset=utf-8');
+                require dirname(__DIR__).'/Views/finanzas/partials/captacion331_plan.php';
+                return;
             }
             $comparison=[];
-            if($yr>2023&&$last&&$period<=$last){
+            if($available){
                 $queries=$dealQueries=[];
                 foreach([$yr-1,$yr] as $y){
                     foreach(\App\Services\MarketOrigins::queries($y,$period,$last) as $k=>$query){
