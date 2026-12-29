@@ -88,7 +88,7 @@ final class MarketInventory
                     'stratum'=>$stratum,'low'=>$low,'high'=>$high,'hits'=>0,'ads'=>0,'closed'=>0,'durations'=>[]];
                 $segments[$group]['hits']+=(int)$hits;
                 $segments[$group]['ads']++;
-                $segments[$group]['listings'][$ref]=['assigned'=>(int)$hits,'mentions'=>(int)($r['searchMentions']??$hits),'price'=>$price];
+                $segments[$group]['listings'][$ref]=['assigned'=>(int)$hits,'mentions'=>(int)($r['searchMentions']??$hits),'price'=>$price,'area'=>$r['area_m2']??null];
                 [$closed,$duration]=OfferProjection::outcome($r,$from,$date);
                 if($closed)$segments[$group]['closed']++;
                 if($duration!==null)$segments[$group]['durations'][]=$duration;

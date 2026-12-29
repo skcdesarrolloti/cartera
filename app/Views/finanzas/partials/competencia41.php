@@ -46,12 +46,17 @@
 <label>Inmobiliaria<select id="firm41"></select></label>
 <label id="priorityLabel41" hidden>Necesidad del 3.2<select id="priority41"><option value="first">Captar primero</option><option value="check">Por validar</option></select></label>
 <button type="button" id="gaps41" aria-pressed="false" hidden>Solo sin coincidencia</button>
+<button type="button" id="rentHistory41" aria-pressed="false" hidden>Colocaciones SuCasa</button>
 <button type="button" id="clear41">Limpiar filtros</button>
 </div>
 <p role="status" id="summary41">Cargando cortes…</p>
 <div id="results41">
 <p id="hint41"></p>
 <div class="grid41"><table id="table41"></table></div>
+<details id="helpRent41" hidden><summary>¿Cómo comparamos los contratos y qué decisión sugieren?</summary>
+<p>Los cupos provienen del 3.2. El intervalo describe los cánones de las fichas consultadas y puede diferir del presupuesto declarado. Tomamos la mediana de las áreas positivas de esas fichas como referencia, una vez por ficha. No equivale al metraje pedido por el cliente.</p>
+<p>Contamos contratos ejecutados con el mismo barrio, tipo y estrato o uso registrado, con canon mensual positivo sin administración y área del 80 % al 120 % de la referencia. Se muestran cantidad y mediana del canon por año. El detalle permite ver también las áreas fuera del intervalo. Un contrato puede servir como referencia en más de un perfil. No sume las filas.</p>
+<p>Si hay cierres en rango, busque oferta similar y confirme las condiciones actuales. Para sugerir revisar al alza exigimos tres comparables como mínimo, al menos uno en 2026 y todos por encima o en el límite superior excluido. Si todos están por debajo, explore opciones más económicas. Con datos parciales o dispersos, valide antes de cambiar. Verifique amoblamiento, administración y vigencia de los atributos al cierre. Las sugerencias no modifican metas ni precios.</p></details>
 <details id="method41" hidden><summary>¿Qué significa una coincidencia?</summary>
 <p>Tomamos los cupos del 3.2 después de descontar la cobertura y la posible recuperación. La selección del encabezado define la necesidad y el corte de Competencia define los anuncios. Una referencia puede aparecer en varios estratos. El resumen la cuenta una sola vez por firma y modalidad.</p>
 <p>Verde indica coincidencia de barrio, tipo y precio publicado en COP, con límite inferior incluido y superior excluido. Amarillo indica precio pendiente y rojo, precios fuera del rango. Gris indica que no observamos el mismo barrio y tipo. Cuando hay varias situaciones se muestra la mejor coincidencia y el detalle conserva las demás.</p>

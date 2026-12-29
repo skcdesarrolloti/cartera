@@ -98,6 +98,82 @@
      if(tab===5)el('summary41').textContent='No se pudo consultar el 3.2. Vuelva a elegir Cruce con 3.2 para reintentar.'
    }finally{pending=false}
  }
+ const historyBtn=el('rentHistory41')
+ let historyData=null,reading=false
+ const med=values=>{
+   const a=values.map(Number).sort((x,y)=>x-y),i=Math.floor(a.length/2)
+   return a.length?(a[i]+a[Math.floor((a.length-1)/2)])/2:null
+ }
+ const areaLabel=n=>n?n.toLocaleString('es-CO',{maximumFractionDigits:2})+' m²':'Sin área'
+ const historicMode=()=>tab===5&&!op&&historyBtn.getAttribute('aria-pressed')==='true'
+ historyBtn.onclick=()=>{
+   historyBtn.setAttribute('aria-pressed',String(!historicMode()))
+   if(historicMode())gaps.setAttribute('aria-pressed','true')
+   render()
+ }
+ async function readHistory(){
+   if(reading)return
+   reading=true
+   try{
+     const res=await fetch(location.pathname+'?view=markets&focus=inventory&line=arriendo&year=2026&month=0&compare318=1&prior41=1',{cache:'no-store'})
+     if(!res.ok)throw Error()
+     const result=await res.json()
+     if(!result.through||!Object.keys(result.years||{}).length)throw Error()
+     historyData=result
+     if(historicMode())render()
+   }catch{
+     if(historicMode()){
+       historyBtn.setAttribute('aria-pressed','false')
+       el('hint41').textContent='Cierres pendientes. Seleccione Colocaciones SuCasa para reintentar.'
+     }
+   }finally{reading=false}
+ }
+ function historicGaps(items){
+   const hint=el('hint41')
+   if(!historyData){hint.textContent='Consultando los contratos de arriendo ejecutados en 2025 y 2026…';readHistory();return}
+   const years=[2025,2026],data=historyData.years
+   const complete=years.every(y=>data[y]?.complete)
+   hint.textContent=years.map(y=>y+' · '+(data[y]?'enero a '+new Intl.DateTimeFormat('es-CO',{month:'long'}).format(new Date(y,(data[y].through||historyData.through)-1,1))+(data[y].complete?'':' (parcial)'):'sin datos')).join(' / ')+'. Área de referencia ±20 %. Cada año muestra contratos comparables y mediana del canon. Abra el detalle para revisar las exclusiones.'
+   row(table.createTHead(),['Barrio y tipo','Estrato o uso','Canon del 3.2','Cupos','Área de referencia',...years.map(String),'Lectura','Contratos'])
+   const body=table.createTBody()
+   for(const {p,sorted} of items){
+     const area=med(p.areas||[])
+     const match=x=>norm(x[0])===norm(p.zone)&&norm(x[1])===norm(p.type)
+     const same=x=>norm(x[2])===norm(p.stratum)||norm(p.stratum)==='comercial'&&norm(x[7])==='comercial'&&['sindato','comercial'].includes(norm(x[2]))
+     const reason=x=>!same(x)?'Otro estrato o uso':!area||!x[4]?'Falta área':x[4]<area*.8||x[4]>area*1.2?'Otra área':!x[3]?'Sin canon':null
+     const detail=document.createElement('details'),head=document.createElement('summary')
+     detail.append(head)
+     const contracts=[],cells=[]
+     let qty=0,recent=0
+     for(const y of years){
+       const base=(data[y]?.rows||[]).filter(match)
+       const valid=base.filter(x=>!reason(x))
+       contracts.push(...valid)
+       if(y===2026)recent=valid.length
+       cells.push(data[y]?text(String(valid.length),valid.length?money(Math.round(med(valid.map(x=>x[3])))):'—'):'—')
+       qty+=base.length
+       for(const x of base){
+         const item=document.createElement('p')
+         item.textContent=[y+'/'+String(x[6]).padStart(2,'0'),x[2],areaLabel(x[4]),x[3]?money(x[3]):'—',reason(x)||(x[3]<p.low?'Inferior':p.high!=null&&x[3]>=p.high?'Superior':'En rango')].join(' · ')
+         detail.append(item)
+       }
+     }
+     head.textContent='Ver '+qty
+     const inRange=contracts.filter(x=>x[3]>=p.low&&(p.high==null||x[3]<p.high))
+     const high=contracts.filter(x=>p.high!=null&&x[3]>=p.high)
+     let action='Validar en campo'
+     if(!complete)action='Datos parciales'
+     else if(!area)action='Validar área'
+     else if(inRange.length)action='Captar en rango'
+     else if(contracts.length>=3&&recent&&high.length===contracts.length)action='Revisar al alza'
+     else if(contracts.length&&contracts.every(x=>x[3]<p.low))action='Explorar menor canon'
+     else if(!contracts.length)action='Sin comparables'
+     const note=contracts.length?inRange.length+' en rango de '+contracts.length:'Confirmar en campo'
+     row(body,[text(p.zone,p.type),String(p.stratum),band(p),String(p[priority.value]),text(areaLabel(area),(p.areas||[]).length+' de '+p.ads+' fichas'),...cells,text(action,note),qty?detail:'—'])
+   }
+   if(!items.length)row(body,['Sin cupos para esta selección.'])
+   table.parentElement.scrollTop=0
+ }
  function cross(current,data){
    const hint=el('hint41'),summary=el('summary41')
    table.replaceChildren()
@@ -139,6 +215,7 @@
      summary.textContent=context+' · Sin coincidencia en la muestra · '+(profiles.length-found)+' perfiles · '+(total-covered)+' cupos'+(firm.value?' · Solo '+firms[+firm.value]:'')
      hint.textContent='Se compara con el límite superior excluido. El importe entre paréntesis es la diferencia frente a ese límite. Revise área, estrato, administración y amoblamiento antes de cambiar el presupuesto.'
    }
+   if(only&&historicMode()){historicGaps(list.filter(x=>!x.n));return}
    row(table.createTHead(),['Barrio y tipo','Estrato o uso',op?'Precio de venta':'Canon mensual','Cupos',...(only?[op?'Diagnóstico y precios de referencia':'Diagnóstico y cánones de referencia']:['En rango','Señal']),'Inmobiliarias y avisos'])
    const body=table.createTBody()
    const labels=['Sin observar','Fuera de rango','Sin precio','En rango']
@@ -168,6 +245,9 @@
    }
    if(!cuts.length)return
    const current=cuts[+cut.value], data=current.rows.filter(x=>x[1]===line())
+   historyBtn.hidden=tab!==5||op!==0
+   if(gaps.getAttribute('aria-pressed')!=='true')historyBtn.setAttribute('aria-pressed','false')
+   el('helpRent41').hidden=!historicMode()
    gaps.hidden=el('priorityLabel41').hidden=el('method41').hidden=tab!==5
    el('metrics41').hidden=tab===5
    if(tab===5){cross(current,data);return}

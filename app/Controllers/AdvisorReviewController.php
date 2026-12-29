@@ -669,10 +669,11 @@ final class AdvisorReviewController
             header('Cache-Control: private, no-store');
             header('Content-Type: application/json; charset=utf-8');
             $last=StrategicObjectivesService::closedMonth(2026);
+            $fullPrior=$r->query('prior41')==='1'&&$line==='arriendo';
             $response=['through'=>$last,'years'=>[]];
             $queries=[];
             if($last)foreach([2025,2026] as $y){
-                $queries['year'.$y]=['route'=>'reportes/negocios/cerrados','year'=>$y,'month_from'=>1,'month_to'=>$last,'incluir_negocios'=>1];
+                $queries['year'.$y]=['route'=>'reportes/negocios/cerrados','year'=>$y,'month_from'=>1,'month_to'=>$fullPrior&&$y===2025?12:$last,'incluir_negocios'=>1];
             }
             try{
                 foreach(Review::readSeries($queries) as $key=>$data){
@@ -681,7 +682,8 @@ final class AdvisorReviewController
                         if(strtolower($record['linea']??'')!==$line)continue;
                         if(isset($data['negocios']))$record['negocios']=array_filter($data['negocios'],static fn($d)=>strtolower($d['linea']??'')===$line);
                         $projection=\App\Services\MarketClosedDeals::project($record,$line==='venta',0,$y);
-                        $response['years'][$y]=['complete'=>$projection['complete'],'rows'=>array_values(array_filter($projection['rows'],static fn($d)=>$d[6]<=$last))];
+                        $endMonth=$fullPrior&&$y===2025?12:$last;
+                        $response['years'][$y]=['complete'=>$projection['complete'],'through'=>$endMonth,'rows'=>array_values(array_filter($projection['rows'],static fn($d)=>$d[6]<=$endMonth))];
                     }
                 }
             }catch(\Throwable){error_log('Comparativo de inventario pendiente');}

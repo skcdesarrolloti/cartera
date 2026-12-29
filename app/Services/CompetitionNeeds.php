@@ -32,7 +32,9 @@ final class CompetitionNeeds
             if(!$remaining)continue;
             $first=isset($t['ready'],$ranks[$t['op']][self::key($t)])?min($remaining,$t['gap']):0;
             $rows[]=array_intersect_key($t,array_flip(['zone','type','op','stratum','low','high']))+
-                ['first'=>$first,'check'=>$remaining-$first];
+                ['first'=>$first,'check'=>$remaining-$first,
+                 'areas'=>array_values(array_filter(array_column($t['listings']??[],'area'),
+                     static fn($a)=>is_numeric($a)&&$a>0)), 'ads'=>$t['ads']??0];
         }
         return ['year'=>$year,'month'=>$month,'base'=>$market['baseYear']??null,
             'end'=>$market['reference']??null,'stock'=>$market['current']['date']??null,
