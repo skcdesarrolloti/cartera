@@ -65,9 +65,13 @@
          if(['year','month','periodo','line'].includes(key)||key.startsWith('projection['))params.append(key,val)
        }
        url.search=params.toString()
-       const res=await fetch(url)
-       if(!res.ok)throw Error()
-       report=await res.json()
+       for(let i=0;i<18;i++){
+         const res=await fetch(url,{cache:'no-store'})
+         if(!res.ok)throw Error()
+         const data=await res.json()
+         if(!data.step){report=data;break}
+         if(tab===5)el('summary41').textContent='Consultando el 3.2 · Etapa '+data.step+'…'
+       }
      }
      if(!Array.isArray(report?.rows))throw Error()
      if(tab===5)render()

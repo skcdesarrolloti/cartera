@@ -829,7 +829,7 @@ final class AdvisorReviewController
                     $projectionWarning=$e->getMessage().' Se muestran los parámetros iniciales.';
                     $projectionOptions=\App\Services\OfferProjection::options();
                 }
-                if($r->query('portalPdf')===null)ReportReadSteps::begin($area);
+                if($r->query('portalPdf')===null)ReportReadSteps::begin($area,$r->query('needs41')==='1');
                 try{$marketData=\App\Services\MarketIntelligence::load($year,$m,$cut,$_SESSION['cartera_auth'],$projectionOptions);}
                 catch(\Throwable){$message='La consulta de Mercadeo está incompleta. Vuelve a actualizar.';}
                 ReportReadSteps::finish();
