@@ -32,16 +32,33 @@
 #panel41 .extra41 input{width:min(100%,265px);padding:8px;border:1px solid #bfd6e3;border-radius:7px}
 #panel41 .extra41 .bar41{align-items:center}
 #panel41 #table41 details[open] .property41{min-width:280px}
+#panel41 #custom47 input{display:block;width:100%;box-sizing:border-box;padding:9px;border:1px solid #bfd6e3;border-radius:7px;font:inherit}
+#panel41 #guide47{background:#f2f7fa;padding:14px;border-radius:8px}
+#panel41 #guide47 p{margin:6px 0}
 </style>
 <div id="panel41">
-<h3>4.1 Presencia inmobiliaria en Cartagena</h3>
+<div class="bar41" id="modules47">
+<button type="button">4.1 Presencia inmobiliaria en Cartagena</button>
+<button type="button">4.7 Cruce de demanda, oferta y competencia</button>
+</div>
 <div class="bar41" id="op41">
 <button type="button">Arriendos</button><button type="button">Ventas</button>
 </div>
 <div class="bar41" id="tabs41">
 <button type="button">Generalidades</button><button type="button">Por inmobiliaria</button>
 <button type="button">Por barrio</button><button type="button">Precios por m²</button>
-<button type="button">Histórico mensual</button><button type="button">Cruce con 3.2</button>
+<button type="button">Histórico mensual</button></div>
+<div class="bar41" id="tabs47" hidden>
+<button type="button">Generalidades</button><button type="button">Demanda registrada</button>
+<button type="button">Necesidades de captación</button><button type="button">Consulta personalizada</button>
+</div>
+<div id="guide47" hidden>
+<b>¿Qué nos piden, qué podemos ofrecer y qué publican otras inmobiliarias?</b>
+<p><b>Demanda registrada.</b> Parta de las búsquedas distintas del 2.1 en los meses cerrados del período. Cada búsqueda cuenta una vez aunque acepte varios barrios. Una búsqueda histórica no implica que el cliente siga activo. Confirme los datos inferidos de notas o anuncios.</p>
+<p><b>Necesidades de captación.</b> Consulte los cupos que el 3.2 prioriza o pide validar. Ya consideran la oferta propia. No vuelva a restarla. Compare por barrio, tipo y banda de precio. En arriendo puede revisar las colocaciones históricas de los perfiles sin coincidencia.</p>
+<p><b>Consulta personalizada.</b> Pruebe otra combinación de requisitos. Un campo vacío deja el criterio abierto. Esta simulación no crea solicitudes ni cambia el presupuesto registrado.</p>
+<p><b>Cómo decidir.</b> En demanda y consulta personalizada, verde indica oferta cotizable, amarillo pide confirmar datos o renovar la ficha, rojo señala que debe revisar la captación y gris indica información insuficiente. En captación el color indica si se observan anuncios en la banda solicitada.</p>
+<p>Compare las fechas de cada fuente. Cero significa que no se encontró coincidencia en la base consultada. «Sin dato» indica que falta la fuente. Cada firma aporta un registro por código y operación. Una misma propiedad puede aparecer en varias firmas o perfiles. Confirme vigencia, administración y condiciones antes de cotizar. No sume las filas de inventario.</p>
 </div>
 <div id="guide41" hidden>
 <p><b>Objetivo.</b> Ubicar quién ofrece el tipo de inmueble que SuCasa necesita en cada barrio. Use los perfiles del 3.2 para elegir barrio, tipo y operación. Confirme la vigencia antes de decidir una captación.</p>
@@ -58,6 +75,13 @@
 <button type="button" id="gaps41" aria-pressed="false" hidden>Solo sin coincidencia</button>
 <button type="button" id="rentHistory41" aria-pressed="false" hidden>Colocaciones SuCasa</button>
 <button type="button" id="clear41">Limpiar filtros</button>
+</div>
+<div class="bar41" id="custom47" hidden>
+<label>Estrato<select name="level"><option value="">Todos</option><?php foreach(range(1,6) as $e47): ?><option><?= $e47 ?></option><?php endforeach ?></select></label>
+<?php foreach(['low'=>'Desde ($)','high'=>'Hasta ($)','minA'=>'Área mín. m²','maxA'=>'Área máx. m²','hab'=>'Habitaciones mín.','bath'=>'Baños mín.','park'=>'Parqueaderos mín.'] as $k47=>$label47): ?>
+<label><?= $label47 ?><input type="number" min="0" step="<?= in_array($k47,['minA','maxA'])?'any':'1' ?>" name="<?= $k47 ?>"></label>
+<?php endforeach ?>
+<label>Amoblamiento<select name="furnished"><option value="">Indiferente</option><option>Amoblado</option><option>Sin amoblar</option><option>Parcial</option></select></label>
 </div>
 <p role="status" id="summary41">Cargando cortes…</p>
 <div id="results41">

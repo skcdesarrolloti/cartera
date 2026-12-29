@@ -238,6 +238,22 @@ final class AdvisorReviewController
         if(!$sales&&!isset($team[$id])&&$isMarket)$id=0;
         $marketYears=range(2026,max(2027,(int)(new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota')))->format('Y')+1));
         if((!$isMarket&&$id!==0&&!isset($team[$id]))||!in_array($year,$view==='markets'?$marketYears:[2026,2027],true)||($m!==0&&!isset(Review::MONTHS[$m]))||!in_array($view,['annual','month','marketing','weekly','markets'],true)){http_response_code(400);echo 'Filtro inválido.';return;}
+        if($view==='markets'&&$r->query('balance47')!==null){
+            $mode47=$r->query('balance47');
+            if(!$mayUpdate||$personalLine||$r->method()!=='GET'||!in_array($mode47,['stock','demand'],true)){
+                http_response_code(403);return;
+            }
+            header('Cache-Control: private, no-store');
+            header('Content-Type: application/json; charset=utf-8');
+            ReportReadSteps::begin($area,true);
+            try{
+                $balance47=$mode47==='stock'?\App\Services\MarketBalance47::stock($manager):
+                    \App\Services\MarketBalance47::demand($year,$m,StrategicObjectivesService::closedMonth($year),$sales);
+            }catch(\Throwable $e){error_log('Cruce 4.7 '.get_class($e).' en '.$e->getLine());$balance47=null;}
+            ReportReadSteps::finish();
+            echo json_encode($balance47,JSON_INVALID_UTF8_SUBSTITUTE);
+            return;
+        }
         if($view==='markets'&&$r->method()==='GET'&&$r->query('marketSync')!==null){
             if(!$mayUpdate||$personalLine){http_response_code(403);return;}
             header('Cache-Control: private, no-store');

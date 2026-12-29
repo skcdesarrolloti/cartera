@@ -95,7 +95,7 @@
      if(tab===5)render()
    }catch{
      report=null
-     if(tab===5)el('summary41').textContent='No se pudo consultar el 3.2. Vuelva a elegir Cruce con 3.2 para reintentar.'
+     if(tab===5)el('summary41').textContent='No se pudo consultar el 3.2. Vuelva a elegir Necesidades de captación para reintentar.'
    }finally{pending=false}
  }
  const historyBtn=el('rentHistory41')
@@ -177,7 +177,7 @@
    if(!items.length)row(body,['Sin cupos para esta selección.'])
    table.parentElement.scrollTop=0
  }
- function cross(current,data){
+ function cross(current,data,stock){
    const hint=el('hint41'),summary=el('summary41')
    table.replaceChildren()
    hint.textContent='Los cupos son necesidades de SuCasa. Las referencias son anuncios de terceros. Abra el detalle para consultar firma, código y precio. El estrato o uso sigue por confirmar.'
@@ -198,7 +198,7 @@
      summary.textContent=context+' · '+(!report.available?'Sin base de perfiles estimables.':(zone.value||type.value)?'Sin perfiles para estos filtros.':'Sin cupos en esta categoría. Revise la otra opción de Necesidad del 3.2.')
      return
    }
-   const pool=data.filter(r=>r[3]!=='Ubicación por validar'&&(!firm.value||firm.value===String(r[0])))
+   const pool=data.filter(r=>r[3]!=='Ubicación por validar')
    const matches=new Set(),companies=new Set()
    let total=0,found=0,covered=0
    const list=profiles.map(p=>{
@@ -215,11 +215,13 @@
    if(report.base)hint.textContent='Base del 3.2 · '+(report.month?'Mes '+report.month:'Meses 1 a '+report.end)+' de '+report.base+(report.stock?' · Inventario al '+report.stock:'')+'. '+hint.textContent
    const only=gaps.getAttribute('aria-pressed')==='true'
    if(only){
-     summary.textContent=context+' · Sin coincidencia en la muestra · '+(profiles.length-found)+' perfiles · '+(total-covered)+' cupos'+(firm.value?' · Solo '+firms[+firm.value]:'')
+     summary.textContent=context+' · Sin coincidencia en la muestra · '+(profiles.length-found)+' perfiles · '+(total-covered)+' cupos'
      hint.textContent='Se compara con el límite superior excluido. El importe entre paréntesis es la diferencia frente a ese límite. Revise área, estrato, administración y amoblamiento antes de cambiar el presupuesto.'
    }
    if(only&&historicMode()){historicGaps(list.filter(x=>!x.n));return}
-   row(table.createTHead(),['Barrio y tipo','Estrato o uso',op?'Precio de venta':'Canon mensual','Cupos',...(only?[op?'Diagnóstico y precios de referencia':'Diagnóstico y cánones de referencia']:['En rango','Señal']),'Inmobiliarias y avisos'])
+   const skc=stock.stock?.filter(r=>r[1]===line())
+   hint.textContent+=' SuCasa '+(skc?date(stock.day):'sin dato')+' · Cotizables y renovables por barrio, tipo, precio y estrato numérico cuando aplica. Verifique el uso. El semáforo compara anuncios externos por precio.'
+   row(table.createTHead(),['Barrio y tipo','Estrato o uso',op?'Precio de venta':'Canon mensual','Cupos','Cotizables','Renovar','Validar SuCasa',...(only?[op?'Diagnóstico y precios de referencia':'Diagnóstico y cánones de referencia']:['En rango','Señal']),'Inmobiliarias y avisos'])
    const body=table.createTBody()
    const labels=['Sin observar','Fuera de rango','Sin precio','En rango']
    for(const {p,sorted,n,level} of list.sort((a,b)=>b.level-a.level||b.p[field]-a.p[field]||b.n-a.n)){
@@ -234,7 +236,9 @@
        item.append(summary,property41(r))
        detail.append(item)
      }
-     row(body,[text(p.zone,p.type),String(p.stratum??'Pendiente'),band(p),String(p[field]),...(only?[diagnosis(p,sorted)]:[String(n),badge]),sorted.length?detail:'—'])
+     const g=matches47({zones:[p.zone],types:[p.type],low:p.low,high:p.high,level:p.stratum},skc||[],true)
+     row(body,[text(p.zone,p.type),String(p.stratum??'Pendiente'),band(p),String(p[field]),...[g.ready,g.renew,g.pending].map(a=>skc?fmt(a.length):'Sin dato'),...(only?[diagnosis(p,sorted)]:[String(n),badge]),sorted.length?detail:'0'])
+     show47(body,detail47(g))
    }
    table.parentElement.scrollTop=0
  }
@@ -248,7 +252,7 @@
    const card=document.createElement('article')
    card.className='property41'
    const title=document.createElement('strong')
-   title.textContent=kind+' · '+place+' · #'+code
+   title.textContent=(m.origin47?m.origin47+' · ':'')+kind+' · '+place+(code?' · #'+code:'')
    const value=amount?money(amount)+(mode==='Arriendo'?' al mes':''):'Precio por confirmar'
    card.append(title,text(value+(amount&&area?' · '+money(Math.round(amount/area))+'/m²':'')))
    const fields=[['Área'+(m.basis?' '+m.basis.toLowerCase():''),area?areaLabel(area):null],
@@ -303,12 +307,136 @@
      tr.after(extra);btn.setAttribute('aria-expanded','true');btn.textContent='Ocultar inmuebles';show()
    }
  }
+ const tabs47=[8,6,5,7], cache47=new Map(), custom47=el('custom47')
+ const fields47=[...custom47.querySelectorAll('input,select')]
+ const params47=new URLSearchParams(location.search)
+ const year47=params47.get('year')||el('report-year')?.value
+ const month47=params47.get('month')??params47.get('periodo')??el('report-year')?.form?.elements.periodo?.value??0
+ function source47(mode){
+   const key=mode==='stock'?mode:mode+op
+   if(cache47.has(key))return cache47.get(key)
+   cache47.set(key,null)
+   const query=new URLSearchParams({view:'markets',balance47:mode,line:line().toLowerCase(),year:year47,month:month47})
+   ;(async()=>{
+     try{
+       for(let i=0;i<18;i++){
+         const res=await fetch(location.pathname+'?'+query,{cache:'no-store'})
+         if(!res.ok)break
+         const data=await res.json()
+         if(data?.step)continue
+         cache47.set(key,data||{});return
+       }
+     }catch{}
+     finally{
+       if(!cache47.get(key))cache47.set(key,{})
+       if(tab>=5&&tab!==8)render()
+     }
+   })()
+   return null
+ }
+ const district47=s=>norm(aliases.get(s)||s)
+ const level47=v=>String(v??'').match(/[1-6]/g)||[]
+ function matches47(p,rows,exclusive=false){
+   const groups={ready:[],renew:[],pending:[],external:[],partial:[]}
+   const zones=p.zones.map(district47),types=p.types.map(norm),levels=level47(p.level)
+   for(const r of rows){
+     if(zones.length&&!zones.includes(district47(r[3]))||types.length&&!types.includes(norm(r[4])))continue
+     const m=r[8]||{},own=typeof r[0]==='string'
+     let unknown=false
+     if(!r[6])unknown=true
+     else if(r[6]<(p.low||0)||p.high!=null&&(exclusive?r[6]>=p.high:r[6]>p.high))continue
+     if(p.minA||p.maxA){
+       if(!(r[7]>0))unknown=true
+       else if(r[7]<(p.minA||0)||p.maxA&&r[7]>p.maxA)continue
+     }
+     if(levels.length){
+       if(!level47(m.level).length)unknown=true
+       else if(!levels.includes(level47(m.level)[0]))continue
+     }
+     if(p.furnished){
+       const f=({'si':'Amoblado',no:'Sin amoblar'})[norm(m.furnished)]||m.furnished
+       if(!['Amoblado','Sin amoblar','Parcial'].includes(f))unknown=true
+       else if(p.furnished!==f)continue
+     }
+     let reject=false
+     for(const k of ['hab','bath','park']){
+       if(!p[k])continue
+       if(m[k]==null||m[k]===''||!Number.isFinite(+m[k])||!Number.isFinite(+p[k]))unknown=true
+       else if(+m[k]<+p[k])reject=true
+     }
+     if(reject)continue
+     const key=own?(unknown||r[0]==='check'?'pending':r[0]):unknown?'partial':'external'
+     groups[key].push(r)
+   }
+   return groups
+ }
+ const detail47=(g,keys=Object.keys(g))=>keys.flatMap(k=>g[k].map(r=>[...r.slice(0,8),{...r[8],origin47:({ready:'SuCasa · Cotizable',renew:'SuCasa · Renovar',pending:'SuCasa · Validar',external:firms[r[0]],partial:firms[r[0]]+' · Validar datos'})[k]}]))
+ function show47(body,list){
+   if(list.length)inventory41(body.rows[body.rows.length-1],list,'Detalle del cruce')
+ }
+ function balance47(current,data,stock,demand){
+   const own=stock.stock?.filter(r=>r[1]===line()),custom=tab===7
+   const summary=el('summary41'),hint=el('hint41')
+   table.replaceChildren()
+   hint.textContent=''
+   if(!custom&&!demand.rows){
+     summary.textContent=demand.closed===false?'Período sin cierre. Seleccione un período cerrado para consultar el 2.1.':'Demanda sin dato. Vuelva a elegir la pestaña para reintentar.'
+     return
+   }
+   const profiles=custom?[]:demand.rows
+   for(const [sel,i,k] of [[zone,3,'zones'],[type,4,'types']]){
+     const values=custom?[...data,...own||[]].map(r=>r[i]):profiles.flatMap(p=>p[k])
+     const keys=new Map()
+     for(const v of values)if(v&&!['Sin preferencia','Ubicación por validar','Sin barrio','Sin tipo'].includes(v))keys.set(district47(v),v)
+     options(sel,[...keys.values()].sort((a,b)=>a.localeCompare(b,'es')).map(v=>[v,v]),'Todos')
+   }
+   const z=zone.value,t=type.value
+   const period=custom?'Simulación':'2.1 · '+demand.year+' · Meses '+demand.from+' a '+demand.to
+   summary.textContent=line()+' · '+period+' · SuCasa '+(own?date(stock.day):'sin dato')+' · Competencia '+date(current.date)+' (muestra parcial)'
+   hint.textContent='Valores en COP'+(op?' de venta.':' mensuales de arriendo.')+' Los extremos se incluyen. Las habitaciones, baños y parqueaderos se evalúan como mínimos. Abra cada fila para revisar las fichas. Una referencia puede servir a varias búsquedas.'
+   let list
+   if(custom){
+     const p={zones:z?[z]:[],types:t?[t]:[]}
+     for(const f of fields47)if(f.value!=='')p[f.name]=f.type==='number'?+f.value:f.value
+     if(fields47.some(f=>!f.validity.valid)||p.high!=null&&p.low>p.high||p.maxA!=null&&p.minA>p.maxA||p.high===0||p.maxA===0){
+       hint.textContent='Revise los límites. El máximo debe ser positivo y mayor o igual al mínimo.';return
+     }
+     list=[p]
+   }else{
+     const scoped=profiles.filter(p=>(!z||p.zones.some(v=>district47(v)===district47(z))||p.zones.includes('Sin preferencia'))&&(!t||p.types.some(v=>norm(v)===norm(t))))
+     const count=rows=>rows.reduce((a,p)=>a+p.count,0)
+     list=scoped.filter(p=>p.types.length&&p.zones.length&&(z||!p.zones.includes('Sin preferencia'))).sort((a,b)=>b.count-a.count)
+     summary.textContent+=' · '+fmt(count(list))+' búsquedas comparadas de '+fmt(demand.count)+' del período · '+fmt(count(scoped)-count(list))+' sin barrio definido o tipo en la selección.'
+   }
+   row(table.createTHead(),['Barrio y tipo',...(custom?[]:['Búsquedas']),'Requisitos','Cotizables','Renovar','Validar SuCasa','Competencia','Validar anuncio','Semáforo'])
+   const body=table.createTBody()
+   const pool=[...own||[],...data.filter(r=>r[3]!=='Ubicación por validar')]
+   for(const p of list){
+     const g=matches47({...p,zones:z?[z]:p.zones,types:t?[t]:p.types},pool)
+     const {ready,renew,pending,external,partial}=g
+     const incomplete=!custom&&(!p.high||Object.values(p.sources).some(s=>s!=='direct'))
+     const [signal,label]=!own?[0,'Sin base propia']:incomplete?[0,!p.high?'Falta presupuesto':'Validar origen']:ready.length?[3,'Cotizar']:renew.length?[2,'Renovar']:pending.length||partial.length?[2,'Verificar']:external.length?[1,'Solo competencia']:[1,'Explorar captación']
+     const badge=text(label);badge.className='light41 l'+signal
+     const notes=['level','minA','maxA','hab','bath','park','furnished'].map((k,i)=>p[k]!=null?['Estrato ','m² desde ','m² hasta ','Hab. ','Baños ','Parq. ',''][i]+p[k]:'').filter(Boolean)
+     const price=[p.low?'Desde '+money(p.low):'',p.high?'Hasta '+money(p.high):''].filter(Boolean).join(' ')||(custom?'Precio libre':'Sin tope registrado')
+     row(body,[text(p.zones.join(' o ')||'Todos los barrios',p.types.join(' o ')||'Todos los tipos'),...(custom?[]:[fmt(p.count)]),text(price,notes.join(' · ')),...[ready,renew,pending].map(a=>own?fmt(a.length):'Sin dato'),fmt(external.length),fmt(partial.length),badge])
+     show47(body,detail47(g))
+   }
+   if(!list.length)row(body,['Sin perfiles comparables. Pruebe otros filtros o una consulta personalizada.'])
+   table.parentElement.scrollTop=0
+ }
  function render(){
-   firm.closest('label').hidden=tab===1
-   const general=tab===0
-   el('guide41').hidden=!general
+   const in47=tab>=5
+   el('tabs41').hidden=in47
+   el('tabs47').hidden=!in47
+   el('guide47').hidden=tab!==8
+   custom47.hidden=tab!==7||!cuts.length
+
+   firm.closest('label').hidden=tab===1||in47
+   const general=tab===0||tab===8
+   el('guide41').hidden=tab!==0
    el('filters41').hidden=el('results41').hidden=general||!cuts.length
-   for(const [id,index] of [['op41',op],['tabs41',tab]]){
+   for(const [id,index] of [['op41',op],['tabs41',tab],['tabs47',tabs47.indexOf(tab)],['modules47',+in47]]){
      Array.from(el(id).children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)))
    }
    if(!cuts.length)return
@@ -317,8 +445,18 @@
    if(gaps.getAttribute('aria-pressed')!=='true')historyBtn.setAttribute('aria-pressed','false')
    el('helpRent41').hidden=!historicMode()
    gaps.hidden=el('priorityLabel41').hidden=el('method41').hidden=tab!==5
-   el('metrics41').hidden=tab===5
-   if(tab===5){cross(current,data);return}
+   el('metrics41').hidden=in47
+   if(in47){
+     if(tab===8){el('summary41').textContent=line()+' · Elija una de las tres consultas para comenzar.';return}
+     const stock=source47('stock'),demand=tab===6?source47('demand'):{}
+     if(!stock||!demand){
+       table.replaceChildren();el('hint41').textContent=''
+       el('summary41').textContent=line()+' · Consultando '+(!stock?'inventario del 3.1':'demanda del 2.1')+'…';return
+     }
+     if(tab===5)cross(current,data,stock)
+     else balance47(current,data,stock,demand)
+     return
+   }
    for(const [sel,i] of [[zone,3],[type,4]]){
      const keys=[...group(data,i).keys()].filter(k=>k!=='Ubicación por validar').sort((a,b)=>a.localeCompare(b,'es'))
      options(sel,keys.map(k=>[k,k]),'Todos')
@@ -380,11 +518,18 @@
    if(!body.rows.length)row(body,['Sin referencias observadas para estos filtros.'])
    table.parentElement.scrollTop=0
  }
- for(const id of ['op41','tabs41']){
-   Array.from(el(id).children).forEach((b,i)=>b.onclick=()=>{if(id==='op41')op=i;else tab=i;render()})
+ const reset47=()=>{for(const f of fields47)f.value=''}
+ for(const f of fields47)f.oninput=render
+ for(const id of ['op41','tabs41','modules47','tabs47']){
+   Array.from(el(id).children).forEach((b,i)=>b.onclick=()=>{
+     if(id==='op41'){if(op!==i)reset47();op=i}
+     else tab=id==='modules47'?(i?8:1):id==='tabs47'?tabs47[i]:i
+     for(const [k,v] of cache47)if(v&&!v.stock&&!v.rows&&v.closed!==false)cache47.delete(k)
+     render()
+   })
  }
  for(const field of [cut,zone,type,firm,priority])field.onchange=render
- el('clear41').onclick=()=>{zone.value=type.value=firm.value='';priority.value='first';gaps.setAttribute('aria-pressed','false');render()}
+ el('clear41').onclick=()=>{reset47();zone.value=type.value=firm.value='';priority.value='first';gaps.setAttribute('aria-pressed','false');render()}
  options(firm,firms.map((name,i)=>[i,name]).sort((a,b)=>a[1].localeCompare(b[1],'es')),'Todas')
  const open41=async()=>{
    if(location.hash!=='#competition-scope')return
