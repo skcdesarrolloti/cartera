@@ -64,6 +64,17 @@ final class AdvisorReviewController
                 return;
             }
             $comparison=[];
+            $balances333=[];
+            if($available && \App\Services\CaptureCosts333::permitted($auth)){
+                try{
+                    $db=Database::connection();
+                    $area=FinancialAreaScopeService::forcedAreaId((new AreaRepository($db))->allReadOnly());
+                    $profile=\App\Services\RequestContextService::resolveIncomeProfile($r);
+                    $source333=(new \App\Repositories\IndicatorPeriodSourceRepository($db))->read($area,$yr,$yr,$profile);
+                    $balances333=\App\Services\CaptureCosts333::controls($source333,$yr,$period,$last);
+                    unset($source333);
+                }catch(\Throwable){$balances333=[];}
+            }
             if($available){
                 $queries=$dealQueries=[];
                 foreach([$yr-1,$yr] as $y){

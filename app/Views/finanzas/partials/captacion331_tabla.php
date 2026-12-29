@@ -7,7 +7,7 @@ $months331=\App\Services\AdvisorReview::MONTHS;
 <?php else: ?>
 <h3><?= $period?$months331[$period]:'Enero a '.mb_strtolower($months331[$last]) ?> · <?= $yr-1 ?> y <?= $yr ?> · Empresa consolidada</h3>
 <?php if($selected331!==$yr): ?><p class="warn">El año seleccionado aún no tiene meses cerrados. Se muestra la última comparación disponible para planear <?= (int)$selected331 ?>.</p><?php endif ?>
-<div data-base332="<?= $escape331(json_encode(array_map(static fn($c)=>$c['groups'],$comparison),JSON_INVALID_UTF8_SUBSTITUTE|JSON_THROW_ON_ERROR)) ?>" data-year332="<?= (int)$yr ?>">
+<div data-controls333="<?= $escape331(json_encode($balances333??[],JSON_THROW_ON_ERROR)) ?>" data-base332="<?= $escape331(json_encode(array_map(static fn($c)=>$c['groups'],$comparison),JSON_INVALID_UTF8_SUBSTITUTE|JSON_THROW_ON_ERROR)) ?>" data-year332="<?= (int)$yr ?>">
 <div data-table332></div>
 <div data-deals332 hidden>
 <?php foreach(['rent'=>'Arriendos','sale'=>'Ventas','mixed'=>'Mixtos'] as $mode=>$title): ?>

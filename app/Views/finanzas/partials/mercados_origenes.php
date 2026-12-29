@@ -22,6 +22,7 @@
 <nav class="nav331" aria-label="Estrategia de captación">
 <button type="button" data-group33="strategy" aria-pressed="true">3.3.1 Generalidades y estrategia de captación</button>
 <button type="button" data-group33="sources" aria-pressed="false">3.3.2 Fuentes y resultados de captación</button>
+<button type="button" data-group33="economics" aria-pressed="false">3.3.3 Productividad y rentabilidad de los canales de captación</button>
 </nav>
 <nav class="nav331" data-tabs33="strategy" aria-label="Estrategia">
 <button type="button" data-view331="guide" aria-pressed="true">Generalidades</button>
@@ -32,6 +33,7 @@
 <button type="button" data-view331="<?= $key332 ?>"><?= $label332 ?></button>
 <?php endforeach ?>
 </nav>
+<?php require __DIR__.'/captacion333.php'; ?>
 <div data-page331="guide" class="intro331">
 <b>¿De dónde vienen los inmuebles que incorporamos?</b>
 <p>La fuente de captación identifica cómo llegó el inmueble a SuCasa. Si un propietario nos recomienda un apartamento y el arrendatario llega por un portal, el referido explica la captación y el portal explica la llegada del interesado.</p>
@@ -65,24 +67,12 @@
 </nav>
 <div data-plan331 aria-live="polite" class="origin-board"></div>
 </div>
-<details data-extra332="priority" data-kind332="agents" hidden><summary>Captadores · Aportes y simulación del cargo interno</summary>
+<details data-extra332="priority" data-kind332="agents" hidden><summary>Captadores · Aportes y situación del cargo</summary>
 <div class="intro331"><b>Captador de inmuebles · Cargo interno</b>
-<p>0 ocupantes · Vacante según Gerencia al 29/12/2026. Este dato corresponde al último reporte manual de personal y es independiente del período de captaciones.</p>
+<p>0 ocupantes · Cargo eliminado según Gerencia. Este dato corresponde al último reporte manual de personal y es independiente del período de captaciones.</p>
 </div>
 <div data-agents331 aria-live="polite" class="origin-board"></div>
-<div class="intro331" data-pilot331>
-<h4>Decisión de Gerencia · ¿Se justifica recuperar el cargo?</h4>
-<p>Pruebe durante 90 días con un responsable identificado. Priorice aliados del Club con vínculo vigente y perfiles faltantes del 3.2. El equipo operativo conserva la instalación y el retoque. Compare con rutas similares sin intervención, antes y después, y verifique cada negocio adicional.</p>
-<details><summary>Simular el punto de equilibrio del piloto</summary>
-<p>Use el costo total del piloto, incluidos desplazamientos y prestaciones. Para cada negocio propio use el margen que queda a SuCasa después de sus costos variables, sin descontar dos veces el costo del cargo. Use el mismo horizonte de ingresos y costos.</p>
-<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px">
-<?php foreach(['cost'=>'Costo total del piloto en COP','rent'=>'Margen por arriendo en COP','sale'=>'Margen por venta en COP','nr'=>'Arriendos adicionales','ns'=>'Ventas adicionales'] as $k=>$label): ?>
-<label><?= $label ?><input type="number" min="0" step="1" style="display:block;width:100%;box-sizing:border-box" data-cost331="<?= $k ?>" placeholder="<?= in_array($k,['nr','ns'])?'0':'Por definir' ?>"></label>
-<?php endforeach ?>
-</div>
-<p aria-live="polite" data-balance331>Ingrese el costo y al menos un margen. La simulación no modifica metas ni presupuestos.</p>
-</details>
-</div>
+<p>Evalúe el cargo en 3.3.3 · Simulador financiero.</p>
 </details>
 <details data-extra332="priority" data-kind332="field" hidden><summary>Club PPH · Red y captaciones de todas las modalidades</summary>
 <div class="intro331"><b>¿Cuántos inmuebles aporta el Club PPH?</b>
@@ -111,32 +101,9 @@
    for(const b of all('[data-mode331]'))b.setAttribute('aria-pressed',String(b.dataset.mode331===mode))
    for(const p of all('[data-line331]'))p.hidden=p.dataset.line331!==mode
    render332()
+   render333()
  }
- function pilot331(){
-   const panel=root.querySelector('[data-pilot331]'),out=panel.querySelector('[data-balance331]')
-   const fmt=n=>n.toLocaleString('es-CO')
-   panel.oninput=()=>{
-     const vals={}
-     for(const input of panel.querySelectorAll('[data-cost331]')){
-       const n=Number(input.value)
-       if(!input.validity.valid||!Number.isSafeInteger(n)||n<0){out.textContent='Ingrese valores enteros sin negativos.';return}
-       vals[input.dataset.cost331]=n
-     }
-     const {cost,rent,sale,nr,ns}=vals
-     if(!cost||!(rent||sale)){out.textContent='Ingrese el costo total y al menos un margen positivo.';return}
-     const lines=[]
-     if(rent)lines.push('Solo arriendo · '+fmt(Math.ceil(cost/rent))+' negocios')
-     if(sale)lines.push('Solo venta · '+fmt(Math.ceil(cost/sale))+' negocios')
-     if(nr&&!rent||ns&&!sale)lines.push('Falta el margen de una línea con negocios.')
-     else if(!Number.isSafeInteger(nr*rent+ns*sale))lines.push('Revise los valores ingresados.')
-     else {
-       const net=nr*rent+ns*sale-cost
-       lines.push(net===0?'Punto de equilibrio':(net>0?'Excedente':'Faltante')+' del piloto · $'+fmt(Math.abs(net))+' COP')
-     }
-     out.textContent=lines.join('  /  ')
-   }
- }
- pilot331()
+ <?php require __DIR__.'/captacion333.js'; ?>
  async function compare(plan,agents,field){
    const output=root.querySelector(field?'[data-field331]':agents?'[data-agents331]':plan?'[data-plan331]':'[data-output331]')
    if(output.dataset.loaded)return
@@ -147,7 +114,7 @@
      const result=new DOMParser().parseFromString(await response.text(),'text/html').querySelector('[data-comparison331]')
      if(!response.ok||!result)throw Error()
      output.replaceChildren(result);filter()
-   }catch{delete output.dataset.loaded;output.textContent='Consulta pendiente. Vuelva a seleccionar esta pestaña para reintentar.'}
+   }catch{delete output.dataset.loaded;output.textContent='Consulta pendiente. Vuelva a seleccionar esta pestaña para reintentar.';render333()}
  }
  for(const extra of all('[data-extra332]'))extra.ontoggle=()=>{
    if(extra.open&&extra.dataset.kind332!=='detail')compare(false,extra.dataset.kind332==='agents',extra.dataset.kind332==='field')
@@ -164,10 +131,11 @@
    for(const tab of all('[data-view331]'))tab.setAttribute('aria-pressed',String(tab===b))
    view332=b.dataset.view331
    const sources=['growth','quality','priority','pivot'].includes(view332)
-   for(const p of all('[data-page331]'))p.hidden=p.dataset.page331!==(sources?'compare':view332)
+   const economics=view332.startsWith('econ-')
+   for(const p of all('[data-page331]'))p.hidden=p.dataset.page331!==(economics?'economics':sources?'compare':view332)
    for(const p of all('[data-extra332]'))p.hidden=p.dataset.extra332!==view332
    filter()
-   if(sources||view332==='plan')compare(view332==='plan',false,false)
+   if(sources||view332==='plan'||(economics&&!['econ-guide','econ-pilot'].includes(view332)))compare(view332==='plan',false,false)
  }
 })()
 </script>
