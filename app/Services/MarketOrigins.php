@@ -23,6 +23,25 @@ final class MarketOrigins
         return $queries;
     }
 
+    // El año de ejecución y el año de publicación corresponden a universos distintos.
+    public static function comparison(array $source,int $month,int $cut,int $year):array
+    {
+        $result=['groups'=>self::build($source,$month,$cut),'deals'=>[]];
+        $closed=$source['deals']??[];
+        foreach($closed['lineas']??[] as $line){
+            $key=strtolower($line['linea']??'');
+            if(!in_array($key,['arriendo','venta'],true))continue;
+            $list=$closed['negocios']??$line['negocios']??[];
+            if(!isset($closed['negocios'])&&!isset($line['negocios'])&&($line['total']['negocios']??null)!==0)continue;
+            $line['negocios']=array_filter($list,static fn($d)=>strtolower($d['linea']??$key)===$key);
+            $project=MarketClosedDeals::project($line,$key==='venta',$month,$year);
+            $count=0;
+            foreach($project['rows'] as $row)if($row[6]<=$cut)$count++;
+            $result['deals'][$key]=['count'=>$count,'complete'=>$project['complete']&&$count===count($project['rows'])];
+        }
+        return $result;
+    }
+
     private static function extract(array $source,array $modes,string $prefix,int $month,int $cut):?array
     {
         $rows=[];

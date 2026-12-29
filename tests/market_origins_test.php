@@ -16,6 +16,13 @@ foreach($q as $key=>$query){
     $source[$key]=['por_funcionario'=>[['func_id'=>5,'funcionario'=>'Persona propia','total'=>$origin['total']]],'total_year'=>$origin['total'],'por_categoria'=>[['categoria'=>$query['categoria']]],
         'por_procedencia'=>[$origin],'por_procedencia_por_mes'=>[$origin+['month'=>11]]];
 }
+$closed331=['lineas'=>[['linea'=>'venta','total'=>['negocios'=>2]]],'negocios'=>[]];
+foreach([['a','propia'],['a','propia'],['b','externa']] as [$code331,$broker331]){
+    $closed331['negocios'][]=['id_negocio'=>$code331,'intermediacion'=>$broker331,'confirmada'=>true,'linea'=>'venta','fecha_ejecucion'=>'2026-11-03'];
+}
+$comparison331=MarketOrigins::comparison($source+['deals'=>$closed331],11,11,2026);
+checkOrigins($comparison331['deals']['venta']===['count'=>1,'complete'=>true]);
+checkOrigins(!isset($comparison331['deals']['arriendo']));
 $groups=MarketOrigins::build($source,11,11);
 checkOrigins($groups['rent']['totals']===[2,2,1,null]&&$groups['sale']['totals']===[2,2,null,1]);
 checkOrigins($groups['mixed']['totals']===[2,2,1,1]);

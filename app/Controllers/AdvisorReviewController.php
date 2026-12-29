@@ -37,6 +37,34 @@ final class AdvisorReviewController
         $partial=$period&&$today->format('Y-n')==="$yr-$period";
         if($partial)$last=$period;
         if(session_status()===PHP_SESSION_ACTIVE)session_write_close();
+        if($r->query('compare331')==='1'){
+            if($person!==0){http_response_code(403);return;}
+            $last=\App\Services\StrategicObjectivesService::closedMonth($yr,$today);
+            if(!$last&&$yr>(int)$today->format('Y')-1){
+                --$yr;
+                $last=\App\Services\StrategicObjectivesService::closedMonth($yr,$today);
+            }
+            $comparison=[];
+            if($yr>2023&&$last&&$period<=$last){
+                $queries=[];
+                foreach([$yr-1,$yr] as $y){
+                    foreach(\App\Services\MarketOrigins::queries($y,$period,$last) as $k=>$query){
+                        if(!str_starts_with($k,'prior_'))$queries[$y.'_'.$k]=$query;
+                    }
+                    $queries[$y.'_deals']=['route'=>'reportes/negocios/cerrados','year'=>$y,'month_from'=>$period?:1,'month_to'=>$period?:$last,'incluir_negocios'=>1];
+                }
+                try{$data=\App\Services\RentalDemand::read($queries);}
+                catch(\Throwable){$data=[];}
+                foreach([$yr-1,$yr] as $y){
+                    $source=[];
+                    foreach($data as $k=>$value)if(str_starts_with($k,$y.'_'))$source[substr($k,5)]=$value;
+                    $comparison[$y]=\App\Services\MarketOrigins::comparison($source,$period,$last,$y);
+                }
+            }
+            header('Content-Type: text/html; charset=utf-8');
+            require dirname(__DIR__).'/Views/finanzas/partials/captacion331_tabla.php';
+            return;
+        }
         $queries=\App\Services\MarketOrigins::queries($yr,$period,$last,$person);
         if($partial)foreach($queries as $k=>$q){
             $queries[$k]['day_to']=min((int)$today->format('j'),(int)(new \DateTimeImmutable($q['year']."-$period-01"))->format('t'));
