@@ -308,6 +308,16 @@ final class AdvisorReviewController
         if($view==='month'&&!$supervision&&$r->query('qualityInfo')==='1'&&$r->query('kpiInfo')==='1'){
             header('Cache-Control: private, no-store');
             $editQuality=$manager&&$actor>0&&$year===2027;
+            if($r->method()==='GET'&&$r->query('budgetQuality')==='1'){
+                header('Content-Type: application/json; charset=utf-8');
+                ReportReadSteps::begin($area,true);
+                try{
+                    $kpi47=\App\Services\MarketBalance47::demand($year,$m,StrategicObjectivesService::closedMonth($year),$sales,$id);
+                }catch(\Throwable){$kpi47=null;}
+                ReportReadSteps::finish();
+                echo json_encode($kpi47);
+                return;
+            }
             $qualityKpi=true;
             $qualityNotice=$r->query('qualityNotice','');
             $save=$r->method()==='POST';

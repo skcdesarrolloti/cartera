@@ -40,12 +40,56 @@ final class MarketBalance47
         return $rows;
     }
 
-    public static function demand(int $year,int $month,int $cut,bool $sale):array
+    // Datos de origen pendientes del contrato de conciliación con Llamadas.
+    // Nunca atribuir al asignado de la tarea el dato que registró otra persona.
+    public static function registration(array $d,bool $sale,string $status):?array
+    {
+        $trace=$d['registro_presupuesto']??[];
+        $editor=filter_var($trace['id_empleado']??null,FILTER_VALIDATE_INT);
+        if(!$editor||$editor<1||($trace['conciliado']??null)!==true)return null;
+        $answer=self::answer($d['tiene_presupuesto']??null);
+        if($answer===null)return null;
+        $min=$d[$sale?'precio_compra_minimo':'canon_minimo']??null;
+        $max=$d[$sale?'precio_compra_maximo':'canon_tope']??null;
+        $empty=static fn($v)=>$v===null||$v==='';
+        $valid=$answer
+            ? $status==='direct'&&is_numeric($max)&&$max>0
+                &&strtoupper(trim((string)($d['moneda']??'')))==='COP'
+                &&($empty($min)||(is_numeric($min)&&$min>0&&$min<=$max))
+                &&($sale||self::answer($d['canon_incluye_administracion']??null)!==null)
+            : $empty($min)&&$empty($max)&&$status!=='invalid';
+        return [$editor,$valid];
+    }
+
+    public static function answer(mixed $v):?bool
+    {
+        return match(is_string($v)?mb_strtolower(trim($v)):$v){
+            true,1,'1','si','sí','true'=>true,false,0,'0','no','false'=>false,default=>null
+        };
+    }
+
+    public static function score(array $audit,int $advisor):array
+    {
+        $base=$valid=0;
+        foreach($audit as $editor=>$counts){
+            if($advisor&&$advisor!==$editor)continue;
+            $base+=$counts['base'];
+            $valid+=$counts['valid'];
+        }
+        return compact('base','valid')+['rate'=>$base?100*$valid/$base:null];
+    }
+
+    public static function demand(int $year,int $month,int $cut,bool $sale,?int $advisor=null):array
     {
         if(!$cut||$month>$cut)return ['closed'=>false];
         $s=MarketDemandProfile::load($year,$month?:1,$month?:$cut,$sale,summaryOnly:true,balance47:true)['search']??null;
         if(!isset($s['requests47']))return ['closed'=>true,'rows'=>null];
-        return ['closed'=>true,'rows'=>$s['requests47'],'budget'=>$s['budget47'],'count'=>$s['count'],
-            'year'=>$year,'from'=>$month?:1,'to'=>$month?:$cut];
+        $base=['closed'=>true,'year'=>$year,'from'=>$month?:1,'to'=>$month?:$cut];
+        if($advisor!==null){
+            $result=self::score($s['registration47'],$advisor);
+            if(!$advisor)$result+=['total'=>$s['count'],'direct'=>$s['budget47']['direct'],'notes'=>$s['budget47']['note']];
+            return $base+['result'=>$result];
+        }
+        return $base+['rows'=>$s['requests47'],'budget'=>$s['budget47'],'count'=>$s['count']];
     }
 }
