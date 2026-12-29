@@ -9,6 +9,15 @@
 #origenes .intro331{background:#f1f7fa;border-radius:10px;padding:16px;line-height:1.5}
 #origenes .intro331 p{margin:7px 0 13px}
 #origenes summary{cursor:pointer;font-weight:600}
+#origenes [data-extra332]{margin:12px 0;background:#f3f8fb;padding:12px;border-radius:9px}
+#origenes .signal332{display:inline-block;border-radius:6px;padding:4px 8px;font-weight:600;background:#edf1f5;color:#33475a}
+#origenes .signal332.good{background:#dcf6eb;color:#075e48}
+#origenes .signal332.warn{background:#fff2c7;color:#764500}
+#origenes .signal332.low{background:#ffe7e4;color:#9d291f}
+#origenes [data-help332]{border:1px solid #317392;color:#14557b;background:white;border-radius:50%;cursor:pointer;margin-left:5px}
+#origenes [data-output331] th{white-space:nowrap}
+#origenes [data-output331] td{vertical-align:middle}
+#origenes [data-output331] input{max-width:100%}
 </style>
 <nav class="nav331" aria-label="Estrategia de captación">
 <button type="button" data-group33="strategy" aria-pressed="true">3.3.1 Generalidades y estrategia de captación</button>
@@ -19,10 +28,9 @@
 <button type="button" data-view331="plan">Diagnóstico por modalidad</button>
 </nav>
 <nav class="nav331" data-tabs33="sources" aria-label="Fuentes de captación" hidden>
-<button type="button" data-view331="compare">Comparativo de fuentes</button>
-<button type="button" data-view331="detail">Detalle por consultor y canal</button>
-<button type="button" data-view331="agents">Captadores</button>
-<button type="button" data-view331="field">Club PPH</button>
+<?php foreach(['intro'=>'Generalidades','growth'=>'Evolución y participación','quality'=>'Efectividad y calidad comercial','priority'=>'Fortalecer, recuperar o desarrollar','pivot'=>'Tabla dinámica'] as $key332=>$label332): ?>
+<button type="button" data-view331="<?= $key332 ?>"><?= $label332 ?></button>
+<?php endforeach ?>
 </nav>
 <div data-page331="guide" class="intro331">
 <b>¿De dónde vienen los inmuebles que incorporamos?</b>
@@ -33,17 +41,21 @@
 <p>Comparamos las nuevas publicaciones de los mismos meses cerrados de dos años. Arriendos y ventas excluyen los mixtos, que se muestran aparte. Analice primero las fuentes, después los consultores y finalmente los negocios por fecha de ejecución.</p>
 <details><summary>¿Cómo usarlo para tomar decisiones?</summary><p>Revise si la fuente conserva volumen, si sus fichas figuran arrendadas o vendidas y si coinciden con los perfiles prioritarios del 3.2. Antes de asignar presupuesto, confirme el cierre propio y su costo. No sume el desglose de consultores al de canales.</p></details>
 </div>
+<div data-page331="intro" class="intro331" hidden>
+<b>¿Qué fuentes ayudan a cubrir las necesidades del inventario?</b>
+<p><b>Definición.</b> La fuente identifica cómo conseguimos el inmueble. Si lo recomienda un propietario y el cliente llega por un aviso, la captación corresponde al referido. El rendimiento del aviso se estudia en Mercado y publicidad.</p>
+<p><b>Objetivo.</b> Identificar qué fuentes sostienen el inventario, dónde se perdieron aportes y qué canales conviene probar para cubrir los perfiles faltantes del 3.2.</p>
+<p><b>Alcance.</b> Se comparan publicaciones nuevas de los mismos meses cerrados de dos años. Arriendos y ventas son exclusivos. Los mixtos se cuentan una sola vez, por separado.</p>
+<p><b>Cómo decidir.</b> Revise el volumen y la participación, compruebe los estados actuales y valide los cierres propios antes de asignar recursos. Las fichas antiguas han tenido más tiempo para cerrar. Los costos y el margen requieren una evaluación aparte.</p>
+<details><summary>¿Dónde se profundiza cada resultado?</summary><p>En Evolución consulte el detalle por consultor. En la vista de prioridades encontrará Captadores y Club PPH. Los beneficios se gestionan en el numeral 5, las intervenciones en Acciones de Mercadeo y las metas en los KPI.</p></details>
+</div>
 <div data-page331="compare" hidden>
-<p>Compare cuántos inmuebles aporta cada fuente y cuántos figuran cerrados. Verifique la ejecución propia antes de atribuir ingresos. Los avisos en fachada se analizan en Mercado y publicidad como medio de contacto.</p>
-<nav class="nav331" aria-label="Modalidad">
+<nav class="nav331" aria-label="Modalidad de captación">
 <?php foreach(['rent'=>'Arriendos','sale'=>'Ventas','mixed'=>'Mixtos'] as $op331=>$name331): ?>
 <button type="button" data-mode331="<?= $op331 ?>"><?= $name331 ?></button>
 <?php endforeach ?>
 </nav>
 <div class="origin-board" data-output331 aria-live="polite"></div>
-<details><summary>¿Qué significa cada columna?</summary>
-<p><b>Fuente</b> es la procedencia declarada de la captación. <b>Captados</b> cuenta las fichas nuevas por fecha de publicación. <b>Arrendados o vendidos hoy</b> cuenta las de ese grupo que ahora tienen ese estado, incluso si cerró un tercero. <b>Variación</b> resta las captaciones del período anterior a las del más reciente.</p>
-<p>El informe de ejecución cuenta una sola vez cada identificador de negocio. Si faltan registros para conciliar el total, se indica que el detalle es parcial.</p></details>
 </div>
 <div data-page331="plan" hidden>
 <nav class="nav331" aria-label="Diagnóstico por modalidad">
@@ -53,12 +65,7 @@
 </nav>
 <div data-plan331 aria-live="polite" class="origin-board"></div>
 </div>
-<div data-page331="agents" hidden>
-<nav class="nav331" aria-label="Captadores por modalidad">
-<button type="button" data-mode331="rent">Arriendos</button>
-<button type="button" data-mode331="sale">Ventas</button>
-<button type="button" data-mode331="mixed">Mixtos</button>
-</nav>
+<details data-extra332="priority" data-kind332="agents" hidden><summary>Captadores · Aportes y simulación del cargo interno</summary>
 <div class="intro331"><b>Captador de inmuebles · Cargo interno</b>
 <p>0 ocupantes · Vacante según Gerencia al 29/12/2026. Este dato corresponde al último reporte manual de personal y es independiente del período de captaciones.</p>
 </div>
@@ -76,13 +83,13 @@
 <p aria-live="polite" data-balance331>Ingrese el costo y al menos un margen. La simulación no modifica metas ni presupuestos.</p>
 </details>
 </div>
-</div>
-<div data-page331="field" hidden>
+</details>
+<details data-extra332="priority" data-kind332="field" hidden><summary>Club PPH · Red y captaciones de todas las modalidades</summary>
 <div class="intro331"><b>¿Cuántos inmuebles aporta el Club PPH?</b>
 <p>Compare las afiliaciones con las fichas nuevas por modalidad. Una afiliación puede aportar varios inmuebles. La gestión de beneficios corresponde a Relacionamiento y fidelización.</p></div>
 <div data-field331 aria-live="polite" class="origin-board"></div>
-</div>
-<div data-page331="detail" hidden>
+</details>
+<details data-extra332="growth" data-kind332="detail" hidden><summary>Detalle por consultor y canal · Consulta histórica independiente</summary>
 <?php $originCompany=true;$originMonth=$m;require __DIR__.'/captaciones_panel.php'; ?>
 <?php if(!empty($manager)&&!empty($mayUpdate)):?>
 <details><summary>Conciliar llamadas con publicaciones · Todas las modalidades</summary>
@@ -93,14 +100,17 @@
 <p>Una fila por tarea. Admite tabulaciones o |. Usa el primer medio comprobado. Omite datos personales.</p>
 <button type="submit">Verificar publicaciones</button></form></details>
 <?php endif ?>
-</div>
+</details>
 <script>
 (()=>{
  const root=document.getElementById('origenes'),all=s=>root.querySelectorAll(s)
  let mode='<?= $line==='venta'?'sale':'rent' ?>'
+ let view332='intro'
+ <?php require __DIR__.'/captacion332.js'; ?>
  function filter(){
    for(const b of all('[data-mode331]'))b.setAttribute('aria-pressed',String(b.dataset.mode331===mode))
    for(const p of all('[data-line331]'))p.hidden=p.dataset.line331!==mode
+   render332()
  }
  function pilot331(){
    const panel=root.querySelector('[data-pilot331]'),out=panel.querySelector('[data-balance331]')
@@ -139,7 +149,10 @@
      output.replaceChildren(result);filter()
    }catch{delete output.dataset.loaded;output.textContent='Consulta pendiente. Vuelva a seleccionar esta pestaña para reintentar.'}
  }
- for(const b of all('[data-mode331]'))b.onclick=()=>{mode=b.dataset.mode331;filter()}
+ for(const extra of all('[data-extra332]'))extra.ontoggle=()=>{
+   if(extra.open&&extra.dataset.kind332!=='detail')compare(false,extra.dataset.kind332==='agents',extra.dataset.kind332==='field')
+ }
+ for(const b of all('[data-mode331]'))b.onclick=()=>{if(mode!==b.dataset.mode331)params332.selected.clear();mode=b.dataset.mode331;filter()}
  for(const group of all('[data-group33]'))group.onclick=()=>{
    for(const tab of all('[data-group33]'))tab.setAttribute('aria-pressed',String(tab===group))
    for(const nav of all('[data-tabs33]')){
@@ -149,8 +162,12 @@
  }
  for(const b of all('[data-view331]'))b.onclick=()=>{
    for(const tab of all('[data-view331]'))tab.setAttribute('aria-pressed',String(tab===b))
-   for(const p of all('[data-page331]'))p.hidden=p.dataset.page331!==b.dataset.view331
-   if(['compare','plan','agents','field'].includes(b.dataset.view331)){filter();compare(b.dataset.view331==='plan',b.dataset.view331==='agents',b.dataset.view331==='field')}
+   view332=b.dataset.view331
+   const sources=['growth','quality','priority','pivot'].includes(view332)
+   for(const p of all('[data-page331]'))p.hidden=p.dataset.page331!==(sources?'compare':view332)
+   for(const p of all('[data-extra332]'))p.hidden=p.dataset.extra332!==view332
+   filter()
+   if(sources||view332==='plan')compare(view332==='plan',false,false)
  }
 })()
 </script>
