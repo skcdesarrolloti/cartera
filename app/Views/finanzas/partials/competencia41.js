@@ -1,6 +1,15 @@
 (()=>{
  const el=id=>document.getElementById(id), dialog=el('competition-scope')
  const firms=['Asesorar','Grupo Arenas','Inmobiliaria Cartagena Ltda.','Segrera Mutis','Vélez Palomino','Araújo & Segovia','B&G Inmobiliarios','Saher','Brisas del Mar','Ortega Ortega y Asociados','Habitar Caribe','Inmobiliaria Viviendas','Cartagena Inmuebles SAS','Bustamante','OG Realty Partners','Díaz Castro']
+ const aliases=new Map(Object.entries({
+   'Blasdelezo':'Blas De Lezo','4 Vientos':'Cuatro Vientos','Escallonvilla':'Escallon Villa',
+   'Av Pedro De Heredia':'Avenida Pedro De Heredia','Avenida Pedro Heredia':'Avenida Pedro De Heredia',
+   'Manzanilllo Del Mar':'Manzanillo Del Mar','Boquilla':'La Boquilla','Espinal':'El Espinal',
+   'Pasacaballo':'Pasacaballos','La Concepcion (Cartagena)':'La Concepcion','Santa Lucia (Cartagena)':'Santa Lucia',
+   'Daniel Lemetre':'Daniel Lemaitre','Variante Mamonla Gambote':'Variante Mamonal Gambote',
+   'Recreo':'El Recreo','Plazuela':'La Plazuela','Rodeo':'El Rodeo','Delicias':'Las Delicias'
+ }))
+ const unresolved=new Set(['Sin Precisar','Por conciliar','Arjona; Bolivar','Clemencia','Santa Marta','Santa Rosa','Santa Rosa De Lima','Ambere','El Cobrero','Manga Y Pie De La Popa','Norte','Sur','Norte Cartagena'])
  const cut=el('cut41'),zone=el('zone41'),type=el('type41'),firm=el('firm41'),table=el('table41')
  let cuts=[],tab=1,op=new URLSearchParams(location.search).get('line')==='venta'?1:0,loading=false
  const line=()=>op?'Venta':'Arriendo', date=x=>x.split('-').reverse().join('/')
@@ -48,7 +57,7 @@
    if(!cuts.length)return
    const current=cuts[+cut.value], data=current.rows.filter(x=>x[1]===line())
    for(const [sel,i] of [[zone,3],[type,4]]){
-     const keys=[...group(data,i).keys()].sort((a,b)=>a.localeCompare(b,'es'))
+     const keys=[...group(data,i).keys()].filter(k=>k!=='Ubicación por validar').sort((a,b)=>a.localeCompare(b,'es'))
      options(sel,keys.map(k=>[k,k]),'Todos')
    }
    const filtered=r=>r[1]===line()&&(!zone.value||zone.value===r[3])&&(!type.value||type.value===r[4])
@@ -77,8 +86,10 @@
      }
    }
    if(tab===2||tab===3){
+     const missing=shown.filter(r=>r[3]==='Ubicación por validar').length
+     if(missing)el('hint41').textContent+=' Se excluyen '+fmt(missing)+' referencias con ubicación por validar del desglose geográfico. El resumen las conserva.'
      const sorted=groups=>[...groups].sort((a,b)=>b[1].length-a[1].length)
-     for(const [name,list] of sorted(group(tab===2?base:shown,3))){
+     for(const [name,list] of sorted(group((tab===2?base:shown).filter(r=>r[3]!=='Ubicación por validar'),3))){
        if(tab===3){
          for(const [kind,rows] of sorted(group(list,4)))row(body,[name,kind,fmt(rows.length),...price(rows)])
        }else{
@@ -123,7 +134,8 @@
      if(!response.ok)throw Error()
      const data=await response.json()
      if(!Array.isArray(data)||!data.length)throw Error()
-     cuts=data
+     for(const c of data)for(const r of c.rows)r[3]=unresolved.has(r[3])?'Ubicación por validar':(aliases.get(r[3])||r[3])
+   cuts=data
      options(cut,cuts.map((c,i)=>[i,date(c.date)]))
      render()
    }catch{
