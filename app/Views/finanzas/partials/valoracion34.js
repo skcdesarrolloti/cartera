@@ -136,7 +136,8 @@ function setup34(){
    const code=search.value.trim().replace(/^#/,'')
    const list=tab===1?rows:rows.filter(r=>(!code||r.code===code)&&filters.every(el=>!el.value||el.value===r[el.dataset.filter34]))
    const count=state=>list.filter(r=>r.status===state).length
-   q('[data-info34]').textContent=list.length+' fichas · '+count('on')+' cotizables · '+count('off')+' bloqueadas · '+count('check')+' por confirmar'
+   const quantity=(n,label)=>n+' '+label+(n===1?'':'s')
+   q('[data-info34]').textContent=[quantity(list.length,'ficha'),quantity(count('on'),'cotizable'),quantity(count('off'),'bloqueada'),count('check')+' por confirmar'].join(' · ')
    const historyLink=q('[data-history34]')
    if(historyLink){
      const u=new URL(historyLink.href)
@@ -184,7 +185,7 @@ function setup34(){
         ['Autorización y exclusividad','Por confirmar','Validar con el propietario y revisar oferta directa y de terceros.']
        ])
      }
-     add(result,'h4','Comparables · '+r.peers.length+' fichas · Mediana '+cop(r.median)+'/m² · CV '+pct(r.cv))
+     add(result,'h4','Comparables · '+quantity(r.peers.length,'ficha')+' · Mediana '+cop(r.median)+'/m² · CV '+pct(r.cv))
      if(r.peers.length)table([...basic,'Estrato','Amoblamiento',...(rent?['Administración']:[])],r.peers.map(a=>[...data(a),a.level,a.furnished,...(rent?[cop(a.admin)]:[])]))
      else add(result,'p','Sin referencias cotizables equivalentes. Solicite revisión en Comercial.')
      return
