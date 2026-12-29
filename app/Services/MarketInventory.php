@@ -72,7 +72,7 @@ final class MarketInventory
             $use=self::stratum($r['estrato']??null);
             if($zoneKey&&$route&&$use)$routes[$zoneKey][$r['tipo']][$route.'|'.$use]=true;
             if($mode!=='venta'&&!empty($r['barrio'])&&!empty($r['tipo'])){
-                $rentRefs[$ref]=array_intersect_key($r,array_flip(['ref','modalidad','barrio','tipo','ruta','estrato','canon','intervalos','situacion_al_corte']));
+                $rentRefs[$ref]=array_intersect_key($r,array_flip(['ref','modalidad','barrio','tipo','ruta','estrato','area_m2','canon','intervalos','situacion_al_corte']));
             }
             $hits=$r['consultas']['tareas']??null;
             if($hits>0&&$mode!=='mixta'&&!empty($r['barrio'])&&!empty($r['tipo'])){

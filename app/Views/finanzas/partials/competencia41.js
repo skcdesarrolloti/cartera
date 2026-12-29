@@ -145,9 +145,11 @@
      detail.append(head)
      const contracts=[],cells=[]
      let qty=0,recent=0
+     const other=[]
      for(const y of years){
        const base=(data[y]?.rows||[]).filter(match)
        const valid=base.filter(x=>!reason(x))
+       other.push(...base.filter(x=>same(x)&&x[4]&&x[3]>0&&x[3]>=p.low&&(p.high==null||x[3]<p.high)&&reason(x)))
        contracts.push(...valid)
        if(y===2026)recent=valid.length
        cells.push(data[y]?text(String(valid.length),valid.length?money(Math.round(med(valid.map(x=>x[3])))):'—'):'—')
@@ -165,10 +167,11 @@
      if(!complete)action='Datos parciales'
      else if(!area)action='Validar área'
      else if(inRange.length)action='Captar en rango'
+     else if(other.length)action='Explorar otra área'
      else if(contracts.length>=3&&recent&&high.length===contracts.length)action='Revisar al alza'
      else if(contracts.length&&contracts.every(x=>x[3]<p.low))action='Explorar menor canon'
      else if(!contracts.length)action='Sin comparables'
-     const note=contracts.length?inRange.length+' en rango de '+contracts.length:'Confirmar en campo'
+     const note=(contracts.length?inRange.length+' en rango de '+contracts.length:'Sin base comparable')+(other.length?' · En presupuesto a '+[...new Set(other.map(x=>areaLabel(x[4])))].join(', '):'')
      row(body,[text(p.zone,p.type),String(p.stratum),band(p),String(p[priority.value]),text(areaLabel(area),(p.areas||[]).length+' de '+p.ads+' fichas'),...cells,text(action,note),qty?detail:'—'])
    }
    if(!items.length)row(body,['Sin cupos para esta selección.'])
