@@ -12,6 +12,19 @@ function scale333(rows,pct){
  const r=rows.find(x=>pct>=Number(x.desde)&&pct<=Number(x.hasta))
  return r&&r.valor_unitario!=null&&Number.isFinite(+r.valor_unitario)?+r.valor_unitario:null
 }
+function aux333(data,key,globalRate,units){
+ const cfg=data?.config, threshold=Number(cfg?.['umbral_'+key])
+ if(!(threshold>0)||globalRate==null||units==null)return null
+ const compliance=Math.floor(globalRate*10000/threshold+1e-8)/100
+ const rows=data[key], value=scale333(rows,compliance)
+ if(value==null)return null
+ const row=rows.find(x=>compliance>=+x.desde&&compliance<=+x.hasta)
+ // La escala publicada redondea a centavos. Use cuatro decimales solo si concuerda con la tarifa.
+ const divisor=cfg.factor_seguridad-Number(row.ajuste)
+ const precise=Number((cfg['valor_transporte_'+key]/divisor*cfg.factor_prestacional).toFixed(4))
+ const rate=value>0&&Math.abs(precise-value)<0.005?precise:value
+ return {threshold,compliance,rate,total:Math.round(units*rate*100)/100}
+}
 function pilot333(p){
  const factor=1+p.burden/100
  const fixed=p.fixed+p.ops+p.pay*factor-p.saved
@@ -85,6 +98,7 @@ function tab333(parent,headers,data){
 }
 function render333(){
  if(!view332.startsWith('econ-'))return
+ if(view332==='econ-pilot')loadAux333()
  const page=view332.slice(5)
  for(const el of all('[data-econ333]'))el.hidden=el.dataset.econ333!==page
  const history=find333('history')
@@ -222,10 +236,10 @@ function setup333(){
  ['lr','Demora arriendo (meses)',1,36,'Meses completos entre captación y comienzo del ingreso.'],
  ['ls','Demora venta (meses)',6,36,'Meses completos hasta el ingreso por la venta.']])
  addFields('aux',[
- ['units','Avisos reconocidos',0,10000,'Unidades del auxiliar aceptadas por Comercial.'],
- ['ar','Cumplimiento global avisos (%)',100,500,'Porcentaje de empresa usado en la escala.'],
+ ['units','Avisos reconocidos',null,10000,'Unidades del auxiliar aceptadas por Comercial.'],
+ ['ar','Resultado global avisos (%)',null,500,'Porcentaje de empresa usado en la escala.'],
  ['pre','Precaptaciones reconocidas',0,10000,'Registros del auxiliar validados en Comercial.'],
- ['pr','Cumplimiento global precaptaciones (%)',100,500,'Porcentaje de empresa usado en la escala.']])
+ ['pr','Resultado global precaptaciones (%)',null,500,'Porcentaje de empresa usado en la escala.']])
  let scales=null,loading=false
  async function load(){
    if(scales||loading)return
@@ -260,11 +274,15 @@ function setup333(){
    signal(v,'wait',p.y3?'Margen y permanencia futura sujetos a validación.':'Año 3 sin aporte adicional por contrato. Use una estimación solo si puede sustentarla.')
    let pay=null
    if(k==='aux'){
-     const x=scale333(scales?.avisos,p.ar),y=scale333(scales?.precaptaciones,p.pr)
-     if(ready('aux')&&x!=null&&y!=null){
-       pay=Math.round(p.units*x+p.pre*y)
-       add333(a,'p','Escala vigente · Aviso $ '+fmt(x)+' · Precaptación $ '+fmt(y)+' · Total mensual '+cop333(pay))
-     }else signal(a,'wait','Pendiente de escala o de cantidades válidas. No se presume pago cero.')
+     const x=aux333(scales,'avisos',p.ar,p.units),y=aux333(scales,'precaptaciones',p.pr,p.pre)
+     if(scales?.config)add333(a,'p','Umbrales de Comercial · Avisos '+pct(scales.config.umbral_avisos*1)+' · Precaptaciones '+pct(scales.config.umbral_precaptaciones*1))
+     if(x&&y){
+       pay=x.total+y.total
+       tab333(a,[['Actividad'],['Unidades'],['Cumplimiento','Resultado global dividido por el umbral.'],['Tarifa COP'],['Subtotal COP']],[
+         ['Avisos',p.units,pct(x.compliance),fmt(x.rate),fmt(x.total)],
+         ['Precaptaciones',p.pre,pct(y.compliance),fmt(y.rate),fmt(y.total)]])
+       add333(a,'p','Compensación estimada mensual · $ '+fmt(pay)+' antes de cargas. La liquidación definitiva corresponde a Comercial.')
+     }else signal(a,'wait','Complete las dos actividades con los resultados globales y las unidades. La escala debe estar disponible.')
    }else{
      const signId=k+(k==='cap'?8:7)
      if(p.due>0&&p.timely!=null&&p.timely<=p.due){
@@ -307,7 +325,7 @@ function setup333(){
  function choose(){
    const k=profile.value
    q('[data-aux6]').hidden=k!=='aux';q('[data-weights6]').hidden=k==='aux'
-   if(k==='aux')load()
+   if(k==='aux'){if(view332==='econ-pilot')load()}
    else{
      addFields('weights',profiles[k].map(([label,w],i)=>[k+i,label+' · peso '+w+' %',100,500,label.startsWith('Avisos nuevos')?'Se calcula con los avisos en plazo sobre los exigibles. Si no hay exigibles, indique el porcentaje reconocido por Comercial.':undefined]))
      addFields('pay',[[k+'Pay','Compensación mensual bruta (COP)',null,1e10,'Ingrese el importe según el cumplimiento del escenario. Excluya cargas y el incentivo de primer arriendo si ya se calcula aparte.']])
@@ -332,5 +350,6 @@ function setup333(){
    for(const section of sim.querySelectorAll('[data-stage6]'))section.hidden=section.dataset.stage6!==b.dataset.step6
  }
  choose()
+ return ()=>{if(profile.value==='aux')load()}
 }
-setup333()
+const loadAux333=setup333()

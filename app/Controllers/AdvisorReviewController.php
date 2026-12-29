@@ -46,7 +46,12 @@ final class AdvisorReviewController
                     [$raw,$status]=\App\Services\ReportesApi::send('compensacion/aux-servicios-escalas');
                     $data=json_decode($raw?:'{}',true);
                     if($status===200 && !empty($data['success']) && !empty($data['configuracion']['vigente'])){
-                        echo json_encode($data['escalas']??[],JSON_THROW_ON_ERROR);
+                        $scales=$data['escalas']??[];
+                        $scales['config']=array_intersect_key($data['configuracion'],array_flip([
+                            'umbral_avisos','umbral_precaptaciones','factor_seguridad','factor_prestacional',
+                            'valor_transporte_avisos','valor_transporte_precaptaciones'
+                        ]));
+                        echo json_encode($scales,JSON_THROW_ON_ERROR);
                         return;
                     }
                 }catch(\Throwable){}

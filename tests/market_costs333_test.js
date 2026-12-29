@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict')
 const script=require('node:fs').readFileSync(__dirname+'/../app/Views/finanzas/partials/captacion333.js','utf8')
-const {costRow333,pilot333,scale333}=new Function(script.split('const econ333=')[0]+';return {costRow333,pilot333,scale333}')()
+const {costRow333,pilot333,scale333,aux333}=new Function(script.split('const econ333=')[0]+';return {costRow333,pilot333,scale333,aux333}')()
 const p={fixed:3000000,ops:200000,burden:52,pay:300000,saved:0,base:1600000,rate:2,extra:100,
  rentn:20,salen:4,rc:25,sc:0,fee:156500,keep:60,y1:11.27,y2:7.64,y3:0,lr:1,ls:6,saleprofit:0}
 const r=pilot333(p)
@@ -31,3 +31,9 @@ assert.equal(costRow333(1,{}).total,null)
 assert.equal(costRow333(0,{other:0,transport:0,bonus:0}).unit,null)
 assert.equal(costRow333(2,{other:10,transport:20,bonus:30,l2:1,l3:2,l4:3}).total,66)
 console.log('333 OK')
+
+const aux={config:{umbral_avisos:90,factor_seguridad:2,factor_prestacional:1,valor_transporte_avisos:2500},
+ avisos:[{desde:105,hasta:109.99,ajuste:1.01,valor_unitario:2525.25}]}
+assert.deepEqual(aux333(aux,'avisos',97.8,337),{threshold:90,compliance:108.66,rate:2525.2525,total:851010.09})
+assert.equal(aux333(null,'avisos',97.8,337),null)
+assert.equal(aux333(aux,'avisos',null,337),null)
