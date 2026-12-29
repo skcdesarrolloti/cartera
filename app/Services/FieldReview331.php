@@ -6,16 +6,17 @@ final class FieldReview331
 {
     public const MODES=['Arriendo','Venta','Arriendo/Venta'];
 
-    public static function read(int $year,int $month,int $cut,bool $manager):array
+    public static function read(int $year,int $month,int $cut,bool $manager,bool $facade):array
     {
-        $queries=['signs'=>['route'=>'reportes/avisos-en-fachada/listar','action'=>'listar']];
+        $queries=$facade?['signs'=>['route'=>'reportes/avisos-en-fachada/listar','action'=>'listar']]:[];
         foreach([$year-1,$year] as $y){
             $range=['year'=>$y,'month_from'=>$month?:1,'month_to'=>$month?:$cut];
-            $queries["club$y"]=['route'=>'reportes/club-pph']+$range;
-            foreach(MarketOrigins::queries($y,$month,$cut) as $k=>$q){
-                if(str_starts_with($k,'new_'))$queries[$y.$k]=$q;
-            }
-            if($manager){
+            if(!$facade){
+                $queries["club$y"]=['route'=>'reportes/club-pph']+$range;
+                foreach(MarketOrigins::queries($y,$month,$cut) as $k=>$q){
+                    if(str_starts_with($k,'new_'))$queries[$y.$k]=$q;
+                }
+            }elseif($manager){
                 $end=new \DateTimeImmutable(sprintf('%d-%02d-01',$y,$range['month_to']));
                 $queries["out$y"]=['route'=>'reportes/avisos-en-fachada/rendimiento','rol'=>'gerencia',
                     'desde'=>sprintf('%d-%02d-01',$y,$range['month_from']),'hasta'=>$end->format('Y-m-t')];
@@ -23,7 +24,7 @@ final class FieldReview331
         }
         $data=AdvisorReview::readSeries($queries);
         $history=[];
-        foreach([$year-1,$year] as $y){
+        if(!$facade)foreach([$year-1,$year] as $y){
             $source=[];
             foreach(['rent','sale','mixed'] as $m)$source['new_'.$m]=$data[$y.'new_'.$m]??[];
             $groups=MarketOrigins::build($source,$month,$cut);
@@ -38,7 +39,7 @@ final class FieldReview331
         $quality=$club['calidad']??[];
         $ads=self::ads($data['signs']['data']??[]);
         $out=[];
-        if($manager)foreach([$year-1,$year] as $y)$out[$y]=$data["out$y"]??[];
+        if($facade&&$manager)foreach([$year-1,$year] as $y)$out[$y]=$data["out$y"]??[];
         return compact('history','pad','quality','ads','out');
     }
 

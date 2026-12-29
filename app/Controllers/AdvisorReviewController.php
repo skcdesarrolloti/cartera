@@ -42,7 +42,8 @@ final class AdvisorReviewController
             $selected331=$yr;
             [$yr,$last,$available]=\App\Services\CaptureStrategy331::window($yr,$period,$today);
             if($r->query('field331')==='1'){
-                try{$audit=$available?\App\Services\FieldReview331::read($yr,$period,$last,\App\Services\DemandJourney::manager($auth)):[];}
+                $facade331=$r->query('facade331')==='1';
+                try{$audit=$available?\App\Services\FieldReview331::read($yr,$period,$last,\App\Services\DemandJourney::manager($auth),$facade331):[];}
                 catch(\Throwable){$audit=[];}
                 header('Content-Type: text/html; charset=utf-8');
                 require dirname(__DIR__).'/Views/finanzas/partials/captacion331_field.php';

@@ -20,9 +20,10 @@ $table=static function($cols,$rows)use($e){
 $years=[$yr-1,$yr];$hist=$audit['history'];$p=$audit['pad'];$q=$audit['quality'];$ads=$audit['ads'];
 $periodName=$period?AdvisorReview::MONTHS[$period]:'Enero a '.mb_strtolower(AdvisorReview::MONTHS[$last]);
 ?>
-<h3>¿Dónde se pierde la oportunidad de captar?</h3>
-<p><?= $e($periodName) ?> · <?= $yr-1 ?> y <?= $yr ?>. <?= $selected331!==$yr?'Último período cerrado para planear '.$selected331.'.':'' ?> El padrón y la carga de avisos corresponden a sus propios cortes actuales.</p>
-<h4>1. Club PPH · Afiliación y aporte al inventario</h4>
+
+<p><?= $e($periodName) ?> · <?= $yr-1 ?> y <?= $yr ?>. <?= $selected331!==$yr?'Último período cerrado para planear '.$selected331.'.':'' ?> <?= !empty($facade331)?'Carga actual de avisos y rendimiento histórico de toda la empresa.':'El padrón corresponde a su propio corte actual.' ?></p>
+<?php if(empty($facade331)): ?>
+<h4>Club PPH · Afiliación y aporte al inventario</h4>
 <?php
 $metrics=['altas'=>'Altas del período','tarjeta'=>'Altas con tarjeta','refieren'=>'Altas que figuran con referidos','Arriendo'=>'Fichas nuevas de arriendo','Venta'=>'Fichas nuevas de venta','Arriendo/Venta'=>'Fichas mixtas','total'=>'Captaciones del Club'];
 $rows=[];
@@ -51,7 +52,8 @@ if(count($loss)===3&&max($loss)>0): ?>
 <?php $table(['Barrio','Fichas','Activas','Con alerta'],array_map(static fn($i)=>[$i['nombre'],$i['fichas'],$i['activas'],$i['con_alerta']],$p['por_barrio_trabajo']['items']??[])); ?>
 </details>
 <?php else: ?><p>Padrón actual pendiente.</p><?php endif ?>
-<h4>2. Avisos en fachada · Carga operativa al <?= $today->format('d/m/Y') ?></h4>
+<?php else: ?>
+<h4>Avisos en fachada · Carga operativa al <?= $today->format('d/m/Y') ?></h4>
 <?php if($ads):
 $rows=[];foreach($ads['counts'] as $k=>$v){
     if($k==='Por clasificar'&&!array_sum($v))continue;
@@ -69,7 +71,7 @@ $rows=[];foreach($ads['routes'] as $route=>$v)$rows[]=[$route,...$v];
 $table(['Ruta','En retoque','Vencidos','Nuevos atrasados'],$rows); ?></details>
 <?php else: ?><p>Sin corte conciliado de avisos.</p><?php endif ?>
 <?php if($audit['out']): ?>
-<h4>3. Rendimiento de fachada · <?= $e($periodName) ?></h4>
+<h4>Rendimiento de fachada · <?= $e($periodName) ?></h4>
 <p>La instalación inicial mide qué tan pronto sale el aviso. El retoque mide mantenimiento. Cada porcentaje divide las tareas realizadas a tiempo entre las exigibles. Los totales de empresa incluyen los mixtos una sola vez. Las líneas se pueden superponer.</p>
 <?php
 $ratio=static function($row,$prefix){
@@ -100,6 +102,7 @@ if(isset($v['instalaciones_exigibles'],$v['instalaciones_a_tiempo'],$v['llamadas
 <p>Una llamada no equivale a una búsqueda única. El primer contacto identifica el medio de llegada. Las búsquedas provisionales quedan aparte. Sin primer contacto verificable no se presenta un cero de negocios como prueba de bajo rendimiento. El negocio puede ser de otro inmueble y no demuestra el aporte adicional de un cargo.</p>
 <?php foreach($audit['out'] as $y=>$res)foreach($res['avisos']??[] as $notice)if(is_string($notice))echo '<p>'.$y.' · '.$e($notice).'</p>'; ?>
 </details>
+<?php endif ?>
 <?php endif ?>
 <?php endif ?>
 </div>

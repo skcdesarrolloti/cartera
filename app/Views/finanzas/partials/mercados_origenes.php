@@ -1,6 +1,6 @@
 <section id="origenes">
 <h2>3.3 Estrategia de captación y crecimiento del inventario</h2>
-<h3>3.3.1 Generalidades y estrategia de captación</h3>
+
 <style>
 #origenes [hidden]{display:none!important}
 #origenes .nav331{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
@@ -11,12 +11,18 @@
 #origenes summary{cursor:pointer;font-weight:600}
 </style>
 <nav class="nav331" aria-label="Estrategia de captación">
+<button type="button" data-group33="strategy" aria-pressed="true">3.3.1 Generalidades y estrategia de captación</button>
+<button type="button" data-group33="sources" aria-pressed="false">3.3.2 Fuentes y resultados de captación</button>
+</nav>
+<nav class="nav331" data-tabs33="strategy" aria-label="Estrategia">
 <button type="button" data-view331="guide" aria-pressed="true">Generalidades</button>
-<button type="button" data-view331="compare">Fuentes y resultados</button>
+<button type="button" data-view331="plan">Diagnóstico por modalidad</button>
+</nav>
+<nav class="nav331" data-tabs33="sources" aria-label="Fuentes de captación" hidden>
+<button type="button" data-view331="compare">Comparativo de fuentes</button>
 <button type="button" data-view331="detail">Detalle por consultor y canal</button>
-<button type="button" data-view331="plan">Estrategia y diagnóstico</button>
 <button type="button" data-view331="agents">Captadores</button>
-<button type="button" data-view331="field">Club PPH y avisos en fachada</button>
+<button type="button" data-view331="field">Club PPH</button>
 </nav>
 <div data-page331="guide" class="intro331">
 <b>¿De dónde vienen los inmuebles que incorporamos?</b>
@@ -28,6 +34,7 @@
 <details><summary>¿Cómo usarlo para tomar decisiones?</summary><p>Revise si la fuente conserva volumen, si sus fichas figuran arrendadas o vendidas y si coinciden con los perfiles prioritarios del 3.2. Antes de asignar presupuesto, confirme el cierre propio y su costo. No sume el desglose de consultores al de canales.</p></details>
 </div>
 <div data-page331="compare" hidden>
+<p>Compare cuántos inmuebles aporta cada fuente y cuántos figuran cerrados. Verifique la ejecución propia antes de atribuir ingresos. Los avisos en fachada se analizan en Mercado y publicidad como medio de contacto.</p>
 <nav class="nav331" aria-label="Modalidad">
 <?php foreach(['rent'=>'Arriendos','sale'=>'Ventas','mixed'=>'Mixtos'] as $op331=>$name331): ?>
 <button type="button" data-mode331="<?= $op331 ?>"><?= $name331 ?></button>
@@ -54,11 +61,8 @@
 </nav>
 <div class="intro331"><b>Captador de inmuebles · Cargo interno</b>
 <p>0 ocupantes · Vacante según Gerencia al 29/12/2026. Este dato corresponde al último reporte manual de personal y es independiente del período de captaciones.</p>
-<p>Evalúe su costo en Club PPH y avisos en fachada.</p></div>
-<div data-agents331 aria-live="polite" class="origin-board"></div>
 </div>
-<div data-page331="field" hidden>
-<div data-field331 aria-live="polite" class="origin-board"></div>
+<div data-agents331 aria-live="polite" class="origin-board"></div>
 <div class="intro331" data-pilot331>
 <h4>Decisión de Gerencia · ¿Se justifica recuperar el cargo?</h4>
 <p>Pruebe durante 90 días con un responsable identificado. Priorice aliados del Club con vínculo vigente y perfiles faltantes del 3.2. El equipo operativo conserva la instalación y el retoque. Compare con rutas similares sin intervención, antes y después, y verifique cada negocio adicional.</p>
@@ -72,6 +76,11 @@
 <p aria-live="polite" data-balance331>Ingrese el costo y al menos un margen. La simulación no modifica metas ni presupuestos.</p>
 </details>
 </div>
+</div>
+<div data-page331="field" hidden>
+<div class="intro331"><b>¿Cuántos inmuebles aporta el Club PPH?</b>
+<p>Compare las afiliaciones con las fichas nuevas por modalidad. Una afiliación puede aportar varios inmuebles. La gestión de beneficios corresponde a Relacionamiento y fidelización.</p></div>
+<div data-field331 aria-live="polite" class="origin-board"></div>
 </div>
 <div data-page331="detail" hidden>
 <?php $originCompany=true;$originMonth=$m;require __DIR__.'/captaciones_panel.php'; ?>
@@ -131,6 +140,13 @@
    }catch{delete output.dataset.loaded;output.textContent='Consulta pendiente. Vuelva a seleccionar esta pestaña para reintentar.'}
  }
  for(const b of all('[data-mode331]'))b.onclick=()=>{mode=b.dataset.mode331;filter()}
+ for(const group of all('[data-group33]'))group.onclick=()=>{
+   for(const tab of all('[data-group33]'))tab.setAttribute('aria-pressed',String(tab===group))
+   for(const nav of all('[data-tabs33]')){
+     nav.hidden=nav.dataset.tabs33!==group.dataset.group33
+     if(!nav.hidden)nav.querySelector('[data-view331]').click()
+   }
+ }
  for(const b of all('[data-view331]'))b.onclick=()=>{
    for(const tab of all('[data-view331]'))tab.setAttribute('aria-pressed',String(tab===b))
    for(const p of all('[data-page331]'))p.hidden=p.dataset.page331!==b.dataset.view331

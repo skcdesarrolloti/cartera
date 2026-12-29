@@ -31,6 +31,8 @@ if($fa['live'])foreach($fa['rows'] as $fr)if($fr['ads'])$faCounts[$fr['name']]=$
 <h3>¿Qué aporta la promoción en fachada?</h3>
 <p>El aviso en fachada permite que quien pasa por un inmueble contacte a SKC. El recorrido agrupa barrios para instalar y retocar avisos. Aquí Mercadeo puede detectar sectores sin presencia, revisar retrasos y contrastar el interés registrado con los cierres.</p>
 <div class="cards" id="faTotals"></div>
+<details data-review-fa><summary>Instalaciones, retoques y rendimiento histórico · Empresa y líneas</summary>
+<div aria-live="polite" data-url="<?= $h($base.\App\Controllers\AdvisorReviewController::PATH) ?>"></div></details>
 <p><b>Cómo interpretar las cifras.</b> Una llamada puede repetirse. Una búsqueda agrupa tareas de una misma necesidad. Un cierre indica que esa búsqueda terminó con entrega o venta según el registro comercial. El contrato puede corresponder a otro inmueble.</p>
 <details><summary>¿De dónde salen los datos y qué actualiza el botón general?</summary>
 <p>Actualizar consulta Reportes, las fichas y los avisos disponibles. El catálogo territorial del <?= $h($fa['catalog']) ?> y el histórico manual de llamadas requieren un nuevo corte hasta disponer de la API. Las rutas actuales sirven como referencia geográfica. La ruta ejecutada en la fecha del contacto queda por validar.</p>
@@ -130,6 +132,19 @@ if($fa['live'])foreach($fa['rows'] as $fr)if($fr['ads'])$faCounts[$fr['name']]=$
    const f=document.querySelector('#advisor-year');if(f){let input=f.elements.facadePanel||el(f,'input');input.type='hidden';input.name='facadePanel';input.value=i}
  }
  buttons.forEach((b,i)=>b.onclick=()=>open(i))
+ const review=root.querySelector('[data-review-fa]'), result=review.querySelector('[data-url]')
+ review.ontoggle=async()=>{
+   if(!review.open||result.dataset.loaded)return
+   result.dataset.loaded='1'
+   result.textContent='Consultando avisos de la empresa…'
+   try{
+     const params=new URLSearchParams({view:'origins',compare331:1,field331:1,facade331:1,year:<?= (int)$year ?>,month:<?= (int)$m ?>,advisor:0})
+     const response=await fetch(result.dataset.url+'?'+params,{cache:'no-store'})
+     const panel=new DOMParser().parseFromString(await response.text(),'text/html').querySelector('[data-comparison331]')
+     if(!response.ok||!panel)throw Error()
+     result.replaceChildren(panel)
+   }catch{delete result.dataset.loaded;result.textContent='Consulta pendiente. Cierre y abra este detalle para reintentar.'}
+ }
  const start=Number(new URL(location.href).searchParams.get('facadePanel'));open(panels[start]?start:0)
 })()
 </script>

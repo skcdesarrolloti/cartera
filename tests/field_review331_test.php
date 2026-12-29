@@ -13,6 +13,11 @@ $yr=2028;$period=0;$last=5;$available=true;$selected331=$yr;$today=new DateTimeI
 $audit=['ads'=>$ads,'pad'=>[],'quality'=>[],'history'=>[2027=>[],2028=>[]],'out'=>[2027=>[],2028=>['por_linea'=>[['operacion'=>'venta','instalaciones_exigibles'=>4,'instalaciones_a_tiempo'=>3]]]]];
 ob_start();
 require dirname(__DIR__).'/app/Views/finanzas/partials/captacion331_field.php';
+$club=ob_get_clean();
+checkField331(str_contains($club,'Club PPH')&&!str_contains($club,'Avisos en fachada')&&!str_contains($club,'Rendimiento de fachada'));
+$facade331=true;
+ob_start();
+require dirname(__DIR__).'/app/Views/finanzas/partials/captacion331_field.php';
 $html=ob_get_clean();
-checkField331(str_contains($html,'3 / 4 · 75,0 %')&&str_contains($html,'Venta · 2028')&&!str_contains($html,'Privado'));
+checkField331(!str_contains($html,'Club PPH')&&str_contains($html,'3 / 4 · 75,0 %')&&str_contains($html,'Venta · 2028')&&!str_contains($html,'Privado'));
 echo "OK 3.3.1 · carga, mixtos, datos faltantes y períodos";
