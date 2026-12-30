@@ -15,6 +15,7 @@ $auditPortal=json_decode(file_get_contents(dirname(__DIR__,3).'/Data/portales-20
 </style>
 <h3>¿Qué portal convierte mejor y dónde debemos intervenir?</h3>
 <p>Compare meses de un mismo año por operación. El rango de este informe es independiente del encabezado. El mes en curso es parcial.</p>
+<?php require __DIR__.'/mercados_descartes.php'; ?>
 <form>
 <label>Desde<input required type="month" min="2024-01" max="<?= $nowPortal ?>" value="<?= substr($endPortal,0,4) ?>-01"></label>
 <label>Hasta<input required type="month" min="2024-01" max="<?= $nowPortal ?>" value="<?= $endPortal ?>"></label>
@@ -38,7 +39,7 @@ $auditPortal=json_decode(file_get_contents(dirname(__DIR__,3).'/Data/portales-20
 </div>
 <script>
 (()=>{
-const root=document.getElementById('portal-review'), form=root.querySelector('form'), result=root.querySelector('.pr-results'), status=root.querySelector('[role=status]');
+const root=document.getElementById('portal-review'), form=root.querySelector('form'), result=root.querySelector('.pr-results'), status=root.querySelector(':scope > [role=status]');
 const audit=<?= json_encode($auditPortal[$line],JSON_THROW_ON_ERROR) ?>;
 const [start,end,mode,button]=form.elements, line=<?= json_encode($line) ?>, names=['Finca Raíz','Ciencuadras','Proppit'];
 const fmt=new Intl.NumberFormat('es-CO',{maximumFractionDigits:2}), ok=x=>typeof x==='number'&&Number.isFinite(x), num=x=>ok(x)?fmt.format(x):'—',ratio=(a,b)=>ok(a)&&b>0?100*a/b:null,pct=x=>ok(x)?num(x)+' %':'—';

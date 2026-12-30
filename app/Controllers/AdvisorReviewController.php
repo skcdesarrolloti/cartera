@@ -209,6 +209,35 @@ final class AdvisorReviewController
             catch(\Throwable){http_response_code($save?409:503);}
             return;
         }
+        if($r->query('discardReview')!==null){
+            header('Cache-Control: private, no-store');
+            header('Content-Type: application/json; charset=utf-8');
+            $op=$r->query('discardReview');
+            $portal=filter_var($r->query('portal'),FILTER_VALIDATE_INT);
+            if(!$mayUpdate||$personalLine||$view!=='markets'||!in_array($r->method(),['GET','POST'],true)){http_response_code(403);return;}
+            if($portal===false||!isset(\App\Services\PortalReview::MEDIA[$portal])||$year<2024||$year>2100
+                ||!in_array($op,['goal','month'],true)){http_response_code(422);return;}
+            try{
+                if($op==='month'){
+                    if($r->method()!=='GET'||$m<1||$m>12||sprintf('%04d-%02d',$year,$m)>(new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota')))->format('Y-m')){http_response_code(422);return;}
+                    session_write_close();
+                    echo json_encode(\App\Services\PortalReview::monthly($year,$m,$sales,$portal),JSON_THROW_ON_ERROR);
+                    return;
+                }
+                $token=$_SESSION['advisor_review_csrf']??=bin2hex(random_bytes(32));
+                $edit=$manager&&$actor>0;
+                $board=new \App\Repositories\PromotionBoard($db,$area);
+                if($r->method()==='POST'){
+                    if(!$edit||$line!==$r->post('line')||!hash_equals($token,(string)$r->post('csrf',''))){http_response_code(403);return;}
+                    if(!is_numeric($r->post('rate')))throw new \InvalidArgumentException();
+                    $board->discardGoal($year,$line,$portal,(float)$r->post('rate'),$actor,(int)$r->post('version',-1));
+                }
+                $goal=$board->read()['discardGoal'][$year][$line][$portal]??[];
+                echo json_encode(['rate'=>$goal['rate']??($sales?75:70),'version'=>$goal['version']??0,'token'=>$edit?$token:null],JSON_THROW_ON_ERROR);
+            }catch(\InvalidArgumentException){http_response_code(422);}
+            catch(\Throwable){http_response_code($r->method()==='POST'?409:503);}
+            return;
+        }
         if($r->query('portalReview')!==null){
             if($view!=='markets'||!$mayUpdate||$personalLine||$r->method()!=='GET'){http_response_code(403);return;}
             $part=$r->query('portalReview');

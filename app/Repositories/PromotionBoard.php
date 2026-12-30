@@ -71,6 +71,17 @@ final class PromotionBoard
         $this->change(static fn(array $data)=>\App\Services\AdvisorQualityGoals::revise($data,$line,$values,$version,$actor));
     }
 
+    public function discardGoal(int $year,string $line,int $portal,float $rate,int $actor,int $version):void
+    {
+        if($year<2024||$year>2100||$actor<=0||!in_array($line,['arriendo','venta'],true)
+            ||!isset(\App\Services\PortalReview::MEDIA[$portal])||!is_finite($rate)||$rate<0||$rate>100)throw new \InvalidArgumentException();
+        $this->change(function($data)use($year,$line,$portal,$rate,$actor,$version){
+            if(($data['discardGoal'][$year][$line][$portal]['version']??0)!==$version)throw new \RuntimeException();
+            $data['discardGoal'][$year][$line][$portal]=['rate'=>round($rate,2),'version'=>$version+1,'actor'=>$actor,'updated'=>date('c')];
+            return $data;
+        });
+    }
+
     public static function territoryRates(array $board,int $year,string $line):array
     {
         $record=$board['territory42'][$year][$line]??[];

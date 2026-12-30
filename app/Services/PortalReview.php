@@ -35,6 +35,43 @@ final class PortalReview
         return ['calls'=>(int)$n,'tasks'=>(int)$t,'discard'=>$discard,'pending'=>$discard===null?null:$n-$t-$discard];
     }
 
+    public static function monthly(int $year,int $m,bool $sales,int $portal):array
+    {
+        $topic=$sales?'Venta':'Arriendo';
+        $name=self::MEDIA[$portal];
+        $q=['route'=>'llamadas/estadisticas','motivo'=>$topic,'medio'=>$name,'ligero'=>1,'include_advanced'=>0,
+            'year'=>$year,'month_from'=>$m,'month_to'=>$m];
+        $raw=AdvisorReview::readSeries(['all'=>$q,'excluded'=>['merece_ticket'=>0]+$q]);
+        $summary=self::calls($raw['all']??[],$name,$topic);
+        if(!$summary)return [];
+        $excluded=self::calls($raw['excluded']??[],$name,$topic);
+        $split=isset($summary['discard'])&&($excluded['calls']??null)===$summary['discard']&&$excluded['tasks']===0;
+        $people=[];
+        foreach(['all','excluded'] as $part){
+            if($part==='excluded'&&!$split)continue;
+            foreach($raw[$part]['data']['por_funcionario']??[] as $r){
+                $id=(string)($r['funcionario']??'');
+                $label=$r['nombre']??$r['nombre_funcionario']??$id;
+                if(!is_string($label)||!trim($label)||is_numeric($label))$label=(int)$id?'Consultor #'.$id:'Sin asignar';
+                $key=$id?:$label;
+                $people[$key]??=['name'=>$label,'calls'=>0,'tasks'=>0,'discard'=>$split?0:null];
+                if($part==='excluded')$people[$key]['discard']+=(int)$r['total'];
+                else{
+                    $people[$key]['calls']+=(int)$r['total'];
+                    $people[$key]['tasks']+=(int)($r['tareas']??0);
+                }
+            }
+        }
+        if(!$split&&$summary['pending']===0){
+            foreach($people as &$p)$p['discard']=$p['calls']-$p['tasks'];
+            unset($p);
+        }
+        $ok=true;
+        foreach($people as $p)if($p['calls']<$p['tasks']+($p['discard']??0)||$p['discard']<0)$ok=false;
+        foreach(['calls','tasks','discard'] as $key)if(isset($summary[$key])&&array_sum(array_column($people,$key))!==$summary[$key])$ok=false;
+        return $summary+['people'=>$ok?array_values($people):[]];
+    }
+
     public static function load(string $from,string $to,bool $sales,string $part):array
     {
         $year=(int)substr($from,0,4);

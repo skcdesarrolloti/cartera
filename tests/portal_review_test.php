@@ -15,3 +15,12 @@ $t=['creada'=>'2026-01-04','estado'=>['grupo'=>'activo'],'medio'=>'Proppit','soc
 $b=MarketDemandProfile::comparisonVolume([$t,$t,['id_busqueda'=>'B','socialVisits'=>0]+$t],false)['behavior'];
 assertReview($b['visitedSearches']['Proppit']===1&&$b['socialVisits']['Proppit']===4);
 echo "OK rangos, filtros, descartes y visitas\n";
+$cut=json_decode(file_get_contents(__DIR__.'/../app/Data/proppit-2026-12-30.json'),true,512,JSON_THROW_ON_ERROR);
+foreach(['arriendo'=>[485,422,39,78],'venta'=>[168,147,12,6]] as $line=>$expected){
+ $totals=[0,0,0,0];
+ foreach($cut[$line] as [$name,$monthly])foreach($monthly as [$month,$n,$d,$missing,$other]){
+  assertReview($month>=1&&$month<=12&&$n>=$d&&$d>=$missing+$other);
+  foreach([$n,$d,$missing,$other] as $i=>$v)$totals[$i]+=$v;
+ }
+ assertReview($totals===$expected);
+}
