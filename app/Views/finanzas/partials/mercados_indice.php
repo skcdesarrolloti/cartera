@@ -47,7 +47,7 @@ $goalHref=($localGoal?'':'?'.http_build_query($goalQuery)).'#'.$goalPos;
    section.querySelectorAll('[data-panel16]').forEach(p=>p.hidden=p!==panel)
    section.querySelectorAll('[data-sub16]').forEach(a=>a.hash==='#'+panel.id?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))
    section.querySelectorAll('[data-line16]').forEach(a=>a.hash=panel.id)
-   const detail=target.closest('details')||panel.querySelector('#control23')||panel.querySelector(':scope > details')
+   const detail=target.closest('details')||panel.querySelector('#control23')||(panel.id==='canales16'?null:panel.querySelector(':scope > details'))
    if(detail)detail.open=true
    section.querySelector('#programs16')?.dispatchEvent(new CustomEvent('program16',{detail:panel.id}))
    if(key===panel.id)requestAnimationFrame(()=>section.scrollIntoView())

@@ -4,19 +4,19 @@ namespace App\Services;
 
 final class SocialResults454
 {
-    public static function load(int $year,int $cut,bool $sales):array
+    public static function load(int $year,int $cut,bool $sales,int $month=0):array
     {
         $mode=$sales?'sale':'rent';
         $behavior=$sources=$mixed=null;
         try{
-            $data=MarketDemandProfile::load($year,1,$cut,$sales,true);
+            $data=MarketDemandProfile::load($year,$month?:1,$cut,$sales,true);
             $behavior=$data['search']['behavior']??null;
         }catch(\Throwable){error_log('4.5.4 demanda no disponible');}
         try{
-            $queries=MarketOrigins::queries($year,0,$cut);
+            $queries=MarketOrigins::queries($year,$month,$cut);
             $raw=RentalDemand::read(array_intersect_key($queries,['new_'.$mode=>true,'new_mixed'=>true]));
-            $sources=MarketOrigins::newSources($raw,$mode,$cut);
-            $mixed=MarketOrigins::newSources($raw,'mixed',$cut);
+            $sources=MarketOrigins::newSources($raw,$mode,$cut,$month);
+            $mixed=MarketOrigins::newSources($raw,'mixed',$cut,$month);
         }catch(\Throwable){error_log('4.5.4 captaciones no disponibles');}
         return ['year'=>$year,'cut'=>$cut,'rows'=>self::counts($behavior,$sources,$mixed)];
     }

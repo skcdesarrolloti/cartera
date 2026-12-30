@@ -105,6 +105,7 @@ if(isset($db,$area)&&$year>=2027){
 <a href="?view=markets&amp;focus=promotion&amp;year=<?= $year ?>&amp;month=<?= $m ?>&amp;line=<?= $line ?>">Abrir revisión diaria</a></details>
 </div>
 <div data-panel16 id="canales16" hidden>
+<?php if($year<2027): ?><p>Histórico sin metas retroactivas. <a href="?view=markets&amp;focus=review&amp;panel16=1&amp;year=2027&amp;line=<?= $line ?>&amp;month=1#kpi454">Revisar metas de 2027</a></p><?php endif ?>
 <p>Mercadeo · Compare contactos con captaciones y negocios atribuibles. Si hay alcance sin respuesta, revise el mensaje y pruebe una invitación concreta. El Club PPH tiene un plan específico de 2027.</p>
 <?php if($year>=2027)require __DIR__.'/metas_sociales454.php'; ?>
 <?php if($year===2027): ?>
@@ -115,6 +116,7 @@ if(isset($db,$area)&&$year>=2027){
 <?php endif ?>
 </div>
 <div data-panel16 id="inventario16" hidden>
+<?php if(!empty($mayUpdate)&&empty($personalLine)):require __DIR__.'/objetivos163.php';endif ?>
 <p>Mercadeo y Comercial · Identifiquen las fichas vencidas o sin gestión. Confirmen disponibilidad con el propietario antes de ofrecerlas de nuevo.</p>
 <?php if($year>=2027){require __DIR__.'/mercados_vigencia313.php';if($year313===2027)require __DIR__.'/mercados_prioridades314.php';} ?>
 </div>

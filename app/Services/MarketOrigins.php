@@ -51,9 +51,9 @@ final class MarketOrigins
         return $result;
     }
 
-    public static function newSources(array $data,string $mode,int $cut):?array
+    public static function newSources(array $data,string $mode,int $cut,int $month=0):?array
     {
-        return self::extract($data,[$mode],'new',0,$cut);
+        return self::extract($data,[$mode],'new',$month,$cut);
     }
 
     private static function extract(array $source,array $modes,string $prefix,int $month,int $cut):?array

@@ -139,9 +139,10 @@ final class PromotionBoard
     {
         if($actor<=0)throw new \InvalidArgumentException();
         $values=\App\Services\SocialGoals454::values($year,$line,$input);
-        $this->change(function($data)use($year,$line,$values,$actor,$version){
+        $business=isset($input['LinkedIn'])?\App\Services\SocialGoals454::business($year,$input['LinkedIn']):null;
+        $this->change(function($data)use($year,$line,$values,$actor,$version,$business){
             if(($data['social454'][$year][$line]['version']??0)!==$version)throw new \RuntimeException();
-            $data['social454'][$year][$line]=['values'=>$values,'version'=>$version+1,'actor'=>$actor,'updated'=>date('c')];
+            $data['social454'][$year][$line]=['business'=>$business??$data['social454'][$year][$line]['business']??null,'values'=>$values,'version'=>$version+1,'actor'=>$actor,'updated'=>date('c')];
             return $data;
         });
     }

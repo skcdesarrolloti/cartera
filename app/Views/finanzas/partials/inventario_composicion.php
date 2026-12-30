@@ -2,7 +2,7 @@
 use App\Services\InventoryMix;
 $mixLabels=['type'=>'Tipo de inmueble','use'=>'Destinación','stratum'=>'Estrato de vivienda'];
 $mixNames=['arriendo'=>'Arriendos','venta'=>'Ventas'];
-$mixCanEdit=!empty($manager)&&!empty($mayUpdate)&&empty($personalLine)&&isset($mixRecords);
+$mixCanEdit=false;
 ?>
 <style>
 #inventario .mix31-status{font-weight:600;border-radius:5px;padding:4px 8px;white-space:nowrap;background:#e8eef4}
@@ -69,22 +69,6 @@ $mixCanEdit=!empty($manager)&&!empty($mayUpdate)&&empty($personalLine)&&isset($m
 <?php if(!isset($mixRecords)): ?><p class="warn">No se pudieron leer las metas guardadas. Comparación pendiente.</p><?php endif ?>
 <?php if(($mixNotice??'')==='failed'): ?><p class="warn">No se pudo guardar. Verifique los porcentajes y la versión vigente antes de reintentar.</p><?php endif ?>
 <p id="mix31-all">Seleccione Arriendos o Ventas para consultar sus metas. Las dos líneas comparten inmuebles.</p>
-<?php foreach($mixNames as $op31=>$label31):
-$record31=$mixRecords[$op31]??[];
-$values31=$record31['values']??InventoryMix::proposal($op31); ?>
-<form data-target31="<?= $op31 ?>" method="post" action="?view=markets&amp;focus=inventory&amp;line=<?= $op31 ?>&amp;year=<?= (int)$year ?>&amp;month=<?= (int)$m ?>#inventario" hidden>
-<p><b><?= $label31 ?></b> · <?= !isset($mixRecords)?'Sin verificar':($record31?'Guardado · versión '.(int)$record31['version']:'Propuesta inicial sin aprobar') ?></p>
-<?php foreach(InventoryMix::GROUPS as $key31=>$labels31): ?>
-<details><summary><?= $mixLabels[$key31] ?> · <strong data-sum31="<?= $key31 ?>"></strong></summary>
-<div class="mix31-fields"><?php foreach($labels31 as $index31=>$item31): ?>
-<label><?= $h($item31) ?> (%)<input data-field31="<?= $key31 ?>" type="number" required min="0" max="100" step="0.01" name="mix31[<?= $key31 ?>][<?= $index31 ?>]" value="<?= $h((string)$values31[$key31][$index31]) ?>" <?= $mixCanEdit?'':'readonly' ?>></label>
-<?php endforeach ?></div></details>
-<?php endforeach ?>
-<?php if($mixCanEdit): ?>
-<input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="saveMix31" value="1"><input type="hidden" name="version31" value="<?= (int)($record31['version']??0) ?>">
-<p role="status"></p><button class="btn" type="submit">Guardar metas de <?= $label31 ?> 2027</button> <button type="reset" class="btn">Deshacer cambios</button>
-<?php endif ?>
-</form>
-<?php endforeach ?>
+<?php require __DIR__.'/meta163_mix.php'; ?>
 <button class="btn" type="button" id="mix31-back">Comparar en el 3.1.2</button>
 </div>

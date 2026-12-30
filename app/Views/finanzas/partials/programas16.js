@@ -34,6 +34,7 @@ function draw(){
  let count=0,red=0,amber=0,grey=0
  for(const [id,[g,name,u,owner,description,action]] of Object.entries(programs)){
   if(group&&group!==g)continue
+  if(group===2&&channel162!==6&&id!==(channel162===5?"club":"social"))continue
   count++
   const r=record(id,m),seq=Array.from({length:m},(_,i)=>point(id,i+1)),x=seq[m-1]
   const row=add(list,'div','','row16')
@@ -82,6 +83,11 @@ function editor(id,m,r,x,description,owner,action,u){
   return el
  }
  const goal=field('goal','Meta del mes '+(u==='n'?'(cantidad)':u),'number',r.goal)
+ if(id==='social'&&year>=2027){
+  goal.readOnly=true
+  add(form,'p','La referencia se edita en las metas de redes del 1.6.2. Si existe una excepción mensual anterior, puede quitarla para recuperar la referencia.')
+  if(r.goal!=null)button(form,'Volver al plan por red',()=>{goal.value='';lock(true)})
+ }
  if(x.goal)goal.placeholder='Ref. '+x.goal
  if(u==='%'){goal.max='100';goal.min='0.01';goal.step='0.01'}else goal.min='1'
  field('owner','Responsable','text',r.owner||owner,100).required=true
@@ -178,9 +184,15 @@ document.addEventListener('click',e=>{
 let started=false
 panel.addEventListener('program16',e=>{
  group=tabs.indexOf(e.detail)
+ by("net162").hidden=group!==2
+ if(group===2&&allowed){
+  if(location.hash==='#kpi-club')channel162=5
+  if(location.hash==='#kpi454'&&channel162===5)channel162=6
+  show162()
+ }
  if(!allowed){notice.textContent='Se requiere permiso de consulta de Mercadeo.';return}
  if(!started){started=true;load();return}
  if(!edited){open='';draw()}
 })
-month.onchange=()=>{open='';draw();load()}
-refresh.onclick=()=>load(true)
+month.onchange=()=>{open='';draw();load();if(group===2)show162()}
+refresh.onclick=()=>{load(true);if(group===2){cache162.clear();show162()}}

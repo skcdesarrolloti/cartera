@@ -124,8 +124,9 @@
 <h4 id="planTitle454"></h4>
 <div id="planBox454">
 <div class="grid41"><table><thead><tr><th>Red</th><th>Contactos únicos</th><th>Captaciones exclusivas</th><th>Conversión</th><th>Primer medio identificado</th></tr></thead><tbody id="targets454"></tbody></table></div>
+<p id="business162"></p>
 <?php require __DIR__.'/guia_metas454.php'; ?>
-<a id="edit454">Consultar metas en los KPI de Mercadeo</a>
+<a id="edit454">Consultar metas en 1.6.2 Redes y aliados</a>
 </div>
 <p><a id="strategy454">Ver el plan de contenidos 2027 en Acciones de Mercadeo</a></p>
 <p>Elija Arriendos o Ventas arriba. Para evaluar un resultado, empiece por las búsquedas y revise cuántas llegaron a negocio. Para conseguir propietarios, examine las captaciones por separado.</p>

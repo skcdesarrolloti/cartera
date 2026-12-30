@@ -325,9 +325,12 @@ final class AdvisorReviewController
             $y=(int)$r->query('sampleYear');
             $through=StrategicObjectivesService::closedMonth($baseYear);
             if(!$through||$baseYear<2024||!in_array($y,[$baseYear,$baseYear-1],true)){http_response_code(422);return;}
+            $period162=(int)$r->query('period162',0);
+            if($period162<0||$period162>$through){http_response_code(422);return;}
+            if($period162)$through=$period162;
             session_write_close();
             header('Content-Type: application/json; charset=utf-8');
-            echo json_encode(\App\Services\SocialResults454::load($y,$through,$sales),JSON_THROW_ON_ERROR);
+            echo json_encode(\App\Services\SocialResults454::load($y,$through,$sales,$period162&&$r->query('single162')==='1'?$period162:0),JSON_THROW_ON_ERROR);
             return;
         }
         if($r->query('recoveryReceipts')==='1'){
@@ -628,11 +631,12 @@ final class AdvisorReviewController
             if(($saveRotation||$saveMix||$saveValue)&&(!$manager||!$actor||$r->query('focus')!=='inventory'||!hash_equals($csrf,(string)$r->post('csrf','')))){
                 http_response_code(403);return;
             }
-            if($saveRotation||$saveValue||$saveMix||($r->method()==='GET'&&in_array($r->query('focus',''),['','inventory'],true))){
+            if($saveRotation||$saveValue||$saveMix||($r->method()==='GET'&&in_array($r->query('focus',''),['','inventory','review'],true))){
                 $mixRecords=null;
                 $mixNotice=$r->query('mixNotice','');
                 $valueNotice=$r->query('valueNotice','');
                 $rotationNotice=$r->query('rotationNotice','');
+                $status163=$r->query('status163','');
                 try{
                     $mixRepo=new \App\Repositories\PromotionBoard($db,$area);
                     if($saveTerritory){
@@ -643,7 +647,7 @@ final class AdvisorReviewController
                         $rotationNotice='saved';
                     }elseif($saveValue){
                         $mixRepo->inventoryValue($line,(array)$r->post('value314'),$actor,(int)$r->post('version314',-1));
-                        $mixNotice='saved';
+                        $valueNotice='saved';
                     }elseif($saveMix){
                         $mixRepo->inventoryMix($line,(array)$r->post('mix31'),$actor,(int)$r->post('version31',-1));
                         $mixNotice='saved';
@@ -658,6 +662,11 @@ final class AdvisorReviewController
                     }
                 }catch(\Throwable){$mixNotice=($saveMix||$saveValue)?'failed':'unavailable';$rotationNotice=$valueNotice='failed';}
                 if($saveRotation||$saveValue||$saveMix){
+                    if($r->query('central163')==='1'){
+                        $status163=$saveRotation?$rotationNotice:($saveValue?$valueNotice:$mixNotice);
+                        header('Location: '.$url.'?'.http_build_query(['view'=>'markets','focus'=>'review','panel16'=>1,'line'=>$line,'year'=>$year,'month'=>$m,'status163'=>$status163]).'#objetivos163',true,303);
+                        return;
+                    }
                     header('Location: '.$url.'?'.http_build_query(['view'=>'markets','focus'=>'inventory','line'=>$line,'year'=>$year,'month'=>$m,'tab31'=>7,'goalTab'=>7,($saveRotation?'rotationNotice':($saveValue?'valueNotice':'mixNotice'))=>($saveRotation?($rotationNotice??'failed'):($saveValue?$valueNotice:$mixNotice))]).'#inventario',true,303);
                     return;
                 }
@@ -683,7 +692,7 @@ final class AdvisorReviewController
                 (new \App\Repositories\PromotionBoard($db,$area))->socialGoals($year,$line,(array)$r->post('goals454'),$actor,(int)$r->post('version454',-1));
                 $status454='saved';
             }catch(\Throwable){$status454='failed';}
-            header('Location: '.$url.'?'.http_build_query(['view'=>'markets','focus'=>'review','year'=>$year,'month'=>$m,'line'=>$line,'scope'=>$line,'status454'=>$status454]).'#kpi454',true,303);
+            header('Location: '.$url.'?'.http_build_query(['view'=>'markets','focus'=>'review','year'=>$year,'month'=>$m,'line'=>$line,'scope'=>$line,'panel16'=>1,'status454'=>$status454]).'#kpi454',true,303);
             return;
         }
         $status454=$r->query('status454','');
@@ -748,6 +757,7 @@ final class AdvisorReviewController
                     $plan454[$op454]=[
                         'year'=>$planYear454,
                         'version'=>$saved454[$op454]['version']??0,
+                        'business'=>$saved454[$op454]['business']??\App\Services\SocialGoals454::business($planYear454),
                         'values'=>$saved454[$op454]['values']??\App\Services\SocialGoals454::values($planYear454,$op454)
                     ];
                 }

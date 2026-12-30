@@ -1,11 +1,11 @@
 <?php
 use App\Services\SocialGoals454;
 $target454=$plan454[$line]??null;
-$href454=static fn($op)=>'?'.http_build_query(['view'=>'markets','focus'=>'review','year'=>$year,'month'=>$m,'line'=>$op,'scope'=>$op]).'#kpi454';
+$href454=static fn($op)=>'?'.http_build_query(['view'=>'markets','focus'=>'review','panel16'=>1,'year'=>$year,'month'=>$m,'line'=>$op,'scope'=>$op]).'#kpi454';
 $can454=!empty($manager)&&!empty($mayUpdate)&&!empty($actor)&&empty($personalLine);
 ?>
 <details id="kpi454" style="scroll-margin-top:var(--bar-height,180px)">
-<summary>4.5.4 · Metas anuales de redes sociales · <?= $sales?'Ventas':'Arriendos' ?> · <?= (int)$year ?></summary>
+<summary>1.6.2 · Metas de redes y piloto LinkedIn · <?= $sales?'Ventas':'Arriendos' ?> · <?= (int)$year ?></summary>
 <?php if(!$target454): ?><p>Metas no disponibles. Vuelva a consultar.</p>
 <?php else: ?>
 <nav><?php foreach(['arriendo'=>'Arriendos','venta'=>'Ventas'] as $mode454=>$label454): ?>
@@ -27,6 +27,11 @@ $can454=!empty($manager)&&!empty($mayUpdate)&&!empty($actor)&&empty($personalLin
 <?php else: ?><?= $values454[$key454]??'—' ?><?php endif ?></td>
 <?php endforeach ?></tr>
 <?php endforeach ?></tbody></table></div>
+<h4>LinkedIn · Piloto de enero a marzo por operación</h4>
+<p>Una conversación calificada confirma necesidad, zona, presupuesto y plazo. Solo cuentan reuniones realizadas. Estos objetivos se miden aparte de los contactos de las demás redes.</p>
+<?php foreach(SocialGoals454::BUSINESS as $key454=>$label454): ?>
+<label><?= $h($label454) ?> <?php if($can454): ?><input type="number" min="0" max="999999" required name="goals454[LinkedIn][<?= $key454 ?>]" value="<?= $h((string)$target454['business'][$key454]) ?>"><?php else: ?><?= $target454['business'][$key454]??'—' ?><?php endif ?></label>
+<?php endforeach ?>
 <?php if($can454): ?><button class="btn" type="submit">Guardar metas de redes · <?= $sales?'Ventas':'Arriendos' ?></button></form><?php endif ?>
 <?php require __DIR__.'/guia_metas454.php'; ?>
 <?php endif ?>

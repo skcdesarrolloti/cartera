@@ -1087,7 +1087,11 @@
    for(const [name,v] of Object.entries(plan.values)){
      row(body,[name,number454(v.contacts),number454(v.listings),v.conversion==null?'—':pct(v.conversion),v.quality==null?'—':pct(v.quality)])
    }
-   el('edit454').href='?view=markets&focus=review&year='+plan.year+'&month=0&line='+mode+'&scope='+mode+'#kpi454'
+   if(plan.business){
+     const t=plan.business
+     el('business162').textContent='LinkedIn · Primer trimestre · '+(t.posts??'—')+' publicaciones/mes · '+(t.talks??'—')+' conversaciones calificadas y '+(t.meetings??'—')+' reuniones en el trimestre.'
+   }
+   el('edit454').href='?view=markets&focus=review&panel16=1&year='+plan.year+'&month=0&line='+mode+'&scope='+mode+'#kpi454'
  }
  let socialTab=0,request454=0
  const lessons454=[

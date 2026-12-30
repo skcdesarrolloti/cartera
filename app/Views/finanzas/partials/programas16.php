@@ -25,6 +25,16 @@
 <span role="status" id="notice16"></span>
 </div>
 <p class="muted">Cada fila compara ejecución y meta. Verde desde 100 % de cumplimiento, amarillo desde 80 % y rojo por debajo. Gris indica una base sin evaluar. El asterisco identifica una referencia sin confirmar para el mes.</p>
+<?php require __DIR__.'/canales454.php'; ?>
+<div id="net162" hidden>
+<nav class="goal-nav" id="tabs162" aria-label="Redes y aliados" style="margin-top:12px"></nav>
+<div id="info162" aria-live="polite"></div>
+<details><summary>Cómo interpretarlo y qué verificar</summary>
+<p>Mercadeo digital responde por el contenido y el origen registrado. Comercial confirma las visitas y cierres. Un contacto cuenta una vez por año y operación en su primera red comprobada. En el resumen mensual registre solo contactos nuevos de ese año. Una búsqueda puede repetirse.</p>
+<p>Las metas de cantidad se distribuyen por avance del año y redondeo acumulado. Un mes sin cuota no se penaliza. El consolidado distribuye el total anual y puede diferir por redondeo. La conversión divide búsquedas con negocio entre búsquedas. La calidad mide la proporción con primer medio identificado. Solo se califican meses cerrados. Los períodos sin evidencia quedan en gris.</p>
+<p>Para automatizar contactos y reuniones se requiere el identificador de persona, campaña y pieza en Comercial. Para alcance, seguidores, interacción y publicaciones se necesitan los informes de cada red. Inversión, ingresos y rentabilidad requieren conciliar gastos y recaudos por campaña. No atribuya esas cifras a partir de clics.</p>
+</details>
+</div>
 <div id="list16"></div>
 <details><summary>Cómo interpretar las metas y el acumulado</summary>
 <p>El acumulado llega hasta el mes elegido. «En curso» señala un mes abierto y «Por iniciar» un período futuro. Se suman cantidades y pesos. En porcentajes se dividen los casos cumplidos entre los evaluados y se ponderan las metas por la base de cada mes. Una base cero confirmada no aporta peso. Un mes sin dato impide calificar el acumulado.</p>
@@ -36,6 +46,7 @@
 (()=>{
 const programs=<?= json_encode(\App\Services\Programs16::LIST,JSON_UNESCAPED_UNICODE|JSON_HEX_TAG) ?>,
  year=<?= (int)$year ?>,cut=<?= (int)$cut ?>,line=<?= json_encode($line) ?>,allowed=<?= json_encode(!empty($mayUpdate)&&empty($personalLine)) ?>;
-<?php readfile(__DIR__.'/programas16.js'); ?>
+const plan162=<?= json_encode($year>=2027?($plan454[$line]??null):null,JSON_HEX_TAG) ?>,guide162=<?= json_encode($channels454,JSON_HEX_TAG) ?>;
+<?php readfile(__DIR__.'/programas16.js'); readfile(__DIR__.'/redes162.js'); ?>
 })()
 </script>
