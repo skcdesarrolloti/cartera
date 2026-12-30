@@ -92,7 +92,7 @@
 <button type="button">Arriendos</button><button type="button">Ventas</button>
 </div>
 <div class="bar41" id="tabs41">
-<button type="button">Generalidades</button><button type="button">Por inmobiliaria</button><button type="button">Histórico por inmobiliaria</button>
+<button type="button">Generalidades</button><button type="button">Por inmobiliaria</button><button type="button">Histórico por inmobiliaria</button><button type="button">Fuentes y cobertura</button>
 </div>
 <div id="academy41"><strong id="question41"></strong><details><summary>Cómo interpretarlo y qué verificar</summary><div id="lesson41"></div></details></div>
 <div id="promotion45" hidden>
@@ -306,7 +306,13 @@ $ordered454=$views454;sort($ordered454);$median454=($ordered454[2]+$ordered454[3
 <p><b>Seguimiento.</b> Cada mes se incorpora un corte fechado de fuentes públicas o autorizadas. El selector es independiente del período contable. No se suman meses ni se reconstruyen meses sin evidencia. Revise si cambió la cobertura antes de interpretar una variación.</p>
 </div>
 <div class="bar41" id="sync41" hidden><span id="stamp41"></span><button type="button" id="read41">Consultar cortes disponibles</button><small id="readStatus41" aria-live="polite"></small></div>
-<div class="bar41" id="areas41" hidden><button type="button" id="listArea41">Por barrio</button><button type="button" id="mapArea41">Mapa de penetración</button></div>
+<div class="bar41" id="areas41" hidden><button type="button" id="listArea41">Por barrio</button><button type="button" id="mapArea41">Mapa de penetración</button><button type="button" id="strategy42">Oportunidades territoriales</button></div>
+<div id="info42" hidden>
+<div class="bar41"><label>Gestión sugerida<select id="decision42"><option value="">Todas</option><option>Explorar</option><option>Competir</option><option>Recuperar</option><option>Ajustar perfil</option><option>Atender</option><option>Validar</option></select></label></div>
+<details><summary>Cómo interpretar la decisión y el peso de SuCasa</summary>
+<p>El punto de partida son las búsquedas registradas. Para evaluar la brecha exigimos barrio, tipo y presupuesto directos. Comparamos los requisitos disponibles en cada solicitud. Sin esos tres datos corresponde <b>validar</b>. Si todas las solicitudes directas tienen opción propia, corresponde <b>atender</b>.</p>
+<p>Cuando hay brecha, primero revise las fichas vencidas o incompletas (<b>recuperar</b>). Después busque una alternativa externa compatible (<b>competir</b>). Si solo hay anuncios fuera del perfil o incompletos, revise condiciones (<b>ajustar perfil</b>). Si no observamos oferta externa en el segmento (<b>explorar</b>), compruebe cobertura y referencias locales. S/O no prueba ausencia. Se muestra una acción inicial por segmento.</p>
+<p>El peso de SuCasa divide sus cotizables entre esos cotizables más las referencias externas del barrio y tipo. Es orientativo, pues se comparan fechas y estados distintos, puede haber anuncios repetidos entre firmas y no cubrimos todo el mercado. El líder se calcula solo entre firmas externas. El cambio compara cantidades externas de meses consecutivos observados. Revise cobertura y códigos antes de concluir expansión.</p></details></div>
 <div id="filters41" class="bar41">
 <label id="queueLabel47" hidden>Lista de trabajo<select id="queue47"><option value="week">Esta semana</option><option value="wait">En espera</option><option value="all">Todas las necesidades</option></select></label>
 <label>Corte de Competencia<select id="cut41"></select></label>
@@ -344,10 +350,12 @@ $ordered454=$views454;sort($ordered454);$median454=($ordered454[2]+$ordered454[3
 <p role="status" id="summary41">Cargando cortes…</p>
 <details id="budget47" hidden><summary>¿Qué presupuesto llega desde Llamadas?</summary><div></div></details>
 <div id="territory41" hidden>
-<p>El color muestra la participación de la firma en los anuncios observados de cada barrio. Con «Todas» se muestra la firma con mayor participación y los empates. Seleccione un barrio en el mapa para consultar sus fichas en la tabla.</p>
+<div id="key42" hidden><p>El color corresponde al tipo de inmueble con más búsquedas sin opción propia en cada barrio. Filtre por tipo para aislar un segmento. El rayado advierte menos de cinco anuncios externos, incluso si no se observaron referencias.</p>
+<p><b style="color:#90302b">■ Competir</b> · <b style="color:#a65400">■ Explorar</b> · <b style="color:#947100">■ Recuperar</b> · <b style="color:#6654a6">■ Ajustar perfil</b> · <b style="color:#006e61">■ Atender</b> · ■ Gris sin datos suficientes</p></div>
+<div id="key41"><p>El color muestra la participación de la firma en los anuncios observados de cada barrio. Con «Todas» se muestra la firma con mayor participación y los empates. Seleccione un barrio en el mapa para consultar sus fichas en la tabla.</p>
 <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:.9em">
-<span style="color:#607486">■ Sin observar</span><span style="background:#ccefe6">Menos de 10 %</span><span style="background:#65cdc0">10 a menos de 25 %</span><span style="background:#147b85;color:white">25 a menos de 50 %</span><span style="background:#10385b;color:white">50 % o más</span><span>Rayado · Menos de 5 anuncios en el barrio</span></div>
-<div class="bar41"><strong>Mayor volumen</strong><div id="top41" class="bar41"></div><button type="button" id="resetMap41">Ver extensión inicial</button></div>
+<span style="color:#607486">■ Sin observar</span><span style="background:#ccefe6">Menos de 10 %</span><span style="background:#65cdc0">10 a menos de 25 %</span><span style="background:#147b85;color:white">25 a menos de 50 %</span><span style="background:#10385b;color:white">50 % o más</span><span>Rayado · Menos de 5 anuncios en el barrio</span></div></div>
+<div class="bar41"><strong id="topLabel41">Mayor volumen</strong><div id="top41" class="bar41"></div><button type="button" id="resetMap41">Ver extensión inicial</button></div>
 <small>Pulse un nombre para acercar el mapa o use Ctrl y la rueda sobre la zona de interés. Para volver a todos los barrios, seleccione «Todos» en Barrio.</small>
 <p id="place41" aria-live="polite"></p><div id="geo41"></div><small id="coverage41"></small>
 <details><summary>Barrios pendientes de ubicar</summary><p id="missing41"></p></details></div>

@@ -434,7 +434,7 @@
      }catch{}
      finally{
        if(!cache47.get(key))cache47.set(key,{})
-       if(tabs47.includes(tab)&&tab!==8)render()
+       if(areasMode42()||tabs47.includes(tab)&&tab!==8)render()
      }
    })()
    return null
@@ -1175,10 +1175,114 @@
    14:['¿Qué factores determinan el orden de atención?','Los pesos distribuyen 100 puntos. El cupo define la capacidad semanal de la operación seleccionada. Ajustarlos cambia la prioridad de las filas, sin alterar la demanda original.'],
    15:['¿Cómo se distribuyen las necesidades?','Elija filas, columnas y medida. Ver inmuebles reúne las fichas distintas vinculadas a los perfiles de la fila. El número de perfiles, cupos o consultas puede diferir de la cantidad de fichas.']
  }
+ let opportunity42=false,audit42=false
+ const areasMode42=()=>tab===2&&opportunity42
+ el('strategy42').onclick=()=>{map41=true;opportunity42=true;resetCache42();render()}
+ el('decision42').onchange=render
+ function resetCache42(){
+   for(const [k,v] of cache47)if(v&&!v.rows&&!v.stock)cache47.delete(k)
+ }
+ function sources42(current,data){
+   table.replaceChildren()
+   el('hint41').textContent='Fuentes del corte. Abra una ficha de ejemplo o el detalle de cada firma. Falta contrastar con el total publicado en origen. S/O significa sin observación en esta operación. La cobertura de datos no mide la cobertura del catálogo.'
+   row(table.createTHead(),['Firma','Fuente y ejemplo','Referencias','Sin precio','Sin área','Ubicación por validar','Control'])
+   const body=table.createTBody()
+   firms.forEach((name,id)=>{
+     const list=data.filter(r=>r[0]===id),sources=new Map(),box=document.createElement('div')
+     for(const r of list.length?list:current.rows.filter(r=>r[0]===id)){
+       try{const u=new URL(r[5]);if(u.protocol==='https:')sources.set(u.hostname,u.href)}catch{}
+     }
+     for(const [host,link] of sources)box.append(outbound(host,link),document.createElement('br'))
+     const state=current.date!=='2026-12-29'?'Conciliar origen':({2:'Muestra de portal',7:'Muestra parcial',11:'Muestra de portal',12:'Primera página',13:'Revisar paginación',15:'Muestra de portal',3:'Conciliar dos dominios'})[id]||'Validar total'
+     row(body,[name,box,list.length||'S/O',...[(r)=>!r[6],r=>!r[7],r=>r[3]==='Ubicación por validar'].map(f=>list.length?list.filter(f).length:'—'),list.length?state:'Fuente de otra operación'])
+     if(list.length)inventory41(body.rows[body.rows.length-1],list,name)
+   })
+   table.parentElement.scrollTop=0
+ }
+ function opportunities42(current,stock,demand){
+   const own=stock.stock.filter(r=>r[1]===line()),ext=current.rows.filter(r=>r[1]===line())
+   const links=new Map()
+   for(const [name,,others=[]] of geometry41?.rows||[]){
+     for(const a of others){
+       if(!links.has(norm(a)))links.set(norm(a),new Set())
+       links.get(norm(a)).add(norm(name))
+     }
+   }
+   const official=new Map((geometry41?.rows||[]).map(([name])=>[norm(name),name]))
+   function district(z){
+     const key=district47(z),ids=links.get(key)
+     return official.get(key)||(ids?.size===1?official.get([...ids][0]):aliases.get(z)||z)
+   }
+   const groups=new Map(),areas=new Map(),kinds=new Map()
+   const sum=(a,f)=>a.reduce((n,r)=>n+f(r),0)
+   let excluded=0
+   for(const p of demand.rows){
+     const zs=new Map(),ts=new Map()
+     for(const z of p.zones)if(z&&!/^(sin barrio|sin preferencia|ubicación por validar|sin precisar|sin dato)$/i.test(z))zs.set(norm(district(z)),district(z))
+     for(const t of p.types)if(t&&!/^(sin tipo|sin preferencia|sin dato)$/i.test(t))ts.set(norm(t),t)
+     if(!zs.size||!ts.size){excluded+=p.count;continue}
+     for(const [k,z] of zs)for(const [j,t] of ts){
+       areas.set(k,z);kinds.set(j,t)
+       const id=k+'|'+j
+       if(!groups.has(id))groups.set(id,{z,t,requests:[],own:[],ext:[]})
+       groups.get(id).requests.push(p)
+     }
+   }
+   const choices=m=>[...m.values()].sort((a,b)=>a.localeCompare(b,'es')).map(v=>[v,v])
+   options(zone,choices(areas),'Todos');options(type,choices(kinds),'Todos')
+   for(const r of [...own,...ext]){
+     const group=groups.get(norm(district(r[3]))+'|'+norm(r[4]))
+     if(group)group[typeof r[0]==='string'?'own':'ext'].push(r)
+   }
+   const prev=monthly41()[1],month=c=>Number(c.date.slice(0,4))*12+Number(c.date.slice(5,7)),past=new Map()
+   if(prev&&month(current)-month(prev)===1)for(const r of prev.rows)if(r[1]===line()){
+     const id=norm(district(r[3]))+'|'+norm(r[4])
+     past.set(id,(past.get(id)||0)+1)
+   }
+   const list=[]
+   for(const [id,v] of groups){
+     if(zone.value&&zone.value!==v.z||type.value&&type.value!==v.t)continue
+     const ready=v.own.filter(r=>r[0]==='ready').length,renew=v.own.filter(r=>r[0]==='renew').length
+     const n=v.ext.length,rank=[...group(v.ext,0)].sort((a,b)=>b[1].length-a[1].length)
+     const lead=rank[0]?.[1].length||0,leaders=rank.filter(x=>x[1].length===lead).map(x=>firms[x[0]]).join(' / ')
+     const total=sum(v.requests,p=>p.count)
+     let verified=0,gap=0,rival=0,recover=0
+     for(const p of v.requests){
+       if(!p.high||['area','type','price'].some(k=>p.sources?.[k]!=='direct'))continue
+       verified+=p.count
+       const g=matches47({...p,zones:[],types:[]},[...v.own,...v.ext])
+       if(!g.ready.length){
+         gap+=p.count
+         if(g.renew.length||g.pending.length)recover+=p.count
+         else if(g.external.length)rival+=p.count
+       }
+     }
+     const action=!verified?'Validar':!gap?'Atender':recover?'Recuperar':rival?'Competir':!n?'Explorar':'Ajustar perfil'
+     if(el('decision42').value&&el('decision42').value!==action)continue
+     list.push({...v,action,total,verified,gap,rival,recover,ready,renew,n,leaders,lead,delta:n&&past.has(id)?(n-past.get(id)).toLocaleString('es-CO',{signDisplay:'exceptZero'}):'—'})
+   }
+   list.sort((a,b)=>b.gap-a.gap||b.total-a.total||b.n-a.n)
+   el('summary41').textContent=line()+' · Demanda '+demand.from+'–'+demand.to+' de '+demand.year+' · SuCasa '+date(stock.day)+' · Competencia '+date(current.date)+' · '+list.length+' segmentos · '+excluded+' búsquedas del período sin barrio o tipo utilizable.'
+   el('hint41').textContent='Primero las búsquedas con barrio, tipo y presupuesto directos sin ficha cotizable compatible. Una búsqueda con alternativas puede aparecer en varias filas. No sume filas. En Ver inmuebles se muestra todo el segmento. Confirme el caso concreto en 4.7 antes de actuar.'
+   table.replaceChildren()
+   row(table.createTHead(),['Barrio y tipo','Búsquedas','Datos directos','Sin opción SKC','SKC cotizables','Por renovar','Externas','Líder externo','Peso SKC','Cambio externo mensual','Gestión'])
+   const body=table.createTBody()
+   for(const v of list){
+     const badge=text(v.action,v.recover?v.recover+' por revisar':v.rival?v.rival+' con alternativa externa':'')
+     badge.className='light41 '+({Competir:'l1',Explorar:'l4',Recuperar:'l2',Atender:'l3'}[v.action]||'l0')
+     row(body,[text(v.z,v.t),v.total,v.verified,v.verified?v.gap:'—',v.ready,v.renew,v.n||'S/O',v.n?text(v.leaders,pct(100*v.lead/v.n)+' · '+v.lead+' de '+v.n+(v.n<5?' · Base pequeña':'')):'—',v.n?pct(100*v.ready/(v.ready+v.n)):'—',v.delta,badge])
+     const items=v.own.map(r=>[...r.slice(0,8),{...r[8],origin47:'SuCasa · '+({ready:'Cotizable',renew:'Renovar',check:'Verificar'})[r[0]]}])
+     if(items.length+v.n)inventory41(body.rows[body.rows.length-1],[...items,...v.ext],v.z+' · '+v.t)
+   }
+   if(!list.length)row(body,['Sin segmentos para estos filtros.'])
+   table.parentElement.scrollTop=0
+   return list
+ }
+
  let timeline41=false,map41=false,geometry41,getting41=false
  const monthly41=()=>cuts.slice(+cut.value).filter((c,i,a)=>!i||a[i-1].date.slice(0,7)!==c.date.slice(0,7))
- el('listArea41').onclick=()=>{map41=false;render()}
- el('mapArea41').onclick=()=>{map41=true;render()}
+ el('listArea41').onclick=()=>{map41=false;opportunity42=false;render()}
+ el('mapArea41').onclick=()=>{map41=true;opportunity42=false;render()}
  function trend41(history,filtered){
    table.replaceChildren()
    el('hint41').textContent='Último corte disponible por mes hasta la fecha elegida. La variación compara referencias de meses consecutivos con datos en ambos. Revise cambios de cobertura antes de interpretar el crecimiento. Sin observar indica falta de evidencia.'+(history.length===1?' Hace falta otro mes para medir tendencia.':'')
@@ -1200,7 +1304,7 @@
    })
    table.parentElement.scrollTop=0
  }
- async function territory41(base,selected){
+ async function territory41(base,selected,plans=null){
    const canvas=el('geo41'),caption=el('place41')
    canvas.replaceChildren()
    el('coverage41').textContent=el('missing41').textContent=''
@@ -1244,7 +1348,9 @@
    const pattern=svg('pattern',{id:'small41',width:6,height:6,patternUnits:'userSpaceOnUse'},svg('defs',{},chart))
    svg('path',{d:'M0 6L6 0',stroke:'#ffffff','stroke-width':1.6},pattern)
    const features=geometry41.rows.filter(r=>r[1]?.length)
-   const active=features.filter(([name])=>zones.get(norm(name))?.some(selected))
+   const decisions=new Map()
+   for(const v of plans||[])if(!decisions.has(norm(v.z)))decisions.set(norm(v.z),v)
+   const active=features.filter(([name])=>plans?decisions.has(norm(name)):zones.get(norm(name))?.some(selected))
    let x1=Infinity,x2=-Infinity,y1=Infinity,y2=-Infinity
    for(const [,pts] of active.length?active:features)for(const [x,y] of pts){
      x1=Math.min(x1,x);x2=Math.max(x2,x);y1=Math.min(y1,-y);y2=Math.max(y2,-y)
@@ -1271,27 +1377,36 @@
      const list=zones.get(norm(name))||[],ranked=[...group(list.filter(selected),0)].sort((a,b)=>b[1].length-a[1].length)
      const n=ranked[0]?.[1].length||0,share=n?100*n/list.length:0
      const lead=ranked.filter(x=>x[1].length===n).map(x=>firms[x[0]]).join(' / ')
-     const msg=name+' · '+(n?lead+' · '+n+' de '+list.length+' · '+pct(share)+(list.length<5?' · Base pequeña':''):'Sin observar · '+list.length+' en la muestra')
-     if(n&&!stats.some(v=>v.name===name))stats.push({name,n,msg})
+     let msg=name+' · '+(n?lead+' · '+n+' de '+list.length+' · '+pct(share)+(list.length<5?' · Base pequeña':''):'Sin observar · '+list.length+' en la muestra')
+     const plan=decisions.get(norm(name))
+     if(plans)msg=plan?name+' · '+plan.t+' · '+plan.action+' · '+plan.total+' búsquedas · '+plan.ready+' cotizables · '+plan.n+' externas':name+' · Sin segmento en esta selección'
+     if((plans?plan:n)&&!stats.some(v=>v.name===name))stats.push({name,n:plan?plan.gap:n,msg})
      const d='M'+pts.map(([x,y])=>Math.round(x*scale)+','+Math.round(-y*scale)).join('L')+'Z'
-     const fill=!n?'#dbe4e9':share<10?'#ccefe6':share<25?'#65cdc0':share<50?'#147b85':'#10385b'
+     const fill=plans?({Competir:'#a03231',Explorar:'#e7812e',Recuperar:'#d7b324',Atender:'#00786a','Ajustar perfil':'#7460ad'}[plan?.action]||'#dbe4e9'):!n?'#dbe4e9':share<10?'#ccefe6':share<25?'#65cdc0':share<50?'#147b85':'#10385b'
      const path=svg('path',{d,fill,stroke:'white','stroke-width':.65,'vector-effect':'non-scaling-stroke'},chart)
      svg('title',{},path).textContent=msg
-     if(n&&list.length<5)svg('path',{d,fill:'url(#small41)','pointer-events':'none'},chart)
+     if(plans?plan&&plan.n<5:n&&list.length<5)svg('path',{d,fill:'url(#small41)','pointer-events':'none'},chart)
      path.onmouseenter=path.onfocus=()=>{caption.textContent=msg}
-     if(list.length){
+     if(plans?plan:list.length){
        path.setAttribute('tabindex','0');path.setAttribute('role','button');path.setAttribute('aria-label',msg)
        path.style.cursor='pointer'
        path.onclick=()=>{
          const matches=new Set(list.map(r=>r[3]))
-         if(matches.size===1){zone.value=list[0][3];render()}
+         if(plan){zone.value=plan.z;render()}
+         else if(matches.size===1){zone.value=list[0][3];render()}
          else caption.textContent=msg+' · En la tabla consulte '+[...matches].join(', ')
          el('results41').scrollIntoView({block:'center'})
        }
        path.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();path.onclick()}}
      }
    }
-   caption.textContent=stats.length?'Mayor volumen observado · '+stats.sort((a,b)=>b.n-a.n)[0].msg:'Sin coincidencias ubicables para estos filtros.'
+   caption.textContent=stats.length?(plans?'Prioridad por brecha · ':'Mayor volumen observado · ')+stats.sort((a,b)=>b.n-a.n)[0].msg:'Sin coincidencias ubicables para estos filtros.'
+   if(plans){
+     const without=plans.filter(v=>!names.has(norm(v.z)))
+     el('coverage41').textContent=stats.length+' barrios en mapa · '+without.length+' segmentos sin polígono en la tabla · '+(geometry41?.source||'Cartografía pendiente')
+     el('missing41').textContent=[...new Set(without.map(v=>v.z))].join(' · ')||'Sin pendientes'
+     return
+   }
    const count=base.filter(selected).length,rest=missing.filter(selected)
    const top=el('top41')
    top.replaceChildren()
@@ -1313,8 +1428,13 @@
  function render(){
    el('territory41').hidden=tab!==2||!map41||!cuts.length
    el('areas41').hidden=tab!==2
+   el('info42').hidden=!areasMode42()
+   el('key42').hidden=!areasMode42()
+   el('key41').hidden=areasMode42()
+   el('topLabel41').textContent=areasMode42()?'Sin opción propia':'Mayor volumen'
+   el('strategy42').setAttribute('aria-pressed',String(areasMode42()))
    el('listArea41').setAttribute('aria-pressed',String(!map41))
-   el('mapArea41').setAttribute('aria-pressed',String(map41))
+   el('mapArea41').setAttribute('aria-pressed',String(map41&&!opportunity42))
    el('sync41').hidden=!cuts.length||tab===10||tab===11||tab===9&&view45!==0
    if(cuts.length){
      const today=new Date().toLocaleDateString('sv-SE',{timeZone:'America/Bogota'})
@@ -1324,7 +1444,7 @@
    promotion45()
    el('rotation44').hidden=tab!==4||!cuts.length
    by44.closest('label').hidden=view44.value==='series'
-   const lesson=timeline41?['¿Qué firmas crecen mes a mes?', 'Compare el mismo tipo, barrio y operación. El cambio se calcula restando las referencias del mes anterior a las del actual. La participación usa toda la muestra filtrada, incluso al elegir una firma. Un cambio de cobertura puede alterar ambos resultados.']:lessons41[tab]
+   const lesson=audit42?['¿Qué tan completa es la información de cada firma?', 'Compruebe el catálogo original, el número de páginas, las fichas con precio y área y las ubicaciones. Una muestra indexada puede ser parcial.']:areasMode42()?['¿Dónde conviene explorar y dónde competir?', 'La demanda orienta el análisis. El mapa propone la primera gestión por barrio. La tabla separa tipos de inmueble y permite examinar tanto SuCasa como la competencia.']:timeline41?['¿Qué firmas crecen mes a mes?', 'Compare el mismo tipo, barrio y operación. El cambio se calcula restando las referencias del mes anterior a las del actual. La participación usa toda la muestra filtrada, incluso al elegir una firma. Un cambio de cobertura puede alterar ambos resultados.']:lessons41[tab]
    el('academy41').hidden=!lesson
    if(lesson){
      el('question41').textContent=lesson[0]
@@ -1354,11 +1474,12 @@
    }
    custom47.hidden=tab!==7||!cuts.length
 
-   firm.closest('label').hidden=tab===1&&!timeline41||in47
+   firm.closest('label').hidden=tab===1&&!timeline41||in47||areasMode42()
+   zone.closest('label').hidden=type.closest('label').hidden=audit42
    const general=(tab===9&&view45!==0)||tab===0||tab===8||tab===14||tab===10||tab===11
    el('guide41').hidden=tab!==0
    el('filters41').hidden=el('results41').hidden=general||!cuts.length
-   for(const [id,index] of [['op41',op],['tabs41',timeline41?2:tab],['tabs47',tabs47.indexOf(tab)],['modules47',section]]){
+   for(const [id,index] of [['op41',op],['tabs41',audit42?3:timeline41?2:tab],['tabs47',tabs47.indexOf(tab)],['modules47',section]]){
      nav41(id).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)))
    }
    el('summary41').hidden=tab===9&&view45!==0
@@ -1393,6 +1514,21 @@
      else if(tab===5||tab===12)cross(current,data,stock)
      else balance47(current,data,stock,demand)
      return
+   }
+   if(audit42){
+     el('summary41').textContent=line()+' · '+date(current.date)+' · '+data.length+' referencias · 16 firmas revisadas'
+     return sources42(current,data)
+   }
+   if(areasMode42()){
+     const stock=source47('stock'),demand=source47('demand')
+     table.replaceChildren();el('hint41').textContent=''
+     el('territory41').hidden=!stock?.stock||!demand?.rows
+     if(!stock?.stock||!demand?.rows){
+       el('summary41').textContent=!stock||!demand?'Consultando inventario y demanda…':demand.closed===false?'Seleccione un período cerrado para consultar demanda.':'Datos incompletos. Pulse Oportunidades territoriales para reintentar.'
+       return
+     }
+     const plans=opportunities42(current,stock,demand)
+     return territory41([],()=>true,plans)
    }
    const history=tab===4||timeline41?monthly41():[]
    const pool44=tab===4||timeline41?history.flatMap(c=>c.rows.filter(r=>r[1]===line())):data
@@ -1504,8 +1640,9 @@
      closeScope41()
      if(id==='op41'){if(op!==i)reset47();op=i}
      else{
+       audit42=id==='tabs41'&&i===3
        timeline41=id==='tabs41'&&i===2
-       tab=timeline41?1:id==='modules47'?modules47[i]:id==='tabs47'?tabs47[i]:i
+       tab=timeline41||audit42?1:id==='modules47'?modules47[i]:id==='tabs47'?tabs47[i]:i
      }
      for(const [k,v] of cache47)if(v&&!v.stock&&!v.rows&&v.closed!==false)cache47.delete(k)
      settingsError47=false
@@ -1521,7 +1658,7 @@
    if(el('rows47').value===el('cols47').value)el(field===el('rows47')?'cols47':'rows47').value=field.value==='zone'?'type':'zone'
    render()
  }
- el('clear41').onclick=()=>{reset47();area44.value='';el('queue47').value=tab===15?'all':'week';el('margin47').value='5';zone.value=type.value=firm.value='';autoPriority47=tab===12;priority.value='first';gaps.setAttribute('aria-pressed','false');render()}
+ el('clear41').onclick=()=>{el('decision42').value='';reset47();area44.value='';el('queue47').value=tab===15?'all':'week';el('margin47').value='5';zone.value=type.value=firm.value='';autoPriority47=tab===12;priority.value='first';gaps.setAttribute('aria-pressed','false');render()}
  options(firm,firms.map((name,i)=>[i,name]).sort((a,b)=>a[1].localeCompare(b[1],'es')),'Todas')
  const open41=async()=>{
    if(location.hash!=='#competition-scope')return
@@ -1538,6 +1675,7 @@
  el('read41').onclick=refreshCuts41
  async function refreshCuts41(){
    if(loading)return
+   if(cuts.length)for(const [k,v] of cache47)if(v)cache47.delete(k)
    el('read41').disabled=true
    loading=true
    el('summary41').textContent='Cargando cortes…'
