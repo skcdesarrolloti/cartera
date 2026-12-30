@@ -16,7 +16,7 @@ final class DiscardGoals
     {
         $rate=$record['rate']??($line==='venta'?75:70);
         return ['rate'=>$rate,'values'=>['rate'=>$rate]+($record['controls']??[])+[
-            'evidence'=>100,'unassigned'=>0,'visits'=>0,'actions'=>95
+            'evidence'=>100,'unassigned'=>0,'visits'=>0,'actions'=>95,'green'=>80,'amber'=>60
         ],'version'=>$record['version']??0,'complete'=>isset($record['controls'])];
     }
 
@@ -27,6 +27,14 @@ final class DiscardGoals
         $next=['rate'=>round($rate,2),'version'=>$version+1,'actor'=>$actor,'updated'=>date('c')];
         if(isset($record['controls']))$next['controls']=$record['controls'];
         if($extra!==null){
+            if(array_key_exists('green',$extra)||array_key_exists('amber',$extra)){
+                foreach(['green','amber'] as $key){
+                    $v=$extra[$key]??null;
+                    if(!is_numeric($v)||!is_finite((float)$v)||$v<0||$v>100)throw new \InvalidArgumentException();
+                    $next['controls'][$key]=round((float)$v,2);
+                }
+                if($next['controls']['green']<=$next['controls']['amber'])throw new \InvalidArgumentException();
+            }
             foreach(self::RULES as $key=>$rule){
                 if($key==='rate')continue;
                 $value=$extra[$key]??null;
