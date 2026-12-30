@@ -16,7 +16,7 @@ function territorio14({firms,aliases,unresolved,norm}){
  async function read(params){
    const url=location.pathname+'?'+new URLSearchParams({view:'markets',year,month:0,...params})
    if(!cache.has(url))cache.set(url,(async()=>{
-     for(let i=0;i<24;i++){
+     for(let i=0;i<40;i++){
        const r=await (window.marketFetch||fetch)(url,{cache:'no-store'})
        if(!r.ok)throw Error()
        const data=await r.json()
@@ -60,16 +60,45 @@ function territorio14({firms,aliases,unresolved,norm}){
      for(const p of demand?.rows||[])for(const v of new Set(p.zones.map(at)))if(v)v.requests+=p.count
      for(const [state,l,,z] of stock?.stock||[])if(l.toLowerCase()===ln&&state==='ready'){const v=at(z);if(v)v.ready++}
      for(const r of closed?.rows||[]){const v=at(r[0]);if(v)v.deals++}
-     Object.assign(report,{loading:false,demand,stock,closed})
+     Object.assign(report,{loading:false,demand,stock,closed,at})
      render()
    }catch(e){if(t===token){status.textContent=e.message+' Pulse Actualizar para reintentar.';report=null;out.replaceChildren()}}
-   finally{if(t===token)q('progress').hidden=true}
+   finally{if(t===token)q('progress').hidden=!!(!report||!report.pending)}
+ }
+ const settings14={arriendo:[0,50,0],venta:[0,50,0]}
+ const controls=[q('[data-scenario]'),q('[data-percent]'),q('[data-channel]')]
+ controls.forEach((el,i)=>el.onchange=()=>{
+   if(!el.checkValidity()||el.value===''){el.value=settings14[op][i];return}
+   settings14[op][i]=i===1?Number(el.value):el.selectedIndex;render()
+ })
+ async function loadExits(snapshot){
+   snapshot.pending=true;q('progress').hidden=false
+   const data=await read({focus:'review',returns14:1,line:'arriendo'})
+   if(snapshot!==report)return
+   const exits=data?.withdrawals?.[op]?.replacement
+   snapshot.pending=false;snapshot.done=true;q('progress').hidden=true
+   if(exits&&data.end===snapshot.base.end){
+     snapshot.unplaced=0
+     for(const [z,r] of Object.entries(exits)){
+       const v=snapshot.at(z)
+       if(!v){snapshot.unplaced+=r.retiro+r.comercial+r.ambas;continue}
+       v.exits??=Array(12).fill(0)
+       r.months.forEach((n,i)=>v.exits[i]+=n)
+       v.overlap=(v.overlap||0)+r.ambas
+     }
+     snapshot.ok=true
+   }
+   render()
  }
  function render(){
-   buttons();if(!report)return
+   buttons();q('[data-options]').hidden=mode<4
+   controls.forEach((el,i)=>{if(i===1)el.value=settings14[op][i];else el.selectedIndex=settings14[op][i]})
+   controls[2].parentElement.hidden=mode!==5
+   if(!report)return
    const {base,cut,rates,groups,loading,demand,stock,closed,excluded}=report
    const salesHold=op==='venta'&&(!closed?.rows?.length||closed?.stats?.pending||closed?.stats?.unsigned)
    const validDeals=closed?.complete&&!salesHold
+   if(mode>=4&&!loading&&!report.done&&!report.pending)loadExits(report)
    const filter=q('select').value,query=norm(q('input').value)
    const rows=[...groups.values()].map(v=>({...v,...projection14(v.base,v.counts,rates)}))
     .filter(v=>v.k.includes(query)&&(!filter||(filter==='five'?five.includes(v.k):filter==='gap'?v.gap:filter==='validate'?demand?.rows&&v.gap&&!v.requests:filter==='signal'?demand?.rows&&v.gap&&v.requests:!v.lead)))
@@ -85,6 +114,11 @@ function territorio14({firms,aliases,unresolved,norm}){
    if(!loading&&salesHold){
      const s=closed?.stats||{}
      add(out,'p','Ventas propias pendientes de conciliación · Confirmadas '+(s.confirmed??'S/D')+' · Sin confirmar '+(s.unsigned??'S/D')+' · Por conciliar '+(s.pending??'S/D')+' · Terceros excluidos '+(s.outside??'S/D')+'.','warn')
+   }
+   if(mode>=4){
+     if(loading||report.pending){add(out,'p','Conciliando demanda, retiros y salidas comerciales por inmueble…');return}
+     if(!report.ok){add(out,'p','Reposición pendiente. Pulse Actualizar para reintentar.');return}
+     return capture14({rows,groups,op,year,rates,demand,validDeals,base,money,settings:settings14[op],unplaced:report.unplaced,add,out,mode,norm,aliases})
    }
    add(out,'p',[
     'Hasta 30 referencias externas +'+rates.small+' %, de 31 a 100 +'+rates.medium+' %, más de 100 +'+rates.large+' %. La meta cubre todas las firmas observadas. ★ Cinco barrios en seguimiento.',

@@ -42,5 +42,6 @@ $urls4=["https://www.araujoysegovia.com/consignar/arriendo/cartagena/","https://
 </section>
 <script>
 <?php readfile(__DIR__.'/territorio14.js'); ?>
+<?php readfile(__DIR__.'/captaciones14.js'); ?>
 <?php readfile(__DIR__.'/competencia41.js'); ?>
 </script>

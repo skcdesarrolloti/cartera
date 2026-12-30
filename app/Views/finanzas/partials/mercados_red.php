@@ -58,6 +58,13 @@ $redTabs=['Generalidades','Actores y segmentos','Cobertura e influencia geográf
 </div>
 <div data-panel hidden>
 <h3>5.9 Referidos y oportunidades</h3>
+<div class="box" data-campaign14 hidden>
+<b></b>
+<p>Mercadeo confirma con Comercial qué perfil falta en 3.2. Seleccione en 5.4 los actores con propiedad, residencia, administración, trabajo o influencia demostrada en el sector. Compruebe su permiso y canal en 5.3. Una afiliación por sí sola no autoriza el contacto.</p>
+<p>Invite al aliado a compartir una estimación orientativa de canon o precio con el propietario interesado. El propietario inicia el contacto. Registre campaña, actor, barrio solicitado y referencia en Comercial. Reconozca una sola captación por inmueble y línea al quedar cotizable. Revise cada mes presentaciones, captaciones, colocaciones y costo en Acciones de Mercadeo.</p>
+<label>Zona de influencia verificada, si es distinta del barrio objetivo <input type="text" maxlength="100" placeholder="Barrio donde actúa el aliado"></label>
+<button type="button">Preparar segmento en 5.4</button>
+</div>
 <p>El aliado recomienda a SuCasa. La persona recomendada ofrece un inmueble o busca arrendar o comprar. El consultor atiende la solicitud.</p>
 <nav aria-label="Análisis de referidos">
 <?php foreach(['Resultados','Aliados y recurrencia','Inmuebles y negocios','Cómo fortalecer la relación'] as $i59=>$name59): ?>

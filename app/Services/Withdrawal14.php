@@ -40,7 +40,7 @@ final class Withdrawal14
     }
     public static function build(array $events,array $details,array $deals,array $stock,int $year,string $end):array
     {
-        $groups=[];
+        $groups=$exits=[];
         foreach($events as $ref=>$list){
             $void=[];$withdraw=[];$lastBack=$lastDeal='';$entry=null;
             foreach($list as [$day,$kind,$op,$cycle])if($day<=$end&&$kind==='anulada')$void[$cycle]=true;
@@ -59,6 +59,9 @@ final class Withdrawal14
             if(!$withdraw)continue;
             $day=max(array_keys($withdraw));
             $op=$withdraw[$day];
+            foreach(in_array($op,['mixta','mixto','arriendo/venta','arriendo o venta'],true)?['arriendo','venta']:[$op] as $line){
+                if(in_array($line,['arriendo','venta'],true))$exits[$line][$ref]=[$day,'retiro',$details[$ref][$day]['actual']['barrio']??''];
+            }
             $unit=$stock[$ref]??[];
             $info=$details[$ref][$day]??[];
             $now=$info['actual']??[];
@@ -103,7 +106,20 @@ final class Withdrawal14
                 $g['list'][$zone][]=[$code&&ctype_digit((string)$code)?$code:'Sin código',$unit['tipo']??'Sin tipo',$op,$day,is_numeric($v)&&$v>0?$v:null,$tasks];
             }
         }
-        foreach($stock as $unit){
+        foreach($stock as $ref=>$unit){
+            // Última salida comercial del 3.2.4. Una referencia solo exige una reposición por línea.
+            $last='';
+            foreach($unit['intervalos']??[] as $span){
+                $date=substr($span['fin']??'',0,10);
+                $kind=$span['motivo_fin']??'';
+                if(!in_array($kind,['Arrendado','Vendido'],true)||!empty($span['fin_desconocido'])||$date<"$year-01-01"||$date>$end||$date<=$last)continue;
+                $last=$date;
+                $operation=$kind==='Arrendado'?'arriendo':'venta';
+            }
+            if($last!==''){
+                $old=$exits[$operation][$ref]??null;
+                $exits[$operation][$ref]=[max($last,$old[0]??''),$old?'ambas':'comercial',$old[2]??''];
+            }
             if(($unit['situacion_al_corte']??'')!=='disponible')continue;
             $name=trim($unit['barrio']??'')?:'Sin barrio';
             $mode=$unit['modalidad']??'';
@@ -111,6 +127,14 @@ final class Withdrawal14
             if(in_array($mode,['arriendo','mixta'],true)&&empty($unit['contrato_al_corte']))$lines[]='arriendo';
             if(in_array($mode,['venta','mixta'],true))$lines[]='venta';
             if($lines)foreach([...$lines,'total'] as $line)$groups[$line]['stock'][$name]=($groups[$line]['stock'][$name]??0)+1;
+        }
+        foreach($exits as $line=>$items)foreach($items as $ref=>[$date,$kind,$zone]){
+            $name=trim($stock[$ref]['barrio']??$zone)?:'Sin barrio';
+            $month=(int)substr($date,5,2)-1;
+            if($month<0||$month>11)continue;
+            $groups[$line]['replacement'][$name]??=['months'=>array_fill(0,12,0),'retiro'=>0,'comercial'=>0,'ambas'=>0];
+            $groups[$line]['replacement'][$name]['months'][$month]++;
+            $groups[$line]['replacement'][$name][$kind]++;
         }
         foreach($groups as &$group){
             foreach(['motivos','estados','barrios','cobertura'] as $k)if(isset($group[$k]))arsort($group[$k]);

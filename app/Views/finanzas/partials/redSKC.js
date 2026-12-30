@@ -116,6 +116,20 @@ for(const a of all('[data-network-source]'))a.addEventListener('networkReport',e
  draw()
 })
 const profile=new URL(location.href).searchParams
+if(profile.get('zone14')&&/^[1-9]\d{0,5}$/.test(profile.get('quota14'))){
+ const zone=profile.get('zone14').slice(0,100),campaign=q('[data-campaign14]')
+ campaign.hidden=false
+ campaign.querySelector('b').textContent='Plan 1.4 · '+topic+' · '+zone+' · '+profile.get('quota14')+' captaciones anuales por referidos · Borrador'
+ campaign.querySelector('button').onclick=()=>{
+   const influence=campaign.querySelector('input').value.trim()||zone
+   form.reset()
+   fields.Finalidad.value='Solicitar referidos'
+   if(![...fields.Barrio.options].some(o=>o.value===influence))fields.Barrio.add(new Option(influence,influence))
+   fields.Barrio.value=influence
+   document.querySelector('[data-rel5="4"]').click()
+   preview()
+ }
+}
 if(profile.get('zone32')&&profile.get('type32')){
  const level=profile.get('level32')||'',purpose=level.toLowerCase()==='comercial'?'Comercio':''
  for(const [k,value] of Object.entries({'Finalidad':'Captar',Barrio:profile.get('zone32'),Tipo:profile.get('type32'),Estrato:/^[1-6]$/.test(level)?level:'',Destinación:purpose,[topic==='Venta'?'Precio en millones COP':'Canon en millones COP']:profile.get('price32')})){

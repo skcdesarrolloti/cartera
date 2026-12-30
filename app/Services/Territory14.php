@@ -13,13 +13,14 @@ final class Territory14
         $raw=AdvisorReview::readSeries(['stock'=>['route'=>'reportes/oferta/cobertura','desde'=>"$year-01-01",'fecha_corte'=>$end,'incluir_inmuebles'=>1]]);
         $units=$raw['stock']['inmuebles']??[];
         if(!$units)return [];
-        $links=null;
+        $links=$club=null;
         try{
-            $data=AdvisorReview::readSeries(['Captacion'=>$query['Captacion']]);
+            $data=AdvisorReview::readSeries(['Captacion'=>$query['Captacion'],'club'=>MarketRefresh::queries('red',$year,0,$end,false)['club']]);
+            $club=MarketNetwork::summary('club',$data['club']??[])['barrios']??null;
             $report=MarketRefresh::project('origenes','Captacion',$data['Captacion']??[],0,$year);
             $links=$report['links59']??null;
         }catch(\Throwable){}
-        return ['end'=>$end]+self::group($units,$links);
+        return ['end'=>$end,'club'=>$club]+self::group($units,$links);
     }
 
     public static function group(array $units,?array $links):array
