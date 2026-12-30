@@ -940,6 +940,16 @@ final class AdvisorReviewController
             return;
         }
         if($growthOnly){
+            if($r->query('focus')==='review'&&$r->query('returns14')==='1'){
+                header('Cache-Control: private, no-store');
+                header('Content-Type: application/json; charset=utf-8');
+                ReportReadSteps::begin($area,true);
+                try{$result14=\App\Services\Returns14::load($year);}
+                catch(\Throwable $error){$result14=['error'=>'Historial incompleto. No se suman páginas parciales.'];}
+                ReportReadSteps::finish();
+                echo json_encode($result14,JSON_INVALID_UTF8_SUBSTITUTE);
+                return;
+            }
             $reviewOnly=$r->query('focus')==='review';
             $budgetScope=in_array($r->query('scope'),['arriendo','venta'],true)?$r->query('scope'):'total';
             $cut=StrategicObjectivesService::closedMonth($year);
