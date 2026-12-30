@@ -847,6 +847,41 @@
    [["En Bocagrande explica la distribución del espacio abierto.","Aclarar la disposición de los ambientes con fotos ordenadas.","https://ogpropiedades.inmo.co/apartamento-alquiler-bocagrande-cartagena-de-indias/10004841"],["En Centro detalla la composición del edificio y la administración.","Explicar cómo funciona la copropiedad con información verificable.","https://ogpropiedades.inmo.co/apartamento-venta-centro-cartagena-de-indias/6160696"]],
    [["En Los Alpes el importe de la cabecera difiere del canon en la descripción de Ciencuadras.","Revisar diferencias y conceptos incluidos antes de publicar.","https://www.ciencuadras.com/inmueble/apartamento-en-arriendo-en-los-alpes-cartagena-3405215"],["En Ciencuadras describe mobiliario, iluminación y administración aproximada.","Distinguir valores estimados de cuotas confirmadas.","https://www.ciencuadras.com/inmueble/apartamento-en-venta-en-cartagena-cartagena-3596233"]]
  ]
+// Corte manual. Índice de la firma, perfil, seguidores visibles, piezas del período,
+// última fecha visible, enfoque y dos ejemplos con sus me gusta al momento de revisión.
+ const instagram454=[
+ [-1,'scinmobiliaria','1.814',0,'12/11/26','Oferta general y administración para propietarios. Ejemplos anteriores al período.',['p/DfpOI8Rikcg',6],['p/DfnnINZETV0',5]],
+ [1,'arenasinmobiliaria','≈35.600',12,'28/12/26','Cuenta regional. Reels de marca y temporada. Incluye otras ciudades.',['reel/DhgPkHFs_VZ',37],['reel/DhVXje1MjMU',45]],
+ [5,'araujoysegovia','9.947',12,'29/12/26','Costo de tener un inmueble vacío y video del entorno de Cartagena.',['p/DhjB6V6mcOG',10],['reel/DhgRZPeB5TN',4]],
+ [2,'inmobiliariacartagena','7.207',12,'29/12/26','Orientación al comprador y apartamento en venta en La Boquilla.',['p/DhiWWNRP2SP',3],['p/DhgueTBjeFk',3]],
+ [6,'byginmobiliarios','803',10,'28/12/26','Apartamentos en venta con área, sector y atributos destacados.',['p/DhgCtsVH8WC',2],['p/DhTKvMzh4PG',2]],
+ [4,'velezpalomino','≈12.600',6,'28/12/26','Ventas identificadas por edificio y sector. Comentarios visibles.',['p/DhfypqnEVHJ',1],['p/DhG_svEkQt5',5]],
+ [10,'habitarcaribeinmobiliaria','5.590',3,'06/12/26','Venta por proyecto y palabra clave para pedir información por mensaje.',['p/Dgm5f80jJZs',7],['p/DghnSuLDQBg',10]],
+ [14,'ogrealtypartners','3.324',1,'24/12/26','Saludo de temporada. El segundo ejemplo es de noviembre y trata de inversión.',['reel/DhWcbFHim6D',2],['reel/Df8ZbBOiU6L',4]],
+ [13,'inmobustamante','434',0,'31/12/25','Perfil de empresa familiar. Sin muestra reciente para evaluar interacción.'],
+ [12,'cartagenainmuebles','320',0,'25/07/25','Perfil orientado a compra, venta e inversión.'],
+ [0,'asesorar_inmobiliaria','1.084',0,'31/12/24','Perfil de arriendos, ventas, avalúos y proyectos.'],
+ [3,'inmobiliariasegreramutis','1.410',0,'04/09/24','Destacados de ventas, servicios, avalúos y proyectos.'],
+ [9,null,null,null,null,'El enlace a Instagram del sitio de la firma figuraba como no disponible.'],
+ [7,null,null,null,null,'Pendiente confirmar el perfil oficial de Cartagena.'],
+ [8,null,null,null,null,'El perfil encontrado en directorio no estaba disponible. Validar identidad.'],
+ [11,null,null,null,null,'Pendiente validar el perfil de la inmobiliaria local.'],
+ [15,null,null,null,null,'Confirmar el nombre de la cuenta para evitar homónimos.']
+ ]
+ function render454(){
+   const body=el('ig454')
+   body.replaceChildren()
+   for(const [id,user,followers,n,last,note,...posts] of instagram454){
+     if(el('filter454').value==='active'&&id!==-1&&!n)continue
+     if(el('filter454').value==='pending'&&user)continue
+     const source='https://www.instagram.com/'+user+'/'
+     const name=id===-1?'SuCasa':firms[id]
+     const linked=document.createElement('span')
+     for(const [slug,likes] of posts)linked.append(outbound(likes+' ♥',source+slug+'/'))
+     row(body,[user?outbound(name,source):name,followers||'N/D',n===null?'N/D':n?('≥ '+n):'0 visibles',last||'—',note,posts.length?linked:'N/D'])
+   }
+ }
+ el('filter454').onchange=render454
  let view45=0
  function promotion45(){
    el('promotion45').hidden=tab!==9
@@ -854,6 +889,12 @@
    nav41('tabs45').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===view45)))
    el('compare45').hidden=view45!==1
    el('trial45').hidden=view45!==2
+   el('social454').hidden=view45!==3
+   if(view45===3){
+     render454()
+     el('focus454').textContent=op?'Ventas · Probar títulos con barrio, área y precio, y una palabra clave por proyecto. En diciembre, 56 vistas por video de venta identificado.':'Arriendos · Probar recorridos con canon total y sector. Para captar, explicar al propietario el costo de tener el inmueble vacío. En diciembre, 76,5 vistas por video de arriendo identificado.'
+     el('focus454').textContent+=' Promedios de YouTube del 1 al 29. La tabla de Instagram incluye ambas operaciones.'
+   }
    for(const child of el('trial45').querySelectorAll('[data-mode]'))child.hidden=Number(child.dataset.mode)!==op
    if(view45!==1)return
    const body=el('sample45')
@@ -872,7 +913,7 @@
    2:['¿Quién tiene mayor presencia en cada barrio?','La base incluye todas las firmas del barrio. La participación y el precio por m² corresponden a la firma de la fila. Si dos empatan, compare sus fichas por separado.'],
    3:['¿Cuánto se pide por m² en inmuebles similares?','La fila muestra la mediana de los precios por m² anunciados. Abra Ver inmuebles y elija un rango para comparar tamaños similares. Revise si el área es de terreno o construida y si el precio incluye administración. Un precio publicado puede diferir del cierre.'],
    4:['Rotación visible mide cómo cambia la oferta publicada entre cortes.','Elija una firma y compare su participación mensual. Pasar del 12 % al 9 % equivale a perder 3 puntos porcentuales. Revise códigos entre cortes similares. Una baja puede deberse a retiros o a menor cobertura. Con un corte no se puede estimar permanencia ni confirmar negocios.'],
-   9:['¿Cómo presenta la competencia sus inmuebles y qué puede probar SuCasa?','El corte mide barrio, precio y área. La revisión cualitativa compara ejemplos publicados y las pruebas proponen cómo medir mejoras en SuCasa. Abra las fichas y contraste fotos, video y descripción en la fuente. Aquí no se miden inversión, alcance, contactos ni ventas.'],
+   9:['¿Cómo presenta la competencia sus inmuebles y qué puede probar SuCasa?','El corte mide barrio, precio y área. La revisión cualitativa compara ejemplos publicados y las pruebas proponen cómo medir mejoras en SuCasa. Abra las fichas y contraste fotos, video y descripción en la fuente. En Redes sociales consulte la muestra pública y los datos internos de SuCasa. La exposición por sí sola no demuestra ventas.'],
    10:['¿Qué ofrece cada firma para que un propietario le confíe su inmueble?','Use esta guía para comparar servicios y condiciones comerciales. Todavía no hay una base verificada por firma ni un formulario para guardar la comparación.'],
    11:['¿Cómo convertir una necesidad descubierta en una gestión de captación?','Parta del perfil priorizado y confirme su vigencia. Una publicación externa es una pista. Para ofrecerla hay que validar la autorización correspondiente.'],
    13:['¿Qué perfiles atender primero esta semana?','El cupo semanal limita los perfiles seleccionados. Abra el cálculo y contraste las fichas con la necesidad antes de asignar gestiones. Un perfil puede requerir varios inmuebles.'],

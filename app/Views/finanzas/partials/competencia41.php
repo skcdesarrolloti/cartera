@@ -58,6 +58,13 @@
 #panel41 #sample45 td{min-width:100px}
 #panel41 #compare45 label{max-width:360px}
 #panel41 #trial45{padding:10px 15px;background:#f6fafb}
+#panel41 #social454 th,#panel41 #social454 td{text-align:left;white-space:normal;vertical-align:top}
+#panel41 #social454 th{background:#edf5f8;z-index:1}
+#panel41 #social454 a{color:#075e84;text-decoration:underline}
+#panel41 #ig454 a{display:inline-block;margin:3px 9px 3px 0}
+#panel41 #social454 label{max-width:390px}
+#panel41 #social454 details{margin:10px 0}
+#panel41 #focus454{padding:10px;background:#edf7f7;border-left:3px solid #008479}
 </style>
 <div id="panel41">
 <div class="bar41" id="modules47">
@@ -90,6 +97,32 @@
 <button type="button">4.5.1 Calidad del anuncio</button>
 <button type="button">4.5.2 Prácticas de las 16 firmas</button>
 <button type="button">4.5.3 Qué probar en SuCasa</button>
+<button type="button">4.5.4 Redes sociales</button>
+</div>
+<div id="social454" hidden>
+<p><b>Instagram · 30 de noviembre al 29 de diciembre de 2026.</b> De 16 firmas revisadas, 11 perfiles identificados, 7 con actividad visible en el período y 5 por validar. SuCasa se presenta aparte como referencia.</p>
+<details><summary>Cómo interpretar la frecuencia y la interacción</summary>
+<p>Corte manual del 29/12/2026, independiente de los filtros de inventario. Seguidores de toda la cuenta, incluidas otras ciudades. Se revisaron las fechas de las 12 piezas visibles de cada perfil identificado. ≥ indica un mínimo en 30 días. Cero visibles significa que ninguna de las 12 cayó en el período. Pueden faltar historias, publicaciones no visibles o una cuenta alternativa.</p>
+<p>Cada enlace ♥ muestra los me gusta públicos de una pieza al consultar. Se tomaron las dos más recientes visibles de las firmas activas y de SuCasa, incluso si la segunda o ambas eran anteriores. Son acumulados con distinta antigüedad. N/D significa sin dato comparable. No se suman comentarios, compartidos o guardados a estos conteos. No permiten inferir negocios ni comparar tasas de interacción con el Dashboard.</p>
+</details>
+<details><summary>SuCasa · Cuatro redes y resultados por operación</summary>
+<p>Fuente · <a href="https://sucasainmobiliaria.com.co/dashboard-comercial/public/index.php?tab=redes_sociales" target="_blank" rel="noopener noreferrer">Dashboard Comercial, Redes sociales</a>. Lectura al 29/12/2026. La audiencia corresponde a cada cuenta completa. Los seguidores de varias redes pueden coincidir.</p>
+<div class="grid41"><table><thead><tr><th>Red</th><th>Seguidores o suscriptores</th><th>Piezas en 30 días</th><th>Interacciones en 30 días</th><th>Otras señales</th></tr></thead>
+<tbody>
+<tr><td>Instagram</td><td>1.814</td><td>0</td><td>0</td><td>99 visitas al perfil y 20 clics al sitio. Alcance del período sin confirmar.</td></tr>
+<tr><td>Facebook</td><td>1.998</td><td>0</td><td>0</td><td>449 visualizaciones y 71 visitas al perfil.</td></tr>
+<tr><td>YouTube</td><td>162</td><td>31</td><td>14</td><td>2.470 vistas del canal, 40,6 % menos que en los 30 días anteriores.</td></tr>
+<tr><td>TikTok</td><td>454</td><td>N/D</td><td>N/D</td><td>Último dato del 23/09/2026. Confirmar cobertura antes de comparar.</td></tr>
+</tbody></table></div>
+<p>Del 1 al 29 de diciembre se clasificaron por título los 28 videos de YouTube de ese mes. Arriendos sumó 11 videos y 841 vistas, ventas 15 y 840. Dos títulos sin operación explícita sumaron 151 vistas. Los tres videos de noviembre y las vistas de contenido anterior quedan fuera de este desglose.</p>
+</details>
+<div class="bar41"><label>Perfiles de Instagram<select id="filter454"><option value="all">SuCasa y las 16 firmas</option><option value="active">SuCasa y firmas con actividad visible</option><option value="pending">Perfiles por validar</option></select></label></div>
+<p id="focus454"></p>
+<div class="grid41"><table><thead><tr><th>Perfil</th><th>Seguidores</th><th>Piezas en 30 días</th><th>Última visible</th><th>Contenido o alcance</th><th>Me gusta por ejemplo</th></tr></thead><tbody id="ig454"></tbody></table></div>
+<details><summary>Cómo evaluar el piloto en Acciones de Mercadeo</summary>
+<p>Durante cuatro semanas, probar en Instagram y Facebook dos recorridos semanales, uno de cada operación, y una pieza para propietarios. Reutilizar videos publicados en YouTube con autorización y vigencia confirmadas. Identificar cada enlace con canal, campaña, operación y código mediante el generador UTM. Registrar por separado las respuestas por mensaje.</p>
+<p>Comparar contactos únicos calificados, visitas realizadas y captaciones por pieza con trazabilidad. Revisar los cierres después en Comercial. Para seguimiento de la competencia repetir el muestreo mensual y medir cada pieza a igual edad cuando sea posible.</p>
+</details>
 </div>
 <div id="compare45" hidden>
 <p><b>Revisión del 29/12/2026.</b> Ejemplos públicos por operación, independientes del corte de inventario. Las páginas pueden cambiar. Una función del portal puede estar disponible para varias firmas. Esta muestra no establece quién vende o arrienda más.</p>
