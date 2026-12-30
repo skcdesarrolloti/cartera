@@ -18,7 +18,7 @@
 <script>
 ;(()=>{
  const root=document.getElementById('area59'),select=root.querySelector('select'),status=root.querySelector('[role=status]'),out=root.querySelector('[data-evidence]')
- const routes=<?= json_encode(json_decode(file_get_contents(dirname(__DIR__,3).'/Data/facade_routes.json'),true)['routes'],JSON_HEX_TAG|JSON_UNESCAPED_UNICODE) ?>
+ const routes=<?= json_encode(json_decode(file_get_contents(dirname(__DIR__,3).'/Data/facade_routes.json'),true)['routes'],JSON_HEX_TAG|JSON_UNESCAPED_UNICODE) ?>;
  const key=s=>s.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\s]/g,'')
  const params=new URLSearchParams(location.search),goal=(params.get('zone14')||'Manga').slice(0,100)
  const y=<?= (int)$year ?>,base=Math.min(y,<?= (int)(new DateTimeImmutable('today',new DateTimeZone('America/Bogota')))->format('Y') ?>)
