@@ -891,9 +891,11 @@ final class AdvisorReviewController
                     :Review::readSeries(['slots'=>['route'=>'reportes/portales/cupos','rol'=>'gerencia']]);
             }
             catch(\Throwable){error_log('Indicadores de Promoción pendientes');}
-            if($reviewOnly&&$cut&&$m<=$cut){
+            if($reviewOnly){
                 try{$company14=\App\Services\CompanyResults14::load($year,$m,$cut,$marketData['growth']??[]);}
                 catch(\Throwable){error_log('Comparativo de empresa pendiente de conciliación');}
+            }
+            if($reviewOnly&&$cut&&$m<=$cut){
                 if($year<2027){
                     try{
                         $actualChannels=\App\Services\MarketChannelPlan::traffic($marketData['growth']['trafficRows']??[],$year,$cut);

@@ -9,7 +9,10 @@ final class CompanyResults14
 
     public static function load(int $year,int $month,int $cut,array $growth):array
     {
-        if(!$cut||$month>$cut)return [];
+        if(!$cut||$month>$cut){
+            $plan=$growth['budgets']??AdvisorReview::readSeries(['plan'=>['route'=>'presupuestos/list','year'=>$year,'sin_cache'=>1]])['plan']['presupuestos']??[];
+            return [$year=>self::build(['plan'=>['presupuestos'=>$plan]],$year,$month,0)];
+        }
         $out=[];
         foreach([$year-1,$year] as $y){
             $q=[];
@@ -37,15 +40,16 @@ final class CompanyResults14
                     $data+=AdvisorReview::readSeries(array_map(static fn($query)=>['sin_cache'=>1]+$query,$retry));
             }
             if($reuse)$data['plan']['presupuestos']=$growth['budgets'];
-            $out[$y]=self::build($data,$y,$month,$cut,$reuse?$growth['rows']:[]);
+            $out[$y]=self::build($data,$y,$month,$cut,$reuse?$growth['monthlyResults']:[]);
         }
         return $out;
     }
 
     public static function build(array $data,int $year,int $month,int $cut,array $reuse=[]):array
     {
-        $period=$month?[$month]:range(1,$cut);
+        $period=$month?[$month]:($cut?range(1,$cut):[]);
         $sum=static function(array $series)use($period){
+            if(!$period)return null;
             $total=0;
             foreach($period as $n){
                 if(!isset($series[$n]))return null;
@@ -60,7 +64,7 @@ final class CompanyResults14
             $k=(int)$r['id_tipo'];
             if($k<19||!isset(self::LABELS[$k])||($r['area']??'')!=='Ventas'||(int)$r['year']!==$year)continue;
             if($r['tipo_valor']!==($k===26?'valor':'cantidad'))continue;
-            $v=$r[$k===26?'amount':'cantidad']??null;
+            $v=$r[$k===26?'amount':'cantidad']??$r['value']??null;
             $n=(int)$r['month'];
             $id=(int)$r['id_empleado'];
             if(isset($people[$k][$n][$id]))throw new \RuntimeException('Meta de ventas repetida');
@@ -72,13 +76,15 @@ final class CompanyResults14
         foreach(self::LABELS as $k=>$label){
             $plan=$sum(array_map(static fn($r)=>$r[$k]??null,$goals));
             $actual=null;
-            if(isset($reuse[$k]))$actual=$reuse[$k]['actual']??null;
-            elseif(in_array($k,[3,5,9],true))$actual=$sum(array_map(static fn($r)=>$r[$k]??null,$monthly));
+            if(in_array($k,[3,5,9],true)){
+                $series=array_map(static fn($r)=>$r[$k]??null,$reuse?:$monthly);
+                $actual=$cut?$sum($series):null;
+            }
             else{
                 $series=[];
                 foreach($data[$k]['items']??[] as $item){
                     $n=(int)$item['month'];
-                    if(!in_array($n,$period,true)||!is_numeric($item['ejecutado']??null))continue;
+                    if($n<1||$n>$cut||!is_numeric($item['ejecutado']??null))continue;
                     if(isset($series[$n]))throw new \RuntimeException('Mes repetido');
                     $v=(float)$item['ejecutado'];
                     if(in_array($k,[19,21],true)&&$v>0){
@@ -91,6 +97,9 @@ final class CompanyResults14
                 $actual=$sum($series);
             }
             $rows[$k]=compact('actual','plan');
+            for($i=1;$i<=12;$i++){
+                $rows['months'][$i][$k]=['plan'=>$goals[$i][$k]??null,'actual'=>$i<=$cut?($series[$i]??null):null];
+            }
         }
         $seen=[];
         $sales=SalesHistory322::extract($data['sales']??[],$year,$month?:$cut,$seen);
@@ -107,6 +116,7 @@ final class CompanyResults14
             if(is_numeric($n)&&in_array(mb_strtolower($filter['tipo_captacion']??''),['recaptación','recaptacion'],true)
                 &&($filter['categoria']??'')===$category&&$mode!=='mixed'){
                 $rows[$mode==='rent'?7:23]['actual']??=(int)$n;
+                    if($month&&$month<=$cut)$rows['months'][$month][$mode==='rent'?7:23]['actual']??=(int)$n;
             }
         }
         return $rows;

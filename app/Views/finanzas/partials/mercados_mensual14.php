@@ -1,0 +1,41 @@
+<?php
+$monthly14=$company14[$year]['months']??[];
+$limit14=$m?min($cut,$m):$cut;
+$total14=static function($key,$field,$end)use($monthly14){
+    if(!$end)return null;
+    $sum=0;
+    for($i=1;$i<=$end;$i++){
+        $v=$monthly14[$i][$key][$field]??null;
+        if($v===null)return null;
+        $sum+=$v;
+    }
+    return $sum;
+};
+?>
+<h3>Control mensual · Presupuesto y ejecución <?= (int)$year ?></h3>
+<?php if(!$monthly14): ?>
+<p class="warn">No se pudo cargar el presupuesto. Actualice el informe.</p>
+<?php else: ?>
+<p><?= $limit14?'Acumulado de enero a '.mb_strtolower($months[$limit14]).'.':'Aún no hay meses cerrados.' ?> Cada celda muestra <b>presupuesto / ejecución</b>. El porcentaje compara la ejecución con el presupuesto y la brecha indica cuánto falta o sobra.</p>
+<small>El guion indica dato pendiente. Los meses abiertos conservan su presupuesto y quedan fuera del cumplimiento. Los totales requieren todos los meses del período.</small>
+<?php foreach(['Arriendos'=>[3,5,7,9],'Ventas'=>[19,21,23,25,26]] as $line14=>$keys14): ?>
+<h3><?= $line14 ?></h3>
+<div class="scroll"><table class="growth-board"><thead><tr><th>Mes</th>
+<?php foreach($keys14 as $key14): ?><th><?= $h([25=>'Negocios registrados',26=>'Ventas (COP)'][$key14]??\App\Services\CompanyResults14::LABELS[$key14]) ?></th><?php endforeach ?>
+</tr></thead><tbody>
+<?php foreach(array_merge($m?[$m]:range(1,12),$limit14?[0,13]:[13]) as $i14):
+$annual14=$i14===13;
+$closed14=!$annual14&&$i14<=$cut; ?>
+<tr <?= !$i14||$annual14?'style="background:#eaf4f6;font-weight:600"':'' ?>><td><?= $annual14?'Presupuesto anual':($i14?$h($months[$i14]):'Acumulado al corte') ?><?= $i14&&!$closed14&&!$annual14?'<small>Por cerrar</small>':'' ?></td>
+<?php foreach($keys14 as $key14):
+$p14=$annual14?$total14($key14,'plan',12):($i14?$monthly14[$i14][$key14]['plan']:$total14($key14,'plan',$limit14));
+$a14=$i14?($monthly14[$i14][$key14]['actual']??null):$total14($key14,'actual',$limit14); ?>
+<td><?= $fmtGoal($p14) ?><?php if(!$annual14): ?> / <b><?= $fmtGoal($a14) ?></b>
+<?php if(isset($a14)&&$p14>0): ?>
+<small><span class="growth-state <?= $a14>=$p14?'ok':'attention' ?>"><?= number_format(100*$a14/$p14,1,',','.') ?> %</span> <?= $a14==$p14?'Cumplido':(($a14>$p14?'Exceso de ':'Faltan ').$fmtGoal(abs($a14-$p14))) ?></small>
+<?php elseif($closed14): ?><small><?= !isset($p14)?'Sin presupuesto':($p14==0?'Meta en cero':'Sin ejecución informada') ?></small><?php endif; endif ?></td>
+<?php endforeach ?></tr>
+<?php endforeach ?></tbody></table></div>
+<?php endforeach ?>
+<small>Fuente · Presupuesto mensual por empleado, ejecución comercial y entregas. Los negocios registrados se contrastan con los cierres propios. Las ventas de terceros quedan fuera de ese control.</small>
+<?php endif ?>

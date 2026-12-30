@@ -170,7 +170,16 @@ $gap=$kpi['status']===''?max(0,$kpi['target']-$kpi['actual']):null;
 </div>
 <div data-goal-panel="revision-mercadeo">
 <h2>1.4 Resultados de empresa · <?= $h($goalPeriod) ?></h2>
-<?php if(!empty($reviewOnly))require __DIR__.'/mercados_conciliacion14.php'; ?>
+<?php require __DIR__.'/mercados_mensual14.php'; ?>
+<?php if($hasCut): ?>
+<?php if(isset($company14[$year]['own'],$company14[$year][25]['actual'])&&$company14[$year]['own']!=$company14[$year][25]['actual']): ?>
+<p class="warn">Ventas por conciliar. El cumplimiento es provisional. Revise el detalle del comparativo.</p>
+<?php endif ?>
+<details><summary>Comparativo con el año anterior y conciliación de publicaciones</summary>
+<?php require __DIR__.'/mercados_conciliacion14.php'; ?>
+</details>
+<?php endif ?>
+<details><summary>Detalle de canales, propietarios y metas complementarias</summary>
 <h3>Portales y canales digitales · Arriendos · <?= $h($goalPeriod) ?></h3>
 <small>Apoyo a Comercial · Sin puntos adicionales. Las tareas se agrupan por medio registrado. Un estudio o una entrega puede ocurrir después del mes de la tarea.</small>
 <?php
@@ -214,10 +223,10 @@ $state= !isset($item['target'])?(in_array($item['label'],['Oportunidades calific
 <?php if(isset($growth['rows'][9]['target'],$growth['rows'][50]['target'])):?>
 <p>Si se cumple el plan de entregas y se alcanza el máximo de salidas, la cartera crecería en <b><?= $fmtGoal($growth['rows'][9]['target']-$growth['rows'][50]['target']) ?> contratos</b>.</p>
 <?php endif ?>
-<details id="growth-method"><summary>¿Cómo se calcula? · <?= $year ?></summary>
+</details><details id="growth-method"><summary>¿Cómo se calcula? · <?= $year ?></summary>
 <p><b>Valoración.</b> Puntos = peso × resultado ÷ meta, hasta el peso máximo. Sin meta positiva, atribución comprobada o cierre, el indicador queda pendiente. Los puntos pendientes no se reparten.</p>
 <p><b>Promoción.</b> Retoques al día ÷ retoques totales, avisos colocados ÷ deseados y tickets al día ÷ tickets de Arriendo y Venta al último cierre. Se suman las cantidades del grupo vigente antes de dividir. Los umbrales provienen de Compensación → Promoción.</p>
-<p><b>Ejecución.</b> Tareas asignadas y valor de negocios provienen de la ejecución mensual de Arrendamientos. En todo el año se suman los meses cerrados. Un mes sin presupuesto válido impide calificar el acumulado.</p>
+<p><b>Ejecución.</b> Se consulta la ejecución mensual de cada línea. Las entregas provienen del reporte de colocaciones. En todo el año se suman los meses cerrados. Un mes sin presupuesto válido impide calificar el acumulado.</p>
 <?php if($year>=2027):?><p><b>Tareas asignadas.</b> Si falta presupuesto se propone mantener el volumen ejecutado en el mismo período del año anterior por todos los medios. Si solo falta cerrar diciembre, se estima con el promedio de los once meses. Esta referencia no puntúa. Las tareas digitales pueden estar incluidas y no se suman aparte.</p><?php endif ?>
 <p><b>Propietarios.</b> Se usa la propuesta de la matriz para los meses evaluados. Se requiere aceptación de Captación, inmueble identificado y origen comprobado. La primera publicación necesita su propia meta y evidencia.</p>
 <?php if($pilot):?>

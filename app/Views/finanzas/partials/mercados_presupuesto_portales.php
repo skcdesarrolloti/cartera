@@ -17,13 +17,6 @@ $baseline=array_sum($portals['history']??[]);
 $baseMonths=!empty($salesTargets)?reset($salesTargets)['cut']??0:0;
 $multiple=$baseline&&$baseMonths&&$totals['marketing']!==null?$totals['marketing']*$baseMonths/($baseline*($m?1:12)):null;
 $combined=static fn($a,$b)=>isset($a,$b)?$a+$b:null;
-$actions=[
-    ['Rotar portadas de inmuebles sin consultas y medir solicitudes por anuncio a 14 días.','Destacar inmuebles con precio confirmado. Comparar visitas y ofertas por ficha antes de renovar.'],
-    ['Crear páginas por barrio y canon. Contar búsquedas únicas desde formularios y WhatsApp.','Separar compra de arriendo en el formulario. Registrar zona, presupuesto y financiación antes de asignar.'],
-    ['Usar destacados en segmentos con oferta disponible. Medir solicitudes que pasan a estudio.','Reservar ascensos para fichas con consultas y sin visitas. Medir visitas y ofertas por ascenso.'],
-    ['Corregir duplicados y avisos desactualizados. Medir contactos por anuncio visible.','Verificar precio y enlace en cada destino. Atribuir al primer origen comprobado y medir visitas por comprador.'],
-    ['Reactivar con autorización las búsquedas con nueva oferta y medir estudios obtenidos.','Separar Mercado Libre, redes y pauta por campaña. Medir compradores únicos, ofertas y costo por comprador.']
-];
 ?>
 <h3 id="presupuesto-portales" style="scroll-margin-top:var(--bar-height,190px);margin-top:22px">Portales y canales digitales · <?= $h($goalPeriod) ?></h3>
 <details><summary>Seguimiento del 1.3 · 5 pendientes de cierre · Prioridad alta en visitas</summary>
@@ -68,12 +61,6 @@ $buyers=$portals['marketing'][$i]??null;
 <?php if($withSale):?>
 <small>Propuesta según el origen de los tickets de venta. Las ofertas son un avance de los compradores y no se suman como oportunidades.</small>
 <?php endif ?>
-<details><summary>Acciones de Mercadeo por canal · <?= $h($goalPeriod) ?></summary>
-<div class="scroll"><table><thead><tr><th>Canal</th><?php if($withRent):?><th>Arriendos</th><?php endif ?><?php if($withSale):?><th>Ventas</th><?php endif ?></tr></thead>
-<tbody><?php foreach(PortalReview::CHANNELS as $i=>$channel):?>
-<tr><td><?= $h($channel) ?></td><?php if($withRent):?><td class="wrap"><?= $h($actions[$i][0]) ?></td><?php endif ?>
-<?php if($withSale):?><td class="wrap"><?= $h($actions[$i][1]) ?></td><?php endif ?></tr>
-<?php endforeach ?></tbody></table></div></details>
 <?php if($withSale&&$baseline):?>
 <details><summary>¿Alcanzan los cupos y la pauta para Ventas?</summary>
 <p>Fuente · Tickets de venta de enero a <?= $h($months[$baseMonths]??$baseMonths) ?> de <?= $year-1 ?>.

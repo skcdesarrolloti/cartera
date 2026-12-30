@@ -105,6 +105,6 @@ final class MarketGrowth
             $gap=$actual===null||$plan===null?null:($key===50?$plan-$actual:$actual-$plan);
             $rows[$key]=compact('label','target','plan','actual','gap');
         }
-        return ['rows'=>$rows,'scenarios'=>self::scenarios($year)];
+        return ['rows'=>$rows,'monthlyResults'=>$results,'scenarios'=>self::scenarios($year)];
     }
 }
