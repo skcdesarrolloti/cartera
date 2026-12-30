@@ -100,13 +100,35 @@
 <button type="button">4.5.4 Redes sociales</button>
 </div>
 <div id="social454" hidden>
-<details id="commercialBox454"><summary>¿Cuántas búsquedas, captaciones, visitas y negocios registró SuCasa?</summary>
+
+<div class="bar41" id="tabs454" role="group" aria-label="Análisis de redes sociales">
+<button type="button">4.5.4.1 Generalidades</button>
+<button type="button">4.5.4.2 Presencia y crecimiento</button>
+<button type="button">4.5.4.3 Publicaciones e interacción</button>
+<button type="button">4.5.4.4 Contactos y oportunidades</button>
+<button type="button">4.5.4.5 Conversión comercial</button>
+<button type="button">4.5.4.6 Costos y rentabilidad</button>
+<button type="button">4.5.4.7 Calidad del seguimiento</button>
+</div>
+<div role="status"><strong id="title454"></strong>
+<details><summary>Cómo interpretarlo y qué verificar</summary><p id="guide454"></p></details></div>
+<div id="intro454">
+<p>Elija Arriendos o Ventas arriba. Para evaluar un resultado, empiece por las búsquedas y revise cuántas llegaron a negocio. Para conseguir propietarios, examine las captaciones por separado.</p>
+<p>Un interesado puede ver un video en Instagram y escribir por WhatsApp. La red explica el origen si hay evidencia. WhatsApp indica cómo llegó el mensaje. Sin una referencia de campaña y pieza, el cierre solo se puede estudiar por medio.</p>
+<p><span class="light41 l3">Verde</span> señal favorable · <span class="light41 l2">Amarillo</span> revisar · <span class="light41 l1">Rojo</span> retroceso o falta de avance · <span class="light41 l0">Gris</span> falta base. Cada opción explica su criterio. Son señales de diagnóstico, independientes de las metas de Mercadeo.</p>
+<details><summary>Cómo evaluar el piloto en Acciones de Mercadeo</summary>
+<p>Durante cuatro semanas, probar en Instagram y Facebook dos recorridos semanales, uno de cada operación, y una pieza para propietarios. Reutilizar videos publicados en YouTube con autorización y vigencia confirmadas. Identificar cada enlace con canal, campaña, operación y código mediante el generador UTM. Registrar por separado las respuestas por mensaje.</p>
+<p>Comparar contactos únicos calificados, visitas realizadas y captaciones por pieza con trazabilidad. Revisar los cierres después en Comercial. Para seguimiento de la competencia repetir el muestreo mensual y medir cada pieza a igual edad cuando sea posible.</p>
+</details>
+</div>
+<div id="commercialBox454" hidden>
 <div class="bar41"><label>Años comparables<select id="annual454"></select></label><label><input id="other454" type="checkbox"> Ver también otros medios</label><button type="button" id="refresh454">Volver a consultar</button></div>
 <p id="resultNote454" role="status"></p>
-<div class="grid41"><table><thead><tr><th>Medio</th><th>Año</th><th>Búsquedas</th><th>Con primer medio identificado</th><th>Captaciones exclusivas de la línea</th><th>Mixtas</th><th>Visitas registradas</th><th>Búsquedas con negocio</th></tr></thead><tbody id="commercial454"></tbody></table></div>
+
+<div class="grid41"><table><thead id="heading454"></thead><tbody id="commercial454"></tbody></table></div>
 <details><summary>Cómo evitar atribuir un resultado a la red equivocada</summary>
 <p>Se comparan los mismos meses cerrados. El 2.2.3 agrupa las tareas por búsqueda, usa el primer medio conocido o, en su ausencia, la primera tarea del período. Si hay contradicciones, el caso queda por conciliar. Las visitas suman los conteos de esas tareas, no visitas al perfil. Una búsqueda con entrega o venta según el estado comercial cuenta una vez. El año corresponde a las tareas y puede diferir del año de ejecución del negocio.</p>
-<p>Las captaciones cuentan inmuebles nuevos por fecha de publicación y fuente del propietario. Las mixtas son las mismas en ambas líneas. No sumarlas dos veces. Un anuncio de Instagram puede terminar en WhatsApp. Sin vínculo verificable se conserva el medio registrado. Las captaciones no son una etapa de las búsquedas de clientes.</p></details></details>
+<p>Las captaciones cuentan inmuebles nuevos por fecha de publicación y fuente del propietario. Las mixtas son las mismas en ambas líneas. No sumarlas dos veces. Instagram agrupa historias y publicidad de Instagram. Facebook incluye su publicidad. Un anuncio de Instagram puede terminar en WhatsApp. Sin vínculo verificable se conserva el medio registrado. Las captaciones no son una etapa de las búsquedas de clientes.</p></details></div>
 <script type="application/json" id="igHistory454"><?php
 $history454=[];
 foreach(glob(dirname(__DIR__,3).'/Data/social454/????-??-??.json') ?: [] as $file454){
@@ -115,18 +137,20 @@ foreach(glob(dirname(__DIR__,3).'/Data/social454/????-??-??.json') ?: [] as $fil
 }
 echo json_encode($history454,JSON_HEX_TAG|JSON_THROW_ON_ERROR);
 ?></script>
-<details><summary>Histórico de Instagram · SuCasa frente a cada inmobiliaria</summary>
+<div id="presence454" hidden>
 <div class="bar41"><label>Corte mensual<select id="month454"></select></label></div>
 <p id="base454"></p>
-<div class="grid41"><table><thead><tr><th>Cuenta</th><th>Seguidores anteriores</th><th>Seguidores al corte</th><th>Crecimiento</th><th>Frente a SuCasa</th><th>Piezas visibles en 30 días</th></tr></thead><tbody id="growth454"></tbody></table></div>
-<p>Corte manual. El crecimiento es el cambio de seguidores dividido por la cifra anterior. Las cuentas redondeadas dan variaciones aproximadas. Se revisan las últimas 12 piezas visibles. Sin datos de contacto o cierres de otras firmas, solo podemos contrastar audiencia y actividad pública.</p></details>
+<div class="grid41"><table><thead><tr><th>Cuenta</th><th>Seguidores anteriores</th><th>Seguidores al corte</th><th>Crecimiento</th><th>Frente a SuCasa</th><th>Piezas visibles en 30 días</th><th>Tendencia</th></tr></thead><tbody id="growth454"></tbody></table></div>
+<p>Corte manual. El crecimiento es el cambio de seguidores dividido por la cifra anterior. Las cuentas redondeadas dan variaciones aproximadas. Se revisan las últimas 12 piezas visibles. Sin datos de contacto o cierres de otras firmas, solo podemos contrastar audiencia y actividad pública.</p>
 
+</div>
+<div id="posts454" hidden>
 <p><b>Instagram · 30 de noviembre al 29 de diciembre de 2026.</b> De 16 firmas revisadas, 11 perfiles identificados, 7 con actividad visible en el período y 5 por validar. SuCasa se presenta aparte como referencia.</p>
 <details><summary>Cómo interpretar la frecuencia y la interacción</summary>
 <p>Corte manual del 29/12/2026, independiente de los filtros de inventario. Seguidores de toda la cuenta, incluidas otras ciudades. Se revisaron las fechas de las 12 piezas visibles de cada perfil identificado. ≥ indica un mínimo en 30 días. Cero visibles significa que ninguna de las 12 cayó en el período. Pueden faltar historias, publicaciones no visibles o una cuenta alternativa.</p>
 <p>Cada enlace ♥ muestra los me gusta públicos de una pieza al consultar. Se tomaron las dos más recientes visibles de las firmas activas y de SuCasa, incluso si la segunda o ambas eran anteriores. Son acumulados con distinta antigüedad. N/D significa sin dato comparable. No se suman comentarios, compartidos o guardados a estos conteos. No permiten inferir negocios ni comparar tasas de interacción con el Dashboard.</p>
 </details>
-<details><summary>SuCasa · Cuatro redes y resultados por operación</summary>
+<h4>SuCasa · Cuatro redes</h4>
 <p>Fuente · <a href="https://sucasainmobiliaria.com.co/dashboard-comercial/public/index.php?tab=redes_sociales" target="_blank" rel="noopener noreferrer">Dashboard Comercial, Redes sociales</a>. Lectura al 29/12/2026. La audiencia corresponde a cada cuenta completa. Los seguidores de varias redes pueden coincidir.</p>
 <div class="grid41"><table><thead><tr><th>Red</th><th>Seguidores o suscriptores</th><th>Piezas en 30 días</th><th>Interacciones en 30 días</th><th>Otras señales</th></tr></thead>
 <tbody>
@@ -136,14 +160,20 @@ echo json_encode($history454,JSON_HEX_TAG|JSON_THROW_ON_ERROR);
 <tr><td>TikTok</td><td>454</td><td>N/D</td><td>N/D</td><td>Último dato del 23/09/2026. Confirmar cobertura antes de comparar.</td></tr>
 </tbody></table></div>
 <p>Del 1 al 29 de diciembre se clasificaron por título los 28 videos de YouTube de ese mes. Arriendos sumó 11 videos y 841 vistas, ventas 15 y 840. Dos títulos sin operación explícita sumaron 151 vistas. Los tres videos de noviembre y las vistas de contenido anterior quedan fuera de este desglose.</p>
-</details>
 <div class="bar41"><label>Perfiles de Instagram<select id="filter454"><option value="all">SuCasa y las 16 firmas</option><option value="active">SuCasa y firmas con actividad visible</option><option value="pending">Perfiles por validar</option></select></label></div>
 <p id="focus454"></p>
-<div class="grid41"><table><thead><tr><th>Perfil</th><th>Seguidores</th><th>Piezas en 30 días</th><th>Última visible</th><th>Contenido o alcance</th><th>Me gusta por ejemplo</th></tr></thead><tbody id="ig454"></tbody></table></div>
-<details><summary>Cómo evaluar el piloto en Acciones de Mercadeo</summary>
-<p>Durante cuatro semanas, probar en Instagram y Facebook dos recorridos semanales, uno de cada operación, y una pieza para propietarios. Reutilizar videos publicados en YouTube con autorización y vigencia confirmadas. Identificar cada enlace con canal, campaña, operación y código mediante el generador UTM. Registrar por separado las respuestas por mensaje.</p>
-<p>Comparar contactos únicos calificados, visitas realizadas y captaciones por pieza con trazabilidad. Revisar los cierres después en Comercial. Para seguimiento de la competencia repetir el muestreo mensual y medir cada pieza a igual edad cuando sea posible.</p>
-</details>
+<div class="grid41"><table><thead><tr><th>Perfil</th><th>Seguidores</th><th>Piezas en 30 días</th><th>Última visible</th><th>Contenido o alcance</th><th>Me gusta por ejemplo</th><th>Actividad</th></tr></thead><tbody id="ig454"></tbody></table></div>
+</div>
+<div id="cost454" hidden>
+<p><span class="light41 l0">Pendiente de conciliación</span> Costo por contacto, visita y negocio y retorno de la línea · N/D. Faltan el gasto soportado por pieza y sus resultados vinculados.</p>
+<details><summary>Referencia compartida · Dos anuncios de Instagram de 2025</summary>
+<p>Lectura de Meta del 29/12/2026. Sin distribución por operación. Evite cargar este gasto completo a cada línea.</p>
+<div class="grid41"><table><thead><tr><th>Publicación</th><th>Inversión COP</th><th>Clics en enlace</th><th>Costo por clic</th></tr></thead>
+<tbody><tr><td>20 años construyendo…</td><td>$44.867</td><td>203</td><td>$221</td></tr>
+<tr><td>Algo nuevo está por…</td><td>$21.344</td><td>73</td><td>$292</td></tr></tbody>
+<tfoot><tr><th>Total de la muestra</th><td>$66.211</td><td>276</td><td>$240</td></tr></tfoot></table></div>
+<p>El costo medio divide la inversión total por los clics en enlace. Meta muestra también 274 clics generales. Verifique ambas definiciones antes de conciliar con la factura.</p></details>
+</div>
 </div>
 <div id="compare45" hidden>
 <p><b>Revisión del 29/12/2026.</b> Ejemplos públicos por operación, independientes del corte de inventario. Las páginas pueden cambiar. Una función del portal puede estar disponible para varias firmas. Esta muestra no establece quién vende o arrienda más.</p>

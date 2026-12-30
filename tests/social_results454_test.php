@@ -7,4 +7,7 @@ $b=MarketDemandProfile::comparisonVolume($rows,false)['behavior'];
 $r=SocialResults454::counts($b,['Instagram'=>1],['Youtube'=>2]);
 if($r['Instagram']!==[1,1,0,2,1,1]||$r['Facebook']!==[1,0,0,null,0,0]||$r['YouTube'][2]!==2)throw new RuntimeException('conteos');
 if(SocialResults454::counts(null,null,null)['Instagram']!==array_fill(0,6,null))throw new RuntimeException('sin datos');
+$m=['Instagram'=>['first'=>2],'Historia instagram'=>['task'=>1],'Publicidad Instagram'=>['first'=>1],'WhatsApp'=>['first'=>3]];
+$r=SocialResults454::counts(['media'=>$m,'wins'=>[],'socialVisits'=>['Instagram'=>1]],['Publicidad facebook'=>1],[]);
+if($r['Instagram']!==[4,0,0,null,0,3]||$r['Facebook'][1]!==1||$r['WhatsApp'][0]!==3)throw new RuntimeException('familias de medios');
 echo "OK\n";

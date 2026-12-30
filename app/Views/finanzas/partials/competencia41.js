@@ -872,18 +872,39 @@
  const dates454=Object.keys(cuts454).sort().reverse()
  options(el('month454'),dates454.map(d=>[d,date(d)]))
  const number454=v=>v==null?'N/D':fmt(v)
+
+ let socialTab=0,request454=0
+ const lessons454=[
+   ['¿Las publicaciones generan oportunidades para SuCasa?', 'Compare la presencia pública en 4.5.4.2 y 4.5.4.3. En 4.5.4.4 y 4.5.4.5 contraste demanda, propietarios y cierres. Antes de decidir dónde invertir, revise costos y calidad del registro.'],
+   ['¿Nuestra audiencia crece frente a las otras inmobiliarias?', 'Instagram por cuenta completa, compartido entre operaciones. Verde si crece frente al corte anterior, amarillo si permanece igual y rojo si baja. Gris si falta una base positiva comparable. Revise el redondeo antes de interpretar cambios pequeños.'],
+   ['¿Quién publica y qué reacción obtiene?', 'Muestra fija de Instagram. Verde indica actividad visible en 30 días, amarillo ninguna en las piezas revisadas y gris perfil pendiente. Compare contenidos con antigüedad similar. La interacción pública no permite asignar clientes a una operación.'],
+   ['¿Qué medios traen interesados y cuáles aportan inmuebles?', 'Las búsquedas miden solicitudes y las captaciones miden fichas nuevas. Los contactos únicos y oportunidades calificadas por pieza siguen pendientes de Comercial. Verde si hay actividad en ambos frentes, amarillo en uno y rojo en ninguno. Gris si falta información.'],
+   ['¿Cuántas búsquedas llegaron a negocio?', 'Conversión = búsquedas con negocio ÷ búsquedas de la misma fila. Verde con cierres, amarillo con visitas sin cierre, rojo sin visitas ni cierre y gris sin búsquedas o datos suficientes. Revise el volumen y el tiempo de maduración antes de comparar.'],
+   ['¿Cuánto cuesta conseguir un resultado?', 'Divida el gasto conciliado de la pieza por sus contactos, visitas o negocios únicos. Retorno = (margen antes de pauta − gasto) ÷ gasto × 100. Si falta atribución o el divisor es cero, muestre N/D. El precio del inmueble no equivale al ingreso de SuCasa.'],
+   ['¿Podemos identificar el origen de cada búsqueda?', 'Cobertura = búsquedas con un primer medio inequívoco ÷ total de búsquedas. Verde si todas tienen origen, amarillo si solo algunas, rojo si ninguna y gris sin base. Active otros medios para ver Sin dato y Por conciliar. Identificar el medio todavía no identifica la publicación.']
+ ]
+ function light454(i,label){
+   const node=text(label)
+   node.className='light41 l'+i
+   return node
+ }
+ const pending454=()=>light454(0,'Sin base')
+ nav41('tabs454').forEach((btn,i)=>{
+   btn.title=lessons454[i][0]
+   btn.onclick=()=>{socialTab=i;render454()}
+ })
  function history454(){
    const d=el('month454').value,idx=dates454.indexOf(d)
    const older=dates454[idx+1]
    const body=el('growth454')
    body.replaceChildren()
-   const now=cuts454[d],prior=cuts454[older]||{}
+   const now=cuts454[d]||{},prior=cuts454[older]||{}
    const delta=id=>now[id]?.followers!=null&&prior[id]?.followers>0&&now[id].user===prior[id].user?100*(now[id].followers/prior[id].followers-1):null
    const skc=delta(-1)
    el('base454').textContent=older?'Comparación con '+date(older)+' · Diferencia en puntos porcentuales frente a SuCasa.':'Línea base. La variación requiere un corte anterior de la misma cuenta.'
    for(const id of [-1,...firms.keys()]){
      const item=now[id],v=delta(id)
-     row(body,[firms[id]||'SuCasa',number454(prior[id]?.followers),(item?.rounded?'≈ ':'')+number454(item?.followers),v==null?'—':pct(v),v==null||skc==null||id===-1?'—':fmt(Math.round((v-skc)*100)/100)+' pp',number454(item?.visible)])
+     row(body,[firms[id]||'SuCasa',number454(prior[id]?.followers),(item?.rounded?'≈ ':'')+number454(item?.followers),v==null?'—':pct(v),v==null||skc==null||id===-1?'—':fmt(Math.round((v-skc)*100)/100)+' pp',number454(item?.visible),v==null?pending454():v>0?light454(3,"Crece"):v<0?light454(1,"Baja"):light454(2,"Estable")])
    }
  }
  el('month454').onchange=history454
@@ -892,6 +913,16 @@
  const recent454=today454.getFullYear()-(today454.getMonth()===0?1:0)
  options(el('annual454'),Array.from({length:Math.max(1,recent454-2023)},(_,i)=>[recent454-i,(recent454-i-1)+' y '+(recent454-i)]))
  async function results454(){
+   const seq=++request454
+   const columns={
+     3:['Búsquedas','Captaciones solo de la línea','Mixtas','Actividad'],
+     4:['Búsquedas','Visitas registradas','Búsquedas con negocio','Conversión','Avance'],
+     6:['Búsquedas','Primer medio identificado','Por revisar','Cobertura','Registro']
+   }[socialTab]
+   if(!columns)return
+   const head=el('heading454')
+   head.replaceChildren()
+   row(head,['Medio','Año',...columns])
    const year=+el('annual454').value,mode=op?'venta':'arriendo',key=year+mode
    const info=el('resultNote454'),body=el('commercial454')
    body.replaceChildren()
@@ -905,7 +936,7 @@
      return null
    })))
    const pair=await loaded454.get(key)
-   if(key!==el('annual454').value+(op?'venta':'arriendo'))return
+   if(seq!==request454||key!==el('annual454').value+(op?'venta':'arriendo'))return
    body.replaceChildren()
    const sample=pair.find(Boolean)
    if(pair.some(x=>!x||x.rows.Instagram.some(n=>n==null)))loaded454.delete(key)
@@ -916,16 +947,35 @@
      if(!el('other454').checked&&!['Instagram','Facebook','YouTube','TikTok'].includes(name))continue
      pair.forEach((x,j)=>{
        const [search,capt,mix,visits,wins,first]=x?.rows[name]||[]
-       row(body,[name,String(year-1+j),...[search,first,capt,mix,visits,wins].map(number454)])
+       let cells
+       const ratio=n=>search>0&&n!=null?pct(100*n/search):'N/D'
+       if(socialTab===3){
+         const active=capt+mix>0
+         cells=[number454(search),number454(capt),number454(mix),
+           [search,capt,mix].some(n=>n==null)?pending454():search&&active?light454(3,'Ambos'):search||active?light454(2,search?'Solo demanda':'Solo captación'):light454(1,'Sin actividad')]
+       }else if(socialTab===4){
+         cells=[number454(search),number454(visits),number454(wins),ratio(wins),
+           !search||wins==null?pending454():wins?light454(3,'Con negocio'):visits==null?pending454():visits?light454(2,'Sin cierre'):light454(1,'Sin visita')]
+       }else{
+         cells=[number454(search),number454(first),number454(search==null||first==null?null:search-first),ratio(first),
+           !search||first==null?pending454():first===search?light454(3,'Completo'):first?light454(2,'Parcial'):light454(1,'Sin origen')]
+       }
+       row(body,[name,String(year-1+j),...cells])
      })
    }
  }
  el('annual454').onchange=el('other454').onchange=results454
  el('refresh454').onclick=()=>{loaded454.clear();results454()}
- el('commercialBox454').ontoggle=()=>{if(el('commercialBox454').open)results454()}
  function render454(){
-   history454()
-   if(el('commercialBox454').open)results454()
+   nav41('tabs454').forEach((btn,i)=>btn.setAttribute('aria-pressed',String(i===socialTab)))
+   el('title454').textContent=line()+' · '+lessons454[socialTab][0]
+   el('guide454').textContent=lessons454[socialTab][1]
+   const panel=['intro','presence','posts','commercialBox','commercialBox','cost','commercialBox'][socialTab]
+   for(const id of ['intro','presence','posts','commercialBox','cost'])el(id+'454').hidden=id!==panel
+   ++request454
+   if(panel==='commercialBox')return results454()
+   if(panel==='presence')return history454()
+   if(panel!=='posts')return
    const body=el('ig454')
    body.replaceChildren()
    for(const [id,user,followers,n,last,note,...posts] of instagram454){
@@ -935,7 +985,7 @@
      const name=id===-1?'SuCasa':firms[id]
      const linked=document.createElement('span')
      for(const [slug,likes] of posts)linked.append(outbound(likes+' ♥',source+slug+'/'))
-     row(body,[user?outbound(name,source):name,followers||'N/D',n===null?'N/D':n?('≥ '+n):'0 visibles',last||'—',note,posts.length?linked:'N/D'])
+     row(body,[user?outbound(name,source):name,followers||'N/D',n===null?'N/D':n?('≥ '+n):'0 visibles',last||'—',note,posts.length?linked:'N/D',n==null?pending454():n?light454(3,'Visible'):light454(2,'Revisar')])
    }
  }
  el('filter454').onchange=render454

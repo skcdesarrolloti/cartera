@@ -29,6 +29,11 @@ final class SocialResults454
         }
         foreach(array_keys(($b['media']??[])+($sources??[])+($mixed??[])) as $name){
             $key=strtolower(str_replace(' ','',trim((string)$name)));
+            $key=match($key){
+                'historiainstagram','publicidadinstagram'=>'instagram',
+                'publicidadfacebook'=>'facebook',
+                default=>$key,
+            };
             $label='Otros medios';
             foreach(array_keys($rows) as $candidate){
                 if(strtolower(str_replace(' ','',$candidate))===$key){$label=$candidate;break;}
