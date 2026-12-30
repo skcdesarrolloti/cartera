@@ -23,11 +23,13 @@ $a14=$series14[$key14]['actual'];$p14=$series14[$key14]['plan']; ?>
 <p class="warn"><b><?= $y14 ?> · Ventas por conciliar.</b> Ejecución registra <?= $fmt14($s14[25]['actual']) ?> y el reporte de cierres confirma <?= $fmt14($s14['own']) ?> propias. Cumplimiento provisional. Validar identificación, fecha e intermediación antes de evaluar al equipo.</p>
 <?php endif ?>
 <?php endforeach ?>
+<?php if(!isset($company14[$year][7]['actual'],$company14[$year][23]['actual'],$company14[$year-1][7]['actual'],$company14[$year-1][23]['actual'])): ?>
+<p>Recaptaciones por validar con Ingeniería. Solicitar el ciclo, la modalidad y la fecha de reactivación. Una tarea de seguimiento por sí sola no acredita una recaptación.</p>
+<?php endif ?>
 <details><summary>Conciliar con publicaciones del 3.3 y ventas propias</summary>
 <p>Presupuesto por empleado y mes frente a ejecución mensual y entregas de arriendo. Cada etapa tiene su propia fecha. Una recaptación recupera una ficha anterior. Las publicaciones mixtas se muestran aparte. Los negocios del presupuesto requieren contraste con la intermediación confirmada.</p>
 <?php foreach($company14 as $y14=>$s14): ?>
 <p><b><?= $y14 ?></b> · Nuevas por publicación en arriendo <?= $fmt14($s14['rent']) ?>, venta <?= $fmt14($s14['sale']) ?> y mixtas <?= $fmt14($s14['mixed']) ?>. Ventas propias confirmadas <?= $fmt14($s14['own']) ?>, externas <?= $fmt14($s14['external']) ?>.</p>
-<p>Publicaciones distintas de nuevas · Arriendo <?= $fmt14($s14['other_rent']) ?>, venta <?= $fmt14($s14['other_sale']) ?> y mixtas <?= $fmt14($s14['other_mixed']) ?>. Solo se usan para completar recaptaciones si el reporte identifica expresamente el tipo y coincide el total.</p>
 <?php endforeach ?></details>
 <?php endif ?>
 <small>Seguimiento de publicidad y visitas en 1.3 Portales y publicidad → Seguimiento del 1.3.</small>
