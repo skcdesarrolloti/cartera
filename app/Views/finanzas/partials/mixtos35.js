@@ -10,7 +10,7 @@ function budget35(data,labels,sale,month,cut){
        actual=actual==null||r.actual==null?null:actual+Number(r.actual)
      }
      if(month&&month!==m)continue
-     const append=(period,p,a)=>rows.push([labels[k],period,p,a,a!=null&&p!=null?a-p:null,p>0&&a!=null?(100*a/p).toFixed(1)+' %':null,p==null?'Validar meta':a==null?'Sin ejecución confirmada':a<p?'Revisar déficit':'En meta'])
+     const append=(period,p,a)=>rows.push([labels[k],period,p,a,a!=null&&p!=null?a-p:null,p>0&&a!=null?(100*a/p).toFixed(1)+' %':null,p==null?'Validar meta':a==null?'Sin ejecución confirmada':p===0?'Meta cero · Revisar':a<p?'Revisar déficit':'En meta'])
      append(m,r.plan,m<=cut?r.actual:null)
      if(m===(month||12)&&end)append('Ene–'+end,plan,actual)
    }
@@ -68,6 +68,7 @@ async function mixed35({root,ln,publish,get}){
    try{await fn()}catch{for(const id of ids)publish(id,'No se pudo leer la fuente. Revise el informe original.')}
  }
  await safe(['13','18','28'],()=>inventory35(window.inventoryMixed35?.(ln),publish))
+ if(!Object.keys(meta.slots||{}).length)Object.assign(meta,await get({mixed35:'slots',year,month}))
  const slots=slots35(meta.slots||[])
  if(slots.length)publish('03','1.3 · Capacidad compartida de empresa al '+(meta.date||'último reporte')+'. No sume líneas. Valide vigencia y revise resultados en 02. El contrato es anual independientemente del calendario de pagos.',['Portal','Producto','Unidad','Contratados','Asignados','Consumidos','Uso','Saldo','Acción'],slots)
  await safe(['02','21','32'],async()=>{

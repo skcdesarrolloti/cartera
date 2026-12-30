@@ -433,11 +433,15 @@ final class AdvisorReviewController
             header('Content-Type: application/json; charset=utf-8');
             if(!$mayUpdate||$personalLine||$r->method()!=='GET'){http_response_code(403);return;}
             $part=$r->query('mixed35');
-            if(!in_array($part,['budget','sources'],true)||$year<2024||$year>2100||$m<0||$m>12){http_response_code(422);return;}
+            if(!in_array($part,['budget','sources','slots'],true)||$year<2024||$year>2100||$m<0||$m>12){http_response_code(422);return;}
             $cut=StrategicObjectivesService::closedMonth($year);
             ReportReadSteps::begin($area,true);
             try{
-                if($part==='budget'){
+                if($part==='slots'){
+                    $slots35=Review::readSeries(['slots'=>['route'=>'reportes/portales/cupos','rol'=>'gerencia']])['slots']??[];
+                    $data35=['date'=>substr((string)($slots35['generado']??''),0,10),
+                        'slots'=>array_map(static fn($v)=>array_intersect_key($v,array_flip(['portal','producto','unidad','contratados','consumidos','asignados'])),$slots35['productos']??[])];
+                }elseif($part==='budget'){
                     $data35=\App\Services\CompanyResults14::load($year,0,$cut,[])[$year]['months']??[];
                 }else{
                     $queries=\App\Services\MarketOrigins::queries($year,$m,$cut);

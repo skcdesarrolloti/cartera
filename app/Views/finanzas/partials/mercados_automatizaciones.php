@@ -28,7 +28,7 @@
 </div>
 <div data-catalog>
 <div class="apane"><b>Cómo leer la matriz</b>
-<p>Alta indica riesgo de perder oportunidades, contactar sin permiso o tomar decisiones con datos incompletos. Media identifica mejoras de eficiencia. «Al consultar» indica que existe un cálculo, «En Comercial» identifica un flujo que se debe reutilizar y «Por integrar» requiere validar o conectar fuentes.</p>
+<p>Alta indica riesgo de perder oportunidades, contactar sin permiso o tomar decisiones con datos incompletos. Media identifica mejoras de eficiencia. «Análisis en Financiera» identifica los 13 procesos con integración pendiente. «Automático al abrir» identifica los 8 internos, «En Comercial» identifica un flujo que se debe reutilizar y «Por integrar» requiere validar o conectar fuentes.</p>
 Ocho procesos se calculan en Financiera al abrir Resultados automáticos con acceso de gestión. Los otros 27 requieren integración parcial o completa. La frecuencia indica cuándo revisar cada resultado. Esta matriz no programa envíos ni certifica que existan tareas automáticas en el servidor. En cada ejecución registre fecha, línea, origen, responsable, resultado y errores. Evite repetir tareas con la misma referencia, período y acción.</div>
 </div>
 <div data-load hidden class="apane">

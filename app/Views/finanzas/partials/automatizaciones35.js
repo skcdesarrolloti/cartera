@@ -168,7 +168,12 @@ function runSKC35(ctx){
        publish('23','4.7.2 · Cupos '+cfg[ln].capacity+' · Base 3.2 '+(report.base||report.year)+' · Competencia '+latest.date+' · '+items.filter(x=>x.index==null).length+' perfiles sin puntaje. Verifique las condiciones y el presupuesto antes de asignar.',['Puesto','Barrio','Tipo','Presupuesto COP','Índice','Respaldo %','Gestión','Observación'],week.map(x=>[x.rank,x.p.zone,x.p.type,band(x.p),x.index,x.weight,x.action,x.review||x.urgency]))
      }else publish('23','Verifique necesidades del 3.2, parámetros del 4.7.2 y el corte externo.')
      }catch{publish('23','No se pudo conciliar el puntaje. Compruebe los perfiles de 4.7.2.')}
-     const [base,demand,hist]=await Promise.all([get({territory14:1,evaluation14:elapsed}),get({year:period,balance47:'demand',through14:elapsed||12}),get({year:period,month:elapsed,focus:'inventory',compare318:1,territory42:1})])
+     // ReportReadSteps conserva dos consultas simultáneas por sesión.
+     const base=await get({territory14:1,evaluation14:elapsed})
+     const request={year:period,balance47:'demand',through14:elapsed||12}
+     let demand=await get(request)
+     const hist=await get({year:period,month:elapsed,focus:'inventory',compare318:1,territory42:1})
+     if(!demand?.rows&&demand?.closed!==false)demand=await get(request)
      const closed=hist?.years?.[period]
      const valid=closed?.complete&&!(ln==='venta'&&(!closed.rows?.length||closed.stats?.pending||closed.stats?.unsigned))
      if(demand?.rows){
