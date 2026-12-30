@@ -1209,7 +1209,10 @@
    if(days!==null&&reference!==null&&days>reference)review.push('Rotación más lenta')
    if(complete&&count<target)review.push('Meta superior al histórico')
    if(margin===0)review.push('En equilibrio')
-   if(missing.length)return ['l0','Por validar',[...missing,...review].join(' · ')]
+   if(missing.length){
+     const first=complete&&days!==null&&reference!==null&&days<=reference&&v.total>=3&&v.n>=5&&count>=target&&!v.verified
+     return ['l0',first?'Validar primero':'Por validar',[...missing,...review].join(' · ')]
+   }
    if(review.length)return ['l2','Revisar',review.join(' · ')]
    if(v.n<5)return ['blue42','Explorar','Confirmar la muestra externa']
    return ['l3','Liderar',v.ready>v.lead?'Proteger la ventaja':'Priorizar la brecha']
@@ -1400,7 +1403,17 @@
        const target=goal42(v,cfg,true),valid=Number.isFinite(target)
        const reference=medianDays42(byType42.get(norm(v.t))||[])
        const comparison=reference===null?'':' · Tipo SKC '+fmt(reference)+' días'
-       row(body,[text(v.z,v.t),text(v.total,v.verified+' con datos directos'),v.n?text(v.leaders,v.lead+' de '+v.n):'Sin observar',text(v.ready,v.renew+' por renovar'),goal42(v,cfg),
+       const requested=text(v.total,v.verified+' con datos directos')
+       if(rent42&&v.total>v.verified){
+         const why=document.createElement('details'),title=document.createElement('summary')
+         title.textContent='Qué validar';why.append(title)
+         for(const [key,label] of [['area','Barrio'],['type','Tipo'],['price','Presupuesto']]){
+           const missing=sum(v.requests,p=>p.sources?.[key]!=='direct'||key==='price'&&!p.high?p.count:0)
+           if(missing)why.append(document.createElement('br'),label+' · '+missing)
+         }
+         requested.append(why)
+       }
+       row(body,[text(v.z,v.t),requested,v.n?text(v.leaders,v.lead+' de '+v.n):'Sin observar',text(v.ready,v.renew+' por renovar'),goal42(v,cfg),
          hist?.rows?text(hist.complete&&!noProof?deals.length:deals.length||'—',noProof?'Sin confirmar':hist.complete?'12 meses':'Parcial'):'—',
          n?text(fmt((days[(n-1)>>1]+days[n>>1])/2),n+' plazos'+(n<3?' · Base pequeña':'')+comparison):text('—',comparison),
          valid?text(target,!hist?.complete||noProof?'Validar histórico':target>deals.length?'Exige '+(target-deals.length)+' más':'Dentro del histórico'):'—',rent42?rentCell42(v,target,deals.length,medianDays42(days),reference,hist?.complete):valid&&hist!==null?estimate42(target):'Validar meta'])
