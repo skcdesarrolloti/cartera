@@ -14,6 +14,20 @@
 #automatizaciones small{display:block;margin-top:4px;color:#445f70}
 #automatizaciones input[type=number]{width:6em}
 #automatizaciones .urgent{color:#943813;font-weight:bold}
+#automatizaciones .cards35{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:14px 0}
+#automatizaciones .cards35 div,#automatizaciones .entry35{background:#eff7f8;border-radius:9px;padding:14px}
+#automatizaciones .cards35 strong{display:block;font-size:1.6em;color:#00645c}
+#automatizaciones .badge35{display:inline-block;font-weight:600;padding:4px 8px;border-radius:6px;white-space:nowrap}
+#automatizaciones .badge35.green{background:#d9f3e6;color:#075742}
+#automatizaciones .badge35.red{background:#ffe5e0;color:#932713}
+#automatizaciones .badge35.amber{background:#fff1c7;color:#744600}
+#automatizaciones .badge35.blue{background:#e1eefb;color:#124878}
+#automatizaciones .summary35 progress{display:block;width:90px;accent-color:#007269}
+#automatizaciones .summary35 td{overflow-wrap:anywhere}
+#automatizaciones .summary35 textarea{font:inherit;max-width:100%;padding:8px}
+#automatizaciones .summary35 summary{cursor:pointer;color:#00645c}
+#automatizaciones .summary35 table{min-width:880px}
+#automatizaciones .summary35 .atable{margin-top:8px}
 </style>
 <h2>Plan y seguimiento · Automatizaciones</h2>
 <p>¿Qué tareas repetitivas podemos delegar al sistema y cuánto trabajo quedaría para cada cargo? Use la matriz para acordar prioridades con Ingeniería. Mida después el tiempo que requieren las excepciones y el trabajo en campo.</p>
@@ -183,7 +197,9 @@ function summary(){
 const results=document.getElementById('runSKC35')
 const panels=[plan.previousElementSibling,plan,q('[data-catalog]'),q('[data-load]'),status,q('.atable'),q('.atable').nextElementSibling]
 
+let leaveExecutive=()=>{}
 function switchRun(show){
+ leaveExecutive()
  if(!run)return
  run.setAttribute('aria-pressed',String(show))
  results.hidden=!show
@@ -269,6 +285,10 @@ for(const select of [area,priority,state,owner,scope])select.onchange=draw
 search.oninput=draw
 capacity.forEach(el=>el.oninput=summary)
 draw()
+<?php if(!empty($mayUpdate)&&empty($personalLine)): ?>
+<?php readfile(__DIR__.'/resumen35.js'); ?>
+if(run)leaveExecutive=installExecutive35({root,catalog,panels,results,run,load,engineering,processes,delivered,mixed,roadmap,level,add,norm})
+<?php endif ?>
 })()
 </script>
 </section>

@@ -185,6 +185,35 @@ final class AdvisorReviewController
         }
         $m=(int)$r->query('month',$r->query('periodo',0));
         if($r->query('month')===null&&$r->query('periodo')===null&&in_array($view,['month','markets'],true))$m=StrategicObjectivesService::closedMonth($year);
+        if($r->query('progress35')==='1'){
+            header('Cache-Control: private, no-store');
+            header('Content-Type: application/json; charset=utf-8');
+            if(!$mayUpdate||$personalLine||$view!=='markets'||!in_array($r->method(),['GET','POST'],true)){
+                http_response_code(403);return;
+            }
+            $edit=$manager&&$actor>0;
+            $token=$_SESSION['advisor_review_csrf']??=bin2hex(random_bytes(32));
+            $save=$r->method()==='POST';
+            if($save&&(!$edit||!is_string($r->post('csrf'))||!hash_equals($token,$r->post('csrf')))){
+                http_response_code(403);return;
+            }
+            try{
+                $board=new \App\Repositories\PromotionBoard($db,$area);
+                $now=new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota'));
+                if($save){
+                    $input=[];
+                    foreach(['id','version','owner','due','actual','value','blocked','note'] as $key)$input[$key]=$r->post($key,'');
+                    $board->progress35($input,$actor,$now);
+                }
+                $rows=$board->read()['progress35']??[];
+                foreach($rows as &$row)unset($row['actor'],$row['history']);
+                unset($row);
+                echo json_encode(['token'=>$edit?$token:null,'today'=>$now->format('Y-m-d'),'rows'=>(object)$rows],JSON_THROW_ON_ERROR);
+            }catch(\InvalidArgumentException $e){http_response_code(422);echo json_encode(['message'=>$e->getMessage()]);}
+            catch(\DomainException){http_response_code(409);}
+            catch(\Throwable){http_response_code(503);}
+            return;
+        }
         if($r->query('priority47')==='1'){
             header('Cache-Control: private, no-store');
             header('Content-Type: application/json; charset=utf-8');

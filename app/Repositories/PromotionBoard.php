@@ -34,6 +34,14 @@ final class PromotionBoard
             $this->db->commit();
         }catch(\Throwable $e){$this->db->rollback();throw $e;}
     }
+    public function progress35(array $input,int $actor,\DateTimeImmutable $now):void
+    {
+        $this->change(function($data)use($input,$actor,$now){
+            $data['progress35']=\App\Services\AutomationProgress35::update($data['progress35']??[],$input,$actor,$now);
+            return $data;
+        });
+    }
+
     public function addHistory(array $rows,string $day,int $actor):void
     {
         $this->change(function($data)use($rows,$day,$actor){
