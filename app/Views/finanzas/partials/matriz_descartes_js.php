@@ -85,8 +85,10 @@ foreach($dcRows as $dcLine=>$unusedDC)$dcRows[$dcLine][]=$dcPP[$dcLine];
   resetMatrix(true);
   const id=serial,count=partialIndex<0?12:partialIndex+1;
   const out=get('origin');
+  const bar=document.createElement('progress');bar.max=count;bar.setAttribute('aria-label','Meses consultados')
   for(let i=1;i<=count;i++){
    out.textContent='Consultando Reportes · '+i+' de '+count;
+   bar.value=i-1;out.append(' ',bar);
    let value=null;
    try{
     const r=await fetch(url('month',i),{cache:'no-store',signal:AbortSignal.timeout(30000)});

@@ -89,7 +89,21 @@ final class MarketRefresh
                 return $rows?: (isset($d['metas'])?[['Sin metas aprobadas','',null,'sin_meta',null]]:[]);
             case 'origenes':
                 foreach($d['origenes']??[] as $r)$rows[]=[$r['nombre']??'Por confirmar',$r['casos']??null,$r[match($key){'Arriendo'=>'entregadas','Venta'=>'vendidas',default=>'captadas'}]??null];
-                return isset($d['total']['casos'])?['total'=>$take($d['total'],'casos con_origen con_canal por_primer_contacto'),'rows'=>$rows]:[];
+                if(!isset($d['total']['casos']))return [];
+                $out=['total'=>$take($d['total'],'casos con_origen con_canal por_primer_contacto'),'rows'=>$rows];
+                if(isset($d['referidos_verificados'])&&is_array($d['referidos_verificados'])){
+                    $links=[];
+                    foreach($d['referidos_verificados'] as $link){
+                        if(!is_array($link)||($link['estado']??null)!=='verificado')continue;
+                        $safe=$take($link,'caso aliado actor inmueble resultado');
+                        foreach(['caso','aliado','actor'] as $id)if(!is_int($safe[$id]??null)||$safe[$id]<1)continue 2;
+                        if($safe['actor']>18||!is_bool($safe['resultado']??null))continue;
+                        if(!is_int($safe['inmueble']??null)||$safe['inmueble']<1)$safe['inmueble']=null;
+                        $links[]=$safe;
+                    }
+                    $out['links59']=$links;
+                }
+                return $out;
             case 'fichas':
                 foreach($d['caracteristicas']??[] as $r)$rows[]=[$r['nombre']??$r['clave'],$r['declarado']??null,$r['indicio']??null,$r['anuncio']??null,$r['sin_dato']??null];
                 return isset($d['busquedas'])?['n'=>$d['busquedas'],'fichas'=>$d['busquedas_con_ficha']??null,'rows'=>$rows]:[];

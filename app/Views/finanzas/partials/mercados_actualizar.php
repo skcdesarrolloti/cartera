@@ -1,5 +1,7 @@
 <div id="market-progress" role="status" hidden style="padding:6px 0;color:#105570"></div>
 <style>
+.market-wait{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#164765;padding:9px 0}
+.market-wait progress{width: min(230px,100%)!important;accent-color:#00766d;margin:0!important;height:12px}
 [data-report-market] details{padding:10px 12px;background:#f1f7fa;margin:8px 0;border-radius:7px}
 [data-report-market] summary{font-weight:600;cursor:pointer;color:#006961}
 [data-report-market] .scroll{max-height:340px;overflow:auto}
@@ -29,6 +31,12 @@ document.addEventListener('DOMContentLoaded',()=>{
      return v
    }catch{return {failed:[k],items:{}}}finally{clearTimeout(timer)}
  }
+ function waiting(host,text){
+   const box=add(host,'div');box.className='market-wait';box.setAttribute('role','status')
+   const bar=add(box,'progress');bar.setAttribute('aria-label',text)
+   add(box,'span',text)
+   return box
+ }
  let busy=false
  form.addEventListener('submit',async e=>{
    e.preventDefault()
@@ -38,10 +46,14 @@ document.addEventListener('DOMContentLoaded',()=>{
    busy=true;btn.disabled=true
    const y=form.elements.year.value,m=form.elements.periodo.value
    const pending=[],future=[],partial=[]
+   notify('Preparando la actualización…')
+   waiting(status,'Esperando informes en curso')
    await Promise.allSettled([...requests.values()])
    for(const [i,k] of groups.entries()){
      notify('Actualizando '+(i+1)+' de '+groups.length+' · '+names[k])
+     const bar=add(status,'progress');bar.max=groups.length;bar.value=i;bar.setAttribute('aria-label','Bloques consultados')
      const v=await get(k,y,m,true)
+     bar.value=i+1
      if(v.future)future.push(k)
      if(v.failed.length)pending.push(names[k]+' ('+v.failed.join(', ')+')')
      if(v.pending?.length)partial.push(names[k])
@@ -243,13 +255,17 @@ document.addEventListener('DOMContentLoaded',()=>{
          g.panel.hidden=g.panel!==panel
          g.button.setAttribute('aria-pressed',String(g.panel===panel))
        })
-       add(panel,'h4',key==='Captacion'?'Propietarios · incluye recaptaciones':key)
+       add(panel,'h4',key==='Captacion'?'Propietarios que ofrecen un inmueble':key)
+       add(panel,'p',key==='Captacion'?'Cada caso es una oferta de inmueble para captación o recaptación en arriendo o venta. Un propietario puede aportar varios casos. Si un vecino le recomendó SuCasa, el propietario aporta la oferta y el vecino es quien recomienda. «Referido» identifica el origen, sin acreditar quién recomendó.':key==='Venta'?'Compara los casos de compradores por medio de origen y las ventas vinculadas a esos casos.':'Compara las búsquedas de arrendatarios por medio de origen y las entregas vinculadas a esas búsquedas.')
        add(panel,'p',n(v.total.casos)+' casos · '+n(v.total.con_origen)+' con origen · '+n(v.total.por_primer_contacto)+' por primer contacto')
        const unit=key==='Captacion'?'Captaciones':key==='Venta'?'Ventas':'Entregas'
        const report=add(panel,'div')
        table(report,['Origen','Casos '+y,unit+' '+y],v.rows)
        const note=add(panel,'small','Consultando el mismo período de '+(y-1)+'…')
+       const wait=waiting(panel,'Comparando resultados con '+(y-1)+'…')
+       note.hidden=true
        previous.then(data=>{
+         wait.remove();note.hidden=false
          const before=data.items?.[key]
          if(!before?.rows?.length||data.failed?.includes(key)){
            note.textContent='Sin base comparable para '+(y-1)
@@ -304,7 +320,9 @@ document.addEventListener('DOMContentLoaded',()=>{
      target.dataset.loaded='1'
      const k=target.dataset.reportMarket
      if(!requests.has(k))requests.set(k,get(k,initial[0],initial[1]))
-     requests.get(k).then(result=>show(target,k,result)).catch(()=>target.textContent='Fuente pendiente de validación')
+     const wait=waiting(target,'Consultando '+names[k]+'…')
+     target.setAttribute('aria-busy','true')
+     requests.get(k).then(result=>{wait.remove();show(target,k,result)}).catch(()=>{wait.remove();add(target,'p','Fuente pendiente de validación')}).finally(()=>target.removeAttribute('aria-busy'))
    }
  })
  document.querySelectorAll('[data-report-market]').forEach(el=>observer.observe(el))

@@ -20,8 +20,8 @@ $redTabs=['Generalidades','Actores y segmentos','Cobertura e influencia geográf
 </style>
 <h3>Red de relaciones y oportunidades comerciales · <?= $opTitle ?> · <?= $m?sprintf('%02d / %d',$m,$year):$year ?></h3>
 <nav aria-label="Red de relaciones"><?php foreach($redTabs as $iRed=>$nameRed): ?><button type="button" data-red-tab="<?= $iRed ?>" aria-pressed="<?= $iRed?'false':'true' ?>"><?= $nameRed ?></button><?php endforeach ?></nav>
-<div data-report-market="red" data-network-source="red">Consultando Llamadas y Club PPH…</div>
-<div data-report-market="origenes" data-network-source="origenes">Consultando orígenes…</div>
+<div data-report-market="red" data-network-source="red"></div>
+<div data-report-market="origenes" data-network-source="origenes"></div>
 <div data-panel>
 <div class="box"><b>¿Quién puede ayudarnos a resolver una necesidad comercial?</b>
 <p>Empiece por la necesidad de SKC. Para captar un apartamento en Parque Heredia, distinga a quien busca allí de quien conoce el conjunto o tiene una propiedad. Compruebe el vínculo antes de proponer una campaña.</p>
@@ -57,9 +57,23 @@ $redTabs=['Generalidades','Actores y segmentos','Cobertura e influencia geográf
 <div data-saved></div>
 </div>
 <div data-panel hidden>
-<h3>¿Qué fuentes aportan oportunidades?</h3><p>Casos por primer origen registrado. Los cierres corresponden a entregas en Arriendos, ventas en Ventas y captaciones en la consulta de propietarios. Un caso sin cierre puede seguir en gestión.</p>
-<div data-sources></div>
-<p class="pending">Pendientes la identidad del referidor, la necesidad vigente, los casos recuperables y el cruce sin duplicados. Un aliado y el cliente referido son personas distintas.</p>
+<h3>5.9 Referidos y oportunidades</h3>
+<p>El aliado recomienda a SuCasa. La persona recomendada ofrece un inmueble o busca arrendar o comprar. El consultor atiende la solicitud.</p>
+<nav aria-label="Análisis de referidos">
+<?php foreach(['Resultados','Aliados y recurrencia','Inmuebles y negocios','Cómo fortalecer la relación'] as $i59=>$name59): ?>
+<button type="button" data-tab59="<?= $i59 ?>" aria-pressed="<?= $i59?'false':'true' ?>"><?= $name59 ?></button>
+<?php endforeach ?></nav>
+<div data-page59><div data-summary59></div>
+<details><summary>Comparar con los demás medios</summary><div data-sources></div></details></div>
+<div data-page59 hidden>
+<label>Actor al recomendar<select data-actor59><option value="">Todos los actores</option><?php foreach($redActors as $i59=>$actor59): ?><option value="<?= $i59+1 ?>"><?= $h($actor59[0]) ?></option><?php endforeach ?></select></label>
+<div data-allies59></div></div>
+<div data-page59 hidden><div data-cases59></div></div>
+<div data-page59 hidden>
+<div class="box"><b>Primera recomendación</b><p>Compruebe el aporte y el permiso en 5.3. Agradezca por el canal autorizado y elija en 5.5 un beneficio útil, como una estimación orientativa de canon para un propietario.</p>
+<b>Recomendaciones repetidas</b><p>Revise los barrios y tipos aportados. Cruce con las prioridades del 4.7 y facilite una invitación que el aliado pueda compartir voluntariamente. No revele datos del recomendado.</p>
+<b>Si falta evidencia</b><p>Revise la tarea original con el consultor. Mantenga el aporte pendiente hasta identificar al aliado y confirmar el vínculo. No asigne premios ni envíe comunicaciones automáticas.</p></div>
+</div>
 </div>
 <div data-panel hidden>
 <h3>Control de habeas data y desactivaciones</h3>
@@ -74,4 +88,4 @@ $redTabs=['Generalidades','Actores y segmentos','Cobertura e influencia geográf
 <p class="pending">Pendiente de Ingeniería · Personas y organizaciones únicas, intersecciones entre fuentes, autorizaciones por finalidad y canal, datos inválidos, exclusiones y trazabilidad de las bajas.</p>
 <details><summary>¿Por qué puede aparecer «Pendiente»?</summary>Una fuente sin respuesta, un período futuro o una categoría sin verificar carecen de cifra utilizable. Actualizar todo vuelve a consultar las fuentes conectadas. El conteo de llamadas puede incluir varias solicitudes de la misma persona.</details>
 </div></div>
-<script><?php require __DIR__.'/redSKC.js'; ?></script>
+<script><?php require __DIR__.'/redSKC.js'; require __DIR__.'/referidos59.js'; ?></script>
