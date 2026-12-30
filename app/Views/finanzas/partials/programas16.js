@@ -1,11 +1,11 @@
-function roll16(series,pct){
+function roll16(series,pct,amber=80){
  const n=series.length,known=series.filter(x=>x.actual!=null),base=known.reduce((a,x)=>a+x.base,0)
  const valid=known.length===n,hasGoal=series.every(x=>x.goal>0||(pct&&x.base===0))
  const goal=hasGoal?(pct?valid&&base?series.reduce((a,x)=>a+x.goal*x.base,0)/base:series.every(x=>x.goal===series[0].goal)?series[0].goal:null:series.reduce((a,x)=>a+x.goal,0)):null
  const actual=valid&&(!pct||base)?known.reduce((a,x)=>a+x.actual,0)*(pct?100/base:1):null
  const ratio=actual!=null&&goal>0?actual/goal:null
  const future=series.some(x=>x.future),partial=series.some(x=>x.partial)
- const label=future?'Por iniciar':!valid?n===1?'Sin dato':known.length+' de '+n+' meses':actual==null?'Sin base':!goal?'Sin meta':partial?'En curso':ratio>=1?'Cumple':ratio>=.8?'En riesgo':'Intervenir'
+ const label=future?'Por iniciar':!valid?n===1?'Sin dato':known.length+' de '+n+' meses':actual==null?'Sin base':!goal?'Sin meta':partial?'En curso':ratio>=1?'Cumple':ratio>=amber/100?'En riesgo':'Intervenir'
  const color={'Cumple':'ok16','En riesgo':'warn16','Intervenir':'bad16'}[label]||''
  return {actual,goal,label,color,reference:series.some(x=>x.reference&&x.goal),ratio}
 }
@@ -41,7 +41,7 @@ function draw(){
   const title=add(row,'div')
   add(title,'strong',name)
   add(title,'small','1.6.'+g+' · '+(x.future?'Planificación':x.source))
-  const current=roll16([x],u==='%'),acc=roll16(seq,u==='%')
+  const current=roll16([x],u==='%',d.amber),acc=roll16(seq,u==='%',d.amber)
   if(current.color==='bad16')red++
   if(current.color==='warn16')amber++
   if(!current.color)grey++

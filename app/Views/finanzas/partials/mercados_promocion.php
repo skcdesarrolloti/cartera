@@ -32,9 +32,9 @@ strong{color:#00695f}.notice{background:#fff2cf;padding:12px}small{display:block
 <p>Una consulta sin vínculo no se puede asignar. Revisa el expediente antes de concluir que faltó interés, estudio, oferta o cierre. Los destacados por sí solos no prueban publicación.</p>
 <form method="post" action="<?= $esc($self) ?>"><input type="hidden" name="csrf" value="<?= $esc($csrf) ?>">
 <div class="grid"><?php foreach(Watch::RULES as $key=>[$text]):?>
-<label><?= $esc($text) ?><input type="number" name="rules[<?= $key ?>]" min="1" max="<?= $key==='period'?180:730 ?>" value="<?= $boardData['rules'][$key] ?>" required <?= $manager?'':'disabled' ?>></label>
+<label><?= $esc($text) ?><input type="number" name="rules[<?= $key ?>]" min="1" max="<?= $key==='period'?180:730 ?>" value="<?= $boardData['rules'][$key] ?>" required disabled></label>
 <?php endforeach ?></div>
-<?php if($manager):?><p><button>Guardar parámetros para el equipo</button></p><?php endif ?></form></details></section>
+<p><a href="?view=markets&amp;focus=review&amp;panel16=1&amp;config18=1&amp;year=<?= max(2027,(int)$year) ?>&amp;line=<?= $esc($line) ?>&amp;block18=alerts#config18">Configurar alertas en 1.8 Configuración de metas</a></p></form></details></section>
 <?php if($boardData['day']):
 $s=$boardData['stats'];?>
 <h2><?= $preview?'Simulación':'Corte' ?> · <?= $esc($boardData['day']) ?> · Todas las modalidades</h2>

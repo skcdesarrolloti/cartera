@@ -8,6 +8,7 @@ $goalIndex=[
  'programas-metas'=>'1.6 Indicadores por programa',
 ];
 if(!empty($mayUpdate)&&empty($personalLine))$goalIndex['kpi-descartes']='1.7 Control de descartes';
+if(!empty($mayUpdate)&&empty($personalLine))$goalIndex['config18']='1.8 Configuración de metas';
 ?>
 <style>
 .market-goals [data-panel16][hidden],.market-goals [data-panel14][hidden],.market-goals [hidden][data-panel15],.market-goals [data-goal-panel][hidden],.market-goals [data-origin-group][hidden]{display:none!important}
@@ -25,6 +26,9 @@ if(!empty($salesScenario))$goalQuery['scenario']=$salesScenario;
 if($goalPos==='gestion-metas'&&!empty($mayUpdate)&&empty($personalLine))$goalQuery['panel15']=1;
 if($goalPos==='programas-metas')$goalQuery['panel16']=1;
 $localGoal=!empty($programOnly)?$goalPos==='programas-metas':(!empty($scoreOnly)?$goalPos==='gestion-metas':$goalReview===!empty($reviewOnly));
+if($goalPos==='config18'){
+ $goalQuery['panel16']=1;$goalQuery['config18']=1;$goalQuery['year']=max(2027,$year);$localGoal=false;
+}
 $goalHref=($localGoal?'':'?'.http_build_query($goalQuery)).'#'.$goalPos;
 ?>
 <a data-goal-link="<?= $goalPos ?>" href="<?= $h($goalHref) ?>"><?= $goalTextNav ?></a>

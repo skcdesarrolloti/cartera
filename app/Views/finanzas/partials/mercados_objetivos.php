@@ -66,6 +66,7 @@ $fmtGoal=static fn($n)=>$n===null?'—':number_format($n,0,',','.');
     return;
 endif ?>
 <?php if(empty($scoreOnly)): ?>
+<?php if(!empty($show18))require __DIR__.'/metas18.php'; ?>
 <?php if(empty($programOnly)): ?>
 <div data-goal-panel="kpi-descartes" hidden>
 <?php if(!empty($mayUpdate)&&empty($personalLine))require __DIR__.'/kpi_descartes.php'; ?>

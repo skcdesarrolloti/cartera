@@ -13,3 +13,7 @@ assert.equal(roll([{...a,future:true}],false).label,'Por iniciar')
 assert.equal(roll([a,b],false).actual,9)
 assert.equal(roll([{goal:4,actual:4}],false).label,'Cumple')
 console.log('OK porcentajes, cantidades, bases y semáforos')
+
+assert.equal(roll([{goal:100,actual:85}],false,85).label,'En riesgo')
+assert.equal(roll([{goal:100,actual:85}],false,86).label,'Intervenir')
+assert.equal(roll([{goal:100,actual:100}],false,95).label,'Cumple')

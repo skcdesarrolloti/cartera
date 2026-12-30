@@ -203,9 +203,15 @@ final class PromotionBoard
         });
     }
 
-    public function configure(array $rules,int $actor):void
+    public function lights18(int $year,string $line,array $fields,int $actor):void
     {
-        $this->change(function($data)use($rules,$actor){
+        $this->change(static fn($data)=>\App\Services\Goals18::revise($data,$year,$line,$fields,$actor));
+    }
+
+    public function configure(array $rules,int $actor,?string $stamp=null):void
+    {
+        $this->change(function($data)use($rules,$actor,$stamp){
+            if($stamp!==null&&($stamp!==\App\Services\Goals18::stamp($data['rules'])||array_diff_key(Watch::RULES,$rules)))throw new \RuntimeException();
             $data['rules']=Watch::rules($rules);
             $data['configuredBy']=$actor;
             $data['dirty']=true;

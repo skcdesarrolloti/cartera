@@ -673,6 +673,22 @@ final class AdvisorReviewController
             }
         }
         $priorityNotice=$r->query('priorityNotice','');
+        $show18=$view==='markets'&&$mayUpdate&&!$personalLine&&$r->query('focus')==='review'&&$r->query('config18')==='1'&&$year>=2027;
+        if($show18&&$r->method()==='POST'&&$r->post('block18')!==null){
+            if(!$manager||!$actor||!hash_equals($csrf,(string)$r->post('csrf',''))){http_response_code(403);return;}
+            $block=(string)$r->post('block18');
+            if(!in_array($block,['alerts','weekly','lights'],true)){http_response_code(422);return;}
+            try{
+                $repo18=new \App\Repositories\PromotionBoard($db,$area);
+                $input18=(array)$r->post('fields18',[]);
+                if($block==='weekly')$repo18->priorities47($line,$input18,$actor);
+                elseif($block==='alerts')$repo18->configure($input18,$actor,(string)$r->post('stamp18',''));
+                else $repo18->lights18($year,$line,$input18,$actor);
+                $result18='saved';
+            }catch(\Throwable){$result18='failed';}
+            header('Location: '.$url.'?'.http_build_query(['view'=>'markets','focus'=>'review','panel16'=>1,'config18'=>1,'year'=>$year,'month'=>$m,'line'=>$line,'status18'=>$result18,'block18'=>$block]).'#config18',true,303);
+            return;
+        }
         if($r->method()==='POST'&&$r->post('savePriorities')==='1'){
             if($view!=='markets'||$r->query('focus')!=='review'||!$manager||!$mayUpdate||$personalLine||!$actor||$year!==2027||!hash_equals($csrf,(string)$r->post('csrf',''))){
                 http_response_code(403);return;

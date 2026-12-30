@@ -739,33 +739,17 @@
      label.textContent=cap?'Perfiles semanales':rules47[k][0]+' (%)'
      field.name=k;field.type='number';field.min='0';field.required=true
      field.step=cap?'1':'0.01';if(!cap)field.max='100'
-     field.value=cap?cfg.capacity:cfg.weights[k];field.disabled=!settings47.token
+     field.value=cap?cfg.capacity:cfg.weights[k];field.disabled=true
      label.append(field);box.append(label)
    }
-   el('save47').hidden=el('reset47').hidden=!settings47.token
-   el('notice47').textContent=settings47.token?'Solo Gerencia puede guardar estos parámetros.':'Consulta de parámetros vigentes.'
+   el('save47').hidden=el('reset47').hidden=true
+   const link=document.createElement('a')
+   link.href='?view=markets&focus=review&panel16=1&config18=1&year='+Math.max(2027,Number(new URLSearchParams(location.search).get('year'))||2027)+'&line='+ln+'&block18=weekly#config18'
+   link.textContent='Editar cupos y ponderaciones en 1.8 Configuración de metas'
+   el('notice47').replaceChildren(link)
    total47()
  }
- settingsForm47.oninput=total47
- el('reset47').onclick=()=>{edited47='';config47()}
- settingsForm47.onsubmit=async event=>{
-   event.preventDefault()
-   if(!settings47?.token||saving47||tab!==14)return
-   const ln=op47(),body=new URLSearchParams({csrf:settings47.token,line:ln,'settings[version]':settings47[ln].version})
-   for(const [k,v] of new FormData(settingsForm47))body.set('settings['+k+']',v)
-   saving47=true;total47()
-   try{
-     const res=await fetch(settingUrl47(ln),{method:'POST',body})
-     if(!res.ok)throw Error()
-     const data=await res.json()
-     settings47[ln]=data[ln]
-     if(op47()===ln){
-       edited47='';render()
-       el('notice47').textContent='Parámetros guardados para '+line()+'. El índice se recalculará al consultar la lista.'
-     }
-   }catch{el('notice47').textContent='No se guardaron los cambios de '+ln+'. Revise el total y actualice la página para comprobar la versión.'}
-   finally{saving47=false;total47()}
- }
+ settingsForm47.onsubmit=e=>e.preventDefault()
  const amount47=(n,singular,plural)=>n+' '+(n===1?singular:plural)
  const partial47=(n,a)=>amount47(n,'parcial','parciales')+' · '+amount47(a,'negociable','negociables')
  function rank47(list,cfg){

@@ -72,6 +72,6 @@ final class Programs16
             if($n)$auto['alerts'][$m]=[$ok,$n,'Alertas de Comercial'];
             if(!empty($annual))$social[$m]=(int)round($annual*$m/12)-(int)round($annual*($m-1)/12);
         }
-        return ['rows'=>$rows,'auto'=>$auto,'defaults'=>$defaults,'social'=>$social??[]];
+        return ['amber'=>Goals18::lights($data,$year,$line)['amber'],'rows'=>$rows,'auto'=>$auto,'defaults'=>$defaults,'social'=>$social??[]];
     }
 }

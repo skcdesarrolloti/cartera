@@ -1,0 +1,138 @@
+<?php
+use App\Services\Goals18;
+use App\Services\PromotionWatch;
+use App\Services\CompetitionNeeds;
+$month18=$m?:max(1,$cut);
+$path18=static fn($op,$hash='config18',$extra=[])=>'?'.http_build_query($extra+['view'=>'markets','focus'=>'review','panel16'=>1,'year'=>$year,'month'=>$month18,'line'=>$op,'scope'=>$op]+($hash==='config18'?['config18'=>1]:[])).'#'.$hash;
+$block18=(string)$r->query('block18','');
+?>
+<div data-goal-panel="config18" id="config18" hidden>
+<style>
+#config18 .fields18{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin:12px 0}
+#config18 :is(input,select){display:block;border:1px solid #acc8da;padding:8px;border-radius:6px;font:inherit;color:#133651;background:white;max-width:100%;box-sizing:border-box}
+#config18 label{font-weight:600}
+#config18 .cards18{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr));gap:12px;margin:14px 0}
+#config18 .cards18 label{background:#eef6f8;padding:12px;border-radius:8px;display:flex;flex-direction:column;justify-content:space-between}
+#config18 input[type=number]{width:120px;margin-top:5px}
+#config18 td,#config18 th{white-space:normal;text-align:left;vertical-align:middle}
+#config18 .light18{color:#005e58;background:#ecf7f5;padding:12px;border-radius:7px}
+#config18 .scroll{max-height:55vh}
+#config18 th{position:sticky;top:0;background:#e7f2f7;z-index:1}
+#config18 button{cursor:pointer}
+#config18 [hidden]{display:none!important}
+</style>
+<h2>1.8 Configuración de metas · <?= (int)$year ?></h2>
+<nav class="goal-nav" aria-label="Operación de metas"><?php foreach(['arriendo'=>'Arriendos','venta'=>'Ventas'] as $op18=>$label18): ?>
+<a href="<?= $h($path18($op18)) ?>" <?= $op18===$line?'aria-current="page"':'' ?>><?= $label18 ?></a>
+<?php endforeach ?></nav>
+<?php if(!isset($pilotBoard)): ?><p role="alert">No fue posible leer las metas guardadas. Actualice antes de editar.</p>
+<?php else:
+$rows18=Goals18::catalog($pilotBoard,$year,$line,$month18);
+$weekly18=CompetitionNeeds::settings($pilotBoard,$line);
+$light18=Goals18::lights($pilotBoard,$year,$line);
+$can18=!empty($manager)&&!empty($actor);
+$sections18=['list'=>'Buscar metas','lights'=>'Semáforos del 1.6','alerts'=>'Alertas y plazos','weekly'=>'Cupos y pesos del 4.7'];
+?>
+<nav class="goal-nav" aria-label="Configuraciones"><?php foreach($sections18 as $key18=>$name18): ?>
+<button type="button" data-show18="<?= $key18 ?>"><?= $name18 ?></button>
+<?php endforeach ?></nav>
+<?php if($r->query('status18')==='saved'): ?><p role="status">Configuración guardada. Vuelva a consultar el informe para ver el cambio.</p>
+<?php elseif($r->query('status18')==='failed'): ?><p role="alert">No se guardaron los cambios. Revise los límites, la suma de los pesos y la versión vigente.</p><?php endif ?>
+<section data-box18="list">
+<p class="light18"><b>≥ Mínimo</b> · Cumple si iguala o supera la meta. &nbsp; <b>≤ Máximo</b> · Cumple si no excede el límite. &nbsp; <b>Objetivo</b> · Se mide la distancia frente al valor deseado. En alertas el signo indica cuándo intervenir.</p>
+<div class="fields18">
+<label>Buscar indicador o cifra<input id="search18" type="search" placeholder="Ej. 6 %, visitas, vigencia"></label>
+<label>Tema<select id="group18"><option value="">Todos los temas</option>
+<?php foreach(array_unique(array_column($rows18,0)) as $group18): ?><option><?= $h($group18) ?></option><?php endforeach ?></select></label>
+<label>Criterio<select id="sign18"><option value="">Todos</option>
+<?php foreach(array_unique(array_column($rows18,2)) as $sign18): ?><option><?= $h($sign18) ?></option><?php endforeach ?></select></label>
+<button type="button" id="clear18" class="btn">Limpiar</button>
+</div>
+<p id="count18" role="status"></p>
+<div class="scroll"><table style="width:100%"><thead><tr><th>Origen</th><th>Indicador</th><th>Criterio y valor</th><th>Estado</th><th>Configuración</th></tr></thead><tbody id="body18">
+<?php foreach($rows18 as [$group18,$title18,$sign18,$val18,$unit18,$to18,$state18]):
+$display18=$val18===null?'Por definir':rtrim(rtrim(number_format((float)$val18,2,',','.'),'0'),',').' '.$unit18;
+?>
+<tr data-number="<?= $h((string)$val18) ?>" data-unit="<?= $h($unit18) ?>" data-sign="<?= $h($sign18) ?>"><td><?= $h($group18) ?></td><td><?= $h($title18) ?></td><td><b><?= $h($sign18.' '.$display18) ?></b></td><td><?= $h($state18) ?></td>
+<td><?php if(isset($sections18[$to18])): ?><button type="button" class="btn" data-show18="<?= $to18 ?>">Abrir</button>
+<?php else:
+$href18=match($to18){
+ 'kpi-descartes'=>$path18($line,$to18,['panel16'=>0]),
+ 'consultores'=>$path18($line,'kpi-calidad',['view'=>'month','qualityInfo'=>1,'kpiInfo'=>1,'advisor'=>0]),
+ default=>$path18($line,$to18)};
+?><a href="<?= $h($href18) ?>"><?= $state18==='Regla'?'Consultar':'Ver metas' ?></a><?php endif ?></td></tr>
+<?php endforeach ?></tbody></table></div>
+<p>Los once programas muestran la meta del mes elegido. Las metas anuales y los pilotos indican su propio período. Seleccione otra operación para buscar sus valores. Una propuesta aún requiere confirmación. El cero puede ser un máximo obligatorio.</p>
+<details><summary>¿Cómo se interpreta la composición del inventario?</summary>
+<p>En Ventas, la propuesta inicial de locales es 6 de cada 100 fichas. Si representan 4 %, faltan dos puntos porcentuales frente a esa mezcla. Una diferencia de hasta 2 puntos queda en verde, hasta 5 en amarillo y más de 5 en rojo. Cada grupo de composición debe sumar 100 %.</p></details>
+<details><summary>Presupuesto, cumplimiento y valoración del cargo</summary>
+<p>El presupuesto mensual se consulta en <a href="<?= $h($path18($line,'control14',['panel16'=>0])) ?>">1.4.1 Presupuesto y ejecución</a>. La <a href="<?= $h($path18($line,'gestion-metas',['panel16'=>0,'panel15'=>1])) ?>">valoración del 1.5</a> utiliza los umbrales del perfil de Compensación. Esas fuentes conservan su propia aprobación. Las simulaciones de costos y los escenarios temporales no son metas aprobadas.</p></details>
+</section>
+<?php foreach(['lights','alerts','weekly'] as $type18): ?>
+<section data-box18="<?= $type18 ?>" hidden>
+<form method="post" action="<?= $h($path18($line)) ?>">
+<input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="block18" value="<?= $type18 ?>">
+<fieldset style="border:0;padding:0" <?= $can18?'':'disabled' ?>>
+<?php if($type18==='lights'): ?>
+<h3>Programas y redes · <?= $sales?'Ventas':'Arriendos' ?> · <?= $year ?></h3>
+<p>Se aplica a los meses de esta vigencia, incluidos los ya evaluados. No cambia las metas ni los puntos de Compensación. Los descartes del 1.7 tienen su propio criterio.</p>
+<input type="hidden" name="fields18[version]" value="<?= (int)$light18['version'] ?>">
+<label>Amarillo desde este porcentaje de cumplimiento<input id="amber18" type="number" name="fields18[amber]" required min="1" max="99" value="<?= (int)$light18['amber'] ?>"></label>
+<p class="light18" id="hint18"></p>
+<?php elseif($type18==='alerts'): ?>
+<h3>Alertas de promoción · Todo el equipo y ambas operaciones</h3>
+<p>Estos límites activan revisiones. La gestión de visita se exige desde la primera cotización. El umbral de alerta agrupa casos para supervisión. Los plazos compartidos se aplican en la próxima revisión del inventario.</p>
+<input type="hidden" name="stamp18" value="<?= Goals18::stamp($pilotBoard['rules']) ?>">
+<div class="cards18"><?php foreach(PromotionWatch::RULES as $k18=>[$label18]): ?>
+<label><?= $h($label18.' · '.(Goals18::SIGNS[$k18]??'Plazo')) ?><input name="fields18[<?= $k18 ?>]" required type="number" min="1" max="<?= $k18==='period'?180:730 ?>" value="<?= (int)$pilotBoard['rules'][$k18] ?>"></label>
+<?php endforeach ?></div>
+<p>La revisión debe ocurrir antes del acuerdo de plan. Los días sin consultas y la ventana de búsquedas deben caber en el período del informe. Las búsquedas sin estudio no pueden superar el límite de búsquedas sin cierre.</p>
+<?php else: ?>
+<h3>4.7 Prioridades semanales · <?= $sales?'Ventas':'Arriendos' ?></h3>
+<p>Los cambios afectan a todo el equipo para esta operación y todos los períodos. Un cupo de cero pausa la selección. Los pesos suman 100 %. Cuando falta evidencia, el cálculo divide por el peso disponible.</p>
+<input type="hidden" name="fields18[version]" value="<?= (int)$weekly18['version'] ?>">
+<label>Perfiles por semana<input type="number" required min="0" name="fields18[capacity]" value="<?= (int)$weekly18['capacity'] ?>"></label>
+<div class="cards18"><?php foreach(Goals18::WEIGHTS as $k18=>$label18): ?>
+<label><?= $h($label18) ?> (%)<input data-weight18 type="number" required min="0" max="100" step="0.01" name="fields18[<?= $k18 ?>]" value="<?= (float)$weekly18['weights'][$k18] ?>"></label>
+<?php endforeach ?></div><p role="status" id="sum18"></p>
+<?php endif ?>
+<?php if($can18): ?><button class="btn" type="submit">Guardar · <?= $sections18[$type18] ?></button> <button type="reset" class="btn">Deshacer</button><?php endif ?>
+</fieldset></form></section>
+<?php endforeach ?>
+<?php if(!$can18): ?><p>Solo Gerencia puede guardar los parámetros.</p><?php endif ?>
+<script>
+(()=>{
+const root=document.getElementById('config18'),id=k=>root.querySelector('#'+k)
+function show(k){
+ root.querySelectorAll('[data-box18]').forEach(x=>x.hidden=x.dataset.box18!==k)
+ root.querySelectorAll('nav [data-show18]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.show18===k)))
+}
+root.querySelectorAll('[data-show18]').forEach(b=>b.onclick=()=>{show(b.dataset.show18);root.scrollIntoView()})
+show(<?= json_encode(isset($sections18[$block18])?$block18:'list') ?>)
+const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()
+const q=id('search18'),group=id('group18'),sign=id('sign18')
+function filter(){
+ const term=norm(q.value),num=term.match(/^(\d+(?:[,.]\d+)?)\s*(%)?$/)
+ let n=0
+ for(const tr of id('body18').rows){
+  const d=tr.dataset,found=num?d.number!==''&&Number(d.number)===Number(num[1].replace(',','.'))&&(!num[2]||d.unit.includes('%')||tr.cells[1].textContent.includes('(%)')):norm(tr.textContent).includes(term)
+  tr.hidden=!found||!!group.value&&group.value!==tr.cells[0].textContent||!!sign.value&&sign.value!==d.sign
+  if(!tr.hidden)n++
+ }
+ id('count18').textContent=n+' indicadores visibles · '+id('body18').rows.length+' en esta operación'
+}
+q.oninput=group.onchange=sign.onchange=filter
+id('clear18').onclick=()=>{q.value=group.value=sign.value='';filter()}
+filter()
+function refresh(){
+ const a=id('amber18').value
+ id('hint18').textContent='Rojo por debajo de '+a+' % · Amarillo desde '+a+' % y por debajo del 100 % · Verde desde el 100 % · Gris sin base evaluable.'
+ const weights=[...root.querySelectorAll('[data-weight18]')],sum=weights.reduce((s,x)=>s+Math.round(100*x.value),0)
+ id('sum18').textContent='Total de pesos · '+sum/100+' %'+(sum===10000?'':' · Ajuste a 100 %')
+ weights[0].setCustomValidity(sum===10000?'':'Los pesos deben sumar 100 %')
+}
+root.addEventListener('input',refresh);root.addEventListener('reset',()=>setTimeout(refresh));refresh()
+})()
+</script>
+<?php endif ?>
+</div>
