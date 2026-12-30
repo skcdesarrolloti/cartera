@@ -10,7 +10,7 @@ $goalIndex=[
 if(!empty($mayUpdate)&&empty($personalLine))$goalIndex['kpi-descartes']='1.7 Control de descartes';
 ?>
 <style>
-.market-goals [data-goal-panel][hidden],.market-goals [data-origin-group][hidden]{display:none!important}
+.market-goals [data-panel14][hidden],.market-goals [hidden][data-panel15],.market-goals [data-goal-panel][hidden],.market-goals [data-origin-group][hidden]{display:none!important}
 .market-goals .goal-nav{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 15px}
 .market-goals .goal-nav :is(a,button){background:#edf4f8;color:#163c5a;font:inherit;font-weight:600;border:0;border-radius:7px;padding:10px 12px;text-decoration:none;cursor:pointer}
 .market-goals .goal-nav :is(a,button):hover{box-shadow:inset 0 0 0 1px #008479}
@@ -38,6 +38,21 @@ $goalHref=($goalReview===!empty($reviewOnly)?'':'?'.http_build_query($goalQuery)
    if(a.dataset.goalLink===selected)a.setAttribute('aria-current','location');
    else a.removeAttribute('aria-current');
   });
+  if(selected==='gestion-metas'){
+   const panel=target?.closest('[data-panel15]')||section.querySelector('#resultado15')
+   section.querySelectorAll('[data-panel15]').forEach(el=>el.hidden=el!==panel)
+   section.querySelectorAll('[data-sub15]').forEach(a=>a.hash==='#'+panel.id?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))
+   if(panel&&key===panel.id)requestAnimationFrame(()=>section.scrollIntoView())
+   section.querySelector('#periodo15').hidden=panel?.id==='kpi-piloto'
+   if(panel?.id!=='kpi-piloto')document.getElementById('gestion-metas')?.dispatchEvent(new Event('show15'))
+  }
+  if(selected==='revision-mercadeo'){
+   const panel=target?.closest('[data-panel14]')||section.querySelector('#control14')
+   section.querySelectorAll('[data-panel14]').forEach(el=>el.hidden=el!==panel)
+   section.querySelectorAll('[data-sub14]').forEach(a=>a.hash==='#'+panel.id?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))
+   panel?.dispatchEvent(new Event('show14'))
+   if(panel&&key===panel.id)requestAnimationFrame(()=>section.scrollIntoView())
+  }
   if(selected==='kpi-descartes')target.open=true;
   if(target&&section.contains(target)&&section.querySelector('[aria-current][data-goal-link]')?.dataset.goalLink===key){
    requestAnimationFrame(()=>section.scrollIntoView());

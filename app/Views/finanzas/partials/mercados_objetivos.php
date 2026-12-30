@@ -122,81 +122,52 @@ if(isset($db,$area)&&$year>=2027){
 </div>
 <div data-goal-panel="gestion-metas" id="gestion-metas" hidden>
 <h2>1.5 Valoración de Mercadeo</h2>
-<small>ARRENDAMIENTOS · <?= $h($goalPeriod) ?></small>
 <?php
 $board=\App\Services\MarketGrowth::dashboard($growth,$owners??[],$ownerActual??[],$model??[],$actualChannels??[],$m,$cut);
 ?>
 <?php
 $promotion=\App\Services\PromotionScore::build($promotionData??[],$year,$m,$cut,$growth['monthlyGoals']??[]);
 $pilot=$promotion['pilot'];
-$kpiNumber=static fn($v,$unit)=>$v===null?'—':match($unit){
-    '%'=>number_format($v,1,',','.').' %',
-    '$'=>'$ '.number_format($v,0,',','.'),
-    default=>number_format($v,0,',','.')
-};
-$firstDay=sprintf('%04d-%02d-01',$year,$m?:1);
-$future=$firstDay>($marketToday??date('Y-m-d'));
+require __DIR__.'/valoracion15.php';
 ?>
-<p>Valoración de Mercadeo · <b>Propuesta sin efecto en Compensación</b></p>
-<?php if(!$hasCut):?>
-<p><?= $future?'Planeación':'Período abierto' ?> · Los resultados se calculan al consultar un período cerrado.</p>
-<?php else:?>
-<p>Al <?= date('d/m/Y',strtotime($promotion['date'])) ?> ·
-<?php if($promotion['covered']):?>
-<b><?= number_format($promotion['points'],1,',','.') ?> puntos de <?= $promotion['covered'] ?> evaluables</b>
-<?php endif ?>
-<?php if($promotion['covered']<100):?> · <?= 100-$promotion['covered'] ?> de 100 aún sin evaluar. No se descuentan.<?php endif ?></p>
-<?php endif ?>
-<div class="scroll"><table class="growth-board"><thead><tr><th>Indicador</th><th>Peso propuesto</th><th>Meta<?= !$m&&$hasCut?' al corte':'' ?></th><th>Resultado</th><th>Faltante</th><th>Puntos</th></tr></thead>
-<tbody>
-<?php foreach($promotion['rows'] as $kpi):
-$gap=$kpi['status']===''?max(0,$kpi['target']-$kpi['actual']):null;
-?>
-<tr><td><strong><?= $h($kpi['name']) ?></strong>
-<?php if($kpi['provisional']):?><small>Meta piloto · <a href="#growth-method" onclick="document.getElementById('growth-method').open=true">Ver cálculo</a></small><?php endif ?></td>
-<td><?= $kpi['weight'] ?> %</td><td><?= $kpiNumber($kpi['target'],$kpi['unit']) ?></td>
-<td><?= $kpiNumber($kpi['actual'],$kpi['unit']) ?>
-<?php if($kpi['base']):?><small><?= $h($kpi['base']) ?></small><?php endif ?>
-<?php if($gap!==null):?><progress aria-label="<?= $h($kpi['name']) ?>" value="<?= min($kpi['actual'],$kpi['target']) ?>" max="<?= $kpi['target'] ?>"></progress><?php endif ?>
-</td><td><?= $kpi['unit']==='%'&&$gap!==null?number_format($gap,1,',','.').' pp':$kpiNumber($gap,$kpi['unit']) ?></td>
-<td><span class="growth-state <?= $gap===null?'':($gap?'attention':'ok') ?>"><?= $kpi['status']!==''?$h($kpi['status']):number_format($kpi['points'],1,',','.').' / '.$kpi['weight'] ?></span></td></tr>
-<?php endforeach ?>
-</tbody></table></div>
-<small>Los porcentajes de avisos y tickets corresponden al equipo de Promoción. «pp» significa puntos porcentuales. El guion indica que falta una meta o un dato verificable.</small>
+<div data-panel15 id="kpi-piloto" hidden>
 <?php $demandPilot=\App\Services\PromotionScore::demandPilot($year);if($demandPilot):?>
-<h3 id="kpi-piloto" style="margin-top:22px;scroll-margin-top:var(--bar-height,180px)">5. Indicadores de gestión del cargo · Mercadeo</h3>
+<h3>Indicadores de gestión del cargo · Mercadeo</h3>
 <p>Piloto de Arriendos · 90 días · <?= $year ?>. Metas mensuales en revisión, sin puntos adicionales ni cambios en Compensación.</p>
 <div class="scroll"><table><thead><tr><th>Indicador</th><th>Cómo se calcula</th><th>Meta mensual</th></tr></thead>
 <tbody><?php foreach($demandPilot['kpis'] as [$name,$formula,$target]):?>
 <tr><td><strong><?= $h($name) ?></strong></td><td class="wrap"><?= $h($formula) ?></td><td><?= $h($target) ?></td></tr>
 <?php endforeach ?></tbody></table></div>
-<p class="muted">Para evaluar se necesita identificar los contactos, oportunidades y captaciones del piloto. Se seguirá el mismo grupo de oportunidades de cada mes hasta su conversión. La productividad cuenta las captaciones por fecha de captación.</p>
+<p class="muted">Acumulado de tres meses · <?= $demandPilot["monthly"]*3 ?> oportunidades calificadas y <?= $demandPilot["captures"]*3 ?> captaciones. Para evaluar se necesita identificar los contactos, oportunidades y captaciones del piloto. Se seguirá el mismo grupo de oportunidades de cada mes hasta su conversión. La productividad cuenta las captaciones por fecha de captación.</p>
 <a href="?view=markets&amp;focus=demand&amp;line=arriendo&amp;year=<?= $year ?>&amp;month=<?= $m ?>#acciones-mercadeo">Ver estrategias y metas del piloto</a>
-<?php endif ?>
-<?php if($hasCut):?>
-<div class="growth-alerts"><h3>Qué revisar</h3><ul>
-<?php foreach($promotion['rows'] as $kpi):?>
-<?php if($kpi['status']===''&&$kpi['actual']<$kpi['target']):?>
-<li><?= $h($kpi['name']) ?> · <?= $kpi['name']==='Tickets al día'?'Revisar tickets vencidos con el equipo.':($kpi['unit']==='%'?'Priorizar los avisos fuera de plazo.':($kpi['unit']==='$'?'Revisar con Comercial las entregas y el canon.':'Revisar las tareas pendientes de asignar.')) ?></li>
-<?php endif ?>
-<?php endforeach ?>
-<li>Para evaluar los dos indicadores de 15 puntos, vincular la oportunidad y la primera publicación a la campaña o solicitud de Mercadeo.</li>
-</ul></div>
-<?php endif ?>
-</div>
+<?php else: ?><p>No hay un piloto de demanda definido para esta vigencia.</p><?php endif ?>
+</div></div>
 <div data-goal-panel="revision-mercadeo">
 <h2>1.4 Resultados de empresa · <?= $h($goalPeriod) ?></h2>
-<?php if(!empty($mayUpdate)&&empty($personalLine))require __DIR__.'/territorio14.php'; ?>
+<?php
+$areas14=['control14'=>'1.4.1 Presupuesto y ejecución','comparativo14'=>'1.4.2 Comparativo anual','plan14'=>'1.4.3 Penetración por barrio','returns14'=>'1.4.4 Retiros y regresos','recuperar14'=>'1.4.5 Recaptaciones','canales14'=>'1.4.6 Canales','propietarios14'=>'1.4.7 Propietarios y metas','growth-method'=>'1.4.8 Metodología'];
+if(empty($mayUpdate)||!empty($personalLine))unset($areas14['plan14']);
+?>
+<nav class="goal-nav" aria-label="Resultados de empresa">
+<?php foreach($areas14 as $id14=>$title14): ?><a data-sub14 href="#<?= $id14 ?>"><?= $title14 ?></a><?php endforeach ?>
+</nav>
+<div id="control14" data-panel14>
+<p>¿Qué presupuestamos y qué ejecutamos? Compare los resultados de ambas líneas con su meta al cierre de cada mes.</p>
 <?php require __DIR__.'/mercados_mensual14.php'; ?>
+</div>
+<div id="comparativo14" data-panel14 hidden>
+<p>¿Cómo cambió la operación frente al mismo período del año anterior?</p>
 <?php if($hasCut): ?>
 <?php if(isset($company14[$year]['own'],$company14[$year][25]['actual'])&&$company14[$year]['own']!=$company14[$year][25]['actual']): ?>
 <p class="warn">Ventas por conciliar. El cumplimiento es provisional. Revise el detalle del comparativo.</p>
 <?php endif ?>
-<details><summary>Comparativo con el año anterior y conciliación de publicaciones</summary>
 <?php require __DIR__.'/mercados_conciliacion14.php'; ?>
-</details>
-<?php endif ?>
-<details><summary>Detalle de canales, propietarios y metas complementarias</summary>
+<?php else: ?><p>Período sin cierre. Para comparar resultados reales, seleccione un año y mes cerrados.</p><?php endif ?>
+</div>
+<?php if(isset($areas14['plan14']))require __DIR__.'/territorio14.php'; ?>
+<?php require __DIR__.'/mercados_recaptaciones14.php'; ?>
+<div data-panel14 id="canales14" hidden>
+<p>¿Qué canales generan tareas, estudios y colocaciones? Revise el uso de cupos junto con los resultados.</p>
 <h3>Portales y canales digitales · Arriendos · <?= $h($goalPeriod) ?></h3>
 <small>Apoyo a Comercial · Sin puntos adicionales. Las tareas se agrupan por medio registrado. Un estudio o una entrega puede ocurrir después del mes de la tarea.</small>
 <?php
@@ -215,6 +186,7 @@ $channelTotal=static function($series,$end)use($m){
 <?php endforeach ?>
 </tbody></table></div>
 <?php require __DIR__.'/mercados_capacidad.php'; ?>
+</div><div data-panel14 id="propietarios14" hidden>
 <h3>Cumplimiento de metas · Propietarios y arriendos · <?= $h($goalPeriod) ?></h3>
 <p>Los resultados compartidos dan contexto a la gestión. Las proyecciones de canales no son cuotas individuales.</p>
 <?php if(empty($growth['rows'])):?><p class="warn">Presupuesto no disponible. Reintenta la consulta antes de fijar prioridades.</p><?php endif ?>
@@ -240,9 +212,9 @@ $state= !isset($item['target'])?(in_array($item['label'],['Oportunidades calific
 <?php if(isset($growth['rows'][9]['target'],$growth['rows'][50]['target'])):?>
 <p>Si se cumple el plan de entregas y se alcanza el máximo de salidas, la cartera crecería en <b><?= $fmtGoal($growth['rows'][9]['target']-$growth['rows'][50]['target']) ?> contratos</b>.</p>
 <?php endif ?>
-</details><details id="growth-method"><summary>¿Cómo se calcula? · <?= $year ?></summary>
+</div><div id="growth-method" data-panel14 hidden><h3>¿Cómo se calcula? · <?= $year ?></h3>
 <p><b>Valoración.</b> Puntos = peso × resultado ÷ meta, hasta el peso máximo. Sin meta positiva, atribución comprobada o cierre, el indicador queda pendiente. Los puntos pendientes no se reparten.</p>
-<p><b>Promoción.</b> Retoques al día ÷ retoques totales, avisos colocados ÷ deseados y tickets al día ÷ tickets de Arriendo y Venta al último cierre. Se suman las cantidades del grupo vigente antes de dividir. Los umbrales provienen de Compensación → Promoción.</p>
+<p><b>Promoción.</b> Retoques al día ÷ retoques totales, avisos colocados ÷ deseados y tickets al día ÷ tickets de Arriendo y Venta en cada cierre. En el acumulado se suman los numeradores y denominadores de los cortes completos del equipo vigente. Un caso repetido en dos cortes aporta una observación en cada uno. Los umbrales provienen de Compensación → Promoción.</p>
 <p><b>Ejecución.</b> Se consulta la ejecución mensual de cada línea. Las entregas provienen del reporte de colocaciones. En todo el año se suman los meses cerrados. Un mes sin presupuesto válido impide calificar el acumulado.</p>
 <?php if($year>=2027):?><p><b>Tareas asignadas.</b> Si falta presupuesto se propone mantener el volumen ejecutado en el mismo período del año anterior por todos los medios. Si solo falta cerrar diciembre, se estima con el promedio de los once meses. Esta referencia no puntúa. Las tareas digitales pueden estar incluidas y no se suman aparte.</p><?php endif ?>
 <p><b>Propietarios.</b> Se usa la propuesta de la matriz para los meses evaluados. Se requiere aceptación de Captación, inmueble identificado y origen comprobado. La primera publicación necesita su propia meta y evidencia.</p>
@@ -260,5 +232,5 @@ $state= !isset($item['target'])?(in_array($item['label'],['Oportunidades calific
 <p><b>Demanda de arriendo.</b> Para cada consultor se multiplican sus estudios presupuestados por la relación entre tareas de cinco canales y estudios de <?= $year-1 ?>. Si falta historial propio se usa el equipo. Se redondea hacia arriba por consultor y se distribuye según el presupuesto mensual. Proyección anual de <?= $fmtGoal(array_sum($model['months'])) ?> tareas.</p>
 <?php endif ?>
 <p><b>Fuente.</b> Reportes Gerenciales · presupuesto, ejecución mensual, oportunidades y corte de avisos y tickets. En desocupaciones se indica el exceso sobre el máximo permitido.</p>
-</details>
+</div>
 </div></section>

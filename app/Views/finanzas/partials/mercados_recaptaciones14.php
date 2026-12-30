@@ -1,4 +1,4 @@
-<details id="returns14"><summary>Historial de retiros y regresos · Base para <?= (int)$year ?></summary>
+<div hidden data-panel14 id="returns14"><h3>Historial de retiros y regresos · Base para <?= (int)$year ?></h3>
 <p>Se toma el primer retiro de cada inmueble por año y línea, aunque se filtre un mes. Se cuenta la primera publicación o reactivación posterior y anterior al próximo retiro. Las fichas mixtas cuentan en ambas líneas y una vez en el total. La modalidad actual es una aproximación cuando falta la histórica. Un cambio de ciclo requiere comprobar autorización.</p>
 <p>Los días corresponden a quienes volvieron hasta el corte. La tasa a 90 días considera únicamente retiros con 90 días completos de seguimiento. Un negocio exige un cierre posterior al regreso y previo o simultáneo al siguiente retiro.</p>
 <button class="btn" type="button">Consultar historial de retiros</button>
@@ -54,15 +54,21 @@
      if(!d.withdrawals?.total)add(box,'p','Falta conciliar la oferta vigente. Vuelva a consultar.')
      else {
        add(box,'p','Cada ficha cuenta una vez en el consolidado. Para decidir a quién revisar se toma el último retiro, aunque haya regresado antes. El valor publicado es una referencia bruta. Comercial debe verificar disponibilidad y permiso antes de contactar.')
+       const switches=add(box,'nav',''),pages=[]
+       switches.className='goal-nav'
        for(const line of ['total','arriendo','venta']){
          const g=d.withdrawals[line];if(!g)continue
-         const section=add(box,'details','')
-         add(section,'summary',({total:'Consolidado',arriendo:'Arriendos',venta:'Ventas'})[line]+' · '+g.n+' inmuebles')
+         const section=add(box,'section','')
+         const choice=add(switches,'button',({total:'Consolidado',arriendo:'Arriendos',venta:'Ventas'})[line]+' · '+g.n+' inmuebles')
+         choice.type='button'
+         pages.push([section,choice])
+         choice.onclick=()=>pages.forEach(([page,button])=>{page.hidden=page!==section;button.setAttribute('aria-pressed',String(page===section))})
+         section.hidden=line!=='total';choice.setAttribute('aria-pressed',String(!section.hidden))
          add(section,'p','Motivos · '+summary(g.motivos))
          add(section,'p','Gestión · '+summary(g.estados))
          add(section,'p','Desistimientos para revisión interna · '+summary(g.activity||{})+'. Las tareas históricas de la ficha no prueban demanda vigente ni autorización de contacto.')
-         const zones=add(section,'details','')
-         add(zones,'summary','Todos los retiros por barrio · Comparativo anual')
+         const zones=add(section,'section','')
+         add(zones,'h4','Todos los retiros por barrio · Comparativo anual')
          if(!g.comparison?.length){
            add(zones,'p','Falta el corte anterior para comparar. Retiros del año · '+summary(g.barrios))
          }else{
@@ -122,8 +128,8 @@
    finally{button.disabled=false}
  }
 })()
-</script></details>
-<details><summary>Recaptaciones · Cómo fijar la meta mensual por línea</summary>
+</script></div>
+<div hidden data-panel14 id="recuperar14"><h3>Recaptaciones · Cómo fijar la meta mensual por línea</h3>
 <p><b>Qué cuenta.</b> Un inmueble retirado que vuelve a estar cotizable con nueva autorización comprobada, precio vigente, fecha de publicación e identificador de ciclo. Contar una vez por inmueble, ciclo y línea. Una actualización de datos, una llamada o una renovación sin retiro se registran aparte.</p>
 <p><b>Cómo medir.</b> Al inicio del mes, tomar del 3.2.3 las fichas retiradas recuperables que aún tengan demanda y se puedan contactar. Excluir duplicados, inmuebles activos, vendidos y casos sin posibilidad de retorno. Asignar la gestión en Comercial y comprobar el regreso a vitrina al cierre.</p>
 <p><b>Meta propuesta.</b> Multiplicar los casos elegibles del mes por la tasa histórica de la misma línea y redondear hacia arriba. Usar las recaptaciones de las tres últimas cohortes mensuales cerradas dentro de su mes de asignación, divididas entre sus elegibles. Sin historial, medir un mes piloto antes de fijar una cuota.</p>
@@ -149,4 +155,4 @@ document.querySelectorAll('[data-recapture14]').forEach(row=>{
   goal.textContent=String(Math.ceil(current*done/base))
  })
 })
-</script></details>
+</script></div>

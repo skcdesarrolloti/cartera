@@ -164,7 +164,8 @@ function territorio14({firms,aliases,unresolved,norm}){
    }
    if(!rows.length)add(out,'p','Sin barrios para esta selección.')
  }
- root.ontoggle=()=>{if(root.open&&!token)load()}
+ root.addEventListener('show14',()=>{if(!token)load()})
+ if(!root.hidden&&!token)load()
  q('[data-update]').onclick=()=>{cache.clear();load()}
  q('input').oninput=q('select').onchange=render
  root.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>{if(op!==b.dataset.op){op=b.dataset.op;load()}})

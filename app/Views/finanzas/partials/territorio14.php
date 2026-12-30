@@ -1,5 +1,5 @@
-<details id="plan14" data-year="<?= max(2027,(int)$year) ?>">
-<summary>Penetración por barrio · SuCasa y las 16 inmobiliarias · Metas mensuales <?= max(2027,(int)$year) ?></summary>
+<div data-panel14 hidden id="plan14" data-year="<?= max(2027,(int)$year) ?>">
+<h3>Penetración por barrio · SuCasa y las 16 inmobiliarias · Metas mensuales <?= max(2027,(int)$year) ?></h3>
 <style>
 #plan14 .grid14{overflow:auto;max-height:58vh}
 #plan14 table{border-collapse:separate;border-spacing:0;width:100%;font-variant-numeric:tabular-nums}
@@ -32,4 +32,4 @@
 <p>La meta de diciembre toma el mayor entre la base de SuCasa y el líder externo aumentado según 3.1.7.7, redondeado hacia arriba y superando al líder al menos en una ficha. La cuota proyectada mantiene fija la competencia. Sin referencia se conserva la base como mínimo provisional. Valide primero la demanda en 3.2. El 4.2 analiza barrio y tipo, aquí se agrupan todos los tipos antes de elegir al líder.</p>
 <p>Meta acumulada al mes = base + brecha × mes ÷ 12, redondeando el incremento hacia arriba. Se proyecta inventario al cierre de cada mes. Para conseguirlo hay que reponer también las salidas. Las colocaciones son metas anuales propias. El escenario usa el último corte externo anterior al plan y se recalcula al cambiar los parámetros. Se compara con cotizables actuales por separado.</p>
 <p>Una búsqueda puede incluir varios barrios. Los cierres son propios del período indicado. Los referidos se vinculan por código único del inmueble y resultado verificado de 5.9, según modalidad de la ficha. S/D indica cruce pendiente. Las mixtas participan en ambas líneas. Los márgenes simulados son locales y no se guardan. Confirme costos, demanda y disponibilidad antes de asignar cuotas.</p></details>
-</details>
+</div>

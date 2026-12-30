@@ -26,10 +26,10 @@ $a14=$series14[$key14]['actual'];$p14=$series14[$key14]['plan']; ?>
 <?php if(!isset($company14[$year][7]['actual'],$company14[$year][23]['actual'],$company14[$year-1][7]['actual'],$company14[$year-1][23]['actual'])): ?>
 <p>Recaptaciones por validar con Ingeniería. Solicitar el ciclo, la modalidad y la fecha de reactivación. Una tarea de seguimiento por sí sola no acredita una recaptación.</p>
 <?php endif ?>
-<details><summary>Conciliar con publicaciones del 3.3 y ventas propias</summary>
+<h4>Conciliar con publicaciones del 3.3 y ventas propias</h4>
 <p>Presupuesto por empleado y mes frente a ejecución mensual y entregas de arriendo. Cada etapa tiene su propia fecha. Una recaptación recupera una ficha anterior. Las publicaciones mixtas se muestran aparte. Los negocios del presupuesto requieren contraste con la intermediación confirmada.</p>
 <?php foreach($company14 as $y14=>$s14): ?>
 <p><b><?= $y14 ?></b> · Nuevas por publicación en arriendo <?= $fmt14($s14['rent']) ?>, venta <?= $fmt14($s14['sale']) ?> y mixtas <?= $fmt14($s14['mixed']) ?>. Ventas propias confirmadas <?= $fmt14($s14['own']) ?>, externas <?= $fmt14($s14['external']) ?>.</p>
-<?php endforeach ?></details>
+<?php endforeach ?>
 <?php endif ?>
 <small>Seguimiento de publicidad y visitas en 1.3 Portales y publicidad → Seguimiento del 1.3.</small>

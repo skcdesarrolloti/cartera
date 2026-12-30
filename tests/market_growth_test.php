@@ -41,5 +41,5 @@ $dash=MarketGrowth::dashboard(['rows'=>$all],$ownerPlan,['n'=>15],['months'=>arr
 if($dash[0]['target']!==120||$dash[0]['plan']!==20||$dash[0]['gap']!==5||$dash[3]['gap']!==19||$dash[5]['gap']!==5)throw new Exception('Acumulado al corte');
 $dash=MarketGrowth::dashboard(['rows'=>$jan],$ownerPlan,[],[],[],1,0);
 if($dash[0]['target']!==10||array_filter(array_column($dash,'gap'),'is_numeric'))throw new Exception('Mes futuro');
-if(!str_contains($html,'<details id="growth-method">')||str_contains($html,'Actividades semanales'))throw new Exception('Método');
+if(!str_contains($html,'<div id="growth-method" data-panel14 hidden>')||str_contains($html,'Actividades semanales'))throw new Exception('Método');
 echo "OK objetivos de mercadeo\n";

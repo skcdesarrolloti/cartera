@@ -75,6 +75,53 @@ final class PromotionScore
         return AdvisorReview::readSeries($queries);
     }
 
+    public static function history15(int $year,int $cut):array
+    {
+        if(!$cut)return [];
+        $queries=['staff'=>['route'=>'funcionarios/list'],'groups'=>['route'=>'funcionarios/globales']];
+        for($i=1;$i<=$cut;$i++){
+            $start=sprintf('%04d-%02d-01',$year,$i);
+            $end=date('Y-m-t',strtotime($start));
+            foreach(['avisos','tickets'] as $type){
+                $queries[$type.$i]=['route'=>'historial','tipo'=>$type,'fecha_inicio'=>$start,
+                    'fecha_fin'=>$end,'fecha_ref'=>$end,'fallback_forward'=>0];
+            }
+            $queries['tickets'.$i]['temas']='Arriendo,Venta';
+        }
+        foreach(['arriendo','venta'] as $line)$queries[$line]=['route'=>'reportes/mercadeo/oportunidades',
+            'linea'=>$line,'fecha_base'=>'creada_en','desde'=>"$year-01-01",'hasta'=>$end,
+            'limite'=>1,'rol'=>'gerencia','incluir_resumen'=>1];
+        $raw=[];
+        foreach(array_chunk($queries,4,true) as $batch)$raw+=AdvisorReview::readSeries($batch);
+        $ids=self::team($raw);
+        $photos=$owners=[];
+        for($i=1;$i<=$cut;$i++){
+            $day=date('Y-m-t',strtotime(sprintf('%04d-%02d-01',$year,$i)));
+            foreach(['avisos_retoque','avisos','tickets'] as $type){
+                $photos[$i][]=self::photo($raw[($type==='tickets'?'tickets':'avisos').$i]??[],$ids,$day,$type);
+            }
+        }
+        foreach(['arriendo','venta'] as $line)$owners[$line]=self::cohorts15($raw[$line]??[],$year,$cut,$line);
+        return compact('photos','owners');
+    }
+
+    public static function cohorts15(array $report,int $year,int $cut,string $line):array
+    {
+        if(($report['filters']['linea']??null)!==$line)return [];
+        $s=$report['resumen']??[];
+        $out=[];
+        foreach($s['cohorte']??[] as $r){
+            $month=(int)substr($r['mes']??'',5,2);
+            if($month<1||$month>$cut||substr($r['mes'],0,7)!==sprintf('%04d-%02d',$year,$month))return [];
+            foreach(['oportunidades','calificadas','captadas','publicadas'] as $key){
+                $v=$r[$key]??null;
+                if(!is_numeric($v)||$v<0||$v>$r['oportunidades'])return [];
+                $out[$month][$key]=($out[$month][$key]??0)+(int)$v;
+            }
+        }
+        return array_sum(array_column($out,'oportunidades'))==($s['total']['oportunidades']??-1)?$out:[];
+    }
+
     private static function team(array $data):array
     {
         $members=[];
