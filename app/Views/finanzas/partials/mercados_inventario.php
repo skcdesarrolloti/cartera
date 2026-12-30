@@ -184,6 +184,13 @@ const mixGroups31=<?= json_encode(\App\Services\InventoryMix::GROUPS,JSON_HEX_TA
 const mixConfig31=<?= json_encode(['preview'=>!$windowEnd&&$year===2027&&!$m&&!empty($live['date'])&&!empty($live['units']),'date'=>$live['date']??null,'cut'=>$windowEnd,'readable'=>isset($mixRecords)],JSON_HEX_TAG) ?>;
 <?php require __DIR__.'/inventario_composicion.js';require __DIR__.'/inventario_metas317.js';require __DIR__.'/inventario_pivot318.js';require __DIR__.'/inventario_calidad319.js'; ?>
 <?php if(!empty($mayUpdate)&&empty($personalLine)&&empty($inventoryOnly)): ?>
+window.inventoryMixed35=op=>{
+ const p=strategy.productivity
+ const activity=new Map((p?.rows||[]).filter(r=>r.stockRef&&(r.mode===op||r.mode==='mixta')).map(r=>[String(r.stockRef),r]))
+ const issues=new Map(inventoryLine(planningStock,op).map(r=>[r.ref,[...audit319(r),...profile319(r).extra.filter(k=>missing319(r,k)),...(missing319(r,'Fotos vigentes')||raw319(r,'Fotos vigentes')===false||raw319(r,'Fotos vigentes')===0?['Fotos vigentes']:[])]]))
+ return {date:<?= json_encode($live['date']??null) ?>,period:p?.from&&p?.end?p.from+' a '+p.end:null,
+   rows:pricing34(planningStock,op,strategy).map(r=>({code:r.code,zone:r.zone,type:r.type,band:r.band,status:r.status,reason:r.reason,issues:issues.get(r.ref)||[],activity:activity.get(String(r.ref))}))}
+}
 window.inventoryReview35=op=>{
  const saved=<?= json_encode(isset($mixRecords)?array_map(static fn($r)=>array_intersect_key($r,['version'=>true,'values'=>true]),$mixRecords):null,JSON_HEX_TAG) ?>;
  const proposals=<?= json_encode(['arriendo'=>\App\Services\InventoryMix::proposal('arriendo'),'venta'=>\App\Services\InventoryMix::proposal('venta')],JSON_HEX_TAG) ?>;

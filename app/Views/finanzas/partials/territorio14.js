@@ -92,6 +92,7 @@ function territorio14({firms,aliases,unresolved,norm,openArea}){
    finally{if(t===token)q('progress').hidden=!!(!report||!report.pending&&!report.checking)}
  }
  const settings14={arriendo:[0,50,0],venta:[0,50,0]}
+ window.refRate35=op=>settings14[op][1]
  const controls=[q('[data-scenario]'),q('[data-percent]'),q('[data-channel]')]
  controls.forEach((el,i)=>el.onchange=()=>{
    if(!el.checkValidity()||el.value===''){el.value=settings14[op][i];return}

@@ -1,3 +1,4 @@
+function referralLink14(op,year,elapsed,v,n,need){return '?'+new URLSearchParams({view:'markets',focus:'relaciones',rel:9,line:op,year,month:0,zone14:v.z,quota14:n,total14:need,recover14:year+'-'+String(elapsed+1).padStart(2,'0')})+'#relacionamiento'}
 function scenario14(v,scenario,verified,elapsed=0){
  const expansion=elapsed===12?0:scenario===0||scenario===1&&verified||scenario===3&&verified&&v.deals>=3&&v.requests>=v.gap?v.gap:0
  const monthly=Array.from({length:12},(_,i)=>i<elapsed?0:(v.exits?.[i]||0)+Math.ceil(expansion*(i+1-elapsed)/(12-elapsed))-Math.ceil(expansion*(i-elapsed)/(12-elapsed)))
@@ -16,8 +17,7 @@ function capture14({candidates:withdrawals,next,rows,groups,op,year,rates,demand
  if(elapsed===12){add(out,'p','Vigencia cerrada. Revise el siguiente plan.');return}
  const sum=a=>a.reduce((a,b)=>a+b,0)
  const verified=v=>!!(validDeals&&demand?.rows&&v.requests&&v.deals)
- const plan=new Map([...groups.values()].sort((a,b)=>a.k.localeCompare(b.k,'es')).map(v=>[v.k,scenario14({...v,...projection14(v.base,v.counts,rates)},scenario,verified(v),elapsed)]))
- allocate14([...plan.values()],rate)
+ const plan=referralPlan14(groups,rates,scenario,verified,elapsed,rate)
  if(mode===7)return recoveryBoard14({candidates:withdrawals,next,rows,plan,elapsed,add,out,op,year,demand,norm,aliases})
  const club=new Map()
  for(const [z,n] of base.club||[]){const k=norm(aliases.get(z)||z);club.set(k,(club.get(k)||0)+n)}
@@ -129,8 +129,14 @@ function recoveryBoard14({candidates,next,rows,plan,elapsed,add,out,op,year,dema
    cell(matched);cell(left)
    const n=Math.min(quota,left)
    if(!n||!v.requests){cell(!need?'Sin necesidad':!left?'Validar regresos':!v.requests?'Validar demanda':'Gestión directa');continue}
-   add(cell(''),'a','Preparar '+n).href='?'+new URLSearchParams({view:'markets',focus:'relaciones',rel:9,line:op,year,month:0,zone14:v.z,quota14:n,total14:need,recover14:year+'-'+String(elapsed+1).padStart(2,'0')})+'#relacionamiento'
+   add(cell(''),'a','Preparar '+n).href=referralLink14(op,year,elapsed,v,n,need)
  }
  const first=items.find(r=>r.need&&r.matched)||items.find(r=>r.list.length)
  if(first)show(first)
+}
+
+function referralPlan14(groups,rates,scenario,verified,elapsed,rate){
+ const plan=new Map([...groups.values()].sort((a,b)=>a.k.localeCompare(b.k,'es')).map(v=>[v.k,scenario14({...v,...projection14(v.base,v.counts,rates)},scenario,verified(v),elapsed)]))
+ allocate14([...plan.values()],rate)
+ return plan
 }

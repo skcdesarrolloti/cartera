@@ -428,6 +428,27 @@ final class AdvisorReviewController
             echo json_encode($balance47,JSON_INVALID_UTF8_SUBSTITUTE);
             return;
         }
+        if($view==='markets'&&$r->query('mixed35')!==null){
+            header('Cache-Control: private, no-store');
+            header('Content-Type: application/json; charset=utf-8');
+            if(!$mayUpdate||$personalLine||$r->method()!=='GET'){http_response_code(403);return;}
+            $part=$r->query('mixed35');
+            if(!in_array($part,['budget','sources'],true)||$year<2024||$year>2100||$m<0||$m>12){http_response_code(422);return;}
+            $cut=StrategicObjectivesService::closedMonth($year);
+            ReportReadSteps::begin($area,true);
+            try{
+                if($part==='budget'){
+                    $data35=\App\Services\CompanyResults14::load($year,0,$cut,[])[$year]['months']??[];
+                }else{
+                    $queries=\App\Services\MarketOrigins::queries($year,$m,$cut);
+                    $sources=$queries?\App\Services\MarketOrigins::build(\App\Services\RentalDemand::read($queries),$m,$cut):[];
+                    $data35=array_map(static fn($g)=>$g['items'],$sources);
+                }
+            }catch(\Throwable $e){$data35=[];error_log('Automatizaciones '.$part.' '.get_class($e));}
+            finally{ReportReadSteps::finish();}
+            echo json_encode($data35,JSON_INVALID_UTF8_SUBSTITUTE);
+            return;
+        }
         if($view==='markets'&&$r->method()==='GET'&&$r->query('marketSync')!==null){
             if(!$mayUpdate||$personalLine){http_response_code(403);return;}
             header('Cache-Control: private, no-store');

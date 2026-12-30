@@ -46,14 +46,21 @@ $plan35=max(2027,(int)$year);
 $closed35=\App\Services\StrategicObjectivesService::closedMonth($plan35);
 $month35=$m&&$m<=$closed35?$m:$closed35;
 ?>
-<div hidden id="runSKC35" data-line="<?= $sales?'venta':'arriendo' ?>" data-plan="<?= $plan35 ?>" data-month="<?= $month35 ?>" data-key="<?= hash('sha256',serialize([$area,$actor??0,$year,$m])) ?>">
-<p>8 procesos implementados en Financiera · 13 mixtos y 14 de Ingeniería pendientes. Cada línea se calcula al abrirla. Actualice después de un nuevo corte. Estos resultados no cambian presupuestos, crean tareas ni envían mensajes.</p>
+<div hidden id="runSKC35" data-line="<?= $sales?'venta':'arriendo' ?>" data-actual="<?= (int)$year ?>" data-period="<?= (int)$m ?>" data-cut="<?= (int)\App\Services\StrategicObjectivesService::closedMonth($year) ?>" data-plan="<?= $plan35 ?>" data-month="<?= $month35 ?>" data-key="<?= hash('sha256',serialize([$area,$actor??0,$year,$m])) ?>">
+<p>8 internos · 13 mixtos con análisis en Financiera e integración pendiente · 14 a cargo de Ingeniería. Cada línea se calcula al abrirla. Actualice después de un nuevo corte. Estos resultados no cambian presupuestos, crean tareas ni envían mensajes.</p>
 <div class="aflow"><button type="button" data-line="arriendo">Arriendos</button><button type="button" data-line="venta">Ventas</button><button type="button" data-refresh>Recalcular línea</button></div>
-<p data-state aria-live="polite"></p><progress max="8" value="0" style="width:100%"></progress>
+<p data-state aria-live="polite"></p><progress max="21" value="0" style="width:100%"></progress>
+<div class="aflow" data-families></div>
+<script type="application/json" id="sources35"><?= json_encode([
+ 'labels'=>\App\Services\CompanyResults14::LABELS,'months'=>$company14[$year]['months']??null,
+ 'portals'=>\App\Services\PortalReview::MEDIA,
+ 'date'=>substr((string)($promotionData['slots']['generado']??''),0,10),
+ 'slots'=>array_map(static fn($v)=>array_intersect_key($v,array_flip(['portal','producto','unidad','contratados','consumidos','asignados'])),$promotionData['slots']['productos']??[])
+],JSON_HEX_TAG|JSON_INVALID_UTF8_SUBSTITUTE) ?></script>
 <div data-picker class="aflow"></div>
 <div data-detail></div>
 </div>
-<script><?php readfile(__DIR__.'/automatizaciones35.js') ?></script>
+<script><?php readfile(__DIR__.'/mixtos35.js');readfile(__DIR__.'/automatizaciones35.js') ?></script>
 <?php endif ?>
 <script>
 ;(()=>{
@@ -98,11 +105,13 @@ const processes=`
 processes.sort((a,b)=>a[1].localeCompare(b[1],'es',{numeric:true}))
 const [catalog,load,clear]=root.querySelectorAll('button')
 const run=document.getElementById('runSKC35')?document.createElement('button'):null
-if(run){run.type='button';run.textContent='Resultados automáticos · 8';catalog.after(run)}
+if(run){run.type='button';run.textContent='Resultados · 8 internos y 13 mixtos';catalog.after(run)}
 const [area,priority,state,owner,scope]=root.querySelectorAll('select')
 const [search,...capacity]=root.querySelectorAll('input')
 const head=q('thead'),body=q('tbody'),status=q('[role=status]'),result=q('[data-result]')
 const roles=['Analista','Auxiliar'],entries=new Map()
+const mixed=new Set('01 02 03 09 13 15 17 18 21 22 25 28 32'.split(' '))
+for(const p of processes)if(mixed.has(p[0]))p[5]='Análisis en Financiera · Integración pendiente'
 const delivered=new Set(['06','07','12','14','16','20','23','34'])
 for(const p of processes)if(delivered.has(p[0]))p[5]='Automático al abrir'
 const high=new Set('02 04 05 06 07 08 09 10 11 13 15 16 18 19 23 24 25 27 30 31'.split(' '))
