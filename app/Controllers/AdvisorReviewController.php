@@ -2,6 +2,7 @@
 declare(strict_types=1);
 namespace App\Controllers;
 use App\Services\ReportReadSteps;
+use App\Services\AutomationProgress35;
 use App\Http\Request;
 use App\Services\AdvisorWeekly;
 use App\Services\SalesReview;
@@ -202,13 +203,22 @@ final class AdvisorReviewController
                 $now=new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota'));
                 if($save){
                     $input=[];
-                    foreach(['id','version','owner','due','actual','value','blocked','note'] as $key)$input[$key]=$r->post($key,'');
-                    $board->progress35($input,$actor,$now);
+                    $meeting=$r->post('action')==='meeting';
+                    $fields=$meeting?['revision','day','people','decisions','next']:['id','version','owner','due','actual','value','blocked','note'];
+                    foreach($fields as $key)$input[$key]=$r->post($key,'');
+                    if($meeting)$board->meeting35($input,$actor,$now);
+                    else $board->progress35($input,$actor,$now);
                 }
-                $rows=$board->read()['progress35']??[];
-                foreach($rows as &$row)unset($row['actor'],$row['history']);
-                unset($row);
-                echo json_encode(['token'=>$edit?$token:null,'today'=>$now->format('Y-m-d'),'rows'=>(object)$rows],JSON_THROW_ON_ERROR);
+                $progress=$board->read();
+                $meetings=array_reverse(array_values($progress['meetings35']??[]));
+                foreach($meetings as &$entry){
+                    unset($entry['actor']);
+                    if(!$edit)unset($entry['people'],$entry['decisions']);
+                }
+                unset($entry);
+                echo json_encode(['token'=>$edit?$token:null,'today'=>$now->format('Y-m-d'),
+                    'launch'=>AutomationProgress35::LAUNCH,'revision'=>AutomationProgress35::revision($progress),
+                    'meetings'=>$meetings,'rows'=>(object)AutomationProgress35::snapshot($progress['progress35']??[])],JSON_THROW_ON_ERROR);
             }catch(\InvalidArgumentException $e){http_response_code(422);echo json_encode(['message'=>$e->getMessage()]);}
             catch(\DomainException){http_response_code(409);}
             catch(\Throwable){http_response_code(503);}

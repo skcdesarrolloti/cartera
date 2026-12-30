@@ -32,6 +32,8 @@ function installExecutive35({root,catalog,panels,results,run,load,engineering,pr
  const top=add(box,'div','');top.className='aflow'
  const message=add(top,'span','');message.setAttribute('role','status')
  const btn=(p,label,fn)=>{const b=add(p,'button',label);b.type='button';b.onclick=fn;return b}
+ const weekly=btn(tab.parentElement,'Reunión semanal',()=>openView(true))
+ tab.after(weekly)
  const reload=btn(top,'Actualizar avance',()=>read())
  const cards=add(box,'div','');cards.className='cards35'
  const info=add(box,'details','')
@@ -53,14 +55,19 @@ function installExecutive35({root,catalog,panels,results,run,load,engineering,pr
  const count=add(box,'small','')
  const wrap=add(box,'div','');wrap.className='atable'
  const table=add(wrap,'table',''),head=table.createTHead().insertRow(),body=table.createTBody()
- for(const h of ['Proceso y origen','Responsable','Fecha acordada','Entrega real','Avance','Semáforo','Seguimiento'])add(head,'th',h).scope='col'
+ const titles=['Proceso y origen','Responsable','Fecha acordada','Entrega real','Avance','Semáforo','Seguimiento']
  const endpoint=location.pathname+'?view=markets&progress35=1'
  let data,rows=[],busy=false
  const date=s=>s?s.split('-').reverse().join('/'):'—'
  const format=(r)=>r.value===100?'green':r.blocked||r.days<0?'red':r.days>7?'blue':'amber'
+ const build=(records,day)=>executiveRows35(processes,records,delivered,mixed,roadmap,level,day)
+ const meetings=meeting35({box,top,add,btn,date,read,getData:()=>data,getRows:()=>rows,build,draw,filters:[family,flag,priority,query]})
  function draw(){
    body.replaceChildren()
-   const list=rows.filter(r=>(!family.value||(family.value==='Pendientes técnicos'?r.group!=='Internos'&&r.value<100:r.group===family.value))&&(!flag.value||flag.value===r.flag)&&(!priority.value||priority.value===r.priority)&&norm([r.name,r.source,r.owner,r.role,r.id].join(' ')).includes(norm(query.value.trim())))
+   const session=meetings.view()
+   head.replaceChildren()
+   for(const h of session?[...titles.slice(0,-1),'Compromiso y cambio','Detalle']:titles)add(head,'th',h).scope='col'
+   const list=(session?.rows||rows).filter(r=>(!family.value||(family.value==='Pendientes técnicos'?r.group!=='Internos'&&r.value<100:r.group===family.value))&&(!flag.value||flag.value===r.flag)&&(!priority.value||priority.value===r.priority)&&norm([r.name,r.source,r.owner,r.role,r.id].join(' ')).includes(norm(query.value.trim())))
    count.textContent=list.length+' de '+rows.length+' procesos · Indicadores superiores de todo el proyecto'
    for(const r of list){
      const tr=body.insertRow(),name=tr.insertCell(),owner=tr.insertCell()
@@ -77,8 +84,20 @@ function installExecutive35({root,catalog,panels,results,run,load,engineering,pr
      add(light,'span',r.flag).className='badge35 '+format(r)
      if(r.days<0&&r.value<100)add(light,'small',-r.days+' días de atraso')
      if(r.due&&r.actual>r.due)add(light,'small','Entrega tardía')
+     if(session){
+       const old=session.before.get(r.id),status=tr.insertCell()
+       add(status,'span',r.note||(r.value===100?'Operativo':'Por acordar'))
+       if(old){
+         const delta=r.value-old.value
+         add(status,'small',(delta>0?'+':'')+delta+' puntos desde el acta anterior')
+         if(old.due!==r.due)add(status,'small','Fecha anterior · '+date(old.due))
+         if(old.owner!==r.owner)add(status,'small','Antes · '+old.owner)
+       }
+       if(r.due>data.launch&&r.value<100)add(status,'b',' Después del lanzamiento').className='urgent'
+     }
+     const edit=data.token&&!session?.entry
      const cell=tr.insertCell()
-     const toggle=btn(cell,data.token?'Revisar y editar':'Detalle',()=>{
+     const toggle=btn(cell,edit?'Revisar y editar':'Detalle',()=>{
        if(tr.nextElementSibling?.classList.contains('entry35')){
          tr.nextElementSibling.remove();toggle.setAttribute('aria-expanded','false');return
        }
@@ -89,7 +108,7 @@ function installExecutive35({root,catalog,panels,results,run,load,engineering,pr
        if(r.needs?.length)add(d,'p','Requiere '+r.needs.map(id=>id+' · '+rows.find(x=>x.id===id).name).join(', '))
        add(d,'p',r.action);add(d,'p','Validación · '+r.goal)
        if(r.updated)add(d,'small','Último registro '+r.updated+' · Bogotá')
-       if(data.token)editor(d,r)
+       if(edit)editor(d,r)
        else add(d,'p',r.note||'Sin observaciones.')
      })
      toggle.setAttribute('aria-expanded','false')
@@ -121,14 +140,16 @@ function installExecutive35({root,catalog,panels,results,run,load,engineering,pr
    if(warning)warning.textContent=message.textContent
    try{
      const res=await (window.marketFetch||fetch)(endpoint,{method:payload?'POST':'GET',body:payload,cache:'no-store'})
-     if(res.status===409)throw Error('Otro usuario actualizó este proceso. Copie sus notas y pulse Actualizar avance.')
+     if(res.status===409)throw Error('El tablero cambió. Copie sus notas y pulse Actualizar avance antes de confirmar.')
      if(res.status===422)throw Error((await res.json()).message)
      if(!res.ok)throw Error('Revise los permisos o la sesión y vuelva a consultar.')
      const next=await res.json()
      if(!next.today||!next.rows)throw Error('Respuesta incompleta.')
      data=next
-     rows=executiveRows35(processes,data.rows,delivered,mixed,roadmap,level,data.today)
-     message.textContent=(payload?'Avance guardado · ':'')+'Proyecto al '+date(data.today)+' · '+(data.token?'Edición habilitada':'Solo consulta')
+     rows=build(data.rows,data.today)
+     const closed=payload?.get('action')==='meeting'
+     meetings.refresh(closed)
+     message.textContent=(closed?'Acta guardada · ':payload?'Avance guardado · ':'')+'Proyecto al '+date(data.today)+' · '+(data.token?'Edición habilitada':'Solo consulta')
      cards.replaceChildren()
      for(const [title,value,help] of executiveStats35(rows)){
        const tile=add(cards,'div','');add(tile,'span',title);add(tile,'strong',value);add(tile,'small',help)
@@ -139,13 +160,17 @@ function installExecutive35({root,catalog,panels,results,run,load,engineering,pr
      if(warning)warning.textContent=message.textContent
    }finally{busy=false;reload.disabled=false}
  }
- const check=()=>{if(!root.hidden&&!box.hidden&&!data&&!busy)read()}
+ const check=()=>{
+   if(!root.hidden&&!box.hidden&&!busy&&(!data||data.today!==new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Bogota'}).format(new Date())))read()
+ }
  new MutationObserver(check).observe(root,{attributes:true,attributeFilter:['hidden']})
- tab.onclick=()=>{
+ function openView(on){
    for(const b of [catalog,load,engineering,run])b.setAttribute('aria-pressed','false')
    for(const el of [...panels,results])el.hidden=true
-   tab.setAttribute('aria-pressed','true');box.hidden=false;check()
+   tab.setAttribute('aria-pressed',String(!on));weekly.setAttribute('aria-pressed',String(on))
+   meetings.show(on);cards.hidden=info.hidden=on;box.hidden=false;draw();check()
  }
+ tab.onclick=()=>openView(false)
  tab.onclick()
- return ()=>{tab.setAttribute('aria-pressed','false');box.hidden=true}
+ return ()=>{weekly.setAttribute('aria-pressed','false');tab.setAttribute('aria-pressed','false');box.hidden=true}
 }

@@ -286,7 +286,7 @@ search.oninput=draw
 capacity.forEach(el=>el.oninput=summary)
 draw()
 <?php if(!empty($mayUpdate)&&empty($personalLine)): ?>
-<?php readfile(__DIR__.'/resumen35.js'); ?>
+<?php readfile(__DIR__.'/reunion35.js');readfile(__DIR__.'/resumen35.js'); ?>
 if(run)leaveExecutive=installExecutive35({root,catalog,panels,results,run,load,engineering,processes,delivered,mixed,roadmap,level,add,norm})
 <?php endif ?>
 })()

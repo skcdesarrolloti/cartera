@@ -4,6 +4,42 @@ namespace App\Services;
 
 final class AutomationProgress35
 {
+    public const LAUNCH='2027-01-15';
+
+    // La reunión conserva el corte del tablero, sin crear una segunda lista de tareas.
+    public static function snapshot(array $rows):array
+    {
+        return array_map(static fn($r)=>array_diff_key($r,['history'=>true,'actor'=>true]),$rows);
+    }
+
+    public static function revision(array $data):string
+    {
+        $versions=array_map(static fn($r)=>$r['version'],$data['progress35']??[]);
+        ksort($versions);
+        return hash('sha256',serialize([$versions,count($data['meetings35']??[])]));
+    }
+
+    public static function meeting(array $data,array $input,int $actor,\DateTimeImmutable $now):array
+    {
+        $now=$now->setTimezone(new \DateTimeZone('America/Bogota'));
+        $date=$now->format('Y-m-d');
+        if($actor<1||($input['revision']??null)!==self::revision($data)||($input['day']??null)!==$date)throw new \DomainException();
+        if(isset($data['meetings35'][$date]))throw new \InvalidArgumentException('El acta de hoy ya está cerrada.');
+        foreach(['people'=>250,'decisions'=>2500,'next'=>10] as $k=>$limit){
+            $v=$input[$k]??null;
+            if(!is_string($v)||!mb_check_encoding($v,'UTF-8')||mb_strlen($v)>$limit)throw new \InvalidArgumentException('Revise los campos de la reunión.');
+            $input[$k]=trim($v);
+        }
+        if(!$input['people']||!$input['decisions'])throw new \InvalidArgumentException('Indique participantes y decisiones.');
+        $next=$input['next'];
+        if($next!==''&&(!preg_match('/^\d{4}-\d{2}-\d{2}$/D',$next)||!checkdate((int)substr($next,5,2),(int)substr($next,8,2),(int)substr($next,0,4))||$next<=$date))
+            throw new \InvalidArgumentException('La próxima reunión debe ser posterior a hoy.');
+        $data['meetings35'][$date]=['day'=>$date,'time'=>$now->format('H:i'),'actor'=>$actor,
+            'people'=>$input['people'],'decisions'=>$input['decisions'],'next'=>$next,
+            'rows'=>self::snapshot($data['progress35']??[])];
+        return $data;
+    }
+
     public static function update(array $rows,array $input,int $actor,\DateTimeImmutable $now):array
     {
         $now=$now->setTimezone(new \DateTimeZone('America/Bogota'));

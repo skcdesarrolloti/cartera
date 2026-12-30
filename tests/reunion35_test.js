@@ -1,0 +1,5 @@
+const assert=require('node:assert/strict')
+const src=require('fs').readFileSync(__dirname+'/../app/Views/finanzas/partials/reunion35.js','utf8')
+const launch=Function(src+';return launch35')()
+assert.deepEqual(launch([{value:100},{value:0},{value:40,version:1,due:'2027-01-16'},{value:20,version:1,days:-1,blocked:true,due:'2026-12-29'}],'2026-12-30','2027-01-15'),{days:16,open:3,missing:1,late:1,urgent:1,unreported:1})
+console.log('OK alertas de lanzamiento')
