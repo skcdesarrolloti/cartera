@@ -229,11 +229,12 @@ final class AdvisorReviewController
                 $board=new \App\Repositories\PromotionBoard($db,$area);
                 if($r->method()==='POST'){
                     if(!$edit||$line!==$r->post('line')||!hash_equals($token,(string)$r->post('csrf',''))){http_response_code(403);return;}
-                    if(!is_numeric($r->post('rate')))throw new \InvalidArgumentException();
-                    $board->discardGoal($year,$line,$portal,(float)$r->post('rate'),$actor,(int)$r->post('version',-1));
+                    $controls=$r->post('controls',null);
+                    if(($controls!==null&&!is_array($controls))||!is_numeric($r->post('rate')))throw new \InvalidArgumentException();
+                    $board->discardGoal($year,$line,$portal,(float)$r->post('rate'),$actor,(int)$r->post('version',-1),$controls);
                 }
                 $goal=$board->read()['discardGoal'][$year][$line][$portal]??[];
-                echo json_encode(['rate'=>$goal['rate']??($sales?75:70),'version'=>$goal['version']??0,'token'=>$edit?$token:null],JSON_THROW_ON_ERROR);
+                echo json_encode(\App\Services\DiscardGoals::get($goal,$line)+['token'=>$edit?$token:null],JSON_THROW_ON_ERROR);
             }catch(\InvalidArgumentException){http_response_code(422);}
             catch(\Throwable){http_response_code($r->method()==='POST'?409:503);}
             return;
@@ -715,6 +716,14 @@ final class AdvisorReviewController
             if($relationships){
                 try{$benefitRows=(new \App\Repositories\PromotionBoard($db,$area))->read()['benefits']??[];}
                 catch(\Throwable){unset($benefitRows);}
+            }
+            if($portalTab==='evaluacion'){
+                try{
+                    $discardRecords=(new \App\Repositories\PromotionBoard($db,$area))->read()['discardGoal']??[];
+                    foreach($discardRecords as $goalYear=>$byLine){
+                        foreach($byLine[$line]??[] as $mediaId=>$record)$portalLimits[$goalYear][$mediaId]=(float)$record['rate'];
+                    }
+                }catch(\Throwable){$portalLimits=null;}
             }
             if($portalTab==='fachadas')ReportReadSteps::begin($area,false,!$m);
             $portalReport=\App\Services\MarketPortals::allowed($portalTab,\App\Services\MarketPortals::canInspect($auth))

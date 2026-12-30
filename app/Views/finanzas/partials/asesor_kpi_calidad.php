@@ -4,6 +4,7 @@ $qualityLink=static fn(string $op,int $person)=>'?'.http_build_query(['view'=>'m
 ?>
 <section id="kpi-calidad">
 <h2>KPI de Consultores · Calidad de la información · <?= $sales?'Ventas':'Arriendos' ?></h2>
+<?php if(!empty($mayUpdate)&&empty($personalLine))require __DIR__.'/kpi_descartes.php'; ?>
 <?php if($year!==2027): ?>
 <p>Estas metas se definieron para 2027. <a href="<?= $h($qualityLink($line,$id)) ?>">Consultar metas de 2027</a></p>
 <?php else: ?>

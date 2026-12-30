@@ -15,7 +15,7 @@ $ppRows=json_decode(file_get_contents(dirname(__DIR__,3).'/Data/proppit-2026-12-
 <button type="button" class="btn" disabled>Guardar meta</button>
 <small role="status"></small>
 </div>
-<p>Descarte = solicitudes clasificadas sin tarea ÷ recibidas. Con menos de 10 solicitudes se muestra base pequeña. Meta piloto de documentación del motivo 100 %. Exigir causa y evidencia antes de cerrar. Evite crear tareas innecesarias para mejorar la tasa.</p>
+<p>Descarte = solicitudes clasificadas sin tarea ÷ recibidas. Con menos de 10 solicitudes se muestra base pequeña. Meta de documentación del motivo <span data-evidence>por consultar</span>. Exigir causa y evidencia antes de cerrar. Evite crear tareas innecesarias para mejorar la tasa.</p>
 <div class="live-discard"></div>
 <div class="history-discard"></div>
 <details><summary>¿Cómo separar problemas del portal y de gestión?</summary>
@@ -60,13 +60,13 @@ function render(){
 function url(op){return '?'+new URLSearchParams({view:'markets',line,portal:portal.value,discardReview:op,year:op==='month'?month.value.slice(0,4):year.value,month:op==='month'?Number(month.value.slice(5)):0})}
 async function goals(post=false){
  const id=++seq,prev=goal;
- goal=null;rate.disabled=save.disabled=true;msg.textContent='Consultando meta…';
+ goal=null;box.querySelector('[data-evidence]').textContent='por consultar';rate.disabled=save.disabled=true;msg.textContent='Consultando meta…';
  try{
   if(!year.value||!year.validity.valid)throw Error();
   const res=await fetch(url('goal'),post?{method:'POST',body:new URLSearchParams({csrf:prev.token,line,rate:rate.value,version:prev.version})}:{cache:'no-store'});
   if(!res.ok)throw Error();
   const data=await res.json();if(id!==seq)return;
-  goal=data;rate.value=data.rate;rate.disabled=save.disabled=!data.token;msg.textContent=data.version?'Meta guardada':'Propuesta inicial sin guardar';
+  goal=data;box.querySelector('[data-evidence]').textContent=data.values.evidence+' %';rate.value=data.rate;rate.disabled=save.disabled=!data.token;msg.textContent=data.version?'Meta guardada':'Propuesta inicial sin guardar';
  }catch{if(id!==seq)return;rate.value='';msg.textContent='Meta pendiente. Actualice antes de reintentar.'}
  render();
 }

@@ -40,6 +40,7 @@ $auditPortal=json_decode(file_get_contents(dirname(__DIR__,3).'/Data/portales-20
 <script>
 (()=>{
 const root=document.getElementById('portal-review'), form=root.querySelector('form'), result=root.querySelector('.pr-results'), status=root.querySelector(':scope > [role=status]');
+const limits=<?= json_encode($portalLimits??[]) ?>,defaultRate=<?= json_encode(\App\Services\DiscardGoals::get([],$line)['rate']) ?>;
 const audit=<?= json_encode($auditPortal[$line],JSON_THROW_ON_ERROR) ?>;
 const [start,end,mode,button]=form.elements, line=<?= json_encode($line) ?>, names=['Finca Raíz','Ciencuadras','Proppit'];
 const fmt=new Intl.NumberFormat('es-CO',{maximumFractionDigits:2}), ok=x=>typeof x==='number'&&Number.isFinite(x), num=x=>ok(x)?fmt.format(x):'—',ratio=(a,b)=>ok(a)&&b>0?100*a/b:null,pct=x=>ok(x)?num(x)+' %':'—';
@@ -71,7 +72,7 @@ function draw(data,ranges,visits,offline=false){
  let todo=[];
  if(r.pending>0)todo.push('Asignar las solicitudes pendientes.');
  if(!ok(rate(r)))todo.push('Conciliar el estado de las llamadas.');
- else if(rate(r)>(rate(prev)??100)||rate(r)>70)todo.push('Auditar descartes, primero las peticiones de visita y los contactos repetidos.');
+ else if(rate(r)>(rate(prev)??100)||rate(r)>(limits[ranges[0][0].slice(0,4)]?.[i]??defaultRate))todo.push('Auditar descartes, primero las peticiones de visita y los contactos repetidos.');
  if(ok(r.calls)&&ok(prev.calls)&&r.calls<prev.calls)todo.push('Revisar cupos, fotos, rechazos y anuncios vencidos por barrio.');
  if(r.wins===0&&r.searches>0)todo.push('Conciliar cierres y revisar las búsquedas sin visita.');
  else if(conversion(r)!==null&&conversion(r)<conversion(prev))todo.push('Revisar el paso de visita a negocio antes de ampliar la pauta.');
@@ -83,7 +84,7 @@ function draw(data,ranges,visits,offline=false){
  html+='<h3>Primer contacto y negocios</h3>'+table(['Portal','Corte','Búsquedas',line==='venta'?'Ventas':'Entregas','Conversión','Cambio','Costo asignado COP','COP / negocio'],sales);
  html+='<p>— indica información pendiente o cálculo sin base. Los costos solo aparecen con distribución por operación. El pago al proveedor y el margen requieren conciliación.</p>';
  html+='<h3>Visitas registradas en tareas</h3><div class="pr-visits">'+(visits?visitsTable(log):'<p>Consultando el detalle de visitas. Puede tardar unos minutos…</p>')+'</div><small>Origen según tarea indica búsquedas sin primer medio único que usan el canal de la tarea. Un cero puede reflejar falta de registro. El detalle puede diferir del primer origen.</small>';
- html+='<h3>Acciones sugeridas</h3><p>Comercial revisa descartes si aumentan o superan el 70 % (alerta inicial). Mercadeo valida publicaciones y Financiera los costos.</p><ul>'+actions.join('')+'</ul>';
+ html+='<h3>Acciones sugeridas</h3><p>Comercial revisa descartes si aumentan o superan la meta del portal para el año del rango (o la propuesta inicial). Mercadeo valida publicaciones y Financiera los costos.</p><ul>'+actions.join('')+'</ul>';
  html+='<details><summary>Evaluar rentabilidad del período actual en COP</summary><p>Simulación temporal. Ingrese el costo asignado a esta operación y la contribución total de sus negocios después de los demás costos. Evite cargar el plan completo a ambas líneas. El retorno divide el resultado después de pauta entre el costo asignado.</p>'+names.map((n,i)=>'<p><b>'+n+'</b></p><div class="pr-inputs"><label>Costo del portal<input type="number" min="0" value="'+(ok(data[0]?.[i]?.cost)?data[0][i].cost:'')+'"></label><label>Contribución total<input type="number"></label><output>Faltan importes</output></div>').join('')+'</details>';
  result.innerHTML=html;
 }

@@ -41,6 +41,7 @@ endif ?>
 <a href="?view=markets&amp;year=<?= $year ?>&amp;periodo=<?= $m ?>#seguimiento">← Volver a Plan y seguimiento</a>
 <a style="margin-left:16px" href="?view=markets&amp;focus=growth&amp;scope=<?= $h($budgetScope??'total') ?>&amp;year=<?= $year ?>&amp;periodo=<?= $m ?>#objetivos-mercadeo">Volver al presupuesto 1.1</a>
 <h2>Resultados y valoración de Mercadeo</h2>
+<?php if(!empty($mayUpdate)&&empty($personalLine))require __DIR__.'/kpi_descartes.php'; ?>
 <?php if($year===2027): ?>
 <details id="kpi-club" style="scroll-margin-top:var(--bar-height,180px)">
 <summary>Club PPH · Actualización de 221 fichas · Cuatro indicadores del área</summary>

@@ -1,0 +1,84 @@
+<?php
+use App\Services\DiscardGoals;
+$dcNow=(new DateTimeImmutable('now',new DateTimeZone('America/Bogota')))->format('Y-m');
+$dcYear=max(2027,(int)$year);
+$dcMonth=$m?sprintf('%04d-%02d',$year,$m):min($dcNow,sprintf('%04d-12',$year));
+?>
+<details id="kpi-descartes" style="scroll-margin-top:var(--bar-height,180px);padding:12px;border:1px solid #d6e4ee;border-radius:8px;margin:14px 0">
+<summary style="cursor:pointer;font-weight:600">Control de descartes en Llamadas · KPI de Consultores y Mercadeo</summary>
+<p>Metas mensuales del equipo. Cada operación tiene su propio límite de descarte y cuatro controles de seguimiento. Los cambios se comparten entre ambas áreas y Evaluación de portales. No afectan las compensaciones.</p>
+<div style="display:flex;gap:10px;flex-wrap:wrap">
+<label>Operación del control<br><select data-op><?php foreach(['arriendo'=>'Arriendos','venta'=>'Ventas'] as $dcOp=>$dcName): ?><option value="<?= $dcOp ?>" <?= $dcOp===$line?'selected':'' ?>><?= $dcName ?></option><?php endforeach ?></select></label>
+<label>Portal del control<br><select data-portal><option value="2">Proppit</option><option value="0">Finca Raíz</option><option value="1">Ciencuadras</option></select></label>
+<label>Año de las metas<br><input data-year type="number" min="2024" max="2100" required value="<?= $dcYear ?>" style="width:100px"></label>
+<label>Mes observado<br><input data-month required type="month" min="2024-01" max="<?= $dcNow ?>" value="<?= min($dcMonth,$dcNow) ?>"></label>
+</div>
+<p role="status"></p>
+<div class="scroll"><table><thead><tr><th>Indicador y cálculo</th><th>Responsable</th><th>Exigencia</th><th>Meta</th><th>Resultado mensual</th></tr></thead>
+<tbody>
+<?php foreach(DiscardGoals::RULES as $dcKey=>[$dcTitle,$dcDir,$dcUnit,$dcHelp,$dcOwner]): ?>
+<tr><td style="white-space:normal;min-width:210px"><b><?= $h($dcTitle) ?></b><br><small><?= $h($dcHelp) ?></small></td><td style="white-space:normal"><?= $h($dcOwner) ?></td><td><?= $dcDir ?></td>
+<td><input type="number" required disabled data-goal="<?= $dcKey ?>" aria-label="<?= $h($dcTitle) ?>" step="<?= $dcUnit==='%'?'0.01':'1' ?>" min="0" <?= $dcUnit==='%'?'max="100"':'' ?> style="width:84px;padding:6px"> <?= $dcUnit ?></td>
+<td style="white-space:normal;min-width:125px"><?= $dcKey==='rate'?'<span data-actual>Por consultar</span>':'Pendiente de API' ?></td></tr>
+<?php endforeach ?>
+</tbody></table></div>
+<button type="button" data-save hidden disabled>Guardar metas del equipo</button>
+<button type="button" class="btn" data-reload>Volver a consultar</button>
+<p><small>La tasa se consulta en Reportes para el equipo completo. El mes en curso es parcial. Con menos de diez solicitudes se indica base pequeña. Un año de meta distinto al observado sirve de referencia. Las causas, asignaciones al cierre, visitas solicitadas y plazos de corrección requieren datos del ingeniero.</small></p>
+</details>
+<script>
+(()=>{
+ const root=document.getElementById('kpi-descartes'),get=k=>root.querySelector('[data-'+k+']');
+ const op=get('op'),portal=get('portal'),year=get('year'),month=get('month'),save=get('save'),reload=get('reload'),status=root.querySelector('[role=status]'),actual=get('actual');
+ const inputs=[...root.querySelectorAll('[data-goal]')],filters=[op,portal,year,month];
+ let current,metrics,version=0,dirty=false,prior=[];
+ function url(part){
+  const monthly=part==='month';
+  return '?'+new URLSearchParams({view:'markets',line:op.value,portal:portal.value,discardReview:part,year:monthly?month.value.slice(0,4):year.value,month:monthly?Number(month.value.slice(5)):0});
+ }
+ function paint(){
+  if(!metrics||!Number.isFinite(metrics.discard)){actual.textContent='Pendiente de conciliación';return}
+  if(!metrics.calls){actual.textContent='Sin base';return}
+  const value=100*metrics.discard/metrics.calls;
+  const reading=metrics.calls<10?'Base pequeña':!current||!inputs[0].validity.valid?'Sin meta':
+    (year.value===month.value.slice(0,4)?'':'Referencia · ')+(value<=inputs[0].valueAsNumber?'🟢 Cumple':'🔴 Revisar');
+  actual.textContent=metrics.discard+' de '+metrics.calls+' · '+value.toFixed(1).replace('.',',')+' % · '+reading;
+ }
+ function show(data){
+  current=data;dirty=false;
+  for(const el of inputs){el.value=data.values[el.dataset.goal];el.disabled=!data.token}
+  save.hidden=!data.token;save.disabled=true;
+  status.textContent=(data.complete?'Metas guardadas · versión '+data.version:data.version?'Límite guardado. Los demás controles son propuestas.':'Propuesta inicial sin guardar')+' · '+op.selectedOptions[0].text+' · '+portal.selectedOptions[0].text+' · '+year.value;
+  if(metrics)paint();
+ }
+ async function load(){
+  if(dirty&&!confirm('¿Descartar los cambios sin guardar y volver a consultar?')){filters.forEach((e,i)=>e.value=prior[i]);return}
+  prior=filters.map(e=>e.value);dirty=false;
+  const id=++version;current=null;metrics=null;
+  save.disabled=true;inputs.forEach(e=>{e.disabled=true;e.value=''});
+  actual.textContent='Por consultar';
+  if(filters.some(f=>!f.validity.valid)){status.textContent='Revise el año y el mes del control.';return}
+  status.textContent='Consultando metas…';
+  fetch(url('month'),{cache:'no-store'}).then(r=>r.json()).then(d=>{if(id===version){metrics=d;paint()}}).catch(()=>{if(id===version)actual.textContent='Consulta pendiente'});
+  try{
+   const r=await fetch(url('goal'),{cache:'no-store'});if(!r.ok)throw Error();
+   const d=await r.json();if(id===version)show(d);
+  }catch{if(id===version)status.textContent='Metas no disponibles. Vuelva a consultar.'}
+ }
+ inputs.forEach(el=>el.oninput=()=>{dirty=true;save.disabled=false;status.textContent='Cambios sin guardar';paint()});
+ save.onclick=async()=>{
+  if(!current?.token||inputs.some(x=>!x.reportValidity()))return;
+  const body=new URLSearchParams({line:op.value,csrf:current.token,version:current.version,rate:inputs[0].value});
+  for(const input of inputs.slice(1))body.set('controls['+input.dataset.goal+']',input.value);
+  [...filters,...inputs,reload,save].forEach(x=>x.disabled=true);
+  try{
+   const res=await fetch(url('goal'),{method:'POST',body});if(!res.ok)throw Error();
+   show(await res.json());
+  }catch{status.textContent='No se guardaron las metas. Revise la versión vigente antes de reintentar.';inputs.forEach(x=>x.disabled=false);save.disabled=false}
+  finally{[...filters,reload].forEach(x=>x.disabled=false)}
+ };
+ filters.forEach(f=>f.onchange=load);reload.onclick=load;
+ root.addEventListener('toggle',()=>{if(root.open&&!dirty)load()});
+ if(location.hash==='#kpi-descartes')root.open=true;
+})();
+</script>
