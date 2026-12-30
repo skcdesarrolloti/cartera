@@ -14,7 +14,7 @@
 </style>
 <nav><button type="button" class="btn" data-op="arriendo">Arriendos</button><button type="button" class="btn" data-op="venta">Ventas</button>
 <input type="search" placeholder="Buscar barrio" aria-label="Buscar barrio">
-<select aria-label="Prioridad territorial"><option value="">Todos los barrios</option><option value="five">Cinco en seguimiento</option><option value="gap">Con brecha</option><option value="na">Sin referencia externa</option></select>
+<select aria-label="Prioridad territorial"><option value="">Todos los barrios</option><option value="five">Cinco en seguimiento</option><option value="gap">Con brecha</option><option value="validate">Brecha sin búsquedas</option><option value="signal">Brecha con búsquedas</option><option value="na">Sin referencia externa</option></select>
 <button type="button" class="btn" data-update>Actualizar</button></nav>
 <nav><button type="button" class="btn" data-mode="0">Liderazgo</button><button type="button" class="btn" data-mode="1">Barrios × inmobiliarias</button><button type="button" class="btn" data-mode="2">Enero a diciembre</button><button type="button" class="btn" data-mode="3">Demanda y rentabilidad</button></nav>
 <p role="status"></p><progress hidden aria-label="Consultando información territorial"></progress>

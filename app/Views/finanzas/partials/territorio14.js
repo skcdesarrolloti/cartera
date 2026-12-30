@@ -51,7 +51,8 @@ function territorio14({firms,aliases,unresolved,norm}){
      for(const [i,l,,z] of cut.rows)if(l.toLowerCase()===ln&&firms[i]){
        const v=at(z);if(v)v.counts[i]++
      }
-     report={base,cut,rates,groups,loading:true}
+     const excluded=Object.values(base.counts[ln]).reduce((a,b)=>a+b[0],0)-[...groups.values()].reduce((a,b)=>a+b.base,0)
+     report={base,cut,rates,groups,excluded,loading:true}
      render()
      const [demand,stock,hist]=await Promise.all([read({balance47:'demand',year:prior,line:ln}),read({balance47:'stock'}),read({year:prior,line:ln,focus:'inventory',compare318:1,territory42:1})])
      if(t!==token)return
@@ -66,23 +67,33 @@ function territorio14({firms,aliases,unresolved,norm}){
  }
  function render(){
    buttons();if(!report)return
-   const {base,cut,rates,groups,loading,demand,stock,closed}=report
+   const {base,cut,rates,groups,loading,demand,stock,closed,excluded}=report
+   const salesHold=op==='venta'&&(!closed?.rows?.length||closed?.stats?.pending||closed?.stats?.unsigned)
+   const validDeals=closed?.complete&&!salesHold
    const filter=q('select').value,query=norm(q('input').value)
    const rows=[...groups.values()].map(v=>({...v,...projection14(v.base,v.counts,rates)}))
-    .filter(v=>v.k.includes(query)&&(!filter||(filter==='five'?five.includes(v.k):filter==='gap'?v.gap:!v.lead)))
+    .filter(v=>v.k.includes(query)&&(!filter||(filter==='five'?five.includes(v.k):filter==='gap'?v.gap:filter==='validate'?demand?.rows&&v.gap&&!v.requests:filter==='signal'?demand?.rows&&v.gap&&v.requests:!v.lead)))
     .sort((a,b)=>b.gap-a.gap||b.requests-a.requests||a.z.localeCompare(b.z,'es'))
-   status.textContent='SuCasa '+base.end+' · Competencia '+cut.date+' · '+rows.length+' barrios · Muestra parcial. '+(loading?'Consultando demanda, cotizables y cierres…':'')
+   status.textContent='SuCasa '+base.end+' · Competencia '+cut.date+' · '+rows.length+' barrios · Muestra parcial · '+excluded+' fichas de SuCasa fuera de la matriz por ubicación sin validar. '+(loading?'Consultando demanda, cotizables y cierres…':'')
    out.replaceChildren()
    const sum=k=>rows.reduce((a,v)=>a+v[k],0)
    add(out,'b','Base '+sum('base')+' · Diciembre '+sum('target')+' · Aumento neto propuesto +'+sum('gap')+' · '+rows.filter(v=>!v.lead).length+' barrios sin referencia externa')
+   if(demand?.rows){
+     const missing=rows.filter(v=>!v.requests).reduce((a,v)=>a+v.gap,0)
+     add(out,'p','De las '+sum('gap')+' fichas adicionales, '+(sum('gap')-missing)+' corresponden a barrios con búsquedas y '+missing+' requieren validar demanda. Una búsqueda por sí sola no justifica la cuota.')
+   }
+   if(!loading&&salesHold){
+     const s=closed?.stats||{}
+     add(out,'p','Ventas propias pendientes de conciliación · Confirmadas '+(s.confirmed??'S/D')+' · Sin confirmar '+(s.unsigned??'S/D')+' · Por conciliar '+(s.pending??'S/D')+' · Terceros excluidos '+(s.outside??'S/D')+'.','warn')
+   }
    add(out,'p',[
     'Hasta 30 referencias externas +'+rates.small+' %, de 31 a 100 +'+rates.medium+' %, más de 100 +'+rates.large+' %. La meta cubre todas las firmas observadas. ★ Cinco barrios en seguimiento.',
     'Cada celda muestra fichas y participación. Verde identifica a SuCasa y dorado al líder externo, incluidos los empates. Desplace la tabla hacia la derecha.',
     'Inventario objetivo al cierre de cada mes de '+year+'. No sume los meses. La última columna estima cierres propios anuales con la tasa de '+rates.close+' %.',
-    'Búsquedas y cierres de '+prior+' hasta mes '+(demand?.to||'pendiente')+' · '+(closed?.complete?'Cierres conciliados':'Cierres parciales o pendientes')+' · Cotizables '+(stock?.day||'pendientes')+' · '+(base.matched?'Referidos verificados de 5.9':'5.9 sin vínculos territoriales confirmados')+'. Simule el aporte por barrio en COP.'
+    'Búsquedas y cierres de '+prior+' hasta mes '+(demand?.to||'pendiente')+' · '+(validDeals?'Cierres conciliados':'Cierres parciales o pendientes')+' · Cotizables '+(stock?.day||'pendientes')+' · '+(base.matched?'Referidos verificados de 5.9':'5.9 sin vínculos territoriales confirmados')+'. Simule el aporte por barrio en COP.'
    ][mode])
    const table=add(add(out,'div','','grid14'),'table'),head=table.createTHead().insertRow(),body=table.createTBody()
-   const labels=[['Líder externo','Fichas líder','SuCasa base','Cuota SKC','Meta dic.','Cuota meta','Faltan'],['SuCasa',...firms],['Base',...'Ene Feb Mar Abr May Jun Jul Ago Sep Oct Nov Dic'.split(' '),'Cierres año'],['Búsquedas','Cotizables hoy','Brecha del plan','Referidos','Cierres propios','Meta cierres','Margen proyectado']][mode]
+   const labels=[['Líder externo','Fichas líder','SuCasa base','Cuota SKC','Meta dic.','Cuota meta','Faltan'],['SuCasa',...firms],['Base',...'Ene Feb Mar Abr May Jun Jul Ago Sep Oct Nov Dic'.split(' '),'Cierres año'],['Búsquedas','Cotizables hoy','Brecha del plan','Referidos','Cierres propios','Meta cierres','Margen proyectado','Gestión sugerida']][mode]
    for(const title of ['Barrio',...labels])add(head,'th',title)
    for(const v of rows){
      const row=body.insertRow(),n=v.base+v.external
@@ -99,12 +110,16 @@ function territorio14({firms,aliases,unresolved,norm}){
        cell(v.base);v.months.forEach(x=>cell(x));cell(v.goal,'skc14')
      }else{
        cell(demand?.rows?v.requests:'S/D');cell(stock?.stock?v.ready:'S/D');cell(v.lead?v.gap:'Validar')
-       cell(v.refs||'S/D');cell(closed?.rows&&(closed.complete||v.deals)?v.deals:'S/D');cell(v.goal)
+       cell(v.refs||'S/D');cell(closed?.rows&&(validDeals||v.deals)?v.deals:'S/D');cell(v.goal)
        const box=add(cell(''),'details'),summary=add(box,'summary','Simular'),key=op+v.k
+       const decision=cell('')
+       if(loading){summary.textContent='Consultando…';continue}
        const values=money.get(key)||['','','']
        const update=()=>{
          const ok=values.every(x=>x!==''&&Number.isFinite(+x)&&+x>=0)
-         summary.textContent=ok?'$ '+((values[0]-values[1])*v.goal-values[2]).toLocaleString('es-CO'):'Simular'
+         const margin=(values[0]-values[1])*v.goal-values[2]
+         summary.textContent=ok?'$ '+margin.toLocaleString('es-CO'):'Simular'
+         decision.textContent=!v.lead?'Validar presencia':!v.gap?'Defender posición':!v.requests?'Validar demanda':ok&&margin<=0?'Revisar costos':!validDeals?'Conciliar cierres':!v.deals?'Probar demanda':!ok?'Simular margen':v.refs?'Activar referidos 5.9':'Validar aliados 5.9'
        }
        ;['Ingreso SKC por cierre','Costo por cierre','Captación y promoción anual'].forEach((s,i)=>{
          const field=add(add(box,'label',s),'input');field.type='number';field.min=0;field.value=values[i];add(box,'br')
