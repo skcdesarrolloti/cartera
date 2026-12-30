@@ -115,7 +115,7 @@ if($workArea==='month'){
         $tabs['Mercado y publicidad']=$to('markets').'&focus=portals#mercado-canales';
     $tabs['Acciones de Mercadeo']=(isset($previousTrend)?'':$to('markets').'&focus=demand&trend=1').'#acciones-mercadeo';
     $tabs['Plan y seguimiento']=$view==='marketing'&&$year===2027?'#plan':$markets.'#seguimiento';
-    if(!empty($reviewOnly))$tabs['1. Objetivos de Mercadeo']='#revision-mercadeo';
+    if(!empty($reviewOnly))$tabs['1. Objetivos de Mercadeo']=!empty($scoreOnly)?'#gestion-metas':'#revision-mercadeo';
 }else{
     $super=$view==='weekly'?$to('supervision'):'';
     $tabs['Equipo comercial']=$super.($sales?'#resumen':'#equipo');

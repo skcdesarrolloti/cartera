@@ -51,7 +51,7 @@ final class PromotionScore
         return $out+['annual'=>$annual];
     }
 
-    public static function load(int $year,int $month,int $cut):array
+    public static function load(int $year,int $month,int $cut,bool $scoreOnly=false):array
     {
         $end=$month?:$cut;
         $queries=[
@@ -60,9 +60,10 @@ final class PromotionScore
             'assigned'=>['route'=>'ejecucion/mensual','year'=>$year,'area'=>'Arrendamientos','categoria'=>'Arriendo','tipo'=>'Tareas Asignadas en Arriendo','tipo_valor'=>'cantidad'],
             'value'=>['route'=>'ejecucion/mensual','year'=>$year,'area'=>'Arrendamientos','categoria'=>'Arriendo','tipo'=>'Numero de negocios','tipo_valor'=>'valor']
         ];
-        if($year>=2027)$queries['priorCaptures']=['route'=>'ejecucion/mensual','year'=>$year-1,'area'=>'Arrendamientos','categoria'=>'Arriendo','tipo'=>'Captaciones','tipo_valor'=>'cantidad'];
+        if($scoreOnly)unset($queries['slots']);
+        if(!$scoreOnly&&$year>=2027)$queries['priorCaptures']=['route'=>'ejecucion/mensual','year'=>$year-1,'area'=>'Arrendamientos','categoria'=>'Arriendo','tipo'=>'Captaciones','tipo_valor'=>'cantidad'];
         if($year>=2027)$queries['priorAssigned']=['year'=>$year-1]+$queries['assigned'];
-        if($end&&$end<=$cut){
+        if(!$scoreOnly&&$end&&$end<=$cut){
             $date=sprintf('%04d-%02d-01',$year,$end);
             $queries['staff']=['route'=>'funcionarios/list'];
             $queries['groups']=['route'=>'funcionarios/globales'];
@@ -91,8 +92,15 @@ final class PromotionScore
         foreach(['arriendo','venta'] as $line)$queries[$line]=['route'=>'reportes/mercadeo/oportunidades',
             'linea'=>$line,'fecha_base'=>'creada_en','desde'=>"$year-01-01",'hasta'=>$end,
             'limite'=>1,'rol'=>'gerencia','incluir_resumen'=>1];
-        $raw=[];
-        foreach(array_chunk($queries,4,true) as $batch)$raw+=AdvisorReview::readSeries($batch);
+        $raw=$status=[];
+        foreach(array_chunk($queries,4,true) as $batch){
+            foreach(ReportesApi::many($batch,4,20) as $key=>[$body,$http]){
+                $status[$key]=$http;
+                if($http!==200)continue;
+                $item=json_decode($body,true);
+                if(($item['success']??false)===true)$raw[$key]=$item;
+            }
+        }
         $ids=self::team($raw);
         $photos=$owners=$notes=$issues=[];
         for($i=1;$i<=$cut;$i++){
@@ -105,14 +113,10 @@ final class PromotionScore
         }
         foreach(['arriendo','venta'] as $line){
             $report=$raw[$line]??[];
-            $other=$raw[$line==='venta'?'arriendo':'venta']??[];
-            if(!isset($report['filters']['linea'])&&!empty($other['resumen']['cohorte'])&&
-               ($report['resumen']['cohorte']??[])!=$other['resumen']['cohorte']){
-                $report['filters']['linea']=$line;
-            }
             $owners[$line]=self::cohorts15($report,$year,$cut,$line);
             if(!$owners[$line]){
                 $notes[$line]=match(true){
+                    in_array($status[$line]??0,[401,403],true)=>'Reportes requiere acceso autorizado a oportunidades (HTTP '.$status[$line].').',
                     !$report=>'La API no devolvió un informe válido.',
                     empty($report['resumen']['cohorte'])=>'La fuente no entregó el desglose mensual de oportunidades.',
                     ($report['filters']['linea']??null)!==$line=>'La fuente no confirmó la operación solicitada.',

@@ -65,6 +65,7 @@ $fmtGoal=static fn($n)=>$n===null?'—':number_format($n,0,',','.');
 <?php
     return;
 endif ?>
+<?php if(empty($scoreOnly)): ?>
 <div data-goal-panel="kpi-descartes" hidden>
 <?php if(!empty($mayUpdate)&&empty($personalLine))require __DIR__.'/kpi_descartes.php'; ?>
 </div>
@@ -153,6 +154,7 @@ if(isset($db,$area)&&$year>=2027){
 </div>
 <?php endif ?>
 </div>
+<?php endif ?>
 <div data-goal-panel="gestion-metas" id="gestion-metas" hidden>
 <h2>1.5 Valoración de Mercadeo</h2>
 <?php
@@ -175,6 +177,7 @@ require __DIR__.'/valoracion15.php';
 <a href="?view=markets&amp;focus=demand&amp;line=arriendo&amp;year=<?= $year ?>&amp;month=<?= $m ?>#acciones-mercadeo">Ver estrategias y metas del piloto</a>
 <?php else: ?><p>No hay un piloto de demanda definido para esta vigencia.</p><?php endif ?>
 </div></div>
+<?php if(!empty($scoreOnly)){echo "</section>";return;} ?>
 <div data-goal-panel="revision-mercadeo">
 <h2>1.4 Resultados de empresa · <?= $h($goalPeriod) ?></h2>
 <?php

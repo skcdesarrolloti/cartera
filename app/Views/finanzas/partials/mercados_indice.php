@@ -22,7 +22,9 @@ if(!empty($mayUpdate)&&empty($personalLine))$goalIndex['kpi-descartes']='1.7 Con
 $goalReview=array_search($goalPos,array_keys($goalIndex),true)>=3;
 $goalQuery=['view'=>'markets','focus'=>$goalReview?'review':'growth','year'=>$year,'month'=>$m,'scope'=>$budgetScope??'total','line'=>$line,'advisor'=>$selectedAdvisor??0];
 if(!empty($salesScenario))$goalQuery['scenario']=$salesScenario;
-$goalHref=($goalReview===!empty($reviewOnly)?'':'?'.http_build_query($goalQuery)).'#'.$goalPos;
+if($goalPos==='gestion-metas'&&!empty($mayUpdate)&&empty($personalLine))$goalQuery['panel15']=1;
+$localGoal=!empty($scoreOnly)?$goalPos==='gestion-metas':$goalReview===!empty($reviewOnly);
+$goalHref=($localGoal?'':'?'.http_build_query($goalQuery)).'#'.$goalPos;
 ?>
 <a data-goal-link="<?= $goalPos ?>" href="<?= $h($goalHref) ?>"><?= $goalTextNav ?></a>
 <?php endforeach ?>
@@ -31,7 +33,8 @@ $goalHref=($goalReview===!empty($reviewOnly)?'':'?'.http_build_query($goalQuery)
 (()=>{
  const section=document.currentScript.closest('.market-goals');
  function selectGoal(){
-  const key=location.hash.slice(1),target=document.getElementById(key);
+  const single=<?= json_encode(!empty($scoreOnly)) ?>;
+  const key=single&&!section.contains(document.getElementById(location.hash.slice(1)))?'gestion-metas':location.hash.slice(1),target=document.getElementById(key);
   const selected=target?.closest('[data-goal-panel]')?.dataset.goalPanel||section.id;
   section.querySelectorAll('[data-goal-panel]').forEach(p=>p.hidden=p.dataset.goalPanel!==selected);
   section.querySelectorAll('[data-goal-link]').forEach(a=>{
@@ -63,7 +66,7 @@ $goalHref=($goalReview===!empty($reviewOnly)?'':'?'.http_build_query($goalQuery)
    if(panel&&key===panel.id)requestAnimationFrame(()=>section.scrollIntoView())
   }
   if(selected==='kpi-descartes')target.open=true;
-  if(target&&section.contains(target)&&section.querySelector('[aria-current][data-goal-link]')?.dataset.goalLink===key){
+  if((!single||!location.hash||location.hash==='#gestion-metas')&&target&&section.contains(target)&&section.querySelector('[aria-current][data-goal-link]')?.dataset.goalLink===key){
    requestAnimationFrame(()=>section.scrollIntoView());
   }
  }

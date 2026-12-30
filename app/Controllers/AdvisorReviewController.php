@@ -1049,6 +1049,18 @@ final class AdvisorReviewController
             $marketData=[];
             header('Cache-Control: private, no-store');
             ReportReadSteps::begin($area);
+            $scoreOnly=$reviewOnly&&$mayUpdate&&!$personalLine&&$r->query('panel15')==='1';
+            if($scoreOnly){
+                // La valoración necesita las metas mensuales del presupuesto solo desde 2027.
+                if($year>=2027)try{$marketData['growth']=\App\Services\MarketGrowth::load($year,$m,0);}
+                catch(\Throwable){error_log('Metas de valoración pendientes');}
+                $promotionData=[];
+                try{$promotionData=\App\Services\PromotionScore::load($year,$m,$cut,true);}
+                catch(\Throwable){error_log('Valoración de Mercadeo pendiente');}
+                ReportReadSteps::finish();
+                require dirname(__DIR__).'/Views/finanzas/informe_asesores.php';
+                return;
+            }
             try{$marketData['growth']=\App\Services\MarketGrowth::load($year,$m,$reviewOnly?$cut:0);}
             catch(\Throwable){error_log('Objetivos de Mercadeo pendientes de conciliación');}
             $salesScenario=(array)$r->query('scenario',[]);

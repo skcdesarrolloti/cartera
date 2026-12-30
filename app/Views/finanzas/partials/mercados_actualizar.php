@@ -105,6 +105,14 @@ document.addEventListener('DOMContentLoaded',()=>{
    if(opened&&!opened.hidden&&!confirm('La actualización recargará el informe abierto sin guardar los cambios. ¿Continuar?'))return
    busy=true;btn.disabled=true
    const y=form.elements.year.value,m=form.elements.periodo.value
+   if(document.getElementById('gestion-metas')?.hidden===false){
+     const flag=add(form,'input')
+     flag.type='hidden';flag.name='panel15';flag.value='1'
+     form.action=location.pathname+(document.querySelector('[data-sub15][aria-current]')?.hash||'#gestion-metas')
+     progress('update','Consultando valoración mensual…')
+     HTMLFormElement.prototype.submit.call(form)
+     return
+   }
    const pending=[],future=[],partial=[]
    progress('update','Preparando la actualización…')
    notify('Preparando la actualización…')
