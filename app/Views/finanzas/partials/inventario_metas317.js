@@ -14,6 +14,7 @@ let page317=/^[1-7]$/.test(params31.get('goalTab'))?params31.get('goalTab'):'1'
 const nav317=[...$('nav317').querySelectorAll('button')]
 const forms317=[...inventory31.querySelectorAll('[data-rotation317]')]
 function syncRates317(){
+ for(const f of inventory31.querySelectorAll('[data-territory]'))f.hidden=f.dataset.territory!==line31
  for(const f of forms317)f.hidden=f.dataset.rotation317!==line31
  const current=forms317.find(f=>!f.hidden)
  for(const k of ['speed','reduce']){

@@ -202,6 +202,7 @@ final class AdvisorReviewController
                 if($save)$board->priorities47($line,(array)$r->post('settings',[]),$actor);
                 $saved=$board->read();
                 echo json_encode(['token'=>$edit?$token:null,
+                    'territory'=>['year'=>max(2027,$year),'arriendo'=>$board::territoryRates($saved,max(2027,$year),'arriendo'),'venta'=>$board::territoryRates($saved,max(2027,$year),'venta')],
                     'arriendo'=>\App\Services\CompetitionNeeds::settings($saved,'arriendo'),
                     'venta'=>\App\Services\CompetitionNeeds::settings($saved,'venta')],JSON_THROW_ON_ERROR);
             }catch(\InvalidArgumentException){http_response_code(422);}
@@ -382,7 +383,8 @@ final class AdvisorReviewController
             return;
         }
         if($view==='markets'&&$mayUpdate&&!$personalLine){
-            $saveRotation=$r->method()==='POST'&&$r->post('saveRotation')==='1';
+            $saveTerritory=$r->method()==='POST'&&$r->post('saveTerritory')==='1';
+            $saveRotation=$saveTerritory||$r->method()==='POST'&&$r->post('saveRotation')==='1';
             $saveValue=$r->method()==='POST'&&$r->post('saveValue314')==='1';
             $saveMix=$r->method()==='POST'&&$r->post('saveMix31')==='1';
             $mixYear=\App\Services\InventoryMix::YEAR;
@@ -396,7 +398,10 @@ final class AdvisorReviewController
                 $rotationNotice=$r->query('rotationNotice','');
                 try{
                     $mixRepo=new \App\Repositories\PromotionBoard($db,$area);
-                    if($saveRotation){
+                    if($saveTerritory){
+                        $mixRepo->saveTerritory(max(2027,$year),$line,(array)$r->post('territory'),$actor,(int)$r->post('territoryVersion',-1));
+                        $rotationNotice='territory';
+                    }elseif($saveRotation){
                         $mixRepo->rotationGoals($line,(array)$r->post('rotation317'),$actor,(int)$r->post('rotationVersion',-1));
                         $rotationNotice='saved';
                     }elseif($saveValue){
@@ -407,6 +412,7 @@ final class AdvisorReviewController
                         $mixNotice='saved';
                     }else{
                         $board31=$mixRepo->read();
+                        foreach(['arriendo','venta'] as $ln42)$rates42[$ln42]=$mixRepo::territoryRates($board31,max(2027,$year),$ln42);
                         $rotationRecords=$board31['rotation317'][2027]??[];
                         $mixRecords=$board31['mix31'][$mixYear]??[];
                         $valueRecords=$board31['value314'][\App\Services\InventoryValue::YEAR]??[];

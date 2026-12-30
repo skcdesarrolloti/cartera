@@ -28,7 +28,7 @@ $pages317=[
 <div data-page317="5" hidden class="stock-box"><h4>Plazos de salida por tipo</h4><div id="stock-deadlines"></div></div>
 <div data-page317="7" hidden class="stock-box">
 <p>Metas de diciembre de 2027 · Seleccione Arriendos o Ventas para editar. Los cambios sin guardar son una vista previa.</p>
-<?php if(($rNotice317=$rotationNotice??'')!==''): ?><p role="status"><?= $rNotice317==='saved'?'Metas de rotación guardadas.':'No se pudo guardar. Verifique porcentajes y versión.' ?></p><?php endif ?>
+<?php if(($rNotice317=$rotationNotice??'')!==''): ?><p role="status"><?= $rNotice317==='territory'?'Metas de penetración guardadas.':($rNotice317==='saved'?'Metas de rotación guardadas.':'No se pudo guardar. Verifique porcentajes y versión.') ?></p><?php endif ?>
 <?php if(!isset($rotationRecords)): ?><p class="warn">No se pudieron leer las metas de rotación.</p><?php endif ?>
 <?php foreach(['arriendo'=>'Arriendos','venta'=>'Ventas'] as $op317=>$title317):
 $record317=$rotationRecords[$op317]??[];
@@ -44,6 +44,17 @@ $can317=!empty($manager)&&!empty($mayUpdate)&&empty($personalLine)&&isset($rotat
 <input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="saveRotation" value="1"><input type="hidden" name="rotationVersion" value="<?= (int)($record317['version']??0) ?>">
 <button type="submit" class="btn">Guardar rotación · <?= $title317 ?></button> <button type="reset" class="btn">Deshacer cambios</button>
 <?php endif ?></form>
+<?php if(isset($rates42[$op317])): $goal42=$rates42[$op317]; ?>
+<form hidden data-territory="<?= $op317 ?>" method="post" action="?view=markets&amp;focus=inventory&amp;line=<?= $op317 ?>&amp;year=<?= (int)$year ?>&amp;month=<?= (int)$m ?>#inventario">
+<h4>Penetración por barrio y tipo · <?= $title317 ?> · <?= max(2027,(int)$year) ?> · <?= $goal42['version']?'Versión '.(int)$goal42['version']:'Propuesta piloto' ?></h4>
+<p>Elija cuánto superar al líder según el número de referencias externas del segmento. Con 10 del líder y un margen del 30 % buscamos 13 cotizables. Consulte el resultado en 4.2 → Oportunidades territoriales.</p>
+<?php foreach(['small'=>'Hasta 30 referencias','medium'=>'31 a 100','large'=>'Más de 100','close'=>'Cierres propios en 12 meses por cada 100 cotizables objetivo'] as $k42=>$label42): ?>
+<label><?= $label42 ?> (%) <input type="number" required min="1" max="100" step="1" name="territory[<?= $k42 ?>]" value="<?= (int)$goal42['values'][$k42] ?>" <?= $can317?'':'readonly' ?>></label>
+<?php endforeach ?>
+<p>Calibre los cierres con negocios propios del mismo segmento. El piloto es una hipótesis hasta validarlo. Guardar actualiza los parámetros de esta operación sin generar órdenes de captación.</p>
+<?php if($can317): ?><input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="saveTerritory" value="1"><input type="hidden" name="territoryVersion" value="<?= (int)$goal42['version'] ?>"><button type="submit" class="btn">Guardar penetración · <?= $title317 ?></button><?php endif ?>
+</form>
+<?php endif ?>
 <?php endforeach ?>
 </div>
 </div>

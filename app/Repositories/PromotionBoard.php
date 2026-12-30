@@ -71,6 +71,30 @@ final class PromotionBoard
         $this->change(static fn(array $data)=>\App\Services\AdvisorQualityGoals::revise($data,$line,$values,$version,$actor));
     }
 
+    public static function territoryRates(array $board,int $year,string $line):array
+    {
+        $record=$board['territory42'][$year][$line]??[];
+        return ['version'=>$record['version']??0,'values'=>$record['values']??[
+            'small'=>30,'medium'=>20,'large'=>15,'close'=>$line==='arriendo'?30:10
+        ]];
+    }
+
+    public function saveTerritory(int $year,string $line,array $input,int $actor,int $version):void
+    {
+        if($year<2027||$year>2100||!in_array($line,['arriendo','venta'],true)||$actor<=0)throw new \InvalidArgumentException();
+        $values=[];
+        foreach(['small','medium','large','close'] as $key){
+            $v=$input[$key]??null;
+            if(!is_numeric($v)||(float)$v<1||(float)$v>100||floor((float)$v)!=(float)$v)throw new \InvalidArgumentException();
+            $values[$key]=(int)$v;
+        }
+        $this->change(function($data)use($year,$line,$values,$actor,$version){
+            if(($data['territory42'][$year][$line]['version']??0)!==$version)throw new \RuntimeException();
+            $data['territory42'][$year][$line]=['values'=>$values,'version'=>$version+1,'actor'=>$actor,'updated'=>date('c')];
+            return $data;
+        });
+    }
+
     public function rotationGoals(string $line,array $input,int $actor,int $version):void
     {
         if(!in_array($line,['arriendo','venta'],true)||$actor<=0)throw new \InvalidArgumentException();

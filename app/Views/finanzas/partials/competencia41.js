@@ -621,7 +621,7 @@
  }
  const keys47=Object.keys(rules47),weekTabs47=[13,15],needsTabs47=[5,12,...weekTabs47]
  let settings47=null,waiting47=false,settingsError47=false,edited47='',saving47=false
- const settingUrl47=ln=>location.pathname+'?view=markets&priority47=1&line='+ln
+ const settingUrl47=ln=>location.pathname+'?view=markets&priority47=1&line='+ln+(new URLSearchParams(location.search).has('year')?'&year='+encodeURIComponent(new URLSearchParams(location.search).get('year')):'')
  const op47=()=>line().toLowerCase()
  async function loadSettings47(){
    if(waiting47||settings47||settingsError47)return
@@ -633,7 +633,7 @@
      if(!data?.venta?.weights||!data?.arriendo?.weights)throw Error()
      settings47=data
    }catch{settingsError47=true}
-   finally{waiting47=false;if(tabs47.includes(tab))render()}
+   finally{waiting47=false;if(tabs47.includes(tab)||areasMode42())render()}
  }
  const settingsForm47=el('weights47')
  function total47(){
@@ -1183,10 +1183,14 @@
  function resetCache42(){
    for(const [k,v] of cache47)if(v&&!v.rows&&!v.stock)cache47.delete(k)
  }
+ // Recuento puntual por posición del directorio. No extrapolar a otros cortes.
+ const auditDec42=[[316, 801], [263, 367], [215, 352, "https://www.aptologia.com/inmobiliarias/cartagena/inmobiliaria-cartagena-ltda"], [134, 421], [13, 309], [186, 153], [13, 234], [12, 321, "https://www.aptologia.com/inmobiliarias/cartagena/inmobiliaria-saher"], [178, 223], [1, 83], [12, 191], [118, 134, "https://www.aptologia.com/inmobiliarias/cartagena/inmobiliaria-viviendas-sas"], [null, 88, "https://cartagenainmuebles.com.co/inmuebles/"], [18, 11, "https://ibustamante.com/es/inmuebles"], [154, 330], [48, 91, "https://www.aptologia.com/inmobiliarias/cartagena/organizacion-inmobiliaria-diaz-castro"]]
  function sources42(current,data){
+   const checked=current.date==='2026-12-29'
+
    table.replaceChildren()
-   el('hint41').textContent='Fuentes del corte. Abra una ficha de ejemplo o el detalle de cada firma. Falta contrastar con el total publicado en origen. S/O significa sin observación en esta operación. La cobertura de datos no mide la cobertura del catálogo.'
-   row(table.createTHead(),['Firma','Fuente y ejemplo','Referencias','Sin precio','Sin área','Ubicación por validar','Control'])
+   el('hint41').textContent='Fuentes del corte. Abra una ficha de ejemplo o el detalle de cada firma. S/O significa sin observación. '+(checked?'Origen cuenta códigos visibles en las páginas revisadas. Aptología es una referencia anterior y no permite medir recuperación. Valide ciudad y duplicados antes de incorporar diferencias.':'Conciliación de origen pendiente para este corte.')
+   row(table.createTHead(),['Firma','Fuente y ejemplo','En SuCasa','Origen visible','Sin precio','Sin área','Ubicación por validar','Control'])
    const body=table.createTBody()
    firms.forEach((name,id)=>{
      const list=data.filter(r=>r[0]===id),sources=new Map(),box=document.createElement('div')
@@ -1195,12 +1199,32 @@
      }
      for(const [host,link] of sources)box.append(outbound(host,link),document.createElement('br'))
      const state=current.date!=='2026-12-29'?'Conciliar origen':({2:'Muestra de portal',7:'Muestra parcial',11:'Muestra de portal',12:'Primera página',13:'Revisar paginación',15:'Muestra de portal',3:'Conciliar dos dominios'})[id]||'Validar total'
-     row(body,[name,box,list.length||'S/O',...[(r)=>!r[6],r=>!r[7],r=>r[3]==='Ubicación por validar'].map(f=>list.length?list.filter(f).length:'—'),list.length?state:'Fuente de otra operación'])
+     const [a,b,link]=auditDec42[id],base=op47()==='arriendo'?a:b,portal=[2,7,11,15].includes(id)
+     if(checked&&link)box.append(outbound(portal?'Aptología':'Catálogo',link))
+     const note=portal?'Aptología · 26/11/26':id===12||id===13?'Catálogo · 30/12/26':'Páginas del 29/12/26'
+     const control=portal?'Validar con catálogo':id===12?'89 enlaces · 1 operación por validar':id===13?'28 fichas · 1 mixta':base===list.length?'Coincide en páginas revisadas':(base-list.length)+' códigos por revisar'
+     row(body,[name,box,list.length||'S/O',checked?text(base??'Por validar',note):'—',...[(r)=>!r[6],r=>!r[7],r=>r[3]==='Ubicación por validar'].map(f=>list.length?list.filter(f).length:'—'),checked?control:list.length?state:'Fuente de otra operación'])
      if(list.length)inventory41(body.rows[body.rows.length-1],list,name)
    })
    table.parentElement.scrollTop=0
  }
+ function goal42(v,cfg){
+   if(!cfg)return settingsError47?'Metas sin verificar':'Consultando metas…'
+   if(!v.lead)return 'Validar presencia'
+   const rates=cfg.values,extra=v.n<=30?rates.small:v.n<=100?rates.medium:rates.large
+   const target=Math.ceil(v.lead*(100+extra)/100),gap=Math.max(0,target-v.ready)
+   const renew=Math.min(gap,v.renew),base=Math.max(v.ready,target)
+   const box=document.createElement('details'),title=document.createElement('summary')
+   title.textContent=target+' cotizables · '+(gap?'faltan '+gap:'mantener')
+   box.append(title,text(v.lead+' + '+extra+' % · '+v.n+' externas',renew+' por renovar · '+(gap-renew)+' por captar si se recuperan · '+gap+' si ninguna se recupera.'),
+    text(Math.ceil(base*rates.close/100)+' cierres propios en 12 meses',rates.close+' por cada 100 sobre '+base+' fichas. '+(v.n<5?'Base pequeña. ':'')+(!v.verified?'Validar solicitud. ':'')+'Cobertura parcial.'))
+   return box
+ }
  function opportunities42(current,stock,demand){
+   loadSettings47()
+   const plan=settings47?.territory,cfg=plan?.[op47()]
+   el('rates42').textContent=cfg?plan.year+' · '+(cfg.version?'Versión '+cfg.version:'Piloto')+' · Hasta 30 referencias externas, +'+cfg.values.small+' %. De 31 a 100, +'+cfg.values.medium+' %. Más de 100, +'+cfg.values.large+' %. Cierres por cada 100 fichas objetivo en 12 meses, '+cfg.values.close+'.':'Parámetros pendientes de lectura.'
+
    const own=stock.stock.filter(r=>r[1]===line()),ext=current.rows.filter(r=>r[1]===line())
    const links=new Map()
    for(const [name,,others=[]] of geometry41?.rows||[]){
@@ -1271,12 +1295,12 @@
    el('summary41').textContent=line()+' · Demanda '+demand.from+'–'+demand.to+' de '+demand.year+' · SuCasa '+date(stock.day)+' · Competencia '+date(current.date)+' · '+list.length+' segmentos · '+excluded+' búsquedas del período sin barrio o tipo utilizable.'
    el('hint41').textContent=(signal?'Primero los segmentos más consultados. ':'Primero las búsquedas con barrio, tipo y presupuesto directos sin ficha cotizable compatible. ')+'Una búsqueda con alternativas puede aparecer en varias filas. No sume filas. En Ver inmuebles se muestra todo el segmento. Confirme el caso concreto en 4.7 antes de actuar.'
    table.replaceChildren()
-   row(table.createTHead(),['Barrio y tipo','Búsquedas','Datos directos','Sin opción SKC','SKC cotizables','Por renovar','Externas','Líder externo','Peso SKC','Cambio externo mensual','Gestión'])
+   row(table.createTHead(),['Barrio y tipo','Búsquedas','Datos directos','Sin opción SKC','SKC cotizables','Por renovar','Externas','Líder externo','Meta de penetración','Peso SKC','Cambio externo mensual','Gestión'])
    const body=table.createTBody()
    for(const v of list){
      const badge=text(v.action,!v.verified?'Confirmar barrio, tipo y tope':v.recover?v.recover+' por revisar':v.rival?v.rival+' con alternativa externa':'')
      badge.className='light41 '+({Competir:'l1',Explorar:'l4',Recuperar:'l2',Atender:'l3'}[v.action]||'l0')
-     row(body,[text(v.z,v.t),v.total,v.verified,v.verified?v.gap:'—',v.ready,v.renew,text(v.n||'S/O',v.presence),v.n?text(v.leaders,pct(100*v.lead/v.n)+' · '+v.lead+' de '+v.n+(v.n<5?' · Base pequeña':'')):'—',v.n?pct(100*v.ready/(v.ready+v.n)):'—',v.delta,badge])
+     row(body,[text(v.z,v.t),v.total,v.verified,v.verified?v.gap:'—',v.ready,v.renew,text(v.n||'S/O',v.presence),v.n?text(v.leaders,pct(100*v.lead/v.n)+' · '+v.lead+' de '+v.n+(v.n<5?' · Base pequeña':'')):'—',goal42(v,cfg),v.n?pct(100*v.ready/(v.ready+v.n)):'—',v.delta,badge])
      const items=v.own.map(r=>[...r.slice(0,8),{...r[8],origin47:'SuCasa · '+({ready:'Cotizable',renew:'Renovar',check:'Verificar'})[r[0]]}])
      if(items.length+v.n)inventory41(body.rows[body.rows.length-1],[...items,...v.ext],v.z+' · '+v.t)
    }
