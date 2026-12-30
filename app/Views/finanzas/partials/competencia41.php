@@ -133,6 +133,18 @@
 <button type="button" id="rentHistory41" aria-pressed="false" hidden>Colocaciones SuCasa</button>
 <button type="button" id="clear41">Limpiar filtros</button>
 </div>
+<div id="rotation44" hidden>
+<div class="bar41">
+<label>Vista de rotación<select id="view44"><option value="duration">Permanencia observada</option><option value="change">Movimientos del mes</option><option value="series">Histórico mensual y participación</option></select></label>
+<label>Agrupar por<select id="by44"><option value="firm">Inmobiliaria</option><option value="zone">Barrio</option><option value="type">Tipo de inmueble</option><option value="size">Rango de área</option><option value="all">Inmobiliaria, barrio, tipo y área</option></select></label>
+<label>Rango de área (m²)<select id="area44"></select></label>
+</div>
+<details><summary>¿Cómo medir cada mes y leer los días en vitrina?</summary>
+<p>Al cierre de cada mes se debe cargar un corte fechado con las mismas fuentes, cobertura y códigos. El sistema usa el último corte disponible de cada mes. La fecha de publicación original puede ser anterior. Los días se cuentan entre la primera y la última observación de una serie de meses consecutivos. Por ejemplo, del 29 de diciembre al 29 de enero hay 31 días entre observaciones. La presencia diaria intermedia no se verifica.</p>
+<p><b>Permanencia.</b> La mediana y el promedio solo incluyen avisos presentes también el mes anterior. La mediana indica el punto central de esos plazos. Una observación aislada queda sin días. El porcentaje de continuidad divide los avisos repetidos entre los del mes anterior en el grupo. Un aviso que cambió de grupo sigue siendo el mismo si conserva firma, operación y código.</p>
+<p><b>Movimientos.</b> Primera vez significa que nunca vimos el código en cortes anteriores. Reaparece indica que faltó el mes anterior. Ausente significa que dejamos de verlo. Un cambio de precio requiere dos valores positivos consecutivos. Las ausencias se agrupan según la última ficha. Una pausa, un cambio de código o una fuente incompleta pueden simular un retiro. Si falta un mes se interrumpe el conteo.</p>
+<p><b>Uso comercial.</b> Compare productos similares. Si varios anuncios permanecen y bajan de precio, contraste con cierres de SuCasa antes de ajustar un presupuesto. Revise cambios de cobertura antes de interpretar caídas.</p>
+</details></div>
 <div class="bar41" id="custom47" hidden>
 <label>Estrato<select name="level"><option value="">Todos</option><?php foreach(range(1,6) as $e47): ?><option><?= $e47 ?></option><?php endforeach ?></select></label>
 <?php foreach(['low'=>'Desde ($)','high'=>'Hasta ($)','minA'=>'Área mín. m²','maxA'=>'Área máx. m²','hab'=>'Habitaciones mín.','bath'=>'Baños mín.','park'=>'Parqueaderos mín.'] as $k47=>$label47): ?>

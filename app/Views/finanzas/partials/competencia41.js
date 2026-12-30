@@ -262,6 +262,7 @@
    const title=document.createElement('strong')
    title.textContent=((m.origin47||firms[r[0]]||'SuCasa')+' · ')+kind+' · '+place+(code?' · #'+code:'')
    const value=amount?money(amount)+(mode==='Arriendo'?' al mes':''):'Precio por confirmar'
+   if(m.rotation)card.append(text(m.rotation))
    card.append(title,text(value+(amount&&area?' · '+money(Math.round(amount/area))+'/m²':'')))
    if(!(amount>0&&area>0))card.append(text('','Fuera del cálculo por m² · '+[!(amount>0)&&'sin precio',!(area>0)&&(m.terrainView?'sin terreno declarado':'sin área base')].filter(Boolean).join(' y ')))
    const fields=[['Área'+(m.basis?' '+m.basis.toLowerCase():''),area?areaLabel(area):null],
@@ -292,12 +293,11 @@
  function ranges41(panel,rows,choose){
    panel.replaceChildren()
    if(!rows.length)return
-   const limits=[50,80,120,200,500,1000,2000,5000,10000,20000]
    const groups=new Map()
    for(const r of rows){
-     const a=r[7],i=a>0?limits.filter(x=>x<=a).length:limits.length+1
+     const a=r[7],i=size44(r)
      const kind=source41(r)+' · '+r[4]+' · '+(a>0?r[8]?.basis||'Área sin clasificar':r[8]?.terrainView?'Sin terreno declarado':'Sin área base')
-     const range=!(a>0)?'Pendiente':i===0?'< 50':i===limits.length?'≥ 20.000':fmt(limits[i-1])+' a < '+fmt(limits[i])
+     const range=a>0?range44(i):'Pendiente'
      const key=kind+' · '+range
      if(!groups.has(key))groups.set(key,{kind,i,key,items:[]})
      groups.get(key).items.push(r)
@@ -733,6 +733,79 @@
    }
    table.parentElement.scrollTop=0
  }
+ const limits44=[50,80,120,200,500,1000,2000,5000,10000,20000]
+ const range44=i=>i>limits44.length?'Sin área':i===0?'< 50':i===limits44.length?'≥ 20.000':fmt(limits44[i-1])+' a < '+fmt(limits44[i])
+ const size44=r=>r[7]>0?limits44.filter(x=>x<=r[7]).length:limits44.length+1
+ const view44=el('view44'),by44=el('by44'),area44=el('area44')
+ options(area44,Array.from({length:limits44.length+2},(_,i)=>[i,range44(i)]),'Todos')
+ function rotation44(history,filtered,selected){
+   const key=r=>JSON.stringify([r[0],r[1],String(r[2]).toLowerCase()])
+   const month=c=>Number(c.date.slice(0,4))*12+Number(c.date.slice(5,7))
+   const now=history[0],prev=history[1],paired=prev&&month(now)-month(prev)===1
+   const snapshots=history.map(c=>new Map(c.rows.filter(r=>r[1]===line()).map(r=>[key(r),r])))
+   const observed=snapshots.slice(0,2).map(m=>new Set(Array.from(m.values(),r=>r[0])))
+   const comparable=r=>paired&&observed.every(s=>s.has(r[0]))
+   let skipped=0
+   const mode=by44.value,changes=view44.value==='change'
+   const groups=new Map()
+   function bucket(r){
+     const fields={firm:firms[r[0]],zone:r[3],type:r[4],size:range44(size44(r))}
+     const name=mode==='all'?Object.values(fields).join(' · '):fields[mode]
+     if(!groups.has(name))groups.set(name,{name,size:size44(r),active:[],measured:0,prior:0,missing:[],days:[],first:0,back:0,up:0,down:0})
+     return groups.get(name)
+   }
+   const annotate=(r,note)=>[...r.slice(0,8),{...r[8],rotation:note}]
+   const include=r=>filtered(r)&&selected(r)
+   if(paired)for(const [id,r] of snapshots[1]){
+     if(!include(r))continue
+     const b=bucket(r)
+     if(!comparable(r)){skipped++;continue}
+     b.prior++
+     if(!snapshots[0].has(id))b.missing.push(annotate(r,'Ausente en el corte actual · Última observación '+date(prev.date)))
+   }
+   for(const [id,r] of snapshots[0]){
+     if(!include(r))continue
+     const b=bucket(r)
+     if(comparable(r))b.measured++
+     else if(paired)skipped++
+     let i=0,note=paired?'Firma sin base en el mes anterior':'Sin historial consecutivo'
+     while(history[i+1]&&month(history[i])-month(history[i+1])===1&&snapshots[i+1].has(id))i++
+     if(i){
+       const days=(Date.parse(now.date)-Date.parse(history[i].date))/86400000
+       b.days.push(days)
+       note=days+' días observados · '+date(history[i].date)+' a '+date(now.date)
+       const before=snapshots[1].get(id)[6]
+       if(before>0&&r[6]>0&&r[6]!==before){
+         b[r[6]>before?'up':'down']++
+         note+=(r[6]>before?' · Subió desde ':' · Bajó desde ')+money(before)
+       }
+     }else if(comparable(r)){
+       const back=snapshots.slice(2).some(s=>s.has(id))
+       b[back?'back':'first']++
+       note=back?'Reaparece':'Primera observación'
+     }
+     b.active.push(annotate(r,note))
+   }
+   table.replaceChildren()
+   const columns=changes?['Primera vez','Reaparecen','Continúan','Bajan precio','Suben precio','Ausentes']:['Con días','Mediana días','Promedio días','≥ 90 días','Continuidad']
+   row(table.createTHead(),[by44.selectedOptions[0].textContent,'Visibles',...columns])
+   const body=table.createTBody()
+   const sorted=[...groups.values()].sort((a,b)=>mode==='size'?a.size-b.size:b.active.length-a.active.length||a.name.localeCompare(b.name,'es'))
+   for(const b of sorted){
+     const n=b.days.length
+     const cells=changes?[b.first,b.back,n,b.down,b.up,b.missing.length].map(fmt):[
+       fmt(n),n?fmt(med(b.days)):'—',n?fmt(Math.round(b.days.reduce((a,v)=>a+v,0)/n*10)/10):'—',
+       n?fmt(b.days.filter(d=>d>=90).length):'—',b.prior?pct(100*(b.prior-b.missing.length)/b.prior):'—']
+     row(body,[b.name,fmt(b.active.length),...(b.measured||b.prior?cells:columns.map(()=> '—'))])
+     const tr=body.rows[body.rows.length-1]
+     if(b.active.length)inventory41(tr,b.active,b.name)
+     if(changes&&b.missing.length)inventory41(tr,b.missing,b.name+' · Corte anterior',tr.cells.length-1,'Ver ausentes')
+   }
+   if(!sorted.length)row(body,['Sin referencias observadas para estos filtros.'])
+   el('hint41').textContent=paired?'Comparación con '+date(prev.date)+' · '+fmt(sorted.reduce((a,b)=>a+b.days.length,0))+' referencias con días observados. Los plazos corresponden a publicaciones todavía visibles.':'Sin historial consecutivo · '+(prev?'Falta el mes inmediatamente anterior.':'Este corte es la línea base.')+' Para medir días se requieren dos cortes mensuales consecutivos. El guion indica que aún no se puede medir.'
+   if(skipped)el('hint41').textContent+=' Se excluyen de la comparación '+fmt(skipped)+' fichas de firmas sin muestra en uno de los dos meses.'
+   table.parentElement.scrollTop=0
+ }
  const lessons41={
    1:['¿Quién publica más en el segmento elegido?','La participación divide las referencias de la firma entre todas las observadas con esos filtros. Revise las fichas para identificar competidores del mismo producto. Un inmueble puede aparecer en varias firmas.'],
    2:['¿Quién tiene mayor presencia en cada barrio?','La base incluye todas las firmas del barrio. La participación y el precio por m² corresponden a la firma de la fila. Si dos empatan, compare sus fichas por separado.'],
@@ -750,6 +823,8 @@
    15:['¿Cómo se distribuyen las necesidades?','Elija filas, columnas y medida. Ver inmuebles reúne las fichas distintas vinculadas a los perfiles de la fila. El número de perfiles, cupos o consultas puede diferir de la cantidad de fichas.']
  }
  function render(){
+   el('rotation44').hidden=tab!==4||!cuts.length
+   by44.closest('label').hidden=view44.value==='series'
    const lesson=lessons41[tab]
    el('academy41').hidden=!lesson
    if(lesson){
@@ -819,16 +894,19 @@
      else balance47(current,data,stock,demand)
      return
    }
+   const history=tab===4?cuts.slice(+cut.value):[]
+   const pool44=tab===4?history.flatMap(c=>c.rows.filter(r=>r[1]===line())):data
    for(const [sel,i] of [[zone,3],[type,4]]){
-     const keys=[...group(data,i).keys()].filter(k=>k!=='Ubicación por validar').sort((a,b)=>a.localeCompare(b,'es'))
+     const keys=[...group(pool44,i).keys()].filter(k=>k!=='Ubicación por validar').sort((a,b)=>a.localeCompare(b,'es'))
      options(sel,keys.map(k=>[k,k]),'Todos')
    }
-   const filtered=r=>r[1]===line()&&(!zone.value||zone.value===r[3])&&(!type.value||type.value===r[4])
+   const filtered=r=>(tab!==4||!area44.value||size44(r)===+area44.value)&&r[1]===line()&&(!zone.value||zone.value===r[3])&&(!type.value||type.value===r[4])
    const selected=r=>tab===1||firm.value===''||String(r[0])===firm.value
    const base=data.filter(filtered),shown=base.filter(selected)
    const summary=el('summary41')
    summary.textContent=line()+' · '+date(current.date)+' · '+(general?fmt(data.length)+' referencias observadas':fmt(shown.length)+' de '+fmt(base.length)+(base.length===1?' referencia · ':' referencias · ')+fmt(shown.filter(r=>r[6]&&r[7]).length)+' con precio y área')+' · Cobertura parcial del mercado.'
    if(general)return
+   if(tab===4&&view44.value!=='series')return rotation44(history,filtered,selected)
    const metric=op?'Venta/m²':'Canon/m² al mes'
    if(tab===9){
      el('hint41').textContent='Calidad de los datos observados por firma. Revise los anuncios originales para confirmar fotos, videos y visibilidad. Un campo ausente en el corte puede estar publicado en el portal.'
@@ -922,11 +1000,11 @@
      render()
    })
  }
- for(const field of [cut,zone,type,firm,priority,el('margin47'),el('queue47'),el('rows47'),el('cols47'),el('metric47')])field.onchange=()=>{
+ for(const field of [cut,zone,type,firm,view44,by44,area44,priority,el('margin47'),el('queue47'),el('rows47'),el('cols47'),el('metric47')])field.onchange=()=>{
    if(el('rows47').value===el('cols47').value)el(field===el('rows47')?'cols47':'rows47').value=field.value==='zone'?'type':'zone'
    render()
  }
- el('clear41').onclick=()=>{reset47();el('queue47').value=tab===15?'all':'week';el('margin47').value='5';zone.value=type.value=firm.value='';autoPriority47=tab===12;priority.value='first';gaps.setAttribute('aria-pressed','false');render()}
+ el('clear41').onclick=()=>{reset47();area44.value='';el('queue47').value=tab===15?'all':'week';el('margin47').value='5';zone.value=type.value=firm.value='';autoPriority47=tab===12;priority.value='first';gaps.setAttribute('aria-pressed','false');render()}
  options(firm,firms.map((name,i)=>[i,name]).sort((a,b)=>a[1].localeCompare(b[1],'es')),'Todas')
  const open41=async()=>{
    if(location.hash!=='#competition-scope')return
