@@ -261,6 +261,7 @@
    card.className='property41'
    const title=document.createElement('strong')
    title.textContent=((m.origin47||firms[r[0]]||'SuCasa')+' · ')+kind+' · '+place+(code?' · #'+code:'')
+   if(studioConflict47(r))card.append(text('Revisar tipo · El enlace indica apartaestudio.'))
    const value=amount?money(amount)+(mode==='Arriendo'?' al mes':''):'Precio por confirmar'
    if(m.rotation)card.append(text(m.rotation))
    card.append(title,text(value+(amount&&area?' · '+money(Math.round(amount/area))+'/m²':'')))
@@ -369,8 +370,22 @@
      search.oninput=()=>choose(null)
      prev.onclick=()=>{page--;show()};next.onclick=()=>{page++;show()}
      tools.append(search,terrain,reset,result,prev,next)
-     box.append(heading,text('','Seleccione un rango para ver sus fichas. Solo se muestran datos disponibles. El punto publicado puede corresponder al conjunto o al sector. Confirme la dirección y la disponibilidad con la firma antes de desplazarse.'),tools,help,panel,cards)
+     const stats=document.createElement('details'),caption=document.createElement('summary')
+     caption.textContent='Rangos de área, promedios y CV'
+     stats.append(caption,help,panel)
+     if(!tabs47.includes(tab))stats.open=true
+     const back=document.createElement('button')
+     back.type='button';back.textContent='Volver a la fila'
+     back.onclick=()=>{btn.click();btn.focus();btn.scrollIntoView({block:"center"})}
+     box.append(heading,back,text('','Seleccione un rango para ver sus fichas. Solo se muestran datos disponibles. El punto publicado puede corresponder al conjunto o al sector. Confirme la dirección y la disponibilidad con la firma antes de desplazarse.'),tools,stats,cards)
      tr.after(extra);btn.setAttribute('aria-expanded','true');btn.textContent='Ocultar inmuebles';show()
+     const grid=tr.closest('.grid41')
+     if(grid){
+       grid.scrollLeft=0
+       grid.scrollTop+=extra.getBoundingClientRect().top-grid.getBoundingClientRect().top-(table.tHead?.offsetHeight||0)-8
+       if(grid.getBoundingClientRect().bottom>window.innerHeight||grid.getBoundingClientRect().top<140)
+         grid.scrollIntoView({block:'center'})
+     }
    }
  }
  const nav41=id=>el(id).querySelectorAll('button:not(.scope41)')
@@ -426,6 +441,19 @@
  }
  const district47=s=>norm(aliases.get(s)||s)
  const level47=v=>String(v??'').match(/[1-6]/g)||[]
+ const studioConflict47=r=>norm(r[4])==='apartamento'&&/aparta-?estudio/i.test(r[5]||'')
+ function checks47(q,items,g){
+   if(!q.high)return ''
+   const pool=matches47({...q,low:0,high:null},items,true).external
+   const apartments=norm(q.types[0])==='apartamento'
+   if(apartments&&g.external.length&&g.external.every(r=>Number(r[8]?.hab)===1)){
+     const family=pool.filter(r=>r[8]?.hab>=2)
+     return 'Solo 1 alcoba en las completas. Confirmar mínimo y presupuesto.'+(family.length?' Desde '+money(Math.min(...family.map(r=>r[6])))+' con 2 o más ('+family.length+' anuncios).':'')
+   }
+   if(!g.external.length&&pool.length>=3&&pool.every(r=>r[6]>=q.high))
+     return 'Presupuesto bajo. Desde '+money(Math.min(...pool.map(r=>r[6])))+' en '+pool.length+' anuncios comparables. Confirmar tope o sector.'
+   return ''
+ }
  function matches47(p,rows,exclusive=false){
    const groups={ready:[],renew:[],pending:[],external:[],partial:[],alternative:[]}
    const margin=Number(el('margin47').value)/100
@@ -433,7 +461,7 @@
    for(const r of rows){
      if(zones.length&&!zones.includes(district47(r[3]))||types.length&&!types.includes(norm(r[4])))continue
      const m=r[8]||{},own=typeof r[0]==='string'
-     let unknown=false,over=false
+     let unknown=studioConflict47(r),over=false
      if(!(r[6]>0))unknown=true
      else if(r[6]<(p.low||0))continue
      else if(p.high!=null&&(exclusive?r[6]>=p.high:r[6]>p.high)){
@@ -474,8 +502,8 @@
    return groups
  }
  const detail47=(g,keys=Object.keys(g))=>keys.flatMap(k=>g[k].map(r=>[...r.slice(0,8),{...r[8],origin47:({ready:'SuCasa · Cotizable',renew:'SuCasa · Renovar',pending:'SuCasa · Validar',external:firms[r[0]]+' · Coincidencia completa',partial:firms[r[0]]+' · Validar datos',alternative:(firms[r[0]]||'SuCasa')+' · Negociar precio'})[k]}]))
- function show47(body,list){
-   if(list.length)inventory41(body.rows[body.rows.length-1],list,'Detalle del cruce')
+ function show47(body,list,name='Detalle del cruce'){
+   if(list.length)inventory41(body.rows[body.rows.length-1],list,name)
  }
  const signals47=['Información insuficiente','Necesidad de captación','Coincidencia parcial','Coincidencia completa','Alternativa negociable']
  function signal47(code,why){
@@ -496,6 +524,7 @@
      const q=need47(item.p)
      item.own=matches47(q,skc||[],true)
      const g=item.ext=matches47(q,item.sorted.map(x=>x.r),true)
+     item.review=checks47(q,item.sorted.map(x=>x.r),g)
      const known=q.level&&!/sin|pendiente|confirmar|^0$|^—$/i.test(q.level)
      item.light=!known?0:g.external.length?3:g.partial.length?2:g.alternative.length?4:1
      for(const r of [...g.external,...g.partial,...g.alternative])unique.add(r)
@@ -509,9 +538,9 @@
    row(table.createTHead(),['Barrio y tipo','Estrato o uso','Rango del 3.2','Cupos','Cotizables','Renovar','Completas','Parciales','Negociables','Semáforo externo'])
    const body=table.createTBody()
    const order=[3,2,4,1,0]
-   for(const {p,ext:g,own,light,n} of items.sort((a,b)=>order.indexOf(a.light)-order.indexOf(b.light)||b.p[priority.value]-a.p[priority.value])){
+   for(const {p,ext:g,own,light,n,review} of items.sort((a,b)=>order.indexOf(a.light)-order.indexOf(b.light)||b.p[priority.value]-a.p[priority.value])){
      const why=light===1?(n?'Revise el estrato o uso':'Sin opción compatible'):light===2?'Validar datos del anuncio':light===0?'Completar el perfil':''
-     row(body,[text(p.zone,p.type),String(p.stratum??'Pendiente'),band(p),String(p[priority.value]),skc?fmt(own.ready.length):'Sin dato',skc?fmt(own.renew.length):'Sin dato',fmt(g.external.length),fmt(g.partial.length),fmt(g.alternative.length),signal47(light,why)])
+     row(body,[text(p.zone,p.type),String(p.stratum??'Pendiente'),band(p),String(p[priority.value]),skc?fmt(own.ready.length):'Sin dato',skc?fmt(own.renew.length):'Sin dato',fmt(g.external.length),fmt(g.partial.length),fmt(g.alternative.length),signal47(light,review||why)])
      show47(body,[...detail47(own,['ready','renew']),...detail47(g,['external','partial','alternative'])])
    }
    table.parentElement.scrollTop=0
@@ -678,7 +707,7 @@
      q.weight=used.reduce((n,k)=>n+cfg.weights[k],0)
      q.sum=used.reduce((n,k)=>n+q.notes[k]*cfg.weights[k],0)
      q.index=q.weight&&p.ready!=null&&p.hits>0?Math.round(q.sum/q.weight*100)/100:null
-     q.action=p.first?'Captar':'Validar'
+     q.action=p.first&&!q.review?'Captar':'Validar'
      q.urgency=q.index==null?'Sin evidencia':q.index>=85?'Inmediata':q.index>=70?'Alta':q.index>=50?'Media':'Baja'
      q.evidence={demand:p.hits+' / '+maxHits,gap:q.net+' / '+p.goal,competition:amount47(complete,'completa','completas')+' · '+partial47(partial,near),value:money(Math.round(p.valueM2||0))+' / '+money(Math.round(Math.max(0,...peers))),speed:fastest+' / '+Math.max(1,p.days)+' días',strategy:String(p.stratum),loss:p.lost+' / '+p.hits}
    }
@@ -739,7 +768,7 @@
    const queue=el('queue47').value
    const shown=items.filter(q=>(!zone.value||q.p.zone===zone.value)&&(!type.value||q.p.type===type.value)&&(queue==='all'||q.week===(queue==='week')))
    const context='3.2 · '+report.year+(report.month?' mes '+report.month:'')+' · Base '+(report.base||report.year)+(report.end&&!report.month?' hasta mes '+report.end:'')+' · Oferta '+(report.stock||'sin fecha')+' · Competencia '+date(current.date)
-   summary.textContent=line()+' · Semana del '+date(monday.toISOString().slice(0,10))+' · '+used.length+' de '+cfg.capacity+' perfiles esta semana · '+used.filter(q=>q.p.first).length+' para captar · '+used.filter(q=>!q.p.first).length+' para validar · '+(items.length-used.length)+' en espera · '+amount47(cfg.capacity-used.length,'cupo libre','cupos libres')
+   summary.textContent=line()+' · Semana del '+date(monday.toISOString().slice(0,10))+' · '+used.length+' de '+cfg.capacity+' perfiles esta semana · '+used.filter(q=>q.action==='Captar').length+' para captar · '+used.filter(q=>q.action==='Validar').length+' para validar · '+(items.length-used.length)+' en espera · '+amount47(cfg.capacity-used.length,'cupo libre','cupos libres')
    hint.textContent=context+'. '+shown.length+' perfiles visibles. '+(tab===15?'El índice promedio se calcula sobre perfiles con nota.':'Abra el puntaje para ver el cálculo y «Ver inmuebles» para consultar SuCasa y la competencia.')+' Filtrar no cambia los puestos. '+(shown.some(q=>q.weight<100)?'Índices provisionales. Revise el respaldo de cada cálculo. ':'')+(stock.stock?'':'Detalle de SuCasa sin dato. ')
    if(!report.available&&!items.length){summary.textContent=line()+' · Sin base estimable del 3.2 para este período.';return}
    if(!shown.length){hint.textContent+=' No hay perfiles para esta selección. Revise la lista de espera y los filtros.';return}
@@ -750,9 +779,15 @@
      const {p,ext:g,own}=q
      const urgency=text(q.urgency)
      urgency.className='light41 '+({Inmediata:'l1',Alta:'priorityHigh47',Media:'l2',Baja:'l3'}[q.urgency]||'l0')
-     const task=q.index==null?'Revisar evidencia':[p.first?'Captar '+p.first:'',p.check?'Validar '+p.check:''].filter(Boolean).join(' · ')
+     const task=q.index==null?'Revisar evidencia':q.review?text('Validar antes de captar',q.review):[p.first?'Captar '+p.first:'',p.check?'Validar '+p.check:''].filter(Boolean).join(' · ')
      row(body,[text(String(q.rank),q.week?'Semana':'Espera'),text(p.zone,p.type),String(p.stratum),band(p),String(p.hits??'—'),text(amount47(p.ready??'—','cotizable','cotizables'),p.renewCount+' por renovar'),text(amount47(g.external.length,'completa','completas'),partial47(g.partial.length,g.alternative.length)),task,urgency,score47(q,cfg)])
-     show47(body,[...detail47(own),...detail47(g)])
+     const detail=[...detail47(own),...detail47(g)]
+     if(!detail.length){
+       const refs=q.sorted.map(x=>x.r).filter(r=>r[6]>0).sort((a,b)=>Math.abs(a[6]-(p.high||p.low))-Math.abs(b[6]-(p.high||p.low)))
+       if(refs.length)inventory41(body.rows[body.rows.length-1],refs.map(r=>[...r.slice(0,8),{...r[8],origin47:firms[r[0]]+' · Fuera del perfil'}]),'Mismo barrio y tipo · Fuera del perfil',0,'Ver referencias fuera del perfil')
+       else body.rows[body.rows.length-1].cells[0].append(text('Sin fichas para mostrar'))
+     }
+     show47(body,detail,p.zone+' · '+p.type+' · '+band(p))
    }
    table.parentElement.scrollTop=0
  }
@@ -911,6 +946,14 @@
      note:'La pieza institucional tiene unos cinco años. No se conoce la pauta ni qué fracción corresponde a Cartagena.',
      idea:['Separar contenidos institucionales y solicitudes de visita por barrio.','Mantener una lista de reproducción específica para Cartagena.']}
  }
+ const linkedin454={
+   '-1':['sucasainmobiliaria','SKC · Esencia Inmobiliaria y dos vacantes visibles. Convertir un estudio de la revista en una invitación a reunión.'],
+   0:['asesorar-inmobiliaria-de-colombia','Directorio con enlace al sitio. No se identificó una campaña empresarial.'],
+   1:['arenasinmobiliaria','Distingue vivienda, industria y comercio en dos ciudades. Segmentar por actividad de la empresa.'],
+   2:['inmobiliaria-cartagena','Trayectoria local y discreción. Documentar un caso de propietario sin identificarlo.'],
+   3:['inmobiliaria-segrera-mutis','Destaca ubicación, avalúos y gerencia de proyectos. Mostrar qué datos sustentan una valoración.'],
+   5:['araujo-y-segovia','Compara vender y arrendar y presenta Pásaje Dager a inversionistas. Probar dos escenarios con datos propios.']
+ }
  function peerTable454(){
    const body=el('peerBody454'),filter=el('peerFilter454').value
    body.replaceChildren()
@@ -925,9 +968,10 @@
        const url=kind==='t'?'https://www.tiktok.com/@'+p.tt[1]+'/video/'+key:kind==='s'?'https://www.youtube.com/shorts/'+key:'https://www.youtube.com/watch?v='+key
        detail.append(outbound((kind==='t'?'TikTok · ':'YouTube · ')+label,url),document.createElement('br'))
      }
+     if(linkedin454[id])detail.append(text('LinkedIn · '+linkedin454[id][1]))
      if(p.note)detail.append(text(p.note))
      if(!p.clips&&!p.fb)detail.append(document.createElement('br'),outbound('Fuente de 4.5.2',examples45[id][op][2]))
-     row(body,[firms[id]||'SuCasa',profile(p.yt,'https://www.youtube.com/@'),profile(p.tt,'https://www.tiktok.com/@'),profile([ig[2],ig[1]],'https://www.instagram.com/'),profile(p.fb,'https://www.facebook.com/'),detail,p.idea[op]])
+     row(body,[firms[id]||'SuCasa',profile(p.yt,'https://www.youtube.com/@'),profile(p.tt,'https://www.tiktok.com/@'),profile([ig[2],ig[1]],'https://www.instagram.com/'),profile(p.fb,'https://www.facebook.com/'),linkedin454[id]?outbound('Página','https://co.linkedin.com/company/'+linkedin454[id][0]):'N/D',detail,p.idea[op]])
    }
    el('idea454').textContent='Prueba para SuCasa · '+line()
  }

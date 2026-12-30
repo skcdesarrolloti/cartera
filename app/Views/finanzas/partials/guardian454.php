@@ -18,3 +18,11 @@
 <p><b>Ventas.</b> «¿Cuál de estos dos locales se ajusta a su inversión?» Compare precio por m², gastos y vacancia con escenarios documentados. Ofrezca una reunión de 15 minutos. Evite prometer rentabilidad.</p>
 <p>Una conversación calificada identifica necesidad, zona, presupuesto y plazo. Registre en Comercial la red, operación y pieza, reunión realizada, visita y cierre. Al terminar marzo revise cada línea por separado. Como referencia de prueba, buscar al menos dos conversaciones calificadas y una reunión realizada por línea. Sin respuestas, verificar enlaces y probar otro caso antes de pagar publicidad. No se modifica el presupuesto ni la compensación.</p>
 </details>
+<details><summary>Estudios de Cartagena para las doce publicaciones del piloto</summary>
+<p>Prepare cuatro estudios y publique cada uno en tres entregas. Presente la pregunta, muestre una comparación y cierre con un caso y una invitación. Alterne arriendos y ventas. Registre una referencia distinta por entrega y vincule las reuniones y los negocios en Comercial.</p>
+<p><b>Arriendo · Traslado de personal.</b> ¿Qué vivienda consigue una empresa en Crespo o Manga? Compare presupuestos del 2.2 y 3.2 con contratos de SuCasa por alcobas, área y amoblamiento. Separe administración. Ofrezca a talento humano una selección para su fecha de traslado.</p>
+<p><b>Arriendo · Expansión.</b> ¿Cuánto cuesta operar en Manga o Mamonal? Compare oficinas con oficinas y bodegas con bodegas por área y uso. Con 3.1.4 y 4.3 muestre canon por m² y administración. Identifique costos de adecuación pendientes. Invite a una visita técnica.</p>
+<p><b>Venta · Inversión.</b> ¿Qué locales tienen demanda de arriendo? Cruce consultas del 2.2, contratos propios y precio solicitado del 3.4 por sector y tamaño. Muestre vacancia y gastos solo si hay soporte. Ofrezca comparar dos alternativas en una reunión.</p>
+<p><b>Venta · Propietarios.</b> ¿Qué se pide y qué se paga en Cartagena? Compare precio inicial y cierre de las mismas fichas vendidas por SuCasa, con días en vitrina. Separe el inventario anunciado del 4.3. Ofrezca una orientación comercial sin certificar.</p>
+<p>Indique período, fuente, cantidad de casos y mediana. Use datos agregados y descarte identificadores. Si faltan datos o hay riesgo de identificar una operación, amplíe el período o publique solo la metodología.</p>
+</details>
