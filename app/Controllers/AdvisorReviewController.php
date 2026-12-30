@@ -433,7 +433,8 @@ final class AdvisorReviewController
             header('Cache-Control: private, no-store');
             header('Content-Type: application/json; charset=utf-8');
             ReportReadSteps::begin($area,true);
-            try{$score15=\App\Services\PromotionScore::history15($year,StrategicObjectivesService::closedMonth($year));}
+            $retry15=array_filter(explode(',',substr((string)$r->query('retry15',''),0,320)));
+            try{$score15=\App\Services\PromotionScore::history15($year,StrategicObjectivesService::closedMonth($year),$retry15);}
             catch(\Throwable){$score15=['error'=>true];}
             ReportReadSteps::finish();
             echo json_encode($score15,JSON_INVALID_UTF8_SUBSTITUTE);

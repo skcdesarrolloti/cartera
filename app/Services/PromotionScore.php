@@ -76,7 +76,7 @@ final class PromotionScore
         return AdvisorReview::readSeries($queries);
     }
 
-    public static function history15(int $year,int $cut):array
+    public static function history15(int $year,int $cut,array $retry=[]):array
     {
         if(!$cut)return [];
         $queries=['staff'=>['route'=>'funcionarios/list'],'groups'=>['route'=>'funcionarios/globales']];
@@ -92,6 +92,8 @@ final class PromotionScore
         foreach(['arriendo','venta'] as $line)$queries[$line]=['route'=>'reportes/mercadeo/oportunidades',
             'linea'=>$line,'fecha_base'=>'creada_en','desde'=>"$year-01-01",'hasta'=>$end,
             'limite'=>1,'rol'=>'gerencia','incluir_resumen'=>1];
+        $queries=['arriendo'=>$queries['arriendo'],'venta'=>$queries['venta']]+$queries;
+        if($retry)$queries=array_intersect_key($queries,array_fill_keys(array_merge(['staff','groups'],$retry),true));
         $raw=$status=[];
         foreach(array_chunk($queries,4,true) as $batch){
             foreach(ReportesApi::many($batch,4,20) as $key=>[$body,$http]){
@@ -101,13 +103,18 @@ final class PromotionScore
                 if(($item['success']??false)===true)$raw[$key]=$item;
             }
         }
+        $missing=array_keys(array_diff_key($queries,$raw));
         $ids=self::team($raw);
+        $retryKeys=array_values(array_diff($missing,['staff','groups']));
+        if(!$ids&&array_intersect($missing,['staff','groups']))$retryKeys=array_keys($queries);
         $photos=$owners=$notes=$issues=[];
         for($i=1;$i<=$cut;$i++){
             $day=date('Y-m-t',strtotime(sprintf('%04d-%02d-01',$year,$i)));
             foreach(['avisos_retoque','avisos','tickets'] as $type){
                 $issue='';
                 $photos[$i][]=self::photo($raw[($type==='tickets'?'tickets':'avisos').$i]??[],$ids,$day,$type,$issue);
+                $k=($type==='tickets'?'tickets':'avisos').$i;
+                if(!isset($raw[$k])&&isset($status[$k]))$issue=$status[$k]===200?'Respuesta inválida':'Reportes HTTP '.$status[$k];
                 $issues[$i][]=$issue;
             }
         }
@@ -117,14 +124,14 @@ final class PromotionScore
             if(!$owners[$line]){
                 $notes[$line]=match(true){
                     in_array($status[$line]??0,[401,403],true)=>'Reportes requiere acceso autorizado a oportunidades (HTTP '.$status[$line].').',
-                    !$report=>'La API no devolvió un informe válido.',
+                    !$report=>'Sin informe válido de oportunidades'.(isset($status[$line])?' (HTTP '.$status[$line].').':'.'),
                     empty($report['resumen']['cohorte'])=>'La fuente no entregó el desglose mensual de oportunidades.',
                     ($report['filters']['linea']??null)!==$line=>'La fuente no confirmó la operación solicitada.',
                     default=>'Revisar meses y conteos de oportunidades. La base no pudo conciliarse con el total informado.'
                 };
             }
         }
-        return compact('photos','owners','notes','issues');
+        return compact('photos','owners','notes','issues','retryKeys');
     }
 
     public static function cohorts15(array $report,int $year,int $cut,string $line):array

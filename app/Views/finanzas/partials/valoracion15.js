@@ -74,15 +74,31 @@ async function load15(){
  busy=true
  el('retry15').hidden=true
  try{
+  const retry=data.retryKeys||[]
   for(let i=0;i<30;i++){
    state.textContent='Consultando cierres y oportunidades… Paso '+(i+1)
-   const response=await (window.marketFetch||fetch)(location.pathname+'?view=markets&score15=1&year='+year,{cache:'no-store'})
+   const response=await (window.marketFetch||fetch)(location.pathname+'?view=markets&score15=1&year='+year+(retry.length?'&retry15='+encodeURIComponent(retry.join(',')):''),{cache:'no-store'})
    if(!response.ok)throw Error()
    const d=await response.json()
    if(d.step)continue
    if(!d.photos||!d.owners)throw Error()
+   if(retry.length){
+    for(let j=1;j<=cut;j++)for(let k=0;k<3;k++){
+     if(!retry.includes((k===2?'tickets':'avisos')+j)){
+      d.photos[j][k]=data.photos[j][k]
+      d.issues[j][k]=data.issues[j][k]
+     }
+    }
+    for(const line of ['arriendo','venta'])if(!retry.includes(line)){
+     d.owners[line]=data.owners[line]
+     if(data.notes[line])d.notes[line]=data.notes[line]
+     else delete d.notes[line]
+    }
+   }
    data=d
-   state.textContent='Último mes cerrado · '+months[cut]+'. Los datos faltantes se indican en cada fila.'
+   const pending=d.retryKeys?.length||0
+   el('retry15').hidden=!pending
+   state.textContent='Último mes cerrado · '+months[cut]+(pending?' · Fuentes sin respuesta válida ('+pending+'). Reintente solo las pendientes.':'. Los datos faltantes se indican en cada fila.')
    render15()
    return
   }
