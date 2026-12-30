@@ -69,6 +69,10 @@ final class MarketDemandProfile
                 if(!$id || isset($rows[$id]) || ($row['tema']??'')!==$topic ||
                     $date<sprintf('%04d-%02d',$year,$from) || $date>sprintf('%04d-%02d',$year,$to))return $result;
                 $rows[$id]=array_intersect_key($row,array_flip(['creada','id_busqueda','estado','cierre','controles','resultado_busqueda']));
+                if($summaryOnly&&!$volumeOnly){
+                    $rows[$id]['facadeCounts']=array_intersect_key($row['conteos']??[],array_flip(['cotizaciones','inmuebles_cotizados','visitas']));
+                    $rows[$id]['facadeFirst']=$row['medio_primer_contacto']??null;
+                }
                 if(!$volumeOnly)$rows[$id]+=array_intersect_key($row,['demanda'=>1,'medio'=>1]);
                 else $rows[$id]+=array_intersect_key($row,['id'=>1,'medio'=>1,'medio_primer_contacto'=>1])
                     +['socialVisits'=>$row['conteos']['visitas']??null];
@@ -198,7 +202,7 @@ final class MarketDemandProfile
     {
         $audit47=array_fill_keys(['direct','empty','absent','invalid','note','conflict','previous','generic','yes','no','yesMissing'],0);
         $fields42=array_fill_keys(['typeAbsent','areaAbsent','typePrior','areaPrior','noPreference','recover','noteOnly','full','struct'],0);
-        $registration47=$requests47=$facade=$labels225=$unmet=$latest=$chains=[];
+        $journey=$registration47=$requests47=$facade=$labels225=$unmet=$latest=$chains=[];
         foreach($rows as $row){
             if(($row['estado']['grupo']??'')==='excluida')continue;
             $key=trim((string)($row['id_busqueda']??''));
@@ -359,6 +363,9 @@ final class MarketDemandProfile
                     }
                 }
             }
+            if(isset($row['facadeCounts'])&&is_string($medium)&&mb_strtolower(trim($medium))==='aviso'){
+                FacadeReport::track($journey,$chains[$id],$lossRow,$result,$district,$typeLabel,$band,$origin);
+            }
             MarketUnmet::record($unmet,$lossRow,$result,$cross,$price);
             if($supply!==null){
                 $labels225[$id]=MarketBehavior::searchLabel($lossRow,$result);
@@ -419,7 +426,7 @@ final class MarketDemandProfile
         }
         unset($district);
         usort($districts,static fn($a,$b)=>($b['direct']+$b['note'])<=>($a['direct']+$a['note']) ?: $order($a,$b) ?: strcasecmp($a['name'],$b['name']));
-        return ($balance47?['fields42'=>$fields42,'requests47'=>array_values($requests47),'budget47'=>$audit47,'registration47'=>$registration47]:[])+['facade'=>$facade,'quality21'=>MarketQuality21::result($quality21),'unmet'=>$unmet,'behavior'=>$supply===null?[]:MarketBehavior::summarize($chains,$index??[],$sales,$labels225),'count'=>count($latest),'coverage'=>$index!==null,'scenario'=>DemandTimeScenario::calculate($simulationRows)]+compact('typed','located','open','priced','complete','segments','zones','sources','conflicts','districts','attributes','crosses','types','budgets','levels','directProfiles','outcomes','timingGroups');
+        return ($balance47?['fields42'=>$fields42,'requests47'=>array_values($requests47),'budget47'=>$audit47,'registration47'=>$registration47]:[])+['facadeJourney'=>$journey,'facade'=>$facade,'quality21'=>MarketQuality21::result($quality21),'unmet'=>$unmet,'behavior'=>$supply===null?[]:MarketBehavior::summarize($chains,$index??[],$sales,$labels225),'count'=>count($latest),'coverage'=>$index!==null,'scenario'=>DemandTimeScenario::calculate($simulationRows)]+compact('typed','located','open','priced','complete','segments','zones','sources','conflicts','districts','attributes','crosses','types','budgets','levels','directProfiles','outcomes','timingGroups');
     }
 
     private static function cross(array $attrs,array $values,array $origin,array $segment,string $band,bool $sales):array

@@ -31,6 +31,19 @@ if($fa['live'])foreach($fa['rows'] as $fr)if($fr['ads'])$faCounts[$fr['name']]=$
 <h3>¿Qué aporta la promoción en fachada?</h3>
 <p>El aviso en fachada permite que quien pasa por un inmueble contacte a SKC. El recorrido agrupa barrios para instalar y retocar avisos. Aquí Mercadeo puede detectar sectores sin presencia, revisar retrasos y contrastar el interés registrado con los cierres.</p>
 <div class="cards" id="faTotals"></div>
+<?php if(!empty($fa['journey'])): ?>
+<details><summary>De la solicitud al negocio · Qué pidieron, qué ofrecimos y cómo terminó</summary>
+<p>Una búsqueda por el medio de su última tarea. Las visitas y cotizaciones suman registros de todas sus tareas. Las fichas pueden repetirse. Si hay conteos incompletos, los eventos son mínimos observados. Cada barrio ofrecido cuenta una vez por búsqueda y puede haber varias alternativas.</p>
+<p>Directo corresponde al registro del cliente, nota a texto interpretado y anuncio a la ficha consultada. El precio del anuncio no reemplaza al presupuesto. El cierre puede corresponder a otro inmueble. La presencia de demanda no autoriza una instalación.</p>
+<?php foreach($fa['journey'] as $dimension=>$items):
+uasort($items,static fn($a,$b)=>$b['Búsquedas']<=>$a['Búsquedas']); ?>
+<details><summary><?= $h($dimension) ?></summary><div class="scroll"><table><thead><tr><th><?= $h($dimension) ?></th>
+<?php foreach(array_keys(reset($items)) as $column): ?><th><?= $h($column) ?></th><?php endforeach ?></tr></thead><tbody>
+<?php foreach($items as $key=>$values): ?><tr><td><?= $h(['direct'=>'Directo','note'=>'Nota','ad'=>'Anuncio','missing'=>'Sin dato'][$key]??(string)$key) ?></td>
+<?php foreach($values as $n): ?><td><?= (int)$n ?></td><?php endforeach ?></tr><?php endforeach ?>
+</tbody></table></div></details>
+<?php endforeach ?></details>
+<?php endif ?>
 <details data-review-fa><summary>Instalaciones, retoques y rendimiento histórico · Empresa y líneas</summary>
 <div aria-live="polite" data-url="<?= $h($base.\App\Controllers\AdvisorReviewController::PATH) ?>"></div></details>
 <p><b>Cómo interpretar las cifras.</b> Una llamada puede repetirse. Una búsqueda agrupa tareas de una misma necesidad. Un cierre indica que esa búsqueda terminó con entrega o venta según el registro comercial. El contrato puede corresponder a otro inmueble.</p>
@@ -47,7 +60,7 @@ if($fa['live'])foreach($fa['rows'] as $fr)if($fr['ads'])$faCounts[$fr['name']]=$
 <div data-fa hidden>
 <h3>¿Qué avisos requieren revisión?</h3>
 <p><b>Nuevos por colocar · <?= $fa['live']?array_sum(array_column($fa['rows'],'new')):'Sin corte' ?></b> · <b>Retoques vencidos · <?= $fa['live']?array_sum(array_column($fa['rows'],'late')):'Sin corte' ?></b></p>
-<p>Revise los nuevos antes de programar la ruta. Confirme autorización, responsable y fecha de instalación. Este saldo solo cubre los avisos registrados.</p>
+<p><b>Solo se instala un aviso si el propietario lo solicita.</b> Verifique la solicitud registrada, el responsable y la fecha. Este saldo solo cubre los avisos registrados.</p>
 <p>Primero se muestran las incidencias. La ruta del aviso puede diferir de la del barrio. La instalación y el retoque se registran en el Dashboard Comercial.</p>
 <div class="filters"><select aria-label="Estado del aviso"><option value="">Todos los avisos</option><option value="sin |catálogo|verificar">Asignación por revisar</option><option value="vencid">Vencidos</option><option value="nuevo">Nuevos</option><option value="alerta|vencer">Por vencer</option></select><input placeholder="Código o barrio" aria-label="Código o barrio"></div>
 <div class="result"></div>

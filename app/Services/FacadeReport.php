@@ -20,7 +20,40 @@ final class FacadeReport
                 $ads=AdvisorReview::readSeries(MarketRefresh::queries('fachadas',$year,$month,$today,true))['fachadas']['data']??[];
             }catch(\Throwable){}
         }
-        return self::build($year,$month,$sales,$today,$cut,$ads,$demand);
+        return ['journey'=>$demand!==null?($profile['search']['facadeJourney']??[]):[]]+self::build($year,$month,$sales,$today,$cut,$ads,$demand);
+    }
+
+    /** Una sola fila por búsqueda. Los eventos se suman por tarea, no son inmuebles únicos. */
+    public static function track(array &$groups,array $chain,array $row,string $result,string $district,string $type,string $band,array $origin):void
+    {
+        $offered=[];
+        $counts=['cotizaciones'=>0,'inmuebles_cotizados'=>0,'visitas'=>0];
+        $missing=[];
+        foreach($chain as $task){
+            foreach($task['demanda']['barrios_ofrecidos']??[] as $zone){
+                $name=trim((string)(is_array($zone)?($zone['barrio']??$zone['nombre']??''):$zone));
+                if($name!=='')$offered[mb_strtolower($name)]=$name;
+            }
+            foreach($counts as $field=>$n){
+                $v=$task['facadeCounts'][$field]??null;
+                if(is_numeric($v)&&$v>=0)$counts[$field]+=(int)$v;
+                else $missing[$field]=true;
+            }
+        }
+        [$state,$cause,$source]=MarketUnmet::classification($row,$result);
+        $won=$result==='won';
+        $label=$won?'Con negocio':($state==='won'?'Cierre por conciliar':MarketBehavior::searchLabel($row,$result));
+        $first=mb_strtolower(trim((string)($row['facadeFirst']??'')));
+        $q=$counts['cotizaciones']>0;
+        $v=$counts['visitas']>0;
+        $step=$q?($v?'Cotización y visita':'Cotización sin visita registrada'):($v?'Visita sin cotización registrada':'Sin cotización ni visita registradas');
+        if((!$q&&isset($missing['cotizaciones']))||(!$v&&isset($missing['visitas'])))$step='Actividad por verificar';
+        $dims=['Total'=>'Todas las búsquedas','Actividad'=>$step,'Resultado'=>$label,'Tipo'=>$type,'Presupuesto'=>$band,'Barrio solicitado o inferido'=>$district,
+            'Origen del tipo'=>$origin['type'],'Origen del presupuesto'=>$origin['price'],'Primer contacto'=>$first===''?'Sin dato':($first==='aviso'?'Aviso':'Otro medio')];
+        $common=['Búsquedas'=>1,'Con cotización'=>(int)$q,'Con visita'=>(int)$v,'Con negocio'=>(int)$won,
+            'Cotizaciones'=>$counts['cotizaciones'],'Fichas cotizadas por tarea'=>$counts['inmuebles_cotizados'],'Visitas'=>$counts['visitas'],'Conteos incompletos'=>(int)(bool)$missing];
+        foreach($dims as $dim=>$key)foreach($common as $k=>$n)$groups[$dim][$key][$k]=($groups[$dim][$key][$k]??0)+$n;
+        foreach($offered?:['Sin barrio registrado'] as $key)foreach($common as $k=>$n)$groups['Barrios ofrecidos'][$key][$k]=($groups['Barrios ofrecidos'][$key][$k]??0)+$n;
     }
 
     public static function build(int $year,int $month,bool $sales,string $today,int $cut,array $ads,?array $demand):array
