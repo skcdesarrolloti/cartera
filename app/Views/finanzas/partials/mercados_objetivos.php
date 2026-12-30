@@ -43,7 +43,7 @@ $fmtGoal=static fn($n)=>$n===null?'—':number_format($n,0,',','.');
 <div data-goal-panel="origen-metas" id="origen-metas" hidden>
 <h2>1.2 Origen de oportunidades · <?= $h($goalPeriod) ?></h2>
 <p>Seleccione un público para comparar qué medios generaron contactos y cuántos casos llegaron a captación, entrega o venta.</p>
-<div data-report-market="origenes">Consultando los orígenes del período…</div>
+<div data-report-market="origenes"></div>
 </div>
 <div data-goal-panel="presupuesto-portales" hidden>
 <?php require __DIR__.'/mercados_presupuesto_portales.php'; ?>
