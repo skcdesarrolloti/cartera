@@ -1,13 +1,17 @@
 <details id="returns14"><summary>Historial de retiros y regresos · Base para <?= (int)$year ?></summary>
-<p>Se revisan los dos años previos al año de planificación, independientemente del mes seleccionado. Se toma el primer retiro de cada referencia por año y línea. Las fichas mixtas cuentan en ambas líneas y una vez en el total. Si falta la modalidad histórica se utiliza la actual como aproximación. Solo se cuenta el primer regreso publicado en fecha posterior. Se exige fecha posterior y anterior al siguiente retiro. Un ciclo distinto requiere validar autorización. Para comparar años, la tasa a 90 días incluye solo retiros con 90 días completos de observación.</p>
+<p>Se toma el primer retiro de cada inmueble por año y línea, aunque se filtre un mes. Se cuenta la primera publicación o reactivación posterior y anterior al próximo retiro. Las fichas mixtas cuentan en ambas líneas y una vez en el total. La modalidad actual es una aproximación cuando falta la histórica. Un cambio de ciclo requiere comprobar autorización.</p>
+<p>Los días corresponden a quienes volvieron hasta el corte. La tasa a 90 días considera únicamente retiros con 90 días completos de seguimiento. Un negocio exige un cierre posterior al regreso y previo o simultáneo al siguiente retiro.</p>
 <button class="btn" type="button">Consultar historial de retiros</button>
 <p role="status"></p>
 <div class="scroll"></div>
+<div hidden data-target14><label>Meta piloto de regreso en 90 días (% por línea) <input type="number" style="width:6rem" min="0" max="100" step="0.1" value="6"></label>
+<p aria-live="polite"></p><small>Escenario sin guardar. Se aplica el porcentaje a los retiros únicos de cada línea del último año observado y se redondea hacia arriba. Revisar cada mes los retiros que completan los 90 días. La autorización y el retorno a estado cotizable deben verificarse antes de reconocer una recaptación.</small></div>
 <script>
 (()=>{
  const panel=document.getElementById('returns14'),button=panel.querySelector('button'),msg=panel.querySelector('[role=status]'),box=panel.querySelector('.scroll')
  button.onclick=async()=>{
-   button.disabled=true;box.replaceChildren()
+   const pilot=panel.querySelector('[data-target14]')
+   button.disabled=true;box.replaceChildren();pilot.hidden=true
    const url=new URL(location.href)
    url.searchParams.set('returns14','1')
    url.searchParams.set('focus','review')
@@ -32,15 +36,25 @@
      for(const [y,a] of Object.entries(d.audit)){
        for(const op of ['arriendo','venta','total']){
          const row=body.insertRow(),values=d.rows[y]?.[op]||Array(8).fill(null)
-                  const base=values.pop(),quick=values.pop()
+         const base=values.pop(),quick=values.pop()
          if(!values[1])values.fill(null,2)
          values.push(base?quick+' / '+base+' · '+(100*quick/base).toFixed(1)+' %':'—')
-         if(op==='venta'&&!Object.values(d.audit).some(v=>v.linked.venta))values[4]='Sin confirmar'
+         if(op!=='total'&&!Object.entries(d.audit).filter(([yr])=>yr>=y).some(([,v])=>v.linked[op]))values[4]='Sin confirmar'
          for(const item of [y,op,...values])row.insertCell().textContent=item??'—'
        }
        const p=document.createElement('p')
        p.textContent=y+' · Eventos de origen · '+summary(a.events)+' · Modalidad de retiro · '+summary(a.modes||{})+' · Retiros clasificados con ficha actual '+(a.proxy||0)+' · Cierres con referencia · '+summary(a.linked)+' · Eventos sin referencia o ciclo '+(a.missing||0)
        box.append(p)
+     }
+     const year=Math.max(...Object.keys(d.audit)),input=pilot.querySelector('input')
+     if(d.rows[year]?.arriendo&&d.rows[year]?.venta){
+       pilot.hidden=false
+       input.oninput=()=>{
+         const target=op=>Math.ceil(d.rows[year][op][0]*input.valueAsNumber/100)
+         pilot.querySelector('p').textContent=input.value&&input.validity.valid?
+           'Con el volumen de '+year+' se necesitarían '+target('arriendo')+' regresos en arriendos y '+target('venta')+' en ventas. Las dos líneas pueden compartir inmuebles.':'Ingrese un porcentaje válido.'
+       }
+       input.oninput()
      }
    }catch{msg.textContent='Historial incompleto. Vuelva a consultar antes de definir las metas.'}
    finally{button.disabled=false}
