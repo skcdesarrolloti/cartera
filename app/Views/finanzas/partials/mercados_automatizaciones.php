@@ -29,7 +29,7 @@
 <div data-catalog>
 <div class="apane"><b>Cómo leer la matriz</b>
 <p>Alta indica riesgo de perder oportunidades, contactar sin permiso o tomar decisiones con datos incompletos. Media identifica mejoras de eficiencia. «Análisis en Financiera» identifica los 13 procesos con integración pendiente. «Automático al abrir» identifica los 8 internos, «En Comercial» identifica un flujo que se debe reutilizar y «Por integrar» requiere validar o conectar fuentes.</p>
-Ocho procesos se calculan en Financiera al abrir Resultados automáticos con acceso de gestión. Los otros 27 requieren integración parcial o completa. La frecuencia indica cuándo revisar cada resultado. Esta matriz no programa envíos ni certifica que existan tareas automáticas en el servidor. En cada ejecución registre fecha, línea, origen, responsable, resultado y errores. Evite repetir tareas con la misma referencia, período y acción.</div>
+Resultados reúne 8 procesos internos y el análisis de 13 mixtos para usuarios con acceso de gestión. Ingeniería muestra los 14 restantes en orden de implementación propuesto. La frecuencia indica cuándo revisar cada resultado. Esta matriz no programa envíos ni certifica que existan tareas automáticas en el servidor. En cada ejecución registre fecha, línea, origen, responsable, resultado y errores. Evite repetir tareas con la misma referencia, período y acción.</div>
 </div>
 <div data-load hidden class="apane">
 <h3>Simulación mensual · Analista de Inteligencia Inmobiliaria y Mercadeo y Auxiliar Inmobiliario Comercial</h3>
@@ -123,7 +123,39 @@ for(const [select,values] of [[area,processes.map(group)],[state,processes.map(p
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
 const fmt=n=>n.toLocaleString('es-CO',{maximumFractionDigits:2})
 const add=(parent,tag,text)=>{const el=document.createElement(tag);el.textContent=text;parent.append(el);return el}
-let filtered=[],work=false
+const stages=["Controles comunes","Atención comercial","Inventario y territorio","Contratos, costos y fidelización"]
+const roadmap=[["31",1,[],"Guardar proceso, línea, corte, fuente, inicio, fin, cobertura y error. Reintentar con la misma clave de ejecución y conservar el último corte válido.","Simular una fuente caída y dos reintentos. Debe quedar una alerta, el corte anterior visible y una sola versión válida al recuperarse."],
+["30",1,["31"],"Usar las tareas de Comercial. Identificar caso, acción, responsable, suplente, plazo y evidencia. Escalar vencidos a Supervisión.","Reasignar un caso por ausencia y repetir el evento. Debe quedar una tarea activa con historial del responsable anterior."],
+["24",1,["31"],"Cruzar los 18 actores con el titular, finalidad, canal, autorización y bajas. Revalidar en Difusión al enviar y registrar cada exclusión.","Un titular con dos fichas recibe una sola invitación por finalidad. Si revoca antes del envío, ambas fichas quedan excluidas. Probar sin envíos reales."],
+["10",2,["30"],"Conservar en Llamadas la operación, barrio, tipo, moneda, rango y fuente de cada dato. Enviar los faltantes a la agenda para aclaración.","Una solicitud sin presupuesto queda pendiente. El precio del anuncio no cuenta como dato declarado. Al completar el rango se cierra la aclaración."],
+["05",2,["30"],"Vincular la cotización a la búsqueda. Exigir conversación, acuerdo de visita y seguimiento. Registrar motivo y evidencia del rechazo para Supervisión.","Cotizar tres inmuebles genera una obligación. Programar y cancelar deja cero visitas realizadas y seguimiento abierto. Solo la realización comprobada suma."],
+["11",2,["30","10","05"],"Revisar diariamente solicitudes sin responsable, sin tarea, sin conversación o con compromiso vencido. Distinguir rechazo sustentado de abandono.","Una solicitud vencida con tarea activa se escala sin duplicarla. Una sin tarea se asigna. Mostrar ambas en el reporte por consultor y operación."],
+["04",3,["30"],"Vincular solicitud del propietario, inmueble y orden de instalación, retoque o retiro. Reutilizar la programación y guardar fecha, responsable y evidencia.","Sin solicitud vigente no se instala el aviso. Repetir una orden ejecutada no genera otro servicio. Una revocación permite gestionar el retiro."],
+["19",3,["31"],"Programar un corte mensual en el servidor con fuentes autorizadas. Versionar por firma, operación y referencia. Entregar cobertura a 4.4 y 1.4.3.","Comprobar 16 firmas por dos operaciones. Si falla una combinación, identificarla, conservar el corte válido y evitar que una ausencia parezca retiro o venta."],
+["08",3,["31"],"Vincular retiro y regreso por inmueble, ciclo y operación. Validar fecha, autorización para publicar, precio y disponibilidad antes de reconocer la recaptación.","Editar fotos no suma un regreso. Dos eventos del mismo ciclo y línea suman uno. La tasa a 90 días usa solo retiros con seguimiento completo."],
+["27",3,["24","30","08"],"Aplicar la pausa según motivo y agrupar por titular y finalidad. Reusar Difusión. Detener ante respuesta, baja, veto, venta, contrato o republicación.","Dos fichas del mismo propietario generan una gestión. Una respuesta detiene la secuencia y asigna el seguimiento. Verificar que un reintento no reactiva el envío."],
+["35",4,["30"],"Leer hitos del contrato vigente y comprobar tareas abiertas antes de avisar. Identificar contrato, evento, fecha y versión. Mantener avisos internos.","Renovar antes del vencimiento anula el aviso obsoleto. El nuevo plazo deja una sola alerta. Cualquier comunicación externa requiere el control 24."],
+["33",4,["04","31"],"Conciliar orden, ejecución, soporte, cuenta de cobro, compensación y pago por evento. Separar empleado y contratista. Revisar las diferencias históricas con Contabilidad.","Dos soportes de una orden mantienen un solo evento. Un cobro sin ejecución queda observado. La conciliación no autoriza ni registra pagos."],
+["29",4,["24","30"],"Unir encuesta, caso, solución y responsable. Medir tiempo de resolución y permanencia. Suspender solicitudes de recomendación ante inconformidades.","Con reclamo abierto no se invita. Al resolverlo, reevaluar permisos y duplicados antes de habilitar una invitación. Registrar el resultado."],
+["26",4,["31"],"Reutilizar el registro de aliados y las reglas vigentes del Club PPH. Conciliar actor, aporte, inmueble, evento, beneficio y aprobación.","Repetir el mismo aporte produce una única propuesta. Una regla vencida queda en revisión. No emitir pagos ni reconocimientos automáticos."]]
+const engineering=add(load.parentElement,'button','Ingeniería · 14')
+load.before(engineering)
+engineering.type='button'
+const plan=add(root,'div','')
+q('[data-catalog]').before(plan)
+plan.hidden=true
+plan.className='apane'
+add(plan,'b','Orden propuesto · Pendiente de implementación y validación por Ingeniería')
+add(plan,'p','El orden indica por dónde empezar. El ID conserva el número de la matriz. Los procesos con requisitos cubiertos pueden avanzar en paralelo. Ingeniería implementa y el área indicada valida la prueba en arriendos y ventas. En Comercial indica que se aprovecha un flujo existente.')
+const stagesBar=add(plan,'div','')
+stagesBar.className='aflow'
+let filtered=[],work=false,engineeringView=false,phase=0
+const stageButtons=['Todas las etapas',...stages].map((name,i)=>{
+ const button=add(stagesBar,'button',i?i+' · '+name:name)
+ button.type='button'
+ button.onclick=()=>{phase=i;draw()}
+ return button
+})
 const key=(p,role,i)=>[p[0],role,i].join('-')
 function summary(){
  result.replaceChildren()
@@ -149,7 +181,7 @@ function summary(){
  }
 }
 const results=document.getElementById('runSKC35')
-const panels=[q('[data-catalog]').previousElementSibling,q('[data-catalog]'),q('[data-load]'),status,q('.atable'),q('.atable').nextElementSibling]
+const panels=[plan.previousElementSibling,plan,q('[data-catalog]'),q('[data-load]'),status,q('.atable'),q('.atable').nextElementSibling]
 
 function switchRun(show){
  if(!run)return
@@ -157,18 +189,41 @@ function switchRun(show){
  results.hidden=!show
  for(const el of panels)el.hidden=show
  if(show){
-   for(const b of [catalog,load])b.setAttribute('aria-pressed','false')
+   for(const b of [catalog,load,engineering])b.setAttribute('aria-pressed','false')
    results.dispatchEvent(new Event('run35'))
  }else draw()
 }
 if(run)run.onclick=()=>switchRun(true)
 function draw(){
- catalog.setAttribute('aria-pressed',String(!work));load.setAttribute('aria-pressed',String(work))
- q('[data-catalog]').hidden=work;q('[data-load]').hidden=!work
+ engineering.setAttribute('aria-pressed',String(engineeringView))
+ plan.hidden=!engineeringView
+ stageButtons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===phase)))
+ catalog.setAttribute('aria-pressed',String(!work&&!engineeringView));load.setAttribute('aria-pressed',String(work))
+ q('[data-catalog]').hidden=work||engineeringView;q('[data-load]').hidden=!work
  filtered=processes.filter(p=>(!area.value||p[1].split(' · ').some(x=>x.split('.')[0]===area.value))&&(!priority.value||priority.value===level(p[0]))&&(!owner.value||p[6]===owner.value)&&(!state.value||p[5]===state.value)&&norm(p.join(' ')).includes(norm(search.value.trim())))
  status.textContent=filtered.length+' de '+processes.length+' procesos · '+filtered.filter(p=>high.has(p[0])).length+' de prioridad alta'+(!filtered.length?' · Revise los filtros.':'')
  head.replaceChildren();body.replaceChildren();q('.atable').scrollTop=0
  const top=head.insertRow()
+ if(engineeringView){
+   for(const title of ['Orden y etapa','Proceso y origen','Requisitos por ID','Entrega de Ingeniería','Prueba de aceptación'])add(top,'th',title).scope='col'
+   const available=new Map(filtered.map(p=>[p[0],p]))
+   let count=0,urgent=0
+   roadmap.forEach(([id,stage,dependencies,delivery,test],index)=>{
+     const p=available.get(id)
+     if(!p||(phase&&stage!==phase))return
+     count++
+     if(high.has(id))urgent++
+     const tr=body.insertRow(),order=tr.insertCell(),name=tr.insertCell()
+     add(order,'b',String(index+1)+' · '+level(id)).className=high.has(id)?'urgent':''
+     add(order,'small','Etapa '+stage+' · '+stages[stage-1])
+     add(name,'b',id+' · '+p[2]);add(name,'small',p[1]+' · '+p[5]);add(name,'small','Valida · '+p[6])
+     tr.insertCell().textContent=dependencies.join(', ')||'Inicio'
+     tr.insertCell().textContent=delivery
+     tr.insertCell().textContent=test
+   })
+   status.textContent=count+' de '+roadmap.length+' procesos · '+urgent+' de prioridad alta · '+(count-urgent)+' de prioridad media'+(count?'':' · Revise los filtros')
+   return
+ }
  const titles=work?['Proceso','Cargo','Casos al mes','Antes · min/caso','Después · min/caso','Horas antes / después']:['Proceso y origen','Objetivo','Cuándo y quién','Qué automatizar','Resultado esperado']
  for(const title of titles)add(top,'th',title).scope='col'
  for(const p of filtered){
@@ -207,8 +262,9 @@ function draw(){
  }
  if(work)summary()
 }
-catalog.onclick=()=>{work=false;switchRun(false);if(!run)draw()};load.onclick=()=>{work=true;switchRun(false);if(!run)draw()}
-clear.onclick=()=>{for(const el of [area,priority,state,owner,search])el.value='';draw()}
+engineering.onclick=()=>{engineeringView=true;work=false;phase=0;for(const el of [area,priority,state,owner,search])el.value='';switchRun(false);if(!run)draw()}
+catalog.onclick=()=>{engineeringView=false;work=false;switchRun(false);if(!run)draw()};load.onclick=()=>{engineeringView=false;work=true;switchRun(false);if(!run)draw()}
+clear.onclick=()=>{phase=0;for(const el of [area,priority,state,owner,search])el.value='';draw()}
 for(const select of [area,priority,state,owner,scope])select.onchange=draw
 search.oninput=draw
 capacity.forEach(el=>el.oninput=summary)
