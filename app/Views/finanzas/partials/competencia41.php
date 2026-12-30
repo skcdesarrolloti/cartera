@@ -62,6 +62,9 @@
 #panel41 #social454 th{background:#edf5f8;z-index:1}
 #panel41 #social454 a{color:#075e84;text-decoration:underline}
 #panel41 #ig454 a{display:inline-block;margin:3px 9px 3px 0}
+#panel41 #peerBody454 td:nth-last-child(-n+2){min-width:175px;max-width:315px}
+#panel41 #peerBody454 details{margin:0}
+#panel41 #peerBody454 a{display:inline-block;margin-bottom:5px}
 #panel41 #social454 label{max-width:390px}
 #panel41 #social454 details{margin:10px 0}
 #panel41 #focus454{padding:10px;background:#edf7f7;border-left:3px solid #008479}
@@ -152,6 +155,33 @@ echo json_encode($history454,JSON_HEX_TAG|JSON_THROW_ON_ERROR);
 
 </div>
 <div id="posts454" hidden>
+<h4>¿Qué hace la competencia y qué conviene probar?</h4>
+<p>29/12/2026 · SuCasa y 16 firmas. Seleccione una inmobiliaria para compararla con SuCasa. Abra los ejemplos para ver los originales. La última columna cambia con Arriendos y Ventas.</p>
+<div class="bar41"><label>Comparar con SuCasa<select id="peerFilter454"></select></label></div>
+<p><b>YouTube</b> · Habitar Caribe obtuvo aproximadamente 4.600 vistas en un seminario y 92 en otro. <b>TikTok</b> · Guardián registró 3.529 y el anuncio de El Laguito 246. Revise qué pregunta resuelve cada pieza y cómo invita a contactar.</p>
+<details><summary>TikTok · ¿Qué pasa al comparar seis videos por cuenta?</summary>
+<p>Primeras seis tarjetas de video visibles en cada perfil con muestra completa en esta revisión, incluidas las fijadas. Ordene las seis vistas de menor a mayor y promedie la tercera y la cuarta. Esta mediana reduce el efecto de un solo éxito, aunque la edad, la pauta y el contenido de cada muestra difieren. No es un promedio mensual.</p>
+<div class="grid41"><table><thead><tr><th>Cuenta</th><th>Mediana de vistas</th><th>Vistas en orden de pantalla</th></tr></thead><tbody>
+<?php foreach([
+'SuCasa'=>[3529,246,199,226,223,164],
+'Vélez Palomino'=>[196,1425,2171,6219,1538,5253],
+'Habitar Caribe'=>[781,1082,333,349,162,160],
+'OG Realty Partners'=>[192,567,319,189,758,246],
+'Inmobiliaria Cartagena'=>[321,284,265,229,236,218],
+'Araújo & Segovia'=>[214,293,189,184,679,245],
+'Segrera Mutis'=>[3128,1744,191,208,225,190],
+'Grupo Arenas · regional y humor'=>[2800000,1100000,1393,953,6368,950]
+] as $brand454=>$views454):
+$ordered454=$views454;sort($ordered454);$median454=($ordered454[2]+$ordered454[3])/2; ?>
+<tr><td><?= htmlspecialchars($brand454) ?></td><td><?= number_format($median454,$median454==floor($median454)?0:1,',','.') ?></td><td><?= implode(' · ',array_map(static fn($v)=>$v>=1000000?'≈'.number_format($v/1000000,1,',','.').' M':number_format($v,0,',','.'),$views454)) ?></td></tr>
+<?php endforeach ?>
+</tbody></table></div>
+<p>La muestra de Vélez Palomino reúne oferta residencial en venta y una ficha mixta. Arenas incluye humor de oficina de alcance regional. Para tomar decisiones comerciales, compare primero el contenido que responde a una necesidad de vivienda.</p></details>
+<details><summary>Cómo comparar las cifras y qué queda pendiente</summary>
+<p>YouTube muestra suscriptores. Las demás columnas muestran seguidores. «Canal» indica un perfil localizado sin recuento confirmado. N/D indica falta de verificación, incluso cuando hay homónimos. Los perfiles de TikTok y Facebook se contrastaron con enlaces de marca, nombre, sector y contenido público según disponibilidad. El dato de Facebook de SuCasa proviene de Comercial.</p>
+<p>Las vistas son acumuladas por pieza y pueden incluir pauta y repeticiones. La muestra es intencional, incluye piezas fijadas, históricas y cuentas regionales. No se puede inferir posición en buscadores, contactos ni rentabilidad. Las propuestas para SuCasa son hipótesis. Cuando falta evidencia social se identifica la fuente alternativa. Los originales se abren en otra pestaña.</p></details>
+<div class="grid41"><table><thead><tr><th>Cuenta</th><th>YouTube</th><th>TikTok</th><th>Instagram</th><th>Facebook</th><th>Evidencia pública</th><th id="idea454"></th></tr></thead><tbody id="peerBody454"></tbody></table></div>
+<h4>Detalle de Instagram y actividad propia</h4>
 <p><b>Instagram · 30 de noviembre al 29 de diciembre de 2026.</b> De 16 firmas revisadas, 11 perfiles identificados, 7 con actividad visible en el período y 5 por validar. SuCasa se presenta aparte como referencia.</p>
 <details><summary>Cómo interpretar la frecuencia y la interacción</summary>
 <p>Corte manual del 29/12/2026, independiente de los filtros de inventario. Seguidores de toda la cuenta, incluidas otras ciudades. Se revisaron las fechas de las 12 piezas visibles de cada perfil identificado. ≥ indica un mínimo en 30 días. Cero visibles significa que ninguna de las 12 cayó en el período. Pueden faltar historias, publicaciones no visibles o una cuenta alternativa.</p>

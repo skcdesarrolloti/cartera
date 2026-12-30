@@ -868,6 +868,71 @@
  [11,null,null,null,null,'Pendiente validar el perfil de la inmobiliaria local.'],
  [15,null,null,null,null,'Confirmar el nombre de la cuenta para evitar homónimos.']
  ]
+ // Corte manual. Cada cuenta se identifica por el índice del catálogo de 4.1.
+ const peers454={
+   '-1':{fb:['1.998'],yt:['162','sucasainmobiliariaskc'],tt:['454','skcsucasainmobiliaria'],clips:[
+     ['t','7688862703959461140','Guardián · 3.529 vistas'],['t','7676594043962264853','El Laguito · 246'],['y','QvfCkcAOQyo','Canapote · 54'],['y','PzTZtpKHB6c','Territorio Mío · 292']],
+     idea:['Guardián explica el costo del primer mes. Pedir barrio y presupuesto por privado.','Probar un título con presupuesto, sector y área antes del código.']},
+   0:{yt:['Canal','asesorarinmobiliariadecolo9377'],clips:[['y','ftgCrtl0e4o','Bodega en Pie de la Popa · 25 vistas'],['y','gWNR7XPLbOY','Amoblado en Crespo · 242']],
+     idea:['Filmar acceso de carga, altura y área útil de una bodega.','Mostrar qué muebles quedan incluidos en el precio.']},
+   1:{tt:['4.164','arenasinmobiliaria'],clips:[['t','7555635551840324876','Humor de oficina · ≈2,8 millones de vistas'],['t','7509162367775673605','Apodos del equipo · ≈1,1 millones']],
+     note:'Cuenta regional. Videos fijados de humor. Dos canales de YouTube con nombres similares, sin consolidar.',
+     idea:['Escenificar el error de olvidar la administración al presupuestar.','Mostrar con humor qué cambia al comparar área privada y construida.']},
+   2:{fb:['≈3.600','inmobiliaria.c.ltda'],tt:['51','inmobiliaria_cartagena'],clips:[['t','7434272621971148087','Arriendo en El Cabrero · 284 vistas'],['t','7441308622300122423','Venta en Manzanillo · 321']],
+     idea:['Abrir con operación y barrio y cerrar con el costo mensual total.','Probar una serie por barrio con una ficha de decisión por inmueble.']},
+   3:{fb:['≈5.300','inmobiliariasegreramutis'],yt:['688','Segreramutis'],tt:['70','inmobiliariasegreramutis'],clips:[['y','GANLMJBnqbI','Géminis · ≈3.400 vistas'],['y','naoNDI__GSQ','Recorrido de zonas comunes · 787'],['t','7269087660008918277','Local y oficina en Manga y Bocagrande']],
+     note:'Los dos videos de YouTube tienen más de nueve años.',
+     idea:['Separar el recorrido del local y el flujo de acceso de clientes.','Dedicar un segundo video a lo que cubre la administración.']},
+   4:{fb:['≈1.700','velezpalomino'],tt:['514','velezpalomino'],clips:[['t','7632070086752210196','Claro de Luna · 6.219 vistas'],['t','7632753391101299988','H2 · 2.171'],['t','7634553788954610965','Karibana · 1.425']],
+     note:'Claro de Luna identifica edificio, 343,84 m², 3 alcobas, 4 baños, 3 garajes, estrato 6 y código. Venta de $4.800 millones y canon de $24 millones.',
+     idea:['Mostrar canon, área y parqueaderos desde el inicio. Invitar a pedir el costo total.','Probar una ficha de estrato 5 o 6 con precio y área, seguida de dos comparables.']},
+   5:{fb:['≈21.000','araujoysegovia'],tt:['553','araujoysegovia'],yt:['362','araujoysegovia'],clips:[['s','N8d36tA4_Pw','Captación para arriendo · 42 vistas'],['s','k6ESJhVEMv0','Captación para venta · 73'],['t','7704065659885325575','Venta en El Cabrero · 679'],['t','7710009287434620166','Servicio al vendedor · 214']],
+     idea:['Dirigir una pieza al propietario con un ejemplo del informe de promoción.','Explicar cómo se prepara el rango de venta y ofrecer una revisión.']},
+   6:{fb:['8','byginmobiliarios'],tt:['765','byginmobiliarios'],clips:[['t','7383445480006683910','Video visible · 379 vistas']],
+     note:'Solo una pieza visible en esta lectura de TikTok. Muestra insuficiente para inferir regularidad.',
+     idea:['Ensayar una ficha de arriendo con disponibilidad fechada.','Usar una foto por atributo y especificar el área que se vende.']},
+   7:{note:'Sin perfil social local verificado. Referencia web de 4.5.2.',idea:['Invitar al propietario a solicitar la revisión de su canon.','Explicar una cuota estimada con monto inicial y plazo explícitos.']},
+   8:{tt:['497','inmo_brisasdelmar'],clips:[['t','7698877350334827777','Comprar o arrendar en El Laguito · 238 vistas'],['t','7702112883965988117','Venta de dos habitaciones · 316']],
+     idea:['Probar la pregunta ¿arrendar o comprar? con respuesta separada por interés.','Contrastar dos alternativas del mismo sector con gastos verificados.']},
+   9:{fb:['284','ortegayasociadosrealestate'],yt:['20','inmobiliariaortegaortega'],clips:[['y','lv8us_YduQc','Terra Nova · 850 m², 5 habitaciones, amoblada · 690 vistas'],['y','u4WmvjJsD-E','Baia Kristal · 145']],
+     idea:['Usar un título con área, habitaciones y amoblamiento.','Poner zona y características identificables antes del código interno.']},
+   10:{fb:['≈3.200','HabitarCaribe'],yt:['≈2.040','habitarcaribeinmobiliaria5858'],tt:['510','habitarcaribe'],clips:[['y','xk7dPebQXxo','Seminario Baltique · ≈4.600 vistas'],['y','oDGlL-Tf4Fc','Seminario Sunno · 92'],['y','0OX8DoL3aJ4','Cinco propiedades de Cartagena · 666'],['t','7530991688676805944','Orientación al comprador · 162']],
+     note:'Ambos seminarios aparecían con unos dos años de antigüedad. El formato por sí solo no explica la diferencia.',
+     idea:['Comparar amoblado y sin muebles con el costo mensual desglosado.','Probar una sesión de preguntas por proyecto y ofrecer ficha comparativa.']},
+   11:{note:'Sin perfil social inequívoco. Referencia de portal en 4.5.2.',idea:['Distinguir los tipos de área en una ficha explicativa.','Mostrar piso y acceso antes de solicitar la visita.']},
+   12:{yt:['Canal','cartagenainmuebles4052'],clips:[['y','ME2lbsC0WTY','Venta Zona Norte · 7 vistas'],['y','BZTc6_6Mjn4','Penthouse dúplex · 6']],
+     note:'Muestra histórica de hace siete años. Sin cifra de suscriptores verificable.',
+     idea:['Incluir sector y canon para evitar títulos genéricos.','Probar un título que distinga un dúplex por ubicación y área.']},
+   13:{fb:['≈1.000','inmobustamante'],note:'Su presentación en Facebook destaca la historia familiar desde 1977 y el cuidado del patrimonio.',
+     idea:['Presentar al responsable del seguimiento del inmueble.','Explicar cómo se acompaña al vendedor desde la valoración hasta la entrega.']},
+   14:{fb:['687','ogrealtypartners'],tt:['101','ogrealtypartners'],clips:[['t','7720443798236548373','Casa en arriendo de cuatro niveles · 567 vistas'],['t','7702492624283929876','Transformación de Getsemaní · 758'],['t','7723110718173629717','Saludo de temporada · 192']],
+     idea:['Mostrar nivel por nivel para que el interesado evalúe la distribución.','Explicar qué cambió en el sector con evidencia y sin prometer valorización.']},
+   15:{yt:['265','inmobiliariadiazcastro3026'],clips:[['y','8kfPtTuZBH4','Institucional nacional · 448.457 vistas'],['y','wpQYDb0M3Xc','Apartamento en Troncal, Cartagena']],
+     note:'La pieza institucional tiene unos cinco años. No se conoce la pauta ni qué fracción corresponde a Cartagena.',
+     idea:['Separar contenidos institucionales y solicitudes de visita por barrio.','Mantener una lista de reproducción específica para Cartagena.']}
+ }
+ function peerTable454(){
+   const body=el('peerBody454'),filter=el('peerFilter454').value
+   body.replaceChildren()
+   for(const id of [-1,...firms.keys()]){
+     const p=peers454[id],ig=instagram454.find(x=>x[0]===id)
+     if(id!==-1&&filter!==''&&Number(filter)!==id)continue
+     const profile=(data,base)=>data?.[1]?outbound(data[0],base+data[1]):data?.[0]||'N/D'
+     const detail=document.createElement('details'),summary=document.createElement('summary')
+     summary.textContent=p.clips?'Ver ejemplos ('+p.clips.length+')':'Ver referencia'
+     detail.append(summary)
+     for(const [kind,key,label] of p.clips||[]){
+       const url=kind==='t'?'https://www.tiktok.com/@'+p.tt[1]+'/video/'+key:kind==='s'?'https://www.youtube.com/shorts/'+key:'https://www.youtube.com/watch?v='+key
+       detail.append(outbound((kind==='t'?'TikTok · ':'YouTube · ')+label,url),document.createElement('br'))
+     }
+     if(p.note)detail.append(text(p.note))
+     if(!p.clips&&!p.fb)detail.append(document.createElement('br'),outbound('Fuente de 4.5.2',examples45[id][op][2]))
+     row(body,[firms[id]||'SuCasa',profile(p.yt,'https://www.youtube.com/@'),profile(p.tt,'https://www.tiktok.com/@'),profile([ig[2],ig[1]],'https://www.instagram.com/'),profile(p.fb,'https://www.facebook.com/'),detail,p.idea[op]])
+   }
+   el('idea454').textContent='Prueba para SuCasa · '+line()
+ }
+ options(el('peerFilter454'),firms.map((name,i)=>[i,name]).sort((a,b)=>a[1].localeCompare(b[1],'es')),'Las 16 firmas')
+ el('peerFilter454').onchange=peerTable454
  const cuts454=JSON.parse(el('igHistory454').textContent)
  const dates454=Object.keys(cuts454).sort().reverse()
  options(el('month454'),dates454.map(d=>[d,date(d)]))
@@ -1005,6 +1070,7 @@
    if(panel==='commercialBox')return results454()
    if(panel==='presence')return history454()
    if(panel!=='posts')return
+   peerTable454()
    const body=el('ig454')
    body.replaceChildren()
    for(const [id,user,followers,n,last,note,...posts] of instagram454){

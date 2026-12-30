@@ -75,6 +75,13 @@ $contents454=[
 <?php endforeach ?>
 </div>
 <?php endforeach ?>
+<details><summary>Prueba de cuatro semanas · Qué adaptar de la competencia</summary>
+<p><b>Arriendos · TikTok.</b> Adaptar la ficha de Vélez Palomino y la pregunta de Brisas del Mar. Versión A abre con el recorrido habitual. Versión B abre con Guardián preguntando «¿Cuánto pagaría al mes por vivir aquí?». Muestre canon, administración y total, con el mismo inmueble y duración en ambas versiones. Cierre en ambas con «Pida el desglose y agende una visita».</p>
+<p><b>Ventas · YouTube.</b> Adaptar los títulos de Ortega y la comparación de Habitar Caribe. Contraste el título habitual con «¿Qué compra con este presupuesto en este barrio?». Use cifras verificadas y el mismo recorrido. Invite en ambos a solicitar la ficha de comparables. Conserve el código en la descripción.</p>
+<p><b>Propietarios.</b> Como Araújo &amp; Segovia, separe arriendo y venta. En las piezas semanales pruebe una pregunta sobre el costo de vacancia o el ingreso neto y ofrezca solo el beneficio vigente en 5.5. Mida inmuebles recibidos y publicados por separado.</p>
+<p>En lugar de añadir publicaciones, use los espacios de enero. Forme dos pares de fichas similares por operación. Alterne A y B cada semana, con horario y pauta equivalentes. Si ambas versiones usan la misma ficha, confirme que sigue disponible. Identifique cada versión por separado. A los 7 días registre vistas y solicitudes válidas. A los 30 revise visitas realizadas, captaciones y cierres. Siga los negocios posteriores en Comercial.</p>
+<p>Compare solicitudes únicas atribuibles × 1.000 ÷ vistas con la misma antigüedad y red. Si faltan vistas, referencias o contactos depurados, deje el indicador pendiente. Un aumento de vistas sin solicitudes exige revisar la oferta y la invitación. Repita la prueba antes de escalar si la muestra es pequeña o los resultados se contradicen.</p>
+</details>
 <h4>Cómo producir la semana sin repetir trabajo</h4>
 <p><b>Lunes.</b> Oferta selecciona una ficha cotizable por línea según 3.2 y 4.7. Confirma precio, disponibilidad, permisos de imagen y una necesidad de captación. Si la ficha pierde vigencia, sustituya el recorrido por una guía.</p>
 <p><b>Martes y miércoles.</b> Mercadeo prepara dos recorridos en total, uno por operación. De cada grabación salen el video de YouTube, el reel, el corto y la ficha de Facebook. Adapte el inicio a la pregunta de cada público.</p>
