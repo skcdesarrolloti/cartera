@@ -120,12 +120,12 @@
 <?php require __DIR__.'/guia_metas454.php'; ?>
 <a id="edit454">Consultar metas en los KPI de Mercadeo</a>
 </div>
+<p><a id="strategy454">Ver el plan de contenidos 2027 en Acciones de Mercadeo</a></p>
 <p>Elija Arriendos o Ventas arriba. Para evaluar un resultado, empiece por las búsquedas y revise cuántas llegaron a negocio. Para conseguir propietarios, examine las captaciones por separado.</p>
 <p>Un interesado puede ver un video en Instagram y escribir por WhatsApp. La red explica el origen si hay evidencia. WhatsApp indica cómo llegó el mensaje. Sin una referencia de campaña y pieza, el cierre solo se puede estudiar por medio.</p>
 <p><span class="light41 l3">Verde</span> señal favorable · <span class="light41 l2">Amarillo</span> revisar · <span class="light41 l1">Rojo</span> retroceso o falta de avance · <span class="light41 l0">Gris</span> falta base. Cada opción explica su criterio. Son señales de diagnóstico, independientes de las metas de Mercadeo.</p>
 <details><summary>Cómo evaluar el piloto en Acciones de Mercadeo</summary>
-<p>Durante cuatro semanas, probar en Instagram y Facebook dos recorridos semanales, uno de cada operación, y una pieza para propietarios. Reutilizar videos publicados en YouTube con autorización y vigencia confirmadas. Identificar cada enlace con canal, campaña, operación y código mediante el generador UTM. Registrar por separado las respuestas por mensaje.</p>
-<p>Comparar contactos únicos calificados, visitas realizadas y captaciones por pieza con trazabilidad. Revisar los cierres después en Comercial. Para seguimiento de la competencia repetir el muestreo mensual y medir cada pieza a igual edad cuando sea posible.</p>
+<p>Compare piezas de la misma antigüedad y operación. Revise primero la identificación del medio y después las visitas, captaciones y cierres. La comparación pública de las 16 firmas mide audiencia y actividad.</p>
 </details>
 </div>
 <div id="commercialBox454" hidden>

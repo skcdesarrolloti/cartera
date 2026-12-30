@@ -7,39 +7,62 @@
 <h2>Acciones de Mercadeo</h2>
 <nav class="owner-tabs" aria-label="Apartados de Acciones de Mercadeo">
 <button type="button" id="action-strategy" aria-pressed="true">Estrategias y tareas</button>
+<button type="button" id="action-content" aria-pressed="false" aria-controls="content-plan">Redes sociales · Plan 2027</button>
 <a href="?view=markets&amp;focus=promotion&amp;year=<?= $year ?>&amp;month=<?= $m ?>&amp;line=<?= $line ?>">Revisión diaria</a>
 <button type="button" id="action-club" aria-pressed="false" aria-controls="club-plan">Club PPH · Actualización de datos</button>
 </nav>
+<div id="content-plan" hidden><?php require __DIR__.'/contenidos454.php'; ?></div>
 <div id="club-plan" hidden><?php require __DIR__.'/mercados_club.php'; ?></div>
 <script>
 (()=>{
+ const content=document.getElementById('content-plan')
+ const modes=content.querySelectorAll('[data-content454]')
+ const showLine=mode=>{
+   document.getElementById('content-operation454').value=mode
+   for(const b of modes)b.setAttribute('aria-pressed',String(b.dataset.content454===mode))
+   for(const node of content.querySelectorAll('[data-plan454]'))node.hidden=node.dataset.plan454!==mode
+ }
+ for(const b of modes)b.onclick=()=>{
+   showLine(b.dataset.content454)
+   const url=new URL(location.href)
+   url.searchParams.set('contentLine',b.dataset.content454)
+   history.replaceState(history.state,'',url)
+ }
  const select=id=>{
    const club=id==='club'
    document.getElementById('club-plan').hidden=!club
-   document.getElementById('action-strategies').hidden=club
-   for(const key of ['strategy','club'])document.getElementById('action-'+key).setAttribute('aria-pressed',String(id===key))
+   document.getElementById('content-operation454').disabled=id!=='content'
+   content.hidden=id!=='content'
+   document.getElementById('action-strategies').hidden=id!=='strategy'
+   document.getElementById('reports-action454').hidden=id==='content'
+   for(const key of ['strategy','club','content'])document.getElementById('action-'+key).setAttribute('aria-pressed',String(id===key))
    const field=document.getElementById('club-action')
-   field.disabled=!club
+   field.disabled=id==='strategy';field.value=id
  }
  const field=document.createElement('input');field.type='hidden';field.id='club-action';field.name='actions';field.value='club';document.getElementById('advisor-year').append(field)
+ const operation=document.createElement('input')
+ operation.type='hidden';operation.id='content-operation454';operation.name='contentLine'
+ document.getElementById('advisor-year').append(operation)
  function loadAction(){
    const url=new URL(location.href),id=url.searchParams.get('actions')
    if(['reports','benefits'].includes(id)&&['','#acciones-mercadeo'].includes(url.hash)){
      url.search=new URLSearchParams({view:'markets',focus:'relaciones',rel:id==='reports'?8:5,line:'<?= $line ?>',year:<?= (int)$year ?>,month:<?= (int)$m ?>})
      url.hash='relacionamiento';location.replace(url);return
    }
-   select(id==='club'&&['','#acciones-mercadeo'].includes(url.hash)?'club':'strategy')
+   const mode=url.searchParams.get('contentLine')
+   showLine(['arriendo','venta'].includes(mode)?mode:'<?= $line ?>')
+   select(['club','content'].includes(id)&&['','#acciones-mercadeo'].includes(url.hash)?id:'strategy')
  }
- for(const key of ['strategy','club'])document.getElementById('action-'+key).onclick=()=>{
+ for(const key of ['strategy','club','content'])document.getElementById('action-'+key).onclick=()=>{
    const url=new URL(location.href)
-   if(key==='club')url.searchParams.set('actions',key);else url.searchParams.delete('actions')
+   if(key!=='strategy')url.searchParams.set('actions',key);else url.searchParams.delete('actions')
    url.hash='acciones-mercadeo';history.replaceState(history.state,'',url);select(key)
  }
  document.addEventListener('DOMContentLoaded',loadAction)
  window.addEventListener('hashchange',loadAction)
 })()
 </script>
-<a href="?view=markets&amp;focus=relaciones&amp;rel=8&amp;year=<?= $year ?>&amp;month=<?= $m ?>&amp;line=<?= $line ?>#relacionamiento">5.8 Informes a propietarios · PDF</a>
+<a id="reports-action454" href="?view=markets&amp;focus=relaciones&amp;rel=8&amp;year=<?= $year ?>&amp;month=<?= $m ?>&amp;line=<?= $line ?>#relacionamiento">5.8 Informes a propietarios · PDF</a>
 <div id="action-strategies">
 <h3><?= $label ?> · <?= $h($range) ?> <?= $year ?></h3>
 <nav aria-label="Línea de acciones">

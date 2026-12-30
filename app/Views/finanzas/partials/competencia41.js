@@ -876,6 +876,7 @@
  const plans454=JSON.parse(el('plan454').textContent)
  function goals454(){
    const mode=op?'venta':'arriendo',plan=plans454?.[mode]
+   el('strategy454').href='?view=markets&focus=demand&trend=1&year=2027&month=0&actions=content&line='+mode+'#acciones-mercadeo'
    el('planBox454').hidden=!plan
    el('planTitle454').textContent=plan?line()+' · Metas anuales '+plan.year+' · '+(plan.version?'Versión '+plan.version:plan.year===2027?'Propuesta piloto':'Por definir'):'Metas no disponibles'
    if(!plan)return
