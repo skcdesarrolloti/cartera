@@ -82,6 +82,17 @@ final class PromotionBoard
         });
     }
 
+    public function socialGoals(int $year,string $line,array $input,int $actor,int $version):void
+    {
+        if($actor<=0)throw new \InvalidArgumentException();
+        $values=\App\Services\SocialGoals454::values($year,$line,$input);
+        $this->change(function($data)use($year,$line,$values,$actor,$version){
+            if(($data['social454'][$year][$line]['version']??0)!==$version)throw new \RuntimeException();
+            $data['social454'][$year][$line]=['values'=>$values,'version'=>$version+1,'actor'=>$actor,'updated'=>date('c')];
+            return $data;
+        });
+    }
+
     public function availabilityGoals(int $year,string $line,array $input,int $actor,int $version):void
     {
         if($year<2027||$actor<=0)throw new \InvalidArgumentException();

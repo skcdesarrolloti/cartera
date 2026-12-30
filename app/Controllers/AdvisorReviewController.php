@@ -432,6 +432,18 @@ final class AdvisorReviewController
             header('Location: '.$url.'?'.http_build_query(['view'=>'markets','focus'=>'review','year'=>$year,'month'=>$m,'line'=>$line,'scope'=>$line,'priorityNotice'=>$priorityNotice]).'#kpi314',true,303);
             return;
         }
+        if($r->method()==='POST'&&$r->post('save454')==='1'){
+            if($view!=='markets'||$r->query('focus')!=='review'||!$manager||!$mayUpdate||$personalLine||!$actor||$year<2027||$r->post('operation454')!==$line||!hash_equals($csrf,(string)$r->post('csrf',''))){
+                http_response_code(403);return;
+            }
+            try{
+                (new \App\Repositories\PromotionBoard($db,$area))->socialGoals($year,$line,(array)$r->post('goals454'),$actor,(int)$r->post('version454',-1));
+                $status454='saved';
+            }catch(\Throwable){$status454='failed';}
+            header('Location: '.$url.'?'.http_build_query(['view'=>'markets','focus'=>'review','year'=>$year,'month'=>$m,'line'=>$line,'scope'=>$line,'status454'=>$status454]).'#kpi454',true,303);
+            return;
+        }
+        $status454=$r->query('status454','');
         if($r->method()==='POST'&&$r->post('save313')==='1'){
             if($view!=='markets'||$r->query('focus')!=='review'||!$manager||!$mayUpdate||$personalLine||!$actor||$year<2027||!hash_equals($csrf,(string)$r->post('csrf',''))){
                 http_response_code(403);return;
@@ -484,6 +496,19 @@ final class AdvisorReviewController
                 header('Location: '.$url.'?'.http_build_query(['view'=>'markets','focus'=>'review','year'=>$year,'month'=>$m,'line'=>$line,'pilotStatus'=>$pilotStatus]).'#pilot24',true,303);
                 return;
             }
+        }
+        if($view==='markets'&&$mayUpdate&&!$personalLine&&$r->method()==='GET'){
+            $planYear454=max(2027,$year);
+            try{
+                $saved454=($pilotBoard??(new \App\Repositories\PromotionBoard($db,$area))->read())['social454'][$planYear454]??[];
+                foreach(['arriendo','venta'] as $op454){
+                    $plan454[$op454]=[
+                        'year'=>$planYear454,
+                        'version'=>$saved454[$op454]['version']??0,
+                        'values'=>$saved454[$op454]['values']??\App\Services\SocialGoals454::values($planYear454,$op454)
+                    ];
+                }
+            }catch(\Throwable){$plan454=null;}
         }
         if($r->method()==='POST'&&$r->post('publicationTickets')!==null){
             if($view!=='markets'||!$manager||!$mayUpdate||!hash_equals($csrf,(string)$r->post('csrf',''))){

@@ -873,6 +873,19 @@
  options(el('month454'),dates454.map(d=>[d,date(d)]))
  const number454=v=>v==null?'N/D':fmt(v)
 
+ const plans454=JSON.parse(el('plan454').textContent)
+ function goals454(){
+   const mode=op?'venta':'arriendo',plan=plans454?.[mode]
+   el('planBox454').hidden=!plan
+   el('planTitle454').textContent=plan?line()+' · Metas anuales '+plan.year+' · '+(plan.version?'Versión '+plan.version:plan.year===2027?'Propuesta piloto':'Por definir'):'Metas no disponibles'
+   if(!plan)return
+   const body=el('targets454')
+   body.replaceChildren()
+   for(const [name,v] of Object.entries(plan.values)){
+     row(body,[name,number454(v.contacts),number454(v.listings),v.conversion==null?'—':pct(v.conversion),v.quality==null?'—':pct(v.quality)])
+   }
+   el('edit454').href='?view=markets&focus=review&year='+plan.year+'&month=0&line='+mode+'&scope='+mode+'#kpi454'
+ }
  let socialTab=0,request454=0
  const lessons454=[
    ['¿Las publicaciones generan oportunidades para SuCasa?', 'Compare la presencia pública en 4.5.4.2 y 4.5.4.3. En 4.5.4.4 y 4.5.4.5 contraste demanda, propietarios y cierres. Antes de decidir dónde invertir, revise costos y calidad del registro.'],
@@ -922,8 +935,10 @@
    if(!columns)return
    const head=el('heading454')
    head.replaceChildren()
-   row(head,['Medio','Año',...columns])
    const year=+el('annual454').value,mode=op?'venta':'arriendo',key=year+mode
+   const goal=plans454?.[mode]
+   const compare=goal&&[year,year-1].includes(goal.year)
+   row(head,['Medio','Año',...columns,...(compare?[socialTab===3?'Meta anual de captaciones':'Meta anual (%)']:[])])
    const info=el('resultNote454'),body=el('commercial454')
    body.replaceChildren()
    info.textContent='Consultando '+line()+' en 2.2.3 y 3.3.2…'
@@ -960,6 +975,18 @@
          cells=[number454(search),number454(first),number454(search==null||first==null?null:search-first),ratio(first),
            !search||first==null?pending454():first===search?light454(3,'Completo'):first?light454(2,'Parcial'):light454(1,'Sin origen')]
        }
+       if(compare){
+         const target=goal.year===year-1+j?goal.values[name]:null
+         const value=target?.[{3:'listings',4:'conversion',6:'quality'}[socialTab]]
+         const actual=socialTab===3?capt:search>0&&wins!=null&&first!=null?100*(socialTab===4?wins:first)/search:null
+         if(value==null)cells.push('—')
+         else if(value===0)cells.push('Sin cuota')
+         else{
+           const label=socialTab===3?fmt(value):pct(value)
+           const note=actual==null?'Sin base':!goal.version?'Propuesta':actual>=value?'Alcanzada':sample.cut<12?'En curso':'Por debajo'
+           cells.push(text(label,note))
+         }
+       }
        row(body,[name,String(year-1+j),...cells])
      })
    }
@@ -973,6 +1000,7 @@
    const panel=['intro','presence','posts','commercialBox','commercialBox','cost','commercialBox'][socialTab]
    for(const id of ['intro','presence','posts','commercialBox','cost'])el(id+'454').hidden=id!==panel
    ++request454
+   if(panel==='intro')return goals454()
    if(panel==='commercialBox')return results454()
    if(panel==='presence')return history454()
    if(panel!=='posts')return

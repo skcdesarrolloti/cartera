@@ -112,7 +112,14 @@
 </div>
 <div role="status"><strong id="title454"></strong>
 <details><summary>Cómo interpretarlo y qué verificar</summary><p id="guide454"></p></details></div>
+<script type="application/json" id="plan454"><?= json_encode($plan454??null,JSON_HEX_TAG|JSON_THROW_ON_ERROR) ?></script>
 <div id="intro454">
+<h4 id="planTitle454"></h4>
+<div id="planBox454">
+<div class="grid41"><table><thead><tr><th>Red</th><th>Contactos únicos</th><th>Captaciones exclusivas</th><th>Conversión</th><th>Primer medio identificado</th></tr></thead><tbody id="targets454"></tbody></table></div>
+<?php require __DIR__.'/guia_metas454.php'; ?>
+<a id="edit454">Consultar metas en los KPI de Mercadeo</a>
+</div>
 <p>Elija Arriendos o Ventas arriba. Para evaluar un resultado, empiece por las búsquedas y revise cuántas llegaron a negocio. Para conseguir propietarios, examine las captaciones por separado.</p>
 <p>Un interesado puede ver un video en Instagram y escribir por WhatsApp. La red explica el origen si hay evidencia. WhatsApp indica cómo llegó el mensaje. Sin una referencia de campaña y pieza, el cierre solo se puede estudiar por medio.</p>
 <p><span class="light41 l3">Verde</span> señal favorable · <span class="light41 l2">Amarillo</span> revisar · <span class="light41 l1">Rojo</span> retroceso o falta de avance · <span class="light41 l0">Gris</span> falta base. Cada opción explica su criterio. Son señales de diagnóstico, independientes de las metas de Mercadeo.</p>
