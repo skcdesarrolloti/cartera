@@ -53,6 +53,11 @@
 #panel41 #scopeNote41{display:flex;align-items:center;gap:12px;padding:8px 12px;background:#edf7f7;border-left:3px solid #008479}
 #scopeNote41 span{flex:1}
 #panel41 #scopeNote41 button{padding:4px 8px}
+#panel41 #compare45 th,#panel41 #sample45 td{text-align:left;white-space:normal;vertical-align:top}
+#panel41 #compare45 th{background:#edf5f8;z-index:1}
+#panel41 #sample45 td{min-width:100px}
+#panel41 #compare45 label{max-width:360px}
+#panel41 #trial45{padding:10px 15px;background:#f6fafb}
 </style>
 <div id="panel41">
 <div class="bar41" id="modules47">
@@ -80,6 +85,36 @@
 <button type="button">Generalidades</button><button type="button">Por inmobiliaria</button>
 </div>
 <div id="academy41"><strong id="question41"></strong><details><summary>Cómo interpretarlo y qué verificar</summary><div id="lesson41"></div></details></div>
+<div id="promotion45" hidden>
+<div class="bar41" id="tabs45">
+<button type="button">4.5.1 Calidad del anuncio</button>
+<button type="button">4.5.2 Prácticas de las 16 firmas</button>
+<button type="button">4.5.3 Qué probar en SuCasa</button>
+</div>
+<div id="compare45" hidden>
+<p><b>Revisión del 29/12/2026.</b> Ejemplos públicos por operación, independientes del corte de inventario. Las páginas pueden cambiar. Una función del portal puede estar disponible para varias firmas. Esta muestra no establece quién vende o arrienda más.</p>
+<div class="bar41"><label>Inmobiliaria del ejemplo<select id="exampleFirm45"></select></label></div>
+<div class="grid41"><table><thead><tr><th>Inmobiliaria</th><th>¿Qué vimos?</th><th>¿Qué revisar en SuCasa?</th><th>Evidencia</th></tr></thead><tbody id="sample45"></tbody></table></div>
+</div>
+<div id="trial45" hidden>
+<div data-mode="0">
+<h3>Arriendos · ¿Cuánto voy a pagar cada mes?</h3>
+<p>En <a href="https://sucasainmobiliaria.com.co/inmuebles/apartamento-en-arriendo-en-bocagrande-cartagena/" target="_blank" rel="noopener noreferrer">Bocagrande</a> SuCasa ofrece fotos, video, agenda y WhatsApp. En <a href="https://sucasainmobiliaria.com.co/inmuebles/inmueble-114086/" target="_blank" rel="noopener noreferrer">El Campestre</a> la descripción ya menciona la opción amoblada.</p>
+<p><b>Primera prueba.</b> Para fichas con dos cánones confirmados, presentar juntos los totales con y sin muebles. Desglosar canon, administración e IVA cuando corresponda. Verificar que la administración incluida se cuente una sola vez. Referencia en 4.5.2 · Habitar Caribe.</p>
+<p><b>Segunda prueba.</b> En búsquedas por barrio, añadir una guía de acceso y servicios junto a la oferta vigente. Referencia · Araújo &amp; Segovia.</p>
+</div>
+<div data-mode="1">
+<h3>Ventas · ¿Qué debo prever antes de la visita?</h3>
+<p>SuCasa separa el precio de venta y la administración mensual en <a href="https://sucasainmobiliaria.com.co/inmuebles/inmueble-151793/" target="_blank" rel="noopener noreferrer">El Campestre</a> y presenta <a href="https://sucasainmobiliaria.com.co/inmuebles/apartamento-en-venta-en-blas-de-lezo-tu-nuevo-hogar-te-espera/" target="_blank" rel="noopener noreferrer">fotos y video en Blas de Lezo</a>.</p>
+<p><b>Primera prueba.</b> Evaluar el simulador existente antes de desarrollar otro. Si permite estimar la cuota del comprador, probar el acceso desde la ficha con precio precargado, inicial, plazo, tasa y supuestos visibles. Distinguir estimación de aprobación. Referencia en 4.5.2 · Saher.</p>
+<p><b>Segunda prueba.</b> Mostrar área privada y construida, piso, ascensor y entorno verificado junto al video. Referencias · Brisas del Mar, Inmobiliaria Viviendas y Araújo &amp; Segovia.</p>
+</div>
+<details><summary>Cómo evaluar cada prueba en 30 días</summary>
+<p>Separar operaciones. Formar grupos comparables por barrio, tipo, rango de área y precio. Asignar al azar una versión a cada visitante y mantenerla. Cambiar un elemento por prueba. Registrar código, versión, canal y fecha, y descontar contactos repetidos.</p>
+<p>Medir visitas presenciales realizadas por cada 100 usuarios únicos de la ficha y contactos calificados por cada 100 usuarios. Comparar cantidades y tasas contra la versión actual. Si no hay trazabilidad o la muestra es pequeña, ampliar la prueba. Revisar los negocios posteriormente por fecha de cierre en Comercial. La ejecución corresponde a Acciones de Mercadeo.</p>
+</details>
+</div>
+</div>
 <div id="service46" hidden>
 <h3>4.6 Captación y servicio · Guía de comparación</h3>
 <p>Compare lo que recibe el propietario por la tarifa publicada. Documente la fuente y la fecha antes de comparar dos propuestas.</p>

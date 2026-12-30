@@ -829,12 +829,50 @@
    if(skipped)el('hint41').textContent+=' Se excluyen de la comparación '+fmt(skipped)+' fichas de firmas sin muestra en uno de los dos meses.'
    table.parentElement.scrollTop=0
  }
+ const examples45=[
+   [["El listado destaca amoblamiento y cercanía a servicios.","Incluir el atributo diferencial en el título cuando se confirme.","https://asesorarinmobiliaria.com/inmuebles/g/arriendo/?pagina=3&precioMax=4.500.000"],["En Pie de la Popa separa la administración y permite compartir.","Compartir la ficha con precio y código actualizados.","https://asesorarinmobiliaria.com/inmueble/apartamento-en-venta-pie-de-la-popa-cartagena_7503324/"]],
+   [["En Pie de la Popa identifica vista interior, distribución y comercio cercano.","Explicar la orientación y el entorno antes de la visita.","https://arenasinmobiliaria.co/inmuebles/apartamento-en-arriendo-en-pie-de-la-popa-95693/"],["En Crespo identifica edificio, amoblamiento y administración.","Detallar qué mobiliario incluye el precio.","https://arenasinmobiliaria.co/inmuebles/apartamento-en-venta-en-crespo-95648/"]],
+   [["La ficha de Manga en FincaRaíz señala administración incluida.","Mostrar junto al canon si la cuota se suma o ya está incluida.","https://www.fincaraiz.com.co/apartamento-en-arriendo-en-manga-cartagena/194429816"],["En Crespo, FincaRaíz presenta la cuota de administración junto al precio.","Mantener separados pago único y gasto mensual.","https://www.fincaraiz.com.co/apartamento-en-venta-en-crespo-cartagena/193741865"]],
+   [["En Crespo ofrece acceso a la vista de calle y datos físicos.","Facilitar la revisión del entorno con ubicación autorizada.","https://segreramutis.co/apartamento-alquiler-crespo-cartagena-de-indias/10386530"],["En Bocagrande se pueden consultar superficie construida y administración.","Identificar la base del precio por m².","https://segreramutis.co/apartamento-venta-bocagrande-cartagena-de-indias/7323695"]],
+   [["En Manga la misma ficha muestra las dos modalidades y sus precios.","Evitar duplicar fichas mixtas y resaltar la operación consultada.","https://velezpalomino.com/apartamento-venta-manga-cartagena-de-indias/8950565"],["En Cielo Mar destaca el uso turístico y el área privada.","Verificar el uso permitido antes de anunciarlo.","https://velezpalomino.com/apartamento-venta-cielo-mar-cartagena-de-indias/7088935"]],
+   [["La página de apartamentos orienta sobre sectores y antigüedad de edificios.","Acompañar los resultados por barrio con una guía corta.","https://www.araujoysegovia.com/arriendos/cartagena/apartamentos/"],["En Pie de la Popa reúne fotos, video, mapa y vista de calle.","Reunir en una misma vista el inmueble y el entorno.","https://www.araujoysegovia.com/inmuebles/apartamento-en-venta-pie-de-la-popa-cartagena-c62955/"]],
+   [["En Crespo figura canon mensual con un título de venta.","Validar que título, operación y precio sean coherentes.","https://byginmobiliarios.com/apartamento-arriendo-crespo-cartagena-de-indias/10216410"],["En Alameda la Victoria desglosa administración y facilita compartir.","Comprobar que se comparta la operación correcta.","https://byginmobiliarios.com/apartamento-venta-alameda-la-victoria-cartagena-de-indias/8486457"]],
+   [["El sitio ofrece recibir inmuebles para alquiler. Sin ficha comparable de arriendo en el corte.","Evaluar esta propuesta al propietario en 4.6. Dejar pendiente el anuncio.","https://www.inmobiliariasaher.com/"],["La ficha permite estimar la cuota con monto inicial y plazo.","Evaluar si el simulador existente sirve al comprador y mostrar los supuestos.","https://inmobiliariasaher.com/propiedad/59ceb4f5-88c3-461d-b049-932768cd05f4"]],
+   [["En Manga describe el amoblamiento y la distribución de los ambientes.","Diferenciar habitación independiente de ambiente único.","https://brisasdelmar.inmo.co/apartaestudio-alquiler-manga-cartagena-de-indias/9790596"],["En Ciudad Jardín distingue área privada y construida.","Conservar ambas superficies y etiquetar la usada en el cálculo.","https://brisasdelmar.inmo.co/apartamento-venta-ciudad-jardin-cartagena-de-indias/7987087"]],
+   [["El catálogo destaca edificio y condición de amoblado en El Cabrero.","Indicar conjunto y equipamiento cuando esté autorizado.","https://ortegayasociados.inmo.co/"],["Destaca en el título el proyecto Baia Kristal y el mobiliario.","Precisar el equipamiento incluido y el valor de administración.","https://ortegayasociados.inmo.co/apartamento-venta-zona-norte-cartagena-de-indias/9613471"]],
+   [["En Cielo Mar contrasta $4.000.000 sin muebles y $4.700.000 amoblado, más administración.","Mostrar ambas opciones juntas y su total mensual.","https://habitarcaribe.com/apartamento-alquiler-cielo-mar-cartagena-de-indias/10546725"],["En Puerta de las Américas identifica el sector y la cuota de administración.","Facilitar comparaciones del gasto de sostenimiento.","https://habitarcaribe.com/apartamento-venta-puerta-de-las-americas-cartagena-de-indias/5615420"]],
+   [["En Ciencuadras se presenta el área privada y el sector en Veinte de Julio Sur.","Conciliar nombres del barrio y sector entre portal y ficha.","https://www.ciencuadras.com/inmueble/apartamento-en-arriendo-en-veinte-de-julio-sur-cartagena-3964540"],["La descripción en Ciencuadras anticipa piso y ausencia de ascensor.","Informar accesibilidad antes de coordinar la visita.","https://www.ciencuadras.com/inmueble/apartamento-en-venta-en-el-bosque-cartagena-3276062"]],
+   [["El catálogo identifica amoblamiento. Sin ficha de arriendo en el corte.","Validar el catálogo de alquiler antes de comparar.","https://cartagenainmuebles.com.co/inmuebles/"],["En Crespo describe la distribución y propone uso para rentas cortas.","Separar uso autorizado de expectativas de rentabilidad.","https://cartagenainmuebles.com.co/inmuebles/142-apartamento-para-venta-en-crespo-cartagena-1-alcoba/"]],
+   [["La ficha destaca vista a la muralla y al mar, área y parqueadero.","Usar una foto que respalde el atributo del título.","https://www.ibustamante.com/es/inmueble/22"],["La ficha distingue el metraje privado y número de habitaciones.","Mostrar el tipo de superficie junto a cada cifra.","https://ibustamante.com/es/inmueble/90"]],
+   [["En Bocagrande explica la distribución del espacio abierto.","Aclarar la disposición de los ambientes con fotos ordenadas.","https://ogpropiedades.inmo.co/apartamento-alquiler-bocagrande-cartagena-de-indias/10004841"],["En Centro detalla la composición del edificio y la administración.","Explicar cómo funciona la copropiedad con información verificable.","https://ogpropiedades.inmo.co/apartamento-venta-centro-cartagena-de-indias/6160696"]],
+   [["En Los Alpes el importe de la cabecera difiere del canon en la descripción de Ciencuadras.","Revisar diferencias y conceptos incluidos antes de publicar.","https://www.ciencuadras.com/inmueble/apartamento-en-arriendo-en-los-alpes-cartagena-3405215"],["En Ciencuadras describe mobiliario, iluminación y administración aproximada.","Distinguir valores estimados de cuotas confirmadas.","https://www.ciencuadras.com/inmueble/apartamento-en-venta-en-cartagena-cartagena-3596233"]]
+ ]
+ let view45=0
+ function promotion45(){
+   el('promotion45').hidden=tab!==9
+   if(tab!==9)return
+   nav41('tabs45').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===view45)))
+   el('compare45').hidden=view45!==1
+   el('trial45').hidden=view45!==2
+   for(const child of el('trial45').querySelectorAll('[data-mode]'))child.hidden=Number(child.dataset.mode)!==op
+   if(view45!==1)return
+   const body=el('sample45')
+   body.replaceChildren()
+   examples45.forEach((pair,i)=>{
+     if(el('exampleFirm45').value!==''&&Number(el('exampleFirm45').value)!==i)return
+     const [finding,idea,url]=pair[op]
+     row(body,[firms[i],finding,idea,outbound([2,11,15].includes(i)?'Portal':'Sitio de la firma',url)])
+   })
+ }
+ options(el('exampleFirm45'),firms.map((name,i)=>[i,name]).sort((a,b)=>a[1].localeCompare(b[1],'es')),'Las 16 inmobiliarias')
+ el('exampleFirm45').onchange=promotion45
+ nav41('tabs45').forEach((b,i)=>b.onclick=()=>{view45=i;render()})
  const lessons41={
    1:['¿Quién publica más en el segmento elegido?','La participación divide las referencias de la firma entre todas las observadas con esos filtros. Revise las fichas para identificar competidores del mismo producto. Un inmueble puede aparecer en varias firmas.'],
    2:['¿Quién tiene mayor presencia en cada barrio?','La base incluye todas las firmas del barrio. La participación y el precio por m² corresponden a la firma de la fila. Si dos empatan, compare sus fichas por separado.'],
    3:['¿Cuánto se pide por m² en inmuebles similares?','La fila muestra la mediana de los precios por m² anunciados. Abra Ver inmuebles y elija un rango para comparar tamaños similares. Revise si el área es de terreno o construida y si el precio incluye administración. Un precio publicado puede diferir del cierre.'],
    4:['Rotación visible mide cómo cambia la oferta publicada entre cortes.','Elija una firma y compare su participación mensual. Pasar del 12 % al 9 % equivale a perder 3 puntos porcentuales. Revise códigos entre cortes similares. Una baja puede deberse a retiros o a menor cobertura. Con un corte no se puede estimar permanencia ni confirmar negocios.'],
-   9:['Promoción permite revisar qué tan completo se ve cada anuncio en la muestra.','Compare qué proporción informa barrio, precio y área. Abra las fichas y contraste fotos, video y descripción en la fuente. Aquí no se miden inversión, alcance, contactos ni ventas.'],
+   9:['¿Cómo presenta la competencia sus inmuebles y qué puede probar SuCasa?','El corte mide barrio, precio y área. La revisión cualitativa compara ejemplos publicados y las pruebas proponen cómo medir mejoras en SuCasa. Abra las fichas y contraste fotos, video y descripción en la fuente. Aquí no se miden inversión, alcance, contactos ni ventas.'],
    10:['¿Qué ofrece cada firma para que un propietario le confíe su inmueble?','Use esta guía para comparar servicios y condiciones comerciales. Todavía no hay una base verificada por firma ni un formulario para guardar la comparación.'],
    11:['¿Cómo convertir una necesidad descubierta en una gestión de captación?','Parta del perfil priorizado y confirme su vigencia. Una publicación externa es una pista. Para ofrecerla hay que validar la autorización correspondiente.'],
    13:['¿Qué perfiles atender primero esta semana?','El cupo semanal limita los perfiles seleccionados. Abra el cálculo y contraste las fichas con la necesidad antes de asignar gestiones. Un perfil puede requerir varios inmuebles.'],
@@ -846,6 +884,7 @@
    15:['¿Cómo se distribuyen las necesidades?','Elija filas, columnas y medida. Ver inmuebles reúne las fichas distintas vinculadas a los perfiles de la fila. El número de perfiles, cupos o consultas puede diferir de la cantidad de fichas.']
  }
  function render(){
+   promotion45()
    el('rotation44').hidden=tab!==4||!cuts.length
    by44.closest('label').hidden=view44.value==='series'
    const lesson=lessons41[tab]
@@ -879,13 +918,14 @@
    custom47.hidden=tab!==7||!cuts.length
 
    firm.closest('label').hidden=tab===1||in47
-   const general=tab===0||tab===8||tab===14||tab===10||tab===11
+   const general=(tab===9&&view45!==0)||tab===0||tab===8||tab===14||tab===10||tab===11
    el('guide41').hidden=tab!==0
    el('filters41').hidden=el('results41').hidden=general||!cuts.length
    for(const [id,index] of [['op41',op],['tabs41',tab],['tabs47',tabs47.indexOf(tab)],['modules47',section]]){
      nav41(id).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)))
    }
-   if(!cuts.length)return
+   el('summary41').hidden=tab===9&&view45!==0
+   if(!cuts.length||el('summary41').hidden)return
    const current=cuts[+cut.value], data=current.rows.filter(x=>x[1]===line())
    historyBtn.hidden=tab!==5||op!==0
    if(gaps.getAttribute('aria-pressed')!=='true')historyBtn.setAttribute('aria-pressed','false')
@@ -932,7 +972,9 @@
    if(tab===4&&view44.value!=='series')return rotation44(history,filtered,selected)
    const metric=op?'Venta/m²':'Canon/m² al mes'
    if(tab===9){
-     el('hint41').textContent='Calidad de los datos observados por firma. Revise los anuncios originales para confirmar fotos, videos y visibilidad. Un campo ausente en el corte puede estar publicado en el portal.'
+     const complete=shown.filter(r=>r[3]!=='Ubicación por validar'&&r[6]>0&&r[7]>0).length
+     const coverage=shown.length?fmt(complete)+' de '+fmt(shown.length)+' anuncios con barrio, precio y área ('+pct(100*complete/shown.length)+'). ':''
+     el('hint41').textContent=coverage+'Calidad de los datos observados por firma. Revise los anuncios originales para confirmar fotos, videos y visibilidad. Un campo ausente en el corte puede estar publicado en el portal.'
      table.replaceChildren()
      row(table.createTHead(),['Inmobiliaria','Anuncios','Con barrio','Con precio','Con área','Con enlace','Barrio, precio y área'])
      const body=table.createTBody()
@@ -941,6 +983,12 @@
        const located=r=>r[3]!=='Ubicación por validar'
        row(body,[firms[id],fmt(items.length),fmt(n(located)),fmt(n(r=>r[6]>0)),fmt(n(r=>r[7]>0)),fmt(n(r=>/^https:\/\//i.test(r[5]))),pct(100*n(r=>located(r)&&r[6]>0&&r[7]>0)/items.length)])
        inventory41(body.rows[body.rows.length-1],items,firms[id])
+     }
+     if(!zone.value&&!type.value){
+       const observed=new Set(shown.map(r=>r[0]))
+       firms.forEach((name,i)=>{
+         if((!firm.value||String(i)===firm.value)&&!observed.has(i))row(body,[name,'Sin observar','—','—','—','—','—'])
+       })
      }
      if(!body.rows.length)row(body,['Sin anuncios observados.'])
      table.parentElement.scrollTop=0
