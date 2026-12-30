@@ -16,9 +16,10 @@ document.addEventListener('DOMContentLoaded',()=>{
  function notify(s){status.textContent=s;status.hidden=false}
  try{const last=sessionStorage.getItem(storage);if(last){notify(last);sessionStorage.removeItem(storage)}}catch{}
  const requests=new Map()
- async function get(k,y,m,force=false){
+ async function get(k,y,m,force=false,previous=false){
    const url=new URL(location.pathname,location.origin)
    url.search=new URLSearchParams({view:'markets',marketSync:k,year:y,month:m,force:force?1:0})
+   if(previous)url.searchParams.set('previous','1')
    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),32000)
    try{
      const r=await fetch(url,{cache:'no-store',signal:controller.signal})
@@ -231,6 +232,8 @@ document.addEventListener('DOMContentLoaded',()=>{
      box.open=true
      const menu=add(box,'div');menu.className='goal-nav'
      const groups=[]
+     const y=Number(initial[0])
+     const previous=get(k,y,initial[1],false,true)
      for(const [key,v] of Object.entries(all)){
        const button=add(menu,'button',key==='Captacion'?'Propietarios':key==='Venta'?'Ventas':key==='Arriendo'?'Arriendos':key)
        button.type='button'
@@ -242,7 +245,27 @@ document.addEventListener('DOMContentLoaded',()=>{
        })
        add(panel,'h4',key==='Captacion'?'Propietarios · incluye recaptaciones':key)
        add(panel,'p',n(v.total.casos)+' casos · '+n(v.total.con_origen)+' con origen · '+n(v.total.por_primer_contacto)+' por primer contacto')
-       table(panel,['Origen','Casos',key==='Captacion'?'Captaciones':key==='Venta'?'Ventas':'Entregas'],v.rows)
+       const unit=key==='Captacion'?'Captaciones':key==='Venta'?'Ventas':'Entregas'
+       const report=add(panel,'div')
+       table(report,['Origen','Casos '+y,unit+' '+y],v.rows)
+       const note=add(panel,'small','Consultando el mismo período de '+(y-1)+'…')
+       previous.then(data=>{
+         const before=data.items?.[key]
+         if(!before?.rows?.length||data.failed?.includes(key)){
+           note.textContent='Sin base comparable para '+(y-1)
+           return
+         }
+         const old=new Map(before.rows.map(r=>[r[0],r]))
+         const now=new Map(v.rows.map(r=>[r[0],r]))
+         const rate=r=>r?.[1]&&r[2]!=null?(100*r[2]/r[1]).toLocaleString('es-CO',{maximumFractionDigits:1})+' %':'—'
+         const build=(name,a,b)=>[name,a?.[1]??'—',a?.[2]??'—',rate(a),b?.[1]??'—',b?.[2]??'—',rate(b),a?.[2]!=null&&b?.[2]!=null?b[2]-a[2]:'—']
+         const rows=[...new Set([...now.keys(),...old.keys()])].map(name=>build(name,old.get(name),now.get(name)))
+         const total=d=>[null,d.total.casos,d.rows.every(r=>r[2]!=null)?d.rows.reduce((sum,r)=>sum+Number(r[2]),0):null]
+         rows.push(build('Total',total(before),total(v)))
+         report.replaceChildren()
+         table(report,['Origen',... [y-1,y].flatMap(year=>['Casos '+year,unit+' '+year,'Conversión '+year]),'Cambio en '+unit.toLowerCase()],rows)
+         note.textContent='Mismo período de ambos años. Conversión = '+unit.toLowerCase()+' ÷ casos del medio. La raya indica falta de registro o de base. El cambio se expresa en unidades. Solo se muestran los resultados vinculados a estos casos.'
+       })
      }
      groups[0]?.button.click()
      add(box,'small','Son casos por origen. Para adjudicar un negocio a una campaña hace falta el vínculo comprobado.')

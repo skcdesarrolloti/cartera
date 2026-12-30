@@ -342,6 +342,14 @@ final class AdvisorReviewController
             $group=$r->query('marketSync');
             $today=(new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota')))->format('Y-m-d');
             if(!is_string($group)||!in_array($group,\App\Services\MarketRefresh::GROUPS,true)){http_response_code(400);return;}
+            if($group==='origenes'&&$r->query('previous')==='1'){
+                if($year===(int)substr($today,0,4)){
+                    $date=new \DateTimeImmutable($today);
+                    $prev=$date->modify('first day of this month')->modify('-1 year');
+                    $today=$prev->format('Y-m-').min($date->format('d'),$prev->format('t'));
+                }
+                --$year;
+            }
             $scope=hash('sha256',serialize([$area,$actor,$auth['cargo']??'', $year,$m,$today]));
             $saved=$_SESSION['marketSync'][$scope][$group]??[];
             if($group==='red'&&!empty($saved['report']['failed']))$saved=[];
