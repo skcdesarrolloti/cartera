@@ -143,7 +143,7 @@
      const reason=x=>!same(x)?'Otro estrato o uso':!area||!x[4]?'Falta área':x[4]<area*.8||x[4]>area*1.2?'Otra área':!x[3]?'Sin canon':null
      const detail=document.createElement('details'),head=document.createElement('summary')
      detail.append(head)
-     const contracts=[],cells=[]
+     const contracts=[],cells=[],annual=[]
      let qty=0,recent=0
      const other=[]
      for(const y of years){
@@ -151,6 +151,7 @@
        const valid=base.filter(x=>!reason(x))
        other.push(...base.filter(x=>same(x)&&x[4]&&x[3]>0&&x[3]>=p.low&&(p.high==null||x[3]<p.high)&&reason(x)))
        contracts.push(...valid)
+       annual.push(valid.map(x=>['contract','Arriendo','',x[0],x[1],'',x[3],x[4],{level:x[2],origin47:'Contrato SuCasa · '+x[6]+'/'+y}]))
        if(y===2026)recent=valid.length
        cells.push(data[y]?text(String(valid.length),valid.length?money(Math.round(med(valid.map(x=>x[3])))):'—'):'—')
        qty+=base.length
@@ -173,6 +174,11 @@
      else if(!contracts.length)action='Sin comparables'
      const note=(contracts.length?inRange.length+' en rango de '+contracts.length:'Sin base comparable')+(other.length?' · En presupuesto a '+[...new Set(other.map(x=>areaLabel(x[4])))].join(', '):'')
      row(body,[text(p.zone,p.type),String(p.stratum),band(p),String(p[priority.value]),text(areaLabel(area),(p.areas||[]).length+' de '+p.ads+' fichas'),...cells,text(action,note),qty?detail:'—'])
+     const tr=body.rows[body.rows.length-1]
+     annual.forEach((samples,i)=>{
+       if(samples.length)inventory41(tr,samples,'Contratos comparables · '+years[i],5+i)
+     })
+     if(sorted.length)inventory41(tr,sorted.map(x=>x.r),'Anuncios del mismo barrio y tipo',0,'Ver competencia')
    }
    if(!items.length)row(body,['Sin cupos para esta selección.'])
    table.parentElement.scrollTop=0
@@ -234,19 +240,13 @@
    for(const {p,sorted,n,level,own,light,ext} of list.sort((a,b)=>b.level-a.level||b.p[field]-a.p[field]||b.n-a.n)){
      if(only&&n)continue
      const badge=signal47(light,labels[level])
-     const detail=document.createElement('details'),head=document.createElement('summary')
-     head.textContent='Ver '+sorted.length+(sorted.length===1?' aviso':' avisos')
-     detail.append(head)
-     for(const {r,s} of sorted){
-       const item=document.createElement('details'),summary=document.createElement('summary')
+     const external=sorted.map(({r,s})=>{
        const fit=ext.external.includes(r)?signals47[3]:ext.partial.includes(r)?signals47[2]:ext.alternative.includes(r)?signals47[4]:s===3?'Revisar estrato o uso':labels[s]
-       summary.textContent=firms[r[0]]+' #'+r[2]+' · '+fit+(r[6]?' · '+money(r[6]):'')
-       item.append(summary,property41(r))
-       detail.append(item)
-     }
+       return [...r.slice(0,8),{...r[8],origin47:firms[r[0]]+' · '+fit}]
+     })
      const g=own
-     row(body,[text(p.zone,p.type),String(p.stratum??'Pendiente'),band(p),String(p[field]),...[g.ready,g.renew,g.pending].map(a=>skc?fmt(a.length):'Sin dato'),...(only?[diagnosis(p,sorted)]:[String(n),badge]),sorted.length?detail:'0'])
-     show47(body,detail47(g))
+     row(body,[text(p.zone,p.type),String(p.stratum??'Pendiente'),band(p),String(p[field]),...[g.ready,g.renew,g.pending].map(a=>skc?fmt(a.length):'Sin dato'),...(only?[diagnosis(p,sorted)]:[String(n),badge]),fmt(sorted.length)])
+     show47(body,[...detail47(g),...external])
    }
    table.parentElement.scrollTop=0
  }
@@ -260,9 +260,10 @@
    const card=document.createElement('article')
    card.className='property41'
    const title=document.createElement('strong')
-   title.textContent=(m.origin47?m.origin47+' · ':'')+kind+' · '+place+(code?' · #'+code:'')
+   title.textContent=((m.origin47||firms[r[0]]||'SuCasa')+' · ')+kind+' · '+place+(code?' · #'+code:'')
    const value=amount?money(amount)+(mode==='Arriendo'?' al mes':''):'Precio por confirmar'
    card.append(title,text(value+(amount&&area?' · '+money(Math.round(amount/area))+'/m²':'')))
+   if(!(amount>0&&area>0))card.append(text('','Fuera del cálculo por m² · '+[!(amount>0)&&'sin precio',!(area>0)&&(m.terrainView?'sin terreno declarado':'sin área base')].filter(Boolean).join(' y ')))
    const fields=[['Área'+(m.basis?' '+m.basis.toLowerCase():''),area?areaLabel(area):null],
      ['Habitaciones',m.hab],['Baños',m.bath],['Parqueaderos',m.park],['Estrato',m.level],['Piso',m.floor],
      ['Lote',m.lot&&m.lot!==area?areaLabel(m.lot):null],['Administración',m.admin?money(m.admin):null],
@@ -279,14 +280,49 @@
    card.append(links)
    return card
  }
- function inventory41(tr,list,name){
+ const source41=r=>typeof r[0]==='string'?'SuCasa':'Competencia'
+ function metrics41(items){
+   const areas=items.map(r=>r[7]).filter(n=>n>0),prices=items.map(r=>r[6]).filter(n=>n>0)
+   const units=items.filter(r=>r[6]>0&&r[7]>0).map(r=>r[6]/r[7])
+   const avg=a=>a.reduce((s,v)=>s+Number(v),0)/a.length
+   const mean=avg(units),n=units.length
+   const cv=n>1?100*Math.sqrt(avg(units.map(x=>(x-mean)**2)))/mean:null
+   return [fmt(items.length),areas.length?areaLabel(avg(areas))+' ('+areas.length+')':'—',prices.length?money(Math.round(avg(prices)))+' ('+prices.length+')':'—',String(n),n?money(Math.round(mean)):'—',price(items)[0],cv==null?'—':pct(cv)]
+ }
+ function ranges41(panel,rows,choose){
+   panel.replaceChildren()
+   if(!rows.length)return
+   const limits=[50,80,120,200,500,1000,2000,5000,10000,20000]
+   const groups=new Map()
+   for(const r of rows){
+     const a=r[7],i=a>0?limits.filter(x=>x<=a).length:limits.length+1
+     const kind=source41(r)+' · '+r[4]+' · '+(a>0?r[8]?.basis||'Área sin clasificar':r[8]?.terrainView?'Sin terreno declarado':'Sin área base')
+     const range=!(a>0)?'Pendiente':i===0?'< 50':i===limits.length?'≥ 20.000':fmt(limits[i-1])+' a < '+fmt(limits[i])
+     const key=kind+' · '+range
+     if(!groups.has(key))groups.set(key,{kind,i,key,items:[]})
+     groups.get(key).items.push(r)
+   }
+   const grid=document.createElement('table'),body=grid.createTBody()
+   row(grid.createTHead(),['Tipo y rango (m²)','Fichas','Área media (n)',op?'Venta media (n)':'Canon medio mensual (n)','Pares','Media/m²','Mediana/m²','CV/m²'])
+   for(const src of new Set(rows.map(source41))){
+     const subset=rows.filter(r=>source41(r)===src)
+     row(body,[src+' · Resumen',...metrics41(subset)])
+   }
+   for(const {key,items} of [...groups.values()].sort((x,y)=>x.kind.localeCompare(y.kind,'es')||x.i-y.i)){
+     const button=document.createElement('button')
+     button.type='button';button.textContent=key;button.onclick=()=>choose(items)
+     row(body,[button,...metrics41(items)])
+   }
+   panel.append(grid)
+ }
+ function inventory41(tr,list,name,cell=0,label='Ver inmuebles'){
    const btn=document.createElement('button')
    btn.type='button';btn.className='expand41';btn.setAttribute('aria-expanded','false')
-   btn.textContent='Ver inmuebles'
-   tr.cells[0].append(btn)
+   btn.textContent=label
+   tr.cells[cell].append(btn)
    let extra
    btn.onclick=()=>{
-     if(extra){extra.remove();extra=null;btn.setAttribute('aria-expanded','false');btn.textContent='Ver inmuebles';return}
+     if(extra){extra.remove();extra=null;btn.setAttribute('aria-expanded','false');btn.textContent=label;return}
      extra=document.createElement('tr');extra.className='extra41'
      const box=extra.insertCell();box.colSpan=tr.cells.length
      const types=[...group(list,4)].sort((a,b)=>b[1].length-a[1].length)
@@ -294,24 +330,46 @@
      heading.textContent=name+' · '+types.map(([t,items])=>t+' ('+items.length+')').join(' · ')
      const cards=document.createElement('div');cards.className='cards41'
      const tools=document.createElement('div');tools.className='bar41'
-     const search=document.createElement('input');search.type='search';search.placeholder='Código, barrio o tipo'
+     const search=document.createElement('input');search.type='search';search.placeholder='Código, barrio, tipo o firma'
      search.setAttribute('aria-label','Buscar inmueble de '+name)
      const result=text(''),prev=document.createElement('button'),next=document.createElement('button')
      prev.type=next.type='button';prev.textContent='Anterior';next.textContent='Siguiente'
-     let page=0
+     const panel=document.createElement('div');panel.className='ranges41'
+     const help=document.createElement('details'),guide=document.createElement('summary')
+     guide.textContent='Cómo leer los rangos, promedios y el CV'
+     help.append(guide,text('Cada promedio usa los valores positivos de su columna (n). Un par tiene precio y área base. Dividimos el precio de cada ficha por su área y calculamos la media y la mediana de esos valores. El CV es la desviación estándar poblacional dividida por la media × 100. Con menos de dos pares se omite. Un CV alto indica dispersión, no una probabilidad de error. Compare el mismo barrio, tipo y superficie. Los rangos incluyen el límite inferior y excluyen el superior. Para lotes, Usar terreno declarado limita el detalle a lotes y recalcula solo con superficie de terreno explícita. La fila original conserva el área base.'))
+     const reset=document.createElement('button');reset.type='button';reset.textContent='Todos los rangos'
+     const terrain=document.createElement('button')
+     terrain.type='button';terrain.textContent='Usar terreno declarado'
+     terrain.hidden=!list.some(r=>norm(r[4])==='lote'&&r[8]?.lot>0)
+     terrain.setAttribute('aria-pressed','false')
+     terrain.onclick=()=>{
+       const active=terrain.getAttribute('aria-pressed')!=='true'
+       terrain.setAttribute('aria-pressed',String(active))
+       terrain.textContent=active?'Terreno declarado · Volver al área base':'Usar terreno declarado'
+       choose(null)
+     }
+     let page=0,subset=null
+     function choose(items){subset=items;page=0;show()}
+     reset.onclick=()=>choose(null)
      function show(){
        const q=norm(search.value.replace(/^#/,''))
-       const rows=list.filter(r=>[r[2],r[3],r[4]].some(v=>norm(v).includes(q)))
+       const base=terrain.getAttribute('aria-pressed')==='true'?list.filter(r=>norm(r[4])==='lote').map(r=>[
+         ...r.slice(0,7),r[8]?.lot||(r[8]?.basis==='Terreno'?r[7]:null),{...r[8],basis:'Terreno',terrainView:true}
+       ]):list
+       const rows=subset||base.filter(r=>[r[2],r[3],r[4],firms[r[0]]||'SuCasa'].some(v=>norm(v).includes(q)))
+       reset.hidden=!subset
+       ranges41(panel,rows,choose)
        const start=page*8
        cards.replaceChildren(...rows.slice(start,start+8).map(property41))
        result.textContent=rows.length?(start+1)+'–'+Math.min(start+8,rows.length)+' de '+rows.length:'Sin coincidencias'
        prev.hidden=next.hidden=rows.length<=8
        prev.disabled=page===0;next.disabled=start+8>=rows.length
      }
-     search.oninput=()=>{page=0;show()}
+     search.oninput=()=>choose(null)
      prev.onclick=()=>{page--;show()};next.onclick=()=>{page++;show()}
-     tools.append(search,result,prev,next)
-     box.append(heading,text('','Solo se muestran datos disponibles. El punto publicado puede corresponder al conjunto o al sector. Confirme la dirección y la disponibilidad con la firma antes de desplazarse.'),tools,cards)
+     tools.append(search,terrain,reset,result,prev,next)
+     box.append(heading,text('','Seleccione un rango para ver sus fichas. Solo se muestran datos disponibles. El punto publicado puede corresponder al conjunto o al sector. Confirme la dirección y la disponibilidad con la firma antes de desplazarse.'),tools,help,panel,cards)
      tr.after(extra);btn.setAttribute('aria-expanded','true');btn.textContent='Ocultar inmuebles';show()
    }
  }
@@ -431,7 +489,7 @@
    for(const {p,ext:g,own,light,n} of items.sort((a,b)=>order.indexOf(a.light)-order.indexOf(b.light)||b.p[priority.value]-a.p[priority.value])){
      const why=light===1?(n?'Revise el estrato o uso':'Sin opción compatible'):light===2?'Validar datos del anuncio':light===0?'Completar el perfil':''
      row(body,[text(p.zone,p.type),String(p.stratum??'Pendiente'),band(p),String(p[priority.value]),skc?fmt(own.ready.length):'Sin dato',skc?fmt(own.renew.length):'Sin dato',fmt(g.external.length),fmt(g.partial.length),fmt(g.alternative.length),signal47(light,why)])
-     show47(body,detail47(g,['external','partial','alternative']))
+     show47(body,[...detail47(own,['ready','renew']),...detail47(g,['external','partial','alternative'])])
    }
    table.parentElement.scrollTop=0
  }
@@ -635,6 +693,9 @@
    for(const label of [...values(a),null]){
      const sub=label===null?list:list.filter(q=>dimension(q,a)===label)
      row(body,[label??'Total',...cols.map(v=>calc(sub.filter(q=>dimension(q,b)===v))),calc(sub)])
+     const unique=new Set(sub.flatMap(q=>[...Object.values(q.own),...Object.values(q.ext)].flat()))
+     if(unique.size)inventory41(body.rows[body.rows.length-1],[...unique],'Fichas distintas asociadas a los perfiles de la fila')
+
    }
  }
  function work47(current,data,stock){
@@ -672,7 +733,31 @@
    }
    table.parentElement.scrollTop=0
  }
+ const lessons41={
+   1:['¿Quién publica más en el segmento elegido?','La participación divide las referencias de la firma entre todas las observadas con esos filtros. Revise las fichas para identificar competidores del mismo producto. Un inmueble puede aparecer en varias firmas.'],
+   2:['¿Quién tiene mayor presencia en cada barrio?','La base incluye todas las firmas del barrio. La participación y el precio por m² corresponden a la firma de la fila. Si dos empatan, compare sus fichas por separado.'],
+   3:['¿Cuánto se pide por m² en inmuebles similares?','La fila muestra la mediana de los precios por m² anunciados. Abra Ver inmuebles y elija un rango para comparar tamaños similares. Revise si el área es de terreno o construida y si el precio incluye administración. Un precio publicado puede diferir del cierre.'],
+   4:['Rotación visible mide cómo cambia la oferta publicada entre cortes.','Elija una firma y compare su participación mensual. Pasar del 12 % al 9 % equivale a perder 3 puntos porcentuales. Revise códigos entre cortes similares. Una baja puede deberse a retiros o a menor cobertura. Con un corte no se puede estimar permanencia ni confirmar negocios.'],
+   9:['Promoción permite revisar qué tan completo se ve cada anuncio en la muestra.','Compare qué proporción informa barrio, precio y área. Abra las fichas y contraste fotos, video y descripción en la fuente. Aquí no se miden inversión, alcance, contactos ni ventas.'],
+   10:['¿Qué ofrece cada firma para que un propietario le confíe su inmueble?','Use esta guía para comparar servicios y condiciones comerciales. Todavía no hay una base verificada por firma ni un formulario para guardar la comparación.'],
+   11:['¿Cómo convertir una necesidad descubierta en una gestión de captación?','Parta del perfil priorizado y confirme su vigencia. Una publicación externa es una pista. Para ofrecerla hay que validar la autorización correspondiente.'],
+   13:['¿Qué perfiles atender primero esta semana?','El cupo semanal limita los perfiles seleccionados. Abra el cálculo y contraste las fichas con la necesidad antes de asignar gestiones. Un perfil puede requerir varios inmuebles.'],
+   6:['¿Qué pidieron los clientes y qué opciones encontramos?','Las solicitudes muestran interés registrado. Revise presupuesto y requisitos faltantes antes de interpretar una coincidencia. Una ficha puede servir a varias solicitudes.'],
+   5:['¿Cuántas opciones faltan para cubrir la necesidad del 3.2?','Separe cotizables de pendientes. Los anuncios externos del barrio y tipo pueden quedar fuera del presupuesto. Lea la etiqueta de cada ficha y contraste el estrato o uso.'],
+   12:['¿Dónde hay una oportunidad de captación concreta?','Priorice las coincidencias completas y valide disponibilidad. En las parciales faltan datos. Una alternativa negociable supera el presupuesto dentro del margen elegido.'],
+   7:['¿Existe oferta para una búsqueda específica?','Elija las condiciones del cliente. Pruebe cambiar un requisito a la vez para identificar la restricción. Una alternativa fuera de presupuesto exige confirmación.'],
+   14:['¿Qué factores determinan el orden de atención?','Los pesos distribuyen 100 puntos. El cupo define la capacidad semanal de la operación seleccionada. Ajustarlos cambia la prioridad de las filas, sin alterar la demanda original.'],
+   15:['¿Cómo se distribuyen las necesidades?','Elija filas, columnas y medida. Ver inmuebles reúne las fichas distintas vinculadas a los perfiles de la fila. El número de perfiles, cupos o consultas puede diferir de la cantidad de fichas.']
+ }
  function render(){
+   const lesson=lessons41[tab]
+   el('academy41').hidden=!lesson
+   if(lesson){
+     el('question41').textContent=lesson[0]
+     el('lesson41').textContent=lesson[1]
+     if(tabs47.includes(tab))el('tabs47').after(el('academy41'))
+     else el('tabs41').after(el('academy41'))
+   }
    const in47=tabs47.includes(tab)
    const section=in47?6:modules47.indexOf(tab||1)
    el('service46').hidden=tab!==10
@@ -785,15 +870,21 @@
      const sorted=groups=>[...groups].sort((a,b)=>b[1].length-a[1].length)
      for(const [name,list] of sorted(group((tab===2?base:shown).filter(r=>r[3]!=='Ubicación por validar'),3))){
        if(tab===3){
-         for(const [kind,rows] of sorted(group(list,4)))row(body,[name,kind,fmt(rows.length),...price(rows)])
+         for(const [kind,rows] of sorted(group(list,4))){
+           row(body,[name,kind,fmt(rows.length),...price(rows)])
+           inventory41(body.rows[body.rows.length-1],rows,name+' · '+kind)
+         }
        }else{
          const ranked=sorted(group(list.filter(selected),0))
          const best=ranked[0]?.[1].length
          const leaders=ranked.filter(x=>x[1].length===best)
          const start=body.rows.length
          if(!best)row(body,[name,fmt(list.length),firms[+firm.value],'Sin observar','—',...price([])])
-         for(const [id,rows] of leaders)row(body,[name,fmt(list.length),firms[id],fmt(best),pct(100*best/list.length),...price(rows)])
-         if(list.length)inventory41(body.rows[start],list.map(r=>[...r.slice(0,8),{...r[8],origin47:firms[r[0]]}]),name+' · Todas las referencias del filtro')
+         for(const [id,rows] of leaders){
+           row(body,[name,fmt(list.length),firms[id],fmt(best),pct(100*best/list.length),...price(rows)])
+           inventory41(body.rows[body.rows.length-1],rows,name+' · '+firms[id],2)
+         }
+         if(best!==list.length)inventory41(body.rows[start],list,name+' · Todo el barrio',0,'Ver barrio completo')
        }
      }
    }
@@ -801,12 +892,15 @@
      const series=cuts.slice(+cut.value).map(c=>{
        const all=c.rows.filter(filtered),rows=all.filter(selected)
        const month=Number(c.date.slice(0,4))*12+Number(c.date.slice(5,7))
-       return {month,d:c.date,n:all.length,rows,share:rows.length?100*rows.length/all.length:null}
+       return {month,d:c.date,all,n:all.length,rows,share:rows.length?100*rows.length/all.length:null}
      })
-     series.forEach(({month,d,n,rows,share},i)=>{
+     series.forEach(({month,d,all,n,rows,share},i)=>{
        const prev=series[i+1]
        const comparable=firm.value&&share!==null&&prev&&prev.month===month-1&&prev.share!==null
        row(body,[date(d),n?fmt(n):'—',rows.length?fmt(rows.length):'Sin observar',firm.value&&share!==null?pct(share):'—',comparable?(share-prev.share).toLocaleString('es-CO',{maximumFractionDigits:2,signDisplay:'exceptZero'})+' pp':'—',...price(rows)])
+       const tr=body.rows[body.rows.length-1]
+       if(rows.length)inventory41(tr,rows,date(d))
+       if(n>rows.length)inventory41(tr,all,date(d)+' · Base completa',1,'Ver base')
      })
    }
    if(!body.rows.length)row(body,['Sin referencias observadas para estos filtros.'])

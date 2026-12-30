@@ -41,6 +41,12 @@
 #panel41 #table41 .score47[open]{min-width:285px}
 #panel41 .priorityHigh47{background:#ffdfbf;color:#803700}
 #panel41 #methodPriority47{background:#f2f7fa;border-radius:8px;padding:0 10px}
+#panel41 .ranges41{max-height:270px;overflow:auto;contain:inline-size;margin:10px 0;background:white}
+#panel41 .ranges41 table{width:100%;font-size:.86rem}
+#panel41 .ranges41 thead th{background:#e1eff4;z-index:1}
+#panel41 #table41 .ranges41 button:not(.row-guide){text-align:left;padding:4px 6px;font-size:inherit}
+#panel41 #academy41{background:#f1f7f9;padding:10px 14px;border-radius:8px}
+#academy41 summary{cursor:pointer;color:#006f68;font-weight:600}
 </style>
 <div id="panel41">
 <div class="bar41" id="modules47">
@@ -59,10 +65,14 @@
 <div class="bar41" id="tabs41">
 <button type="button">Generalidades</button><button type="button">Por inmobiliaria</button>
 </div>
+<div id="academy41"><strong id="question41"></strong><details><summary>Cómo interpretarlo y qué verificar</summary><div id="lesson41"></div></details></div>
 <div id="service46" hidden>
 <h3>4.6 Captación y servicio · Guía de comparación</h3>
-<p>Compare lo que recibe el propietario por la tarifa publicada. Registre la fuente y la fecha antes de comparar dos propuestas.</p>
+<p>Compare lo que recibe el propietario por la tarifa publicada. Documente la fuente y la fecha antes de comparar dos propuestas.</p>
 <p id="criteria46"></p>
+<ol><li>Elija una firma del 4.1 y una propuesta de SuCasa para la misma operación. Consulte la página de servicios o una oferta escrita y anote la fecha.</li>
+<li>Compare la base de cobro, tarifa, duración, exclusiones y quién asume cada gasto. Separe los servicios incluidos de los opcionales.</li>
+<li>Identifique qué recibe el propietario y qué necesita confirmar. Por ejemplo, si se ofrece un informe de promoción, verifique su frecuencia y si incluye visitas y recomendaciones.</li></ol>
 <p>Faltan condiciones verificadas por firma. Un servicio sin evidencia queda pendiente y no se califica como ausente.</p>
 </div>
 <div id="plan48" hidden>
