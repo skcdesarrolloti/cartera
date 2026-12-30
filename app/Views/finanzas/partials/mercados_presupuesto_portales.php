@@ -5,7 +5,11 @@ $periodExpense=static function(array $values)use($m){
     return count($values)===12&&!in_array(null,$values,true)?array_sum($values):null;
 };
 $expenseText=static fn($value)=>$value===null?'Pendiente':'$ '.$fmtGoal($value);
-$adBudget=$periodExpense($channelAds['months']??[]);
+$referenceOnly=empty($channelAds)&&!empty($nextChannelAds);
+$shownAds=$referenceOnly?$nextChannelAds:($channelAds??[]);
+$adYear=$referenceOnly?$year+1:$year;
+$adBudget=$periodExpense($shownAds['months']??[]);
+$adText=static fn($i)=>isset($shownAds['by'][$i])?$expenseText($periodExpense($shownAds['by'][$i])):'Sin partida propia';
 $withRent=$scope!=='venta';
 $withSale=$scope!=='arriendo';
 $portals=$withSale?\App\Services\MarketSalesTargets::portals($salesTargets??[],$m):[];
@@ -22,7 +26,8 @@ $actions=[
 ];
 ?>
 <h3 id="presupuesto-portales" style="scroll-margin-top:var(--bar-height,190px);margin-top:22px">Portales y canales digitales · <?= $h($goalPeriod) ?></h3>
-<p>Publicidad de la empresa · <b><?= $expenseText($adBudget) ?></b> · Cuenta 51951505. El reparto por línea es una propuesta. Los cupos requieren confirmación.</p>
+<p>Publicidad de la empresa · Presupuesto <?= $adYear ?> · <b><?= $expenseText($adBudget) ?></b> · Cuenta 51951505. Los importes siguen el calendario de pagos.</p>
+<?php if($referenceOnly): ?><p>Sin desglose por proveedor para <?= $year ?>. La columna de costos muestra el presupuesto <?= $adYear ?> como referencia para el mismo período. No representa gasto ejecutado en <?= $year ?>.</p><?php endif ?>
 <?php if($withSale):?>
 <p><b>Ventas · <?= $fmtGoal($totals['marketing']) ?> compradores y <?= $fmtGoal($totals['digitalOffers']) ?> ofertas de compra.</b>
 <?php if($multiple!==null):?>
@@ -32,7 +37,7 @@ Ritmo mensual necesario de <?= number_format($totals['marketing']/($m?1:12),1,',
 <div class="scroll"><table class="growth-board" aria-label="Plan de portales y publicidad">
 <thead><tr><th>Canal</th><?php if($withRent):?><th>Arriendo · tareas</th><?php endif ?>
 <?php if($withSale):?><th>Venta · compradores</th><th>Venta · ofertas</th><?php endif ?>
-<?php if($scope==='total'):?><th>Oportunidades</th><?php endif ?><th>Publicidad de la empresa · COP</th></tr></thead>
+<?php if($scope==='total'):?><th>Oportunidades</th><?php endif ?><th>Presupuesto empresa <?= $adYear ?> · COP</th></tr></thead>
 <tbody>
 <?php foreach(PortalReview::CHANNELS as $i=>$channel):
 $series=$model['plan'][$i]??[];
@@ -42,9 +47,9 @@ $buyers=$portals['marketing'][$i]??null;
 <tr><td><?= $h($channel) ?></td><?php if($withRent):?><td><?= $fmtGoal($expected) ?></td><?php endif ?>
 <?php if($withSale):?><td><?= $fmtGoal($buyers) ?></td><td><?= $fmtGoal($portals['digitalOffers'][$i]??null) ?></td><?php endif ?>
 <?php if($scope==='total'):?><td><b><?= $fmtGoal($combined($expected,$buyers)) ?></b></td><?php endif ?>
-<td><?= $expenseText($periodExpense($channelAds['by'][$i]??[])) ?></td></tr>
+<td><?= $adText($i) ?></td></tr>
 <?php endforeach ?>
-<?php if(isset($channelAds['by'][5])):?><tr><td>Publicidad compartida y reserva</td><td colspan="<?= $scope==='total'?4:($withSale?2:1) ?>">—</td><td><?= $expenseText($periodExpense($channelAds['by'][5])) ?></td></tr><?php endif ?>
+<?php if(isset($shownAds['by'][5])):?><tr><td>Publicidad compartida y reserva</td><td colspan="<?= $scope==='total'?4:($withSale?2:1) ?>">—</td><td><?= $adText(5) ?></td></tr><?php endif ?>
 </tbody>
 <tfoot><tr><th>Total</th><?php if($withRent):?><th><?= $fmtGoal($digital) ?></th><?php endif ?>
 <?php if($withSale):?><th><?= $fmtGoal($totals['marketing']) ?></th><th><?= $fmtGoal($totals['digitalOffers']) ?></th><?php endif ?>

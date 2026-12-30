@@ -900,14 +900,18 @@ final class AdvisorReviewController
                 try{$ownerActual=\App\Services\MarketOwners::actual($year,$m,$cut);}
                 catch(\Throwable){error_log('Resultados de propietarios no disponibles');}
             }
+            $nextChannelAds=[];
+            try{
+                $adPlans=new BudgetAccountAnalysisRepository($db);
+                $channelAds=Review::ads($adPlans->latestByYear($area,$year)['51951505']??[]);
+                if(!$channelAds){
+                    $nextChannelAds=Review::ads($adPlans->latestByYear($area,$year+1)['51951505']??[]);
+                }
+            }catch(\Throwable){error_log('Presupuesto de publicidad pendiente');}
             if($year>=2027){
                 try{
                     if($reviewOnly)$owners=\App\Services\MarketOwners::load($year,$ownerNotice);
                 }catch(\Throwable){error_log('Oportunidades de propietarios pendientes de conciliación');}
-                try{
-                    $record=(new BudgetAccountAnalysisRepository($db))->latestByYear($area,$year)['51951505']??[];
-                    $channelAds=Review::ads($record);
-                }catch(\Throwable){error_log('Presupuesto de publicidad pendiente');}
                 try{
                     [$model,$actualChannels]=\App\Services\MarketChannelPlan::load($year,$cut,$marketData['growth']['budgets']??[],$channelAds);
                 }catch(\Throwable){error_log('Canales pendientes de conciliación');}

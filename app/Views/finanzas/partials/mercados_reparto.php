@@ -22,5 +22,13 @@
 <p>Al actualizar metas se recalculan los aportes de Mercadeo y el reparto propuesto con las personas presupuestadas. Si a una alianza le falta historial, se usa como referencia el equipo de Ventas con presupuesto. El gasto aprobado y los pesos de Compensación se conservan. Pagar una renovación en un mes no limita a ese mes la actividad del portal.</p>
 </details>
 <?php else: ?>
-<p class="warn">Reparto pendiente. Se requiere un presupuesto de publicidad completo y metas por canal de ambas líneas.</p>
+<?php if($referenceOnly): ?>
+<p>Para consultar el reparto propuesto entre arriendos y ventas, seleccione <?= $adYear ?> en Año y pulse «Actualizar todo».</p>
+<?php elseif(!$shownAds): ?>
+<p>Sin desglose por proveedor disponible en la cuenta 51951505 para <?= $year ?>.</p>
+<?php elseif(!isset($shownAds['annual'])): ?>
+<p>Hay partidas sin valor anual completo. Se muestran los importes disponibles por canal.</p>
+<?php else: ?>
+<p>El presupuesto está registrado. Para calcular el reparto estimado, revise las metas de arriendos y ventas por canal y la distribución mensual.</p>
+<?php endif ?>
 <?php endif ?>
