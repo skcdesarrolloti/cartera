@@ -440,6 +440,7 @@
    return null
  }
  const district47=s=>norm(aliases.get(s)||s)
+ document.addEventListener('DOMContentLoaded',()=>territorio14({firms,aliases,unresolved,norm}))
  const level47=v=>String(v??'').match(/[1-6]/g)||[]
  const studioConflict47=r=>norm(r[4])==='apartamento'&&/aparta-?estudio/i.test(r[5]||'')
  function checks47(q,items,g){

@@ -186,6 +186,7 @@ $gap=$kpi['status']===''?max(0,$kpi['target']-$kpi['actual']):null;
 </div>
 <div data-goal-panel="revision-mercadeo">
 <h2>1.4 Resultados de empresa · <?= $h($goalPeriod) ?></h2>
+<?php if(!empty($mayUpdate)&&empty($personalLine))require __DIR__.'/territorio14.php'; ?>
 <?php require __DIR__.'/mercados_mensual14.php'; ?>
 <?php if($hasCut): ?>
 <?php if(isset($company14[$year]['own'],$company14[$year][25]['actual'])&&$company14[$year]['own']!=$company14[$year][25]['actual']): ?>

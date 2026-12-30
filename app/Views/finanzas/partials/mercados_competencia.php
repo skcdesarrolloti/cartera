@@ -41,5 +41,6 @@ $urls4=["https://www.araujoysegovia.com/consignar/arriendo/cartagena/","https://
 <a class="btn" id="close-competition" hidden href="#objetivo-oferta">Volver al 3.2</a>
 </section>
 <script>
+<?php readfile(__DIR__.'/territorio14.js'); ?>
 <?php readfile(__DIR__.'/competencia41.js'); ?>
 </script>
