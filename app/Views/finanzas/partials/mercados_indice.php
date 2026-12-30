@@ -34,7 +34,7 @@ $goalHref=($localGoal?'':'?'.http_build_query($goalQuery)).'#'.$goalPos;
  const section=document.currentScript.closest('.market-goals');
  function selectGoal(){
   const single=<?= json_encode(!empty($scoreOnly)) ?>;
-  const key=single&&!section.contains(document.getElementById(location.hash.slice(1)))?'gestion-metas':location.hash.slice(1),target=document.getElementById(key);
+  const key=single&&(location.hash==='#revision-mercadeo'||!section.contains(document.getElementById(location.hash.slice(1))))?'gestion-metas':location.hash.slice(1),target=document.getElementById(key);
   const selected=target?.closest('[data-goal-panel]')?.dataset.goalPanel||section.id;
   section.querySelectorAll('[data-goal-panel]').forEach(p=>p.hidden=p.dataset.goalPanel!==selected);
   section.querySelectorAll('[data-goal-link]').forEach(a=>{
