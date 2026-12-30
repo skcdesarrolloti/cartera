@@ -47,6 +47,34 @@
        box.append(p)
      }
      const year=Math.max(...Object.keys(d.audit)),input=pilot.querySelector('input')
+     const add=(root,tag,text)=>{
+       const el=document.createElement(tag);el.textContent=text;root.append(el);return el
+     }
+     add(box,'h3','Último retiro por inmueble · '+year)
+     if(!d.withdrawals?.total)add(box,'p','Falta conciliar la oferta vigente. Vuelva a consultar.')
+     else {
+       add(box,'p','Cada ficha cuenta una vez en el consolidado. Para decidir a quién revisar se toma el último retiro, aunque haya regresado antes. El valor publicado es una referencia bruta. Comercial debe verificar disponibilidad y permiso antes de contactar.')
+       for(const line of ['total','arriendo','venta']){
+         const g=d.withdrawals[line];if(!g)continue
+         const section=add(box,'details','')
+         add(section,'summary',({total:'Consolidado',arriendo:'Arriendos',venta:'Ventas'})[line]+' · '+g.n+' inmuebles')
+         add(section,'p','Motivos · '+summary(g.motivos))
+         add(section,'p','Gestión · '+summary(g.estados))
+         add(section,'p','Cobertura · '+summary(g.cobertura))
+         const zones=add(section,'details','')
+         add(zones,'summary','Todos los retiros por barrio')
+         add(zones,'p',summary(g.barrios))
+         if(!g.revisar)continue
+         const grid=add(section,'table','');grid.className='growth-board'
+         const headers=grid.createTHead().insertRow(),body=grid.createTBody()
+         for(const t of ['Barrio','Verificar retiro','Con valor',line==='arriendo'?'Canon mensual (COP)':'Precio de oferta (COP)'])add(headers,'th',t)
+         const sum=[0,0,0]
+         for(const [zone,vals] of [...Object.entries(g.revisar),['Total',sum]]){
+           const row=body.insertRow();row.insertCell().textContent=zone
+           vals.forEach((v,i)=>{if(vals!==sum)sum[i]+=v;row.insertCell().textContent=i===2&&!vals[1]?'—':v.toLocaleString('es-CO')})
+         }
+       }
+     }
      if(d.rows[year]?.arriendo&&d.rows[year]?.venta){
        pilot.hidden=false
        input.oninput=()=>{

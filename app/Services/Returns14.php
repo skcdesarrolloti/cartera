@@ -9,7 +9,7 @@ final class Returns14
         $today=new \DateTimeImmutable('today',new \DateTimeZone('America/Bogota'));
         $last=min($plan-1,(int)$today->format('Y'));
         $end=min($today->format('Y-m-d'),"$last-12-31");
-        $events=$deals=$audit=[];
+        $events=$deals=$audit=$details=[];
         foreach([$last-1,$last] as $y){
             $until=min($end,"$y-12-31");
             $audit[$y]=['events'=>[],'lines'=>[],'linked'=>[]];
@@ -32,6 +32,10 @@ final class Returns14
                 }
                 if($kind==='retirada')$a['modes'][$op?:'Sin identificar']=($a['modes'][$op?:'Sin identificar']??0)+1;
                 $events[$ref][]=[$d,$kind,$op,(string)$cycle];
+                if($y===$last&&$kind==='retirada'){
+                    $reason=$e['motivo_retiro']??$e['motivo']??$e['al_evento']['motivo_retiro']??'';
+                    $details[$ref][$d]=['actual'=>$e['actual']??[],'reason'=>is_string($reason)?trim($reason):''];
+                }
             }
             $source=AdvisorReview::readSeries(['closed'=>['route'=>'reportes/negocios/cerrados','year'=>$y,'month_from'=>1,'month_to'=>(int)substr($until,5,2),'incluir_negocios'=>1]]);
             $raw=$source['closed']??[];
@@ -50,7 +54,8 @@ final class Returns14
                 }
             }
         }
-        return compact('audit','end')+self::count($events,$deals,$end);
+        $withdrawals=Withdrawal14::load($events,$details,$deals,$last,$end);
+        return compact('audit','end','withdrawals')+self::count($events,$deals,$end);
     }
 
     public static function count(array $events,array $deals,string $end):array
