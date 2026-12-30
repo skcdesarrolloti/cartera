@@ -549,7 +549,18 @@
    if(!d.budget)return
    const panel=el('budget47'),b=d.budget
    panel.hidden=false
-   panel.querySelector('div').replaceChildren(...[
+   const a=d.audit42,f=a?.fields,lines=[]
+   if(f&&d.sources){
+     const value=s=>s?fmt(s):'0'
+     lines.push((a.calls?'Llamadas · '+fmt(a.calls[0])+' registros y '+fmt(a.calls[1])+' tareas creadas. ':'Llamadas sin total conciliado. ')+'Conversión · '+fmt(a.tasks)+' tareas por fecha de creación. Agrupamos por búsqueda y tomamos la última tarea válida. Una llamada puede quedar sin tarea. Las fechas y los universos pueden diferir.')
+     for(const [k,label] of [['area','Barrio'],['type','Tipo'],['price','Presupuesto']]){
+       const r=d.sources[k]
+       lines.push(label+' · Directo '+value(r.direct)+(k==='area'?' (incluye '+f.noPreference+' sin preferencia)':'')+' · Nota '+value(r.note)+' · Anuncio '+value(r.ad)+' · Sin dato utilizable '+value(r.missing)+'.')
+     }
+     lines.push('Sin clave en la respuesta · Tipo '+f.typeAbsent+' · Barrio '+f.areaAbsent+'. Con valor anterior por revisar · Tipo '+f.typePrior+' · Barrio '+f.areaPrior+'.')
+     lines.push('Barrio y tipo directos '+f.struct+' · Con los tres datos directos '+f.full+' · Adicionales por confirmar con notas '+(f.noteOnly-f.full)+' · Con apoyo de anuncios '+(f.recover-f.noteOnly)+'. Son búsquedas únicas del período. Un anuncio puede orientar la ubicación o el tipo. Confirme la preferencia con el cliente.')
+   }
+   panel.querySelector('div').replaceChildren(...[...lines,
      'Última tarea de cada búsqueda del período, antes de filtros · '+fmt(d.count)+' búsquedas · Campo '+(op?'precio_compra_maximo':'canon_tope')+' en la respuesta de la API.',
      'Topes directos válidos '+fmt(b.direct)+' · Campo ausente '+fmt(b.absent)+' · Campo vacío '+fmt(b.empty)+' · Inválido o descartado '+fmt(b.invalid)+'.',
      'Sin tope directo válido, se detectan '+fmt(b.note)+' con un importe inferido de notas, '+fmt(b.conflict)+' con importes contradictorios, '+fmt(b.previous)+' con un tope anterior y '+fmt(b.generic)+' con monto genérico. Estos grupos pueden coincidir.',
@@ -1680,6 +1691,7 @@
        return
      }
      if(profit42&&!geometry41)territory41([],()=>true)
+     if(profit42&&!op)budgetAudit47(demand)
      const plans=opportunities42(current,stock,demand)
      return profit42?undefined:territory41([],()=>true,plans)
    }

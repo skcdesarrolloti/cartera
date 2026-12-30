@@ -90,6 +90,6 @@ final class MarketBalance47
             if(!$advisor)$result+=['total'=>$s['count'],'direct'=>$s['budget47']['direct'],'notes'=>$s['budget47']['note']];
             return $base+['result'=>$result];
         }
-        return $base+['rows'=>$s['requests47'],'budget'=>$s['budget47'],'count'=>$s['count']];
+        return $base+['audit42'=>$s['audit42']??null,'sources'=>$s['sources'],'rows'=>$s['requests47'],'budget'=>$s['budget47'],'count'=>$s['count']];
     }
 }
