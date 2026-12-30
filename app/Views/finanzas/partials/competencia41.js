@@ -1414,9 +1414,10 @@
      return
    }
    const count=base.filter(selected).length,rest=missing.filter(selected)
+   if(plans&&el('lens42').value==='action'&&!stats.some(v=>v.n))caption.textContent='Sin brechas demostradas en el mapa. Revise la columna Datos directos y valide las solicitudes incompletas.'
    const top=el('top41')
    top.replaceChildren()
-   for(const v of stats.slice(0,5)){
+   for(const v of stats.filter(v=>v.n).slice(0,5)){
      const b=document.createElement('button')
      b.type='button';b.textContent=v.name+' · '+v.n
      b.onclick=()=>{
