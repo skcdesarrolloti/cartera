@@ -26,6 +26,14 @@ $actions=[
 ];
 ?>
 <h3 id="presupuesto-portales" style="scroll-margin-top:var(--bar-height,190px);margin-top:22px">Portales y canales digitales · <?= $h($goalPeriod) ?></h3>
+<details><summary>Seguimiento del 1.3 · 5 pendientes de cierre · Prioridad alta en visitas</summary>
+<div class="scroll"><table class="growth-board"><thead><tr><th>Frente</th><th>Responsable propuesto</th><th>Evidencia para cerrar</th></tr></thead><tbody>
+<tr><td>Cotizaciones y visitas · requerimiento preparado</td><td>Ingeniería y Supervisión Comercial</td><td>Probar la obligación automática de gestionar visita tras cotizar, revisar rechazos con evidencia y contar solo visitas realizadas. Reasignar pendientes de personal retirado.</td></tr>
+<tr><td>Vallas · medir resultados</td><td>Mercadeo</td><td>Identificar la ubicación y vincular contactos, visitas y cierres con el costo de cada valla.</td></tr>
+<tr><td>Impresos y revista Esencia · rediseñar</td><td>Mercadeo y Gerencia</td><td>Aprobar el nuevo formato y medir contactos por edición mediante QR propio.</td></tr>
+<tr><td>Publicidad digital · completar atribución</td><td>Mercadeo e Ingeniería</td><td>Seguir una campaña desde su enlace hasta Llamadas, visita y negocio. Cuantificar registros sin origen.</td></tr>
+<tr><td>Rentabilidad por medio · conciliar</td><td>Contabilidad y Mercadeo</td><td>Conciliar facturas y ejecución por canal frente al presupuesto. Separar arriendos y ventas sin duplicar costos compartidos.</td></tr>
+</tbody></table></div></details>
 <p>Publicidad de la empresa · Presupuesto <?= $adYear ?> · <b><?= $expenseText($adBudget) ?></b> · Cuenta 51951505. Los importes siguen el calendario de pagos.</p>
 <?php if($referenceOnly): ?><p>Sin desglose por proveedor para <?= $year ?>. La columna de costos muestra el presupuesto <?= $adYear ?> como referencia para el mismo período. No representa gasto ejecutado en <?= $year ?>.</p><?php endif ?>
 <?php if($withSale):?>

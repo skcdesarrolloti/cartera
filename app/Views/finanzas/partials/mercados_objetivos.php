@@ -170,7 +170,8 @@ $gap=$kpi['status']===''?max(0,$kpi['target']-$kpi['actual']):null;
 </div>
 <div data-goal-panel="revision-mercadeo">
 <h2>1.4 Resultados de empresa · <?= $h($goalPeriod) ?></h2>
-<h3>Portales y canales digitales · <?= $h($goalPeriod) ?></h3>
+<?php if(!empty($reviewOnly))require __DIR__.'/mercados_conciliacion14.php'; ?>
+<h3>Portales y canales digitales · Arriendos · <?= $h($goalPeriod) ?></h3>
 <small>Apoyo a Comercial · Sin puntos adicionales. Las tareas se agrupan por medio registrado. Un estudio o una entrega puede ocurrir después del mes de la tarea.</small>
 <?php
 $channelTotal=static function($series,$end)use($m){
@@ -188,7 +189,7 @@ $channelTotal=static function($series,$end)use($m){
 <?php endforeach ?>
 </tbody></table></div>
 <?php require __DIR__.'/mercados_capacidad.php'; ?>
-<h3>Cumplimiento de metas · <?= $h($goalPeriod) ?></h3>
+<h3>Cumplimiento de metas · Propietarios y arriendos · <?= $h($goalPeriod) ?></h3>
 <p>Los resultados compartidos dan contexto a la gestión. Las proyecciones de canales no son cuotas individuales.</p>
 <?php if(empty($growth['rows'])):?><p class="warn">Presupuesto no disponible. Reintenta la consulta antes de fijar prioridades.</p><?php endif ?>
 <div class="scroll"><table class="growth-board">

@@ -892,6 +892,8 @@ final class AdvisorReviewController
             }
             catch(\Throwable){error_log('Indicadores de Promoción pendientes');}
             if($reviewOnly&&$cut&&$m<=$cut){
+                try{$company14=\App\Services\CompanyResults14::load($year,$m,$cut,$marketData['growth']??[]);}
+                catch(\Throwable){error_log('Comparativo de empresa pendiente de conciliación');}
                 if($year<2027){
                     try{
                         $actualChannels=\App\Services\MarketChannelPlan::traffic($marketData['growth']['trafficRows']??[],$year,$cut);
