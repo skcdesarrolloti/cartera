@@ -1,6 +1,6 @@
-function scenario14(v,scenario,verified){
- const expansion=scenario===0||scenario===1&&verified||scenario===3&&verified&&v.deals>=3&&v.requests>=v.gap?v.gap:0
- const monthly=Array.from({length:12},(_,i)=>(v.exits?.[i]||0)+Math.ceil(expansion*(i+1)/12)-Math.ceil(expansion*i/12))
+function scenario14(v,scenario,verified,elapsed=0){
+ const expansion=elapsed===12?0:scenario===0||scenario===1&&verified||scenario===3&&verified&&v.deals>=3&&v.requests>=v.gap?v.gap:0
+ const monthly=Array.from({length:12},(_,i)=>i<elapsed?0:(v.exits?.[i]||0)+Math.ceil(expansion*(i+1-elapsed)/(12-elapsed))-Math.ceil(expansion*(i-elapsed)/(12-elapsed)))
  return {expansion,monthly,total:monthly.reduce((a,b)=>a+b,0),ref:[]}
 }
 function allocate14(plans,rate){
@@ -11,11 +11,12 @@ function allocate14(plans,rate){
    p.ref.push(Math.round(units*rate/100)-prior)
  }
 }
-function capture14({rows,groups,op,year,rates,demand,validDeals,base,money,settings,unplaced,add,out,mode,norm,aliases}){
+function capture14({rows,groups,op,year,rates,demand,validDeals,base,elapsed=0,money,settings,unplaced,add,out,mode,norm,aliases}){
  const [scenario,rate,channel]=settings
+ if(elapsed===12){add(out,'p','Vigencia cerrada. Revise el siguiente plan.');return}
  const sum=a=>a.reduce((a,b)=>a+b,0)
  const verified=v=>!!(validDeals&&demand?.rows&&v.requests&&v.deals)
- const plan=new Map([...groups.values()].sort((a,b)=>a.k.localeCompare(b.k,'es')).map(v=>[v.k,scenario14({...v,...projection14(v.base,v.counts,rates)},scenario,verified(v))]))
+ const plan=new Map([...groups.values()].sort((a,b)=>a.k.localeCompare(b.k,'es')).map(v=>[v.k,scenario14({...v,...projection14(v.base,v.counts,rates)},scenario,verified(v),elapsed)]))
  allocate14([...plan.values()],rate)
  const club=new Map()
  for(const [z,n] of base.club||[]){const k=norm(aliases.get(z)||z);club.set(k,(club.get(k)||0)+n)}
@@ -33,7 +34,7 @@ function capture14({rows,groups,op,year,rates,demand,validDeals,base,money,setti
    }
  }else add(out,'p','Expansión pendiente de conciliación. Los escenarios selectivos solo incluyen reposición mientras falta respaldo comercial.')
 
- add(out,'b','Escenario · '+expanded+' de crecimiento + '+(total-expanded)+' de reposición = '+total+' captaciones brutas · '+(total/12).toLocaleString('es-CO',{maximumFractionDigits:1})+' al mes en promedio.')
+ add(out,'b','Escenario · '+expanded+' de crecimiento + '+(total-expanded)+' de reposición = '+total+' captaciones brutas · '+(total/Math.max(1,12-elapsed)).toLocaleString('es-CO',{maximumFractionDigits:1})+' al mes en promedio.')
  add(out,'p','Referidos '+ref+' · Gestión directa '+(total-ref)+' · Salidas en ambas fuentes contadas una vez '+map(v=>v.overlap||0)+' · Fuera del plan por ubicación pendiente en toda la línea '+unplaced+'.')
  const guide=add(out,'details')
  add(guide,'summary','Cómo se calcula y cómo decidir la inversión')
@@ -58,7 +59,7 @@ function capture14({rows,groups,op,year,rates,demand,validDeals,base,money,setti
      cell(!v.gap?'Conservar y revisar salidas':!v.requests?'Validar demanda':!validDeals?'Conciliar cierres':!v.deals?'Piloto sin pauta':!strong(v)?'Piloto limitado':margin===null?'Priorizar evaluación de margen':margin>0?'Validar inversión incremental':'Revisar costos')
    }else if(mode===5){
      const a=p.monthly.map((n,i)=>channel===1?p.ref[i]:channel===2?n-p.ref[i]:n)
-     a.forEach((n,i)=>{cell(n);totals[i]+=n});cell(sum(a),'skc14')
+     a.forEach((n,i)=>{cell(i<elapsed?'—':n);totals[i]+=n});cell(sum(a),'skc14')
    }else{
      cell(club.get(v.k)??'S/D');cell(v.refs||'S/D');cell(r,'skc14');cell(p.total-r)
      if(!r){cell('Sin cuota');continue}
@@ -68,6 +69,6 @@ function capture14({rows,groups,op,year,rates,demand,validDeals,base,money,setti
  }
  if(mode===5){
    const tr=table.createTHead().insertRow()
-   for(const n of ['Total filtrado',...totals,sum(totals)])add(tr,'td',n,'skc14')
+   for(const n of ['Total filtrado',...totals.map((x,i)=>i<elapsed?'—':x),sum(totals)])add(tr,'td',n,'skc14')
  }
 }

@@ -12,3 +12,4 @@ $unit=$a+['intervalos'=>[['fin'=>'2026-01-15','motivo_fin'=>'Arrendado']]];
 $flow=App\Services\Withdrawal14::build([1=>[['2026-01-17','retirada','arriendo','1']]],[],[],[1=>$unit,2=>$unit],2026,'2026-12-30');
 $m=$flow['arriendo']['replacement']['Manga'];
 if($m['ambas']!==1||$m['comercial']!==1||$m['months'][0]!==2)throw new Exception('Salidas duplicadas');
+if($d['counts']['total']['Manga'][0]!==2||count($d['list14'])!==2||$d['list14'][1][1]!==['venta'])throw new Exception('Doble conteo de fichas mixtas');

@@ -405,7 +405,8 @@ final class AdvisorReviewController
             header('Cache-Control: private, no-store');
             header('Content-Type: application/json; charset=utf-8');
             ReportReadSteps::begin($area,true);
-            try{$base14=\App\Services\Territory14::read($year-1);}
+            $month14=(int)$r->query('evaluation14',0);
+            try{$base14=\App\Services\Territory14::read($month14?$year:$year-1,$month14);}
             catch(\Throwable){$base14=[];}
             ReportReadSteps::finish();
             echo json_encode($base14,JSON_INVALID_UTF8_SUBSTITUTE);

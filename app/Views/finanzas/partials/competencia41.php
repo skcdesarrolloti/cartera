@@ -1,4 +1,5 @@
 <style>
+#panel41.from14>:not(#modules47,#detail14,#scopeNote41){display:none!important}
 #competition-scope [hidden]{display:none!important}
 #competition-scope{white-space:normal;text-align:left;font-weight:400;line-height:1.45;overflow:auto}
 #competition-scope h2{margin:0}
@@ -88,6 +89,7 @@
 </span>
 <?php endforeach ?>
 </div>
+<div id="detail14" hidden></div>
 <div id="scopeNote41" hidden><span aria-live="polite"></span><button type="button">Cerrar ayuda</button></div>
 <div class="bar41" id="op41">
 <button type="button">Arriendos</button><button type="button">Ventas</button>

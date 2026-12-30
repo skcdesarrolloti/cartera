@@ -440,7 +440,82 @@
    return null
  }
  const district47=s=>norm(aliases.get(s)||s)
- document.addEventListener('DOMContentLoaded',()=>territorio14({firms,aliases,unresolved,norm}))
+ document.addEventListener('DOMContentLoaded',()=>territorio14({firms,aliases,unresolved,norm,openArea}))
+ function leave14(){
+   el('panel41').classList.remove('from14')
+   el('detail14').hidden=true
+ }
+ window.addEventListener('hashchange',()=>{if(location.hash!=='#competition-scope')leave14()})
+ function openArea({v,base,cut:source,op:operation}){
+   tab=2
+   op=operation==='venta'?1:0
+   map41=timeline41=audit42=opportunity42=profit42=false
+   const panel=el('detail14')
+   panel.replaceChildren()
+   el('panel41').classList.add('from14')
+   panel.hidden=false
+   const add=(p,t,s='')=>{const node=document.createElement(t);node.textContent=s;p.append(node);return node}
+   const matches=z=>district47(z)===v.k&&!unresolved.has(z)
+   const all=source.rows.filter(r=>firms[r[0]]&&matches(r[3])&&(operation==='total'||r[1].toLowerCase()===operation))
+   const external=references14(all,operation)
+   const dual=new Set(all.filter(r=>r[1]==='Venta').map(r=>JSON.stringify([r[0],r[2]])))
+   const both=new Set(all.filter(r=>r[1]==='Arriendo'&&dual.has(JSON.stringify([r[0],r[2]]))).map(r=>JSON.stringify([r[0],r[2]])))
+   const own=(base.list14||[]).filter(([z,lines])=>matches(z)&&(operation==='total'||lines.includes(operation))).map(([z,lines,code,kind,area,rent,sale,level])=>{
+     const rentView=operation==='arriendo'||operation==='total'&&lines.includes('arriendo')
+     const mixed=operation==='total'&&lines.length===2
+     return ['SKC',rentView?'Arriendo':'Venta',code,z,kind,'',rentView?rent:sale,area,{level,rotation:mixed?'Mixta · Venta '+(sale?money(sale):'por confirmar'):''}]
+   })
+   const list=[...external,...own]
+   const bar=add(panel,'div');bar.className='bar41'
+   const back=add(bar,'a','Volver a 1.4.3 · Liderazgo');back.href='#plan14';back.className='btn'
+   const view=add(bar,'button','Explorar en 4.2 solo competencia');view.type='button'
+   view.onclick=()=>{
+     leave14()
+     const index=cuts.findIndex(c=>c.date===source.date)
+     if(index>=0)cut.value=String(index)
+     type.value=firm.value=''
+     render()
+     const key=[...zone.options].find(x=>district47(x.value)===v.k)
+     if(!key)zone.add(new Option(v.z,v.z))
+     zone.value=key?.value||v.z
+     render()
+   }
+   add(panel,'h3','4.2 Inventario por barrio · '+v.z+' · '+(operation==='total'?'Consolidado':line()))
+   add(panel,'p','SuCasa '+date(base.end)+' · Competencia '+date(source.date)+' · '+list.length+' fichas observadas. Waze abre el punto publicado cuando existe, o busca el sector. Confirme la dirección y la disponibilidad antes de iniciar la ruta.')
+   const filters=add(panel,'div');filters.className='bar41'
+   const search=add(filters,'input');search.type='search';search.placeholder='Buscar tipo, código o firma';search.setAttribute('aria-label',search.placeholder)
+   const select=add(filters,'select');select.setAttribute('aria-label','Origen de las fichas')
+   select.add(new Option('Todas las fichas ('+list.length+')',''))
+   select.add(new Option('SuCasa ('+own.length+')','SKC'))
+   for(const [id,items] of [...group(external,0)].sort((a,b)=>b[1].length-a[1].length))select.add(new Option(firms[id]+' ('+items.length+')',String(id)))
+   const prev=add(filters,'button','Anterior'),next=add(filters,'button','Siguiente'),status=add(filters,'span')
+   prev.type=next.type='button'
+   const cards=add(panel,'div');cards.className='cards41'
+   let start=0
+   function draw(){
+     const items=list.filter(r=>(!select.value||select.value===String(r[0]))&&[r[2],r[4],firms[r[0]]||'SuCasa'].some(x=>norm(x).includes(norm(search.value))))
+     cards.replaceChildren()
+     for(const r of items.slice(start,start+8)){
+       const card=property41(r)
+       if(operation==='total'){
+         const mixed=both.has(JSON.stringify([r[0],r[2]]))
+         if(mixed){
+           const second=all.find(x=>x[0]===r[0]&&x[2]===r[2]&&x[1]!==r[1])
+           if(second)add(card,'p',second[1]+' · '+(second[6]?money(second[6]):'Precio por confirmar'))
+         }
+         card.prepend(text(r[1]))
+       }
+       cards.append(card)
+     }
+     prev.disabled=start===0;next.disabled=start+8>=items.length
+     status.textContent=items.length?(start+1)+'–'+Math.min(start+8,items.length)+' de '+items.length:'Sin coincidencias'
+   }
+   prev.onclick=()=>{start-=8;draw()};next.onclick=()=>{start+=8;draw()}
+   search.oninput=select.onchange=()=>{start=0;draw()}
+   draw()
+   location.hash='competition-scope'
+ }
+
  const level47=v=>String(v??'').match(/[1-6]/g)||[]
  const studioConflict47=r=>norm(r[4])==='apartamento'&&/aparta-?estudio/i.test(r[5]||'')
  function checks47(q,items,g){
@@ -1805,7 +1880,7 @@
  for(const f of fields47)f.oninput=render
  for(const id of ['op41','tabs41','modules47','tabs47']){
    nav41(id).forEach((b,i)=>b.onclick=()=>{
-     closeScope41()
+     leave14();closeScope41()
      if(id==='op41'){if(op!==i)reset47();op=i}
      else{
        audit42=id==='tabs41'&&i===3
