@@ -48,7 +48,7 @@ foreach([2026,2027] as $year){
                 require __DIR__.'/../app/Views/finanzas/partials/asesor_menu.php';
                 $reviewMenu=ob_get_clean();
                 unset($growthOnly,$reviewOnly);
-                if(!preg_match('~>Plan y seguimiento</a>\s*<a\s+href="#revision-mercadeo">Resultados y valoración</a>\s*</nav>~u',$reviewMenu)
+                if(!str_contains($reviewMenu,'href="#revision-mercadeo">1. Objetivos de Mercadeo</a>')||str_contains($reviewMenu,'>Resultados y valoraci�n</a>')
                     || !str_contains($reviewMenu,'name="focus" value="review"')
                     || !str_contains($reviewMenu,'year='.$year.'&amp;month='.$m.'&amp;advisor='.$id))
                     throw new Exception('Orden o filtros de la valoración de Mercadeo');

@@ -25,7 +25,7 @@ foreach([[2027,1,0],[2027,0,2],[2026,1,2]] as [$year,$m,$cut]){
     ob_start();
     require __DIR__.'/../app/Views/finanzas/partials/mercados_objetivos.php';
     $summary=ob_get_clean();
-    foreach(['Portales y canales digitales','Cupos de portales','Resultados, KPI y valoración','Publicidad de la empresa'] as $label)
+    foreach(['Portales y canales digitales','Cupos de portales','1.2 Origen de oportunidades','1.3 Portales y publicidad','1.4 Resultados de empresa','1.5 Valoración de Mercadeo','1.6 Indicadores por programa','Publicidad de la empresa'] as $label)
         if(!str_contains($summary,$label))throw new Exception('Falta en 1.1 · '.$label);
     if(!str_contains($summary,'Consolidado')||str_contains($summary,'Retoques al día')||str_contains($summary,'Conciliar llamadas'))throw new Exception('Solo presupuesto');
     $reviewOnly=true;

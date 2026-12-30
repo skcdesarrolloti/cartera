@@ -115,7 +115,7 @@ if($workArea==='month'){
         $tabs['Mercado y publicidad']=$to('markets').'&focus=portals#mercado-canales';
     $tabs['Acciones de Mercadeo']=(isset($previousTrend)?'':$to('markets').'&focus=demand&trend=1').'#acciones-mercadeo';
     $tabs['Plan y seguimiento']=$view==='marketing'&&$year===2027?'#plan':$markets.'#seguimiento';
-    if(!empty($reviewOnly))$tabs['Resultados y valoración']='#revision-mercadeo';
+    if(!empty($reviewOnly))$tabs['1. Objetivos de Mercadeo']='#revision-mercadeo';
 }else{
     $super=$view==='weekly'?$to('supervision'):'';
     $tabs['Equipo comercial']=$super.($sales?'#resumen':'#equipo');
@@ -217,7 +217,8 @@ main>.advisor-menu{overflow:visible}
      portales:'mercado-canales',cupos:'mercado-canales',necesidades:'seguimiento',acuerdos:'seguimiento',solicitudes:'seguimiento'
    });
    if(document.getElementById('relacionamiento')&&key==='mercado-canales')aliases[key]='relacionamiento';
-   const mapped=aliases[key]||key;
+   const goalRoot=document.getElementById(key)?.closest('.market-goals');
+   const mapped=goalRoot?.id||aliases[key]||key;
    if(key==='acciones322'&&document.getElementById('acciones315'))document.getElementById('acciones315').open=true;
    if(['kpi316','kpi322'].includes(key)&&document.getElementById('kpi313'))document.getElementById('kpi313').open=true;
    if(['kpi454','kpi-descartes'].includes(key)&&document.getElementById(key))document.getElementById(key).open=true;
@@ -334,6 +335,7 @@ main>.advisor-menu{overflow:visible}
      return;
    }
    const active=sub.querySelector('[aria-current]');
+   if(document.getElementById(location.hash.slice(1))?.closest('.market-goals')){form.action=location.pathname+location.hash;return}
    if(active&&!active.hasAttribute('data-route'))form.action=location.pathname+active.hash;
  });
  const changed=()=>year.value!=='<?= $year ?>'||fields.advisor.value!=='<?= $selectedAdvisor ?>'||fields.periodo.value!=='<?= $period ?>'||(fields.week?.value||'')!=='<?= $weekKey??'' ?>';

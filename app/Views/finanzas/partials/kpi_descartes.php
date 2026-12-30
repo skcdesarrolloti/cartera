@@ -5,7 +5,7 @@ $dcYear=max(2027,(int)$year);
 $dcMonth=$m?sprintf('%04d-%02d',$year,$m):min($dcNow,sprintf('%04d-12',$year));
 ?>
 <details id="kpi-descartes" style="scroll-margin-top:var(--bar-height,180px);padding:12px;border:1px solid #d6e4ee;border-radius:8px;margin:14px 0">
-<summary style="cursor:pointer;font-weight:600">1.1 · Control de descartes en Llamadas · KPI de Consultores y Mercadeo</summary>
+<summary style="cursor:pointer;font-weight:600"><?= !empty($reviewOnly)?'1.7 · ':'' ?>Control de descartes en Llamadas · KPI de Consultores y Mercadeo</summary>
 <p>Metas mensuales del equipo. Cada operación tiene su propio límite de descarte y cuatro controles de seguimiento. Los cambios se comparten entre ambas áreas y Evaluación de portales. No afectan las compensaciones.</p>
 <div style="display:flex;gap:10px;flex-wrap:wrap">
 <label>Operación del control<br><select data-op><?php foreach(['arriendo'=>'Arriendos','venta'=>'Ventas'] as $dcOp=>$dcName): ?><option value="<?= $dcOp ?>" <?= $dcOp===$line?'selected':'' ?>><?= $dcName ?></option><?php endforeach ?></select></label>

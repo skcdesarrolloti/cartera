@@ -48,7 +48,7 @@ if(!empty($salesScenario))$query['scenario']=$salesScenario;
 <?php endforeach ?>
 </nav>
 <div data-report-market="objetivos"></div>
-<div data-report-market="origenes"></div>
+
 <details><summary>¿Qué cuenta como oportunidad calificada?</summary>
 <p>Contacto válido, intención confirmada, operación y siguiente gestión. Para propietarios, verificar autorización y propiedad identificable. Para arrendatarios y compradores, registrar zona o flexibilidad, presupuesto y plazo. Una nueva llamada sobre la misma necesidad no crea otra oportunidad.</p>
 <p>El primer medio comprobable recibe el origen. Quien la atiende puede ser diferente de quien la generó. Las proyecciones comerciales se mantienen separadas de las metas aprobadas por versión.</p></details>
@@ -62,10 +62,6 @@ if(!empty($salesScenario))$query['scenario']=$salesScenario;
 <?php foreach(array_diff_key(SalesReview::EXTERNAL,$salesTargets) as $allyName):?> · <?= $h($allyName) ?> (sin presupuesto en pesos)<?php endforeach ?></p>
 <?php endif ?>
 <?php endif ?>
-<nav aria-label="Detalle de metas" style="gap:18px;margin-bottom:14px">
-<a href="#presupuesto-portales">Portales, cupos y publicidad ↓</a>
-<a href="?view=markets&amp;focus=review&amp;scope=<?= $h($scope) ?>&amp;year=<?= $year ?>&amp;periodo=<?= $m ?>#revision-mercadeo">Resultados, KPI y valoración →</a>
-</nav>
 <div class="scroll"><table class="growth-board" aria-label="Presupuesto comercial">
 <thead><tr><th>Indicador</th>
 <?php if($scope!=='venta'):?><th>Arriendos</th><?php endif ?>

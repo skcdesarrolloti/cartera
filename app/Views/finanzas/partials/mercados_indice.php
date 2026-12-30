@@ -1,0 +1,49 @@
+<?php
+$goalIndex=[
+ 'objetivos-mercadeo'=>'1.1 Crecimiento y metas',
+ 'origen-metas'=>'1.2 Origen de oportunidades',
+ 'presupuesto-portales'=>'1.3 Portales y publicidad',
+ 'revision-mercadeo'=>'1.4 Resultados de empresa',
+ 'gestion-metas'=>'1.5 Valoración de Mercadeo',
+ 'programas-metas'=>'1.6 Indicadores por programa',
+];
+if(!empty($mayUpdate)&&empty($personalLine))$goalIndex['kpi-descartes']='1.7 Control de descartes';
+?>
+<style>
+.market-goals [data-goal-panel][hidden],.market-goals [data-origin-group][hidden]{display:none!important}
+.market-goals .goal-nav{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 15px}
+.market-goals .goal-nav :is(a,button){background:#edf4f8;color:#163c5a;font:inherit;font-weight:600;border:0;border-radius:7px;padding:10px 12px;text-decoration:none;cursor:pointer}
+.market-goals .goal-nav :is(a,button):hover{box-shadow:inset 0 0 0 1px #008479}
+.market-goals .goal-nav :is([aria-current],[aria-pressed=true]){background:#006d65;color:white}
+.market-goals [data-goal-panel]{scroll-margin-top:var(--bar-height,180px)}
+</style>
+<nav class="goal-nav" aria-label="Temas de Objetivos de Mercadeo">
+<?php foreach($goalIndex as $goalPos=>$goalTextNav):
+$goalReview=array_search($goalPos,array_keys($goalIndex),true)>=3;
+$goalQuery=['view'=>'markets','focus'=>$goalReview?'review':'growth','year'=>$year,'month'=>$m,'scope'=>$budgetScope??'total','line'=>$line,'advisor'=>$selectedAdvisor??0];
+if(!empty($salesScenario))$goalQuery['scenario']=$salesScenario;
+$goalHref=($goalReview===!empty($reviewOnly)?'':'?'.http_build_query($goalQuery)).'#'.$goalPos;
+?>
+<a data-goal-link="<?= $goalPos ?>" href="<?= $h($goalHref) ?>"><?= $goalTextNav ?></a>
+<?php endforeach ?>
+</nav>
+<script>
+(()=>{
+ const section=document.currentScript.closest('.market-goals');
+ function selectGoal(){
+  const key=location.hash.slice(1),target=document.getElementById(key);
+  const selected=target?.closest('[data-goal-panel]')?.dataset.goalPanel||section.id;
+  section.querySelectorAll('[data-goal-panel]').forEach(p=>p.hidden=p.dataset.goalPanel!==selected);
+  section.querySelectorAll('[data-goal-link]').forEach(a=>{
+   if(a.dataset.goalLink===selected)a.setAttribute('aria-current','location');
+   else a.removeAttribute('aria-current');
+  });
+  if(selected==='kpi-descartes')target.open=true;
+  if(target&&section.contains(target)&&section.querySelector('[aria-current][data-goal-link]')?.dataset.goalLink===key){
+   requestAnimationFrame(()=>section.scrollIntoView());
+  }
+ }
+ document.addEventListener('DOMContentLoaded',selectGoal);
+ window.addEventListener('hashchange',selectGoal);
+})();
+</script>

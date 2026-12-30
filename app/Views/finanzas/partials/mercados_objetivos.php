@@ -21,7 +21,10 @@ $fmtGoal=static fn($n)=>$n===null?'—':number_format($n,0,',','.');
 .market-goals ul{line-height:1.55;padding-left:20px;margin:8px 0 0}
 .market-goals .growth-board td{vertical-align:middle}
 </style>
-<?php if(empty($reviewOnly)):
+<?php require __DIR__.'/mercados_indice.php'; ?>
+<?php if(empty($reviewOnly)): ?>
+<div data-goal-panel="objetivos-mercadeo">
+<?php
     require __DIR__.'/mercados_matriz.php';
     if($year===2027&&($budgetScope??'total')!=='venta'&&!empty($team)){
         $demandPlan=\App\Services\MarketDemandPlan::rental2027($team);
@@ -33,15 +36,26 @@ $fmtGoal=static fn($n)=>$n===null?'—':number_format($n,0,',','.');
             require __DIR__.'/mercados_ayudas_demanda.php';
         }
     }
-    require __DIR__.'/mercados_presupuesto_portales.php';
+
     if(($budgetScope??'total')==='venta')require __DIR__.'/mercados_metas_ventas.php';
-    echo '</section>';
+    ?>
+</div>
+<div data-goal-panel="origen-metas" id="origen-metas" hidden>
+<h2>1.2 Origen de oportunidades · <?= $h($goalPeriod) ?></h2>
+<p>Seleccione un público para comparar qué medios generaron contactos y cuántos casos llegaron a captación, entrega o venta.</p>
+<div data-report-market="origenes">Consultando los orígenes del período…</div>
+</div>
+<div data-goal-panel="presupuesto-portales" hidden>
+<?php require __DIR__.'/mercados_presupuesto_portales.php'; ?>
+</div></section>
+<?php
     return;
 endif ?>
-<a href="?view=markets&amp;year=<?= $year ?>&amp;periodo=<?= $m ?>#seguimiento">← Volver a Plan y seguimiento</a>
-<a style="margin-left:16px" href="?view=markets&amp;focus=growth&amp;scope=<?= $h($budgetScope??'total') ?>&amp;year=<?= $year ?>&amp;periodo=<?= $m ?>#objetivos-mercadeo">Volver al presupuesto 1.1</a>
-<h2>Resultados y valoración de Mercadeo</h2>
+<div data-goal-panel="kpi-descartes" hidden>
 <?php if(!empty($mayUpdate)&&empty($personalLine))require __DIR__.'/kpi_descartes.php'; ?>
+</div>
+<div data-goal-panel="programas-metas" id="programas-metas" hidden>
+<h2>1.6 Indicadores por programa · <?= $h($goalPeriod) ?></h2>
 <?php if($year===2027): ?>
 <details id="kpi-club" style="scroll-margin-top:var(--bar-height,180px)">
 <summary>Club PPH · Actualización de 221 fichas · Cuatro indicadores del área</summary>
@@ -89,6 +103,9 @@ if(isset($db,$area)&&$year>=2027){
 ?>
 <p>Gestión y plazo sobre las alertas abiertas. Respuestas y acuerdos sobre los casos contactados. Validaciones sobre los casos con preaviso o vencimiento. El registro de soporte es manual.</p>
 <a href="?view=markets&amp;focus=promotion&amp;year=<?= $year ?>&amp;month=<?= $m ?>&amp;line=<?= $line ?>">Abrir revisión diaria</a></details>
+</div>
+<div data-goal-panel="gestion-metas" id="gestion-metas" hidden>
+<h2>1.5 Valoración de Mercadeo</h2>
 <small>ARRENDAMIENTOS · <?= $h($goalPeriod) ?></small>
 <?php
 $board=\App\Services\MarketGrowth::dashboard($growth,$owners??[],$ownerActual??[],$model??[],$actualChannels??[],$m,$cut);
@@ -150,6 +167,9 @@ $gap=$kpi['status']===''?max(0,$kpi['target']-$kpi['actual']):null;
 <li>Para evaluar los dos indicadores de 15 puntos, vincular la oportunidad y la primera publicación a la campaña o solicitud de Mercadeo.</li>
 </ul></div>
 <?php endif ?>
+</div>
+<div data-goal-panel="revision-mercadeo">
+<h2>1.4 Resultados de empresa · <?= $h($goalPeriod) ?></h2>
 <h3>Portales y canales digitales · <?= $h($goalPeriod) ?></h3>
 <small>Apoyo a Comercial · Sin puntos adicionales. Las tareas se agrupan por medio registrado. Un estudio o una entrega puede ocurrir después del mes de la tarea.</small>
 <?php
@@ -168,7 +188,7 @@ $channelTotal=static function($series,$end)use($m){
 <?php endforeach ?>
 </tbody></table></div>
 <?php require __DIR__.'/mercados_capacidad.php'; ?>
-<h3>Resultados de empresa · <?= $h($goalPeriod) ?></h3>
+<h3>Cumplimiento de metas · <?= $h($goalPeriod) ?></h3>
 <p>Los resultados compartidos dan contexto a la gestión. Las proyecciones de canales no son cuotas individuales.</p>
 <?php if(empty($growth['rows'])):?><p class="warn">Presupuesto no disponible. Reintenta la consulta antes de fijar prioridades.</p><?php endif ?>
 <div class="scroll"><table class="growth-board">
@@ -214,4 +234,4 @@ $state= !isset($item['target'])?(in_array($item['label'],['Oportunidades calific
 <?php endif ?>
 <p><b>Fuente.</b> Reportes Gerenciales · presupuesto, ejecución mensual, oportunidades y corte de avisos y tickets. En desocupaciones se indica el exceso sobre el máximo permitido.</p>
 </details>
-</section>
+</div></section>

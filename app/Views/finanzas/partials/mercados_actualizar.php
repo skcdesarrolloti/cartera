@@ -228,11 +228,23 @@ document.addEventListener('DOMContentLoaded',()=>{
      add(box,'p','Un cambio pendiente mantiene la última cifra aprobada. El presupuesto cargado se consulta por separado.')
    }
    if(k==='origenes'){
+     box.open=true
+     const menu=add(box,'div');menu.className='goal-nav'
+     const groups=[]
      for(const [key,v] of Object.entries(all)){
-       add(box,'h4',key==='Captacion'?'Propietarios · incluye recaptaciones':key)
-       add(box,'p',n(v.total.casos)+' casos · '+n(v.total.con_origen)+' con origen · '+n(v.total.por_primer_contacto)+' por primer contacto')
-       table(box,['Origen','Casos',key==='Captacion'?'Captaciones':key==='Venta'?'Ventas':'Entregas'],v.rows)
+       const button=add(menu,'button',key==='Captacion'?'Propietarios':key==='Venta'?'Ventas':key==='Arriendo'?'Arriendos':key)
+       button.type='button'
+       const panel=add(box,'div');panel.dataset.originGroup=key
+       groups.push({button,panel})
+       button.onclick=()=>groups.forEach(g=>{
+         g.panel.hidden=g.panel!==panel
+         g.button.setAttribute('aria-pressed',String(g.panel===panel))
+       })
+       add(panel,'h4',key==='Captacion'?'Propietarios · incluye recaptaciones':key)
+       add(panel,'p',n(v.total.casos)+' casos · '+n(v.total.con_origen)+' con origen · '+n(v.total.por_primer_contacto)+' por primer contacto')
+       table(panel,['Origen','Casos',key==='Captacion'?'Captaciones':key==='Venta'?'Ventas':'Entregas'],v.rows)
      }
+     groups[0]?.button.click()
      add(box,'small','Son casos por origen. Para adjudicar un negocio a una campaña hace falta el vínculo comprobado.')
    }
    if(k==='fichas'){
