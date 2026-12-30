@@ -1,5 +1,5 @@
 <details id="returns14"><summary>Historial de retiros y regresos · Base para <?= (int)$year ?></summary>
-<p>Se revisan los dos años previos al año de planificación, independientemente del mes seleccionado. Cada referencia cuenta una vez por año de retiro y línea. Solo se cuenta el primer regreso publicado en fecha posterior. Una reactivación del mismo ciclo no acredita recaptación.</p>
+<p>Se revisan los dos años previos al año de planificación, independientemente del mes seleccionado. Se toma el primer retiro de cada referencia por año y línea. Las fichas mixtas cuentan en ambas líneas y una vez en el total. Si falta la modalidad histórica se utiliza la actual como aproximación. Solo se cuenta el primer regreso publicado en fecha posterior. Se exige fecha posterior y anterior al siguiente retiro. Un ciclo distinto requiere validar autorización. Para comparar años, la tasa a 90 días incluye solo retiros con 90 días completos de observación.</p>
 <button class="btn" type="button">Consultar historial de retiros</button>
 <p role="status"></p>
 <div class="scroll"></div>
@@ -24,20 +24,22 @@
      msg.textContent='Corte '+d.end+' · El guion indica evidencia insuficiente. Los negocios se cruzan por referencia, línea y fecha posterior al regreso. En venta solo cuentan cierres propios confirmados.'
      const table=document.createElement('table');table.className='growth-board'
      const head=table.createTHead().insertRow(), body=table.createTBody()
-     for(const text of ['Retiros','Línea','Inmuebles retirados','Regresaron','Mediana en días','Ciclo distinto','Negocios vinculados']){
+     for(const text of ['Retiros','Línea','Inmuebles retirados','Regresaron','Mediana en días','Ciclo distinto','Negocios vinculados','Promedio en días','Regreso a 90 días / base']){
        const th=document.createElement('th');th.textContent=text;head.append(th)
      }
      box.append(table)
      const summary=obj=>Object.entries(obj).map(([label,n])=>label+' '+n).join(', ')||'sin registros'
      for(const [y,a] of Object.entries(d.audit)){
-       for(const op of ['arriendo','venta']){
-         const row=body.insertRow(),values=d.rows[y]?.[op]||Array(5).fill(null)
-         if(!values[1])values.fill(null,1)
-         if(!a.linked[op])values[4]=null
+       for(const op of ['arriendo','venta','total']){
+         const row=body.insertRow(),values=d.rows[y]?.[op]||Array(8).fill(null)
+                  const base=values.pop(),quick=values.pop()
+         if(!values[1])values.fill(null,2)
+         values.push(base?quick+' / '+base+' · '+(100*quick/base).toFixed(1)+' %':'—')
+         if(op==='venta'&&!Object.values(d.audit).some(v=>v.linked.venta))values[4]='Sin confirmar'
          for(const item of [y,op,...values])row.insertCell().textContent=item??'—'
        }
        const p=document.createElement('p')
-       p.textContent=y+' · Eventos de origen · '+summary(a.events)+' · Operaciones · '+summary(a.lines)+' · Cierres con referencia · '+summary(a.linked)+' · Eventos sin referencia o ciclo '+(a.missing||0)
+       p.textContent=y+' · Eventos de origen · '+summary(a.events)+' · Modalidad de retiro · '+summary(a.modes||{})+' · Retiros clasificados con ficha actual '+(a.proxy||0)+' · Cierres con referencia · '+summary(a.linked)+' · Eventos sin referencia o ciclo '+(a.missing||0)
        box.append(p)
      }
    }catch{msg.textContent='Historial incompleto. Vuelva a consultar antes de definir las metas.'}

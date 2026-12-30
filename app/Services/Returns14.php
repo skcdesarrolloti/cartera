@@ -24,6 +24,13 @@ final class Returns14
                 $a['events'][$kind]=($a['events'][$kind]??0)+1;
                 $a['lines'][$op?:'Sin línea']=($a['lines'][$op?:'Sin línea']??0)+1;
                 if(!$ref||!$cycle){$a['missing']=($a['missing']??0)+1;continue;}
+                $historical=DistrictCoverage::key($e['al_evento']['modalidad']??$e['al_evento']['operacion']??'');
+                $op=$op?:$historical;
+                if(!$op){
+                    $op=DistrictCoverage::key($e['actual']['modalidad']??'');
+                    if($kind==='retirada')$a['proxy']=($a['proxy']??0)+1;
+                }
+                if($kind==='retirada')$a['modes'][$op?:'Sin identificar']=($a['modes'][$op?:'Sin identificar']??0)+1;
                 $events[$ref][]=[$d,$kind,$op,(string)$cycle];
             }
             $source=AdvisorReview::readSeries(['closed'=>['route'=>'reportes/negocios/cerrados','year'=>$y,'month_from'=>1,'month_to'=>(int)substr($until,5,2),'incluir_negocios'=>1]]);
@@ -49,35 +56,37 @@ final class Returns14
     public static function count(array $events,array $deals,string $end):array
     {
         $groups=[];
+        $cutoff=(new \DateTimeImmutable($end))->modify('-90 days')->format('Y-m-d');
         foreach($events as $ref=>$list){
             $void=[];
             foreach($list as [$date,$kind,$op,$cycle])if($kind==='anulada')$void[$cycle]=true;
             usort($list,static fn($a,$b)=>strcmp($a[0],$b[0]));
-            foreach(['arriendo','venta'] as $line){
+            foreach(['arriendo','venta','total'] as $line){
                 $withdrawals=$publications=[];
                 foreach($list as [$date,$kind,$op,$cycle]){
-                    if(isset($void[$cycle])||!in_array($op,[$line,'mixta','arriendo/venta'],true))continue;
+                    if(isset($void[$cycle])||($line!=='total'&&!in_array($op,[$line,'mixta','arriendo/venta','arriendo o venta','mixto'],true)))continue;
                     if($kind==='retirada')$withdrawals[$date]=$cycle;
                     if(in_array($kind,['publicada','reactivada'],true))$publications[$date]=$cycle;
                 }
-                foreach($withdrawals as $day=>$old){
+                $days=array_keys($withdrawals);
+                foreach($days as $idx=>$day){
                     $y=substr($day,0,4);
-                    $g=&$groups[$y][$line][$ref];
-                    $g??=['start'=>$day];
-                    if(isset($g['back']))continue;
+                    if(isset($groups[$y][$line][$ref]))continue;
+                    $g=['start'=>$day];
                     foreach($publications as $back=>$new){
-                        if($back<=$day)continue;
-                        $g['back']=$back;
-                        $g['days']=(int)(new \DateTimeImmutable($day))->diff(new \DateTimeImmutable($back))->days;
-                        $g['new']=$old!==$new;
-                        foreach($deals[$ref][$line]??[] as $close){
-                            if($close<$back||$close>$end)continue;
-                            foreach($withdrawals as $again=>$ignore)if($again>$back&&$again<$close)continue 2;
+                        if($back<=$day||$back>$end)continue;
+                        if(isset($days[$idx+1])&&$days[$idx+1]<=$back)break;
+                        $g['days']=(new \DateTimeImmutable($day))->diff(new \DateTimeImmutable($back))->days;
+                        $g['new']=$withdrawals[$day]!==$new;
+                        $closes=$line==='total'?array_merge($deals[$ref]['arriendo']??[],$deals[$ref]['venta']??[]):($deals[$ref][$line]??[]);
+                        foreach($closes as $close){
+                            if($close<=$back||$close>$end||$close>($days[$idx+1]??$end))continue;
                             $g['closed']=1;
                             break;
                         }
                         break;
                     }
+                    $groups[$y][$line][$ref]=$g;
                 }
             }
         }
@@ -88,7 +97,10 @@ final class Returns14
             $n=count($delays);
             $middle=intdiv($n,2);
             $median=$n?($delays[$middle]+$delays[intdiv($n-1,2)])/2:null;
-            $rows[$y][$line]=[count($refs),$n,$median,array_sum(array_column($refs,'new')),array_sum(array_column($refs,'closed'))];
+            $eligible=array_filter($refs,static fn($r)=>$r['start']<=$cutoff);
+            $quick=count(array_filter($eligible,static fn($r)=>($r['days']??999)<=90));
+            $rows[$y][$line]=[count($refs),$n,$median,array_sum(array_column($refs,'new')),array_sum(array_column($refs,'closed')),
+                $n?round(array_sum($delays)/$n,1):null,$quick,count($eligible)];
         }
         return compact('rows');
     }
