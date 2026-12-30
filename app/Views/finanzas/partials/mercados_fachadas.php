@@ -32,6 +32,7 @@ if($fa['live'])foreach($fa['rows'] as $fr)if($fr['ads'])$faCounts[$fr['name']]=$
 <p>El aviso en fachada permite que quien pasa por un inmueble contacte a SKC. El recorrido agrupa barrios para instalar y retocar avisos. Aquí Mercadeo puede detectar sectores sin presencia, revisar retrasos y contrastar el interés registrado con los cierres.</p>
 <div class="cards" id="faTotals"></div>
 <?php if(!empty($fa['journey'])): ?>
+<?php if(!empty($fa['review']))require __DIR__.'/fachadas_revision.php'; ?>
 <details><summary>De la solicitud al negocio · Qué pidieron, qué ofrecimos y cómo terminó</summary>
 <p>Una búsqueda por el medio de su última tarea. Las visitas y cotizaciones suman registros de todas sus tareas. Las fichas pueden repetirse. Si hay conteos incompletos, los eventos son mínimos observados. Cada barrio ofrecido cuenta una vez por búsqueda y puede haber varias alternativas.</p>
 <p>Directo corresponde al registro del cliente, nota a texto interpretado y anuncio a la ficha consultada. El precio del anuncio no reemplaza al presupuesto. El cierre puede corresponder a otro inmueble. La presencia de demanda no autoriza una instalación.</p>
@@ -95,7 +96,7 @@ uasort($items,static fn($a,$b)=>$b['Búsquedas']<=>$a['Búsquedas']); ?>
 <script>
 (()=>{
  const root=document.getElementById('facades'), panels=[...root.querySelectorAll('[data-fa]')], buttons=[...root.querySelectorAll('nav button')]
- const d=<?= json_encode($fa,JSON_HEX_TAG|JSON_HEX_AMP|JSON_INVALID_UTF8_SUBSTITUTE) ?>, labels={ads:'Avisos',new:'Nuevos por colocar',late:'Vencidos',calls:'Llamadas',search:'Búsquedas',won:'Con cierre'}
+ const d=<?= json_encode(array_diff_key($fa,['review'=>1,'journey'=>1]),JSON_HEX_TAG|JSON_HEX_AMP|JSON_INVALID_UTF8_SUBSTITUTE) ?>, labels={ads:'Avisos',new:'Nuevos por colocar',late:'Vencidos',calls:'Llamadas',search:'Búsquedas',won:'Con cierre'}
  const norm=x=>String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
  function el(p,t,x){const a=document.createElement(t);if(x!=null)a.textContent=x;p.append(a);return a}
  function table(i,head,body){

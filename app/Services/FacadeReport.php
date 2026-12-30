@@ -20,7 +20,26 @@ final class FacadeReport
                 $ads=AdvisorReview::readSeries(MarketRefresh::queries('fachadas',$year,$month,$today,true))['fachadas']['data']??[];
             }catch(\Throwable){}
         }
-        return ['journey'=>$demand!==null?($profile['search']['facadeJourney']??[]):[]]+self::build($year,$month,$sales,$today,$cut,$ads,$demand);
+        $journey=$demand!==null?($profile['search']['facadeJourney']??[]):[];
+        $review=$journey['_review']??[];
+        unset($journey['_review']);
+        if($review){
+            $staff=[];
+            try{
+                $list=AdvisorReview::readSeries(['staff'=>['route'=>'funcionarios/list','include_inactive'=>1]]);
+                foreach($list['staff']['funcionarios']??[] as $person){
+                    if(!empty($person['id_empleado']))$staff[$person['id_empleado']]=$person;
+                }
+            }catch(\Throwable){}
+            foreach($review as &$case){
+                $person=$staff[$case['staff']]??[];
+                $case['active']=match(mb_strtolower(trim((string)($person['activo']??'')))){
+                    'si','sí','1'=>'Activo','no','0'=>'Inactivo',default=>'Verificar'};
+                $case['name']=trim($person['nombre']??'')?:($case['name']?:'Sin asignar');
+            }
+            unset($case);
+        }
+        return compact('journey','review')+self::build($year,$month,$sales,$today,$cut,$ads,$demand);
     }
 
     /** Una sola fila por búsqueda. Los eventos se suman por tarea, no son inmuebles únicos. */
@@ -48,6 +67,29 @@ final class FacadeReport
         $v=$counts['visitas']>0;
         $step=$q?($v?'Cotización y visita':'Cotización sin visita registrada'):($v?'Visita sin cotización registrada':'Sin cotización ni visita registradas');
         if((!$q&&isset($missing['cotizaciones']))||(!$v&&isset($missing['visitas'])))$step='Actividad por verificar';
+        $resolution=$row['resultado_busqueda']??[];
+        $later=$state==='later'&&!$won;
+        $noVisit=!$v&&!isset($missing['visitas']);
+        if($later||($noVisit&&($q||!isset($missing['cotizaciones'])))){
+            $next=$resolution['proxima_gestion']??null;
+            $date=is_string($next)?substr($next,0,10):'';
+            $denied=false;
+            foreach($chain as $task)if(($task['resultado_busqueda']['recuperable']??null)===false)$denied=true;
+            $action=match(true){
+                $won||$state==='won'=>'Conciliar cierre',
+                $denied=>'No contactar',
+                $cause==='desistimiento'&&$source!=='Inferida'=>'Respetar desistimiento',
+                ($resolution['recuperable']??null)!==true=>'Validar permiso y vigencia',
+                $later=>'Retoma acordada por validar',
+                ($resolution['estado']??'')==='abierta'=>'Revisar abierta',
+                default=>'Revisar posible recuperación',
+            };
+            $groups['_review'][]=['id'=>(string)$row['id_busqueda'],'staff'=>(int)($row['responsable']['id_empleado']??0),
+                'name'=>trim($row['responsable']['nombre']??''),'area'=>$district,'type'=>$type,'q'=>$q&&$noVisit,
+                'none'=>!$q&&$noVisit&&!isset($missing['cotizaciones']),'later'=>$later,'won'=>$won,
+                'date'=>preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/D',$date)?$date:'—',
+                'result'=>$label,'action'=>$action,'quotes'=>$counts['cotizaciones'],'visits'=>$counts['visitas']];
+        }
         $dims=['Total'=>'Todas las búsquedas','Actividad'=>$step,'Resultado'=>$label,'Tipo'=>$type,'Presupuesto'=>$band,'Barrio solicitado o inferido'=>$district,
             'Origen del tipo'=>$origin['type'],'Origen del presupuesto'=>$origin['price'],'Primer contacto'=>$first===''?'Sin dato':($first==='aviso'?'Aviso':'Otro medio')];
         $common=['Búsquedas'=>1,'Con cotización'=>(int)$q,'Con visita'=>(int)$v,'Con negocio'=>(int)$won,
