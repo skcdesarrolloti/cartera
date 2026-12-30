@@ -15,6 +15,7 @@ final class MarketSalesTargets
         }
         $plans=self::plans($budgets,$year);
         if(!$plans)return [];
+        $quota=self::rentalQuota($budgets,$year);
         $queries=[];
         if($cut){
             foreach(['sale'=>'Valores de negocios','stock'=>'Captaciones'] as $key=>$type)
@@ -28,6 +29,10 @@ final class MarketSalesTargets
         foreach(array_keys($plans) as $id)$references[$id]=self::reference($history,$id,$cut);
         $references=self::allianceReferences($references);
         foreach($plans as $id=>&$plan){
+            foreach($plan['budget'] as $n=>$amount){
+                if($amount>0&&!isset(SalesReview::EXTERNAL[$id])&&isset($quota[$n]['value']))
+                    $plan['quota'][$n]=$quota[$n]['value'];
+            }
             $ref=$references[$id];
             $edit=$params[$id]??[];
             $number=static fn($v,$default,$max,$min=0)=>is_numeric($v)&&$v>=$min&&$v<=$max?(float)$v:$default;
@@ -95,10 +100,29 @@ final class MarketSalesTargets
         return array_filter($plans,static fn($p)=>array_sum($p['budget'])>0);
     }
 
+    public static function rentalQuota(array $data,int $year):array
+    {
+        if($year<2027)return [];
+        $groups=$out=[];
+        foreach($data as $r){
+            if((int)($r['year']??0)!==$year||(int)($r['id_area']??0)!==1||(int)$r['id_tipo']!==5||$r['tipo_valor']!=='cantidad')continue;
+            $n=(int)$r['month'];
+            $id=(int)$r['id_empleado'];
+            $v=$r['cantidad']??$r['value']??null;
+            if($n<1||$n>12||$id<=0||!is_numeric($v)||$v<=0)continue;
+            if(isset($groups[$n][$id]))throw new \RuntimeException('Cuota duplicada');
+            $groups[$n][$id]=(float)$v;
+        }
+        foreach($groups as $n=>$values){
+            $out[$n]=['people'=>count($values),'value'=>count(array_unique($values))===1?reset($values):null];
+        }
+        return $out;
+    }
+
     public static function totals(array $plans,int $month):array
     {
         $totals=[];
-        foreach(['budget','sales','marketing','captures','pre','captureGoal','closeGoal','owners','attributed','offers','digitalOffers'] as $key){
+        foreach(['budget','sales','marketing','captures','pre','captureGoal','captureReference','closeGoal','owners','attributed','offers','digitalOffers'] as $key){
             $values=[];
             foreach($plans as $plan){
                 foreach($plan['rows'] as $n=>$row){
@@ -197,7 +221,8 @@ final class MarketSalesTargets
                 $row['captures']=$net-$captures;
                 $captures=$net;
             }
-            $goalCaptures=$p['captureGoal'][$m]??$row['captures'];
+            $row['captureReference']=$p['captureGoal'][$m]??$p['quota'][$m]??null;
+            $goalCaptures=$row['captureReference']??$row['captures'];
             $goalSales=$p['closeGoal'][$m]??$row['sales'];
             $captureBase+=$goalCaptures??0;
             $salesBase+=$goalSales??0;

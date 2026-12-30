@@ -22,7 +22,7 @@ $split=\App\Services\MarketAdSplit::build($channelAds??[],$model??[],$salesTarge
 $allocation=$split['periods'][$m]??[];
 $matrix=[
     ['Precaptaciones',$goalText($rentPlan[3]['target']??null),$goalText($totals['pre']),$sumGoal($rentPlan[3]['target']??null,$totals['pre'],'Presupuesto')],
-    ['Captaciones',$goalText($rentPlan[5]['target']??null),$budgetOrPilot('captureGoal','captures'),$sumGoal($rentPlan[5]['target']??null,$totals['captureGoal']??$totals['captures'],isset($totals['captureGoal'])?'Presupuesto':'Incluye estimación')],
+    ['Captaciones',$goalText($rentPlan[5]['target']??null),!isset($totals['captureGoal'])&&isset($totals['captureReference'])?$goalText($totals['captureReference'],'Cuota homologada'):$budgetOrPilot('captureGoal','captures'),$sumGoal($rentPlan[5]['target']??null,$totals['captureGoal']??$totals['captureReference']??$totals['captures'],isset($totals['captureGoal'])?'Presupuesto':(isset($totals['captureReference'])?'Incluye cuota homologada':'Incluye estimación'))],
     ['Oportunidades de propietarios de Mercadeo',$goalText($proposal['qualified']??null,'Propuesta · calificadas'),$goalText($totals['owners'],'Propuesta · calificadas'),$sumGoal($proposal['qualified']??null,$totals['owners'],'Propuesta')],
     ['Captaciones originadas por Mercadeo',$goalText($proposal['captures']??null,'Propuesta · incluidas en el total'),$goalText($totals['attributed'],'Propuesta · incluidas en el total'),$sumGoal($proposal['captures']??null,$totals['attributed'],'Propuesta')],
     ['Oportunidades digitales de clientes',$goalText($digital,'Proyección · arrendatarios'),$goalText($totals['marketing'],'Estimación · compradores'),$sumGoal($digital,$totals['marketing'],'Proyección')],

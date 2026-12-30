@@ -18,6 +18,7 @@ $total14=static function($key,$field,$end)use($monthly14){
 <?php else: ?>
 <p><?= $limit14?'Acumulado de enero a '.mb_strtolower($months[$limit14]).'.':'Aún no hay meses cerrados.' ?> Cada celda muestra <b>presupuesto / ejecución</b>. El porcentaje compara la ejecución con el presupuesto y la brecha indica cuánto falta o sobra.</p>
 <small>El guion indica dato pendiente. Los meses abiertos conservan su presupuesto y quedan fuera del cumplimiento. Los totales requieren todos los meses del período.</small>
+<?php if($year>=2027)require __DIR__.'/mercados_referencias14.php'; ?>
 <?php foreach(['Arriendos'=>[3,5,7,9],'Ventas'=>[19,21,23,25,26]] as $line14=>$keys14): ?>
 <h3><?= $line14 ?></h3>
 <div class="scroll"><table class="growth-board"><thead><tr><th>Mes</th>
@@ -33,9 +34,13 @@ $a14=$i14?($monthly14[$i14][$key14]['actual']??null):$total14($key14,'actual',$l
 <td><?= $fmtGoal($p14) ?><?php if(!$annual14): ?> / <b><?= $fmtGoal($a14) ?></b>
 <?php if(isset($a14)&&$p14>0): ?>
 <small><span class="growth-state <?= $a14>=$p14?'ok':'attention' ?>"><?= number_format(100*$a14/$p14,1,',','.') ?> %</span> <?= $a14==$p14?'Cumplido':(($a14>$p14?'Exceso de ':'Faltan ').$fmtGoal(abs($a14-$p14))) ?></small>
-<?php elseif($closed14): ?><small><?= !isset($p14)?'Sin presupuesto':($p14==0?'Meta en cero':'Sin ejecución informada') ?></small><?php endif; endif ?></td>
+<?php elseif($closed14): ?><small><?= !isset($p14)?'Sin presupuesto':($p14==0?'Meta en cero':'Sin ejecución informada') ?></small><?php endif; endif ?>
+<?php if($year>=2027&&!isset($p14)&&in_array($key14,[21,25],true)&&($refValue14=$ref14($key14,$i14))!==null): ?>
+<small><?= $key14===21?'Cuota homologada':'Estimación' ?> · <?= $fmtGoal($refValue14) ?></small>
+<?php endif ?></td>
 <?php endforeach ?></tr>
 <?php endforeach ?></tbody></table></div>
 <?php endforeach ?>
 <small>Fuente · Presupuesto mensual por empleado, ejecución comercial y entregas. Los negocios registrados se contrastan con los cierres propios. Las ventas de terceros quedan fuera de ese control.</small>
+<?php require __DIR__.'/mercados_recaptaciones14.php'; ?>
 <?php endif ?>

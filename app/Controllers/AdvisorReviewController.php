@@ -879,7 +879,7 @@ final class AdvisorReviewController
             try{$marketData['growth']=\App\Services\MarketGrowth::load($year,$m,$reviewOnly?$cut:0);}
             catch(\Throwable){error_log('Objetivos de Mercadeo pendientes de conciliación');}
             $salesScenario=(array)$r->query('scenario',[]);
-            if(!$reviewOnly)try{
+            if(!$reviewOnly||($year>=2027&&!empty($marketData['growth']['budgets'])))try{
                 $salesTargets=\App\Services\MarketSalesTargets::load($year,$salesScenario,$marketData['growth']['budgets']??null);
             }catch(\Throwable){$salesTargets=null;error_log('Presupuesto de ventas pendiente de conciliación');}
             $model=$actualChannels=$modelHistory=$channelAds=[];
