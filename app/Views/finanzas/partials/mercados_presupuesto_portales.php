@@ -22,7 +22,8 @@ $multiple=$baseline&&$baseMonths&&$totals['marketing']!==null?$totals['marketing
 $combined=static fn($a,$b)=>isset($a,$b)?$a+$b:null;
 ?>
 <h3 id="presupuesto-portales" style="scroll-margin-top:var(--bar-height,190px);margin-top:22px">Portales y canales digitales · <?= $h($goalPeriod) ?></h3>
-<details><summary>Seguimiento del 1.3 · 5 pendientes de cierre · Prioridad alta en visitas</summary>
+<details><summary>Seguimiento del 1.3 · 5 controles · Prioridad alta en visitas</summary>
+<p>Use esta lista para validar la evidencia. Consulte los avances y vencimientos en Plan y seguimiento → Automatizaciones → Resumen ejecutivo → Unidad 1 y apoyos.</p>
 <style>.market-goals .control13 :is(td,th){white-space:normal;text-align:left;overflow-wrap:anywhere}.market-goals .control13{table-layout:fixed;width:100%}</style>
 <div class="scroll"><table class="growth-board control13"><thead><tr><th style="width:25%">Frente</th><th style="width:21%">Responsable propuesto</th><th>Evidencia para cerrar</th></tr></thead><tbody>
 <tr><td>Cotizaciones y visitas · requerimiento preparado</td><td>Ingeniería y Supervisión Comercial</td><td>Probar la obligación automática de gestionar visita tras cotizar, revisar rechazos con evidencia y contar solo visitas realizadas. Reasignar pendientes de personal retirado.</td></tr>

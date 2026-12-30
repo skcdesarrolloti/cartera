@@ -19,9 +19,9 @@ function score(m,acc){
     const a=sum(pairs.map(x=>x[0])),b=sum(pairs.map(x=>x[1]))
     actual=100*a/b
     base=a+' de '+b
-   }else reason=pairs.length+' de '+span.length+' cierres con base'
+   }else reason=(!acc&&data.issues?.[m]?.[i])||pairs.length+' de '+span.length+' cierres con base'
   }else if(series.every(x=>x.actual!=null))actual=sum(series.map(x=>x.actual))
-  else reason=r.status||'Sin base completa'
+  else reason=series.find(x=>x.actual==null)?.status||'Sin base completa'
   if(!reason&&provisional)reason='Por aprobar'
   if(!reason&&!target)reason='Sin meta'
   const rate=reason?null:100*actual/target
@@ -40,15 +40,19 @@ function cells(r){
 }
 function render15(){
  const m=Number(el('month15').value),a=score(m,false),b=score(m,true)
+ const missing=['Revisar cortes y equipo de retoques','Verificar autorizaciones y cortes de avisos','Conciliar tickets del equipo','Acreditar origen en Mercadeo y validar meta','Aprobar meta y vincular cada publicación','Conciliar asignaciones y presupuesto','Conciliar colocaciones con Comercial']
  const actions=['Reprogramar retoques vencidos','Revisar instalaciones solicitadas por el propietario','Resolver tickets vencidos','Verificar fuente y calificación','Vincular la ficha con su origen','Revisar asignaciones con Comercial','Revisar cierres y canon con Comercial']
+ const gaps=a.map((r,i)=>r.points==null&&m<=cut?missing[i]:null).filter(Boolean)
  el('score15').innerHTML='<p><b>'+months[m]+' · '+total(a)+'</b> &nbsp; Acumulado desde enero · '+total(b)+'</p>'+
- table(['Indicador','Peso','Meta mes','Real mes','Cumpl. mes','Meta acum.','Real acum.','Cumpl. acum.'],a.map((r,i)=>[r.name+(r.rate<100&&r.rate!=null?'<br><small>'+actions[i]+'</small>':''),r.weight,...cells(r),...cells(b[i])]))+
+ (gaps.length?'<div class="growth-alerts"><b>Evaluación parcial · '+gaps.length+' de '+a.length+' indicadores sin puntaje mensual</b><p>Los puntos pendientes no son incumplimientos. Revise las causas en la tabla antes de evaluar al equipo.</p></div>':'')+
+ table(['Indicador','Peso','Meta mes','Real mes','Cumpl. mes','Meta acum.','Real acum.','Cumpl. acum.'],a.map((r,i)=>[r.name+(r.rate==null&&m<=cut?'<br><small>'+missing[i]+'</small>':r.rate!=null&&r.rate<100?'<br><small>'+actions[i]+'</small>':''),r.weight,...cells(r),...cells(b[i])]))+
  (b.some(r=>r.provisional)?'<p>* Propuesta pendiente de aprobación. La meta de tareas usa el año anterior cuando falta presupuesto.</p>':'')
  const history=range(m,true).map(n=>score(n,false))
  el('track15').innerHTML=table(['Indicador','Meses cumplidos','Meses evaluables','Constancia'],a.map((r,i)=>{
   const v=history.map(h=>h[i].rate).filter(x=>x!=null),hit=v.filter(x=>x>=100).length
   return [r.name,hit,v.length,v.length?fmt(100*hit/v.length,'%'):'—']
  })) + table(['Mes','Puntaje mensual','Puntaje acumulado','Metas logradas / evaluables'],history.map((list,i)=>[months[i+1],total(list),total(score(i+1,true)),list.filter(x=>x.rate>=100).length+' / '+list.filter(x=>x.rate!=null).length]))
+ if(data.issues)el('track15').innerHTML+='<h4>Respaldo de cada cierre · casos cumplidos de evaluados</h4>'+table(['Mes',...a.slice(0,3).map(r=>r.name)],history.map((list,i)=>[months[i+1],...list.slice(0,3).map(r=>r.base||r.reason)]))
  const owner=data.owners?.[el('line15').value]
  function ratio(k,acc){
   if(m>cut)return 'Por cerrar'

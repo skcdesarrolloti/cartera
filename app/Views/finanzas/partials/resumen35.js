@@ -1,3 +1,6 @@
+function unitOne35(r){
+ return r.source.split('·').some(s=>s.trim().startsWith('1.'))||['10','11','12','13','19','27','30','31','34'].includes(r.id)
+}
 function executiveRows35(processes,records,delivered,mixed,roadmap,level,today){
  return processes.map(([id,source,name,why,when,start,role,action,goal])=>{
    const internal=delivered.has(id),at=roadmap.findIndex(r=>r[0]===id)
@@ -47,11 +50,12 @@ function installExecutive35({root,catalog,panels,results,run,load,engineering,pr
    select.onchange=draw
    return select
  }
+ const scope=choice('Alcance',['Todo el proyecto','Unidad 1 y apoyos'])
  const family=choice('Procesos',['Todos','Pendientes técnicos','Ingeniería','Mixtos','Internos'])
  const flag=choice('Semáforo',['Todos','Bloqueado','Vencido','Por vencer','Sin fecha','En plazo','Completado'])
  const priority=choice('Prioridad',['Todas','Alta','Media'])
  const query=add(add(filters,'label','Proceso o responsable'),'input','');query.type='search';query.placeholder='Ej. visitas';query.oninput=draw
- btn(filters,'Limpiar',()=>{for(const f of [family,flag,priority,query])f.value='';draw()})
+ btn(filters,'Limpiar',()=>{for(const f of [family,flag,priority,query,scope])f.value='';draw()})
  const count=add(box,'small','')
  const wrap=add(box,'div','');wrap.className='atable'
  const table=add(wrap,'table',''),head=table.createTHead().insertRow(),body=table.createTBody()
@@ -61,14 +65,15 @@ function installExecutive35({root,catalog,panels,results,run,load,engineering,pr
  const date=s=>s?s.split('-').reverse().join('/'):'—'
  const format=(r)=>r.value===100?'green':r.blocked||r.days<0?'red':r.days>7?'blue':'amber'
  const build=(records,day)=>executiveRows35(processes,records,delivered,mixed,roadmap,level,day)
- const meetings=meeting35({box,top,add,btn,date,read,getData:()=>data,getRows:()=>rows,build,draw,filters:[family,flag,priority,query]})
+ const meetings=meeting35({box,top,add,btn,date,read,getData:()=>data,getRows:()=>rows,build,draw,filters:[family,flag,priority,query,scope]})
  function draw(){
    body.replaceChildren()
    const session=meetings.view()
    head.replaceChildren()
    for(const h of session?[...titles.slice(0,-1),'Compromiso y cambio','Detalle']:titles)add(head,'th',h).scope='col'
-   const list=(session?.rows||rows).filter(r=>(!family.value||(family.value==='Pendientes técnicos'?r.group!=='Internos'&&r.value<100:r.group===family.value))&&(!flag.value||flag.value===r.flag)&&(!priority.value||priority.value===r.priority)&&norm([r.name,r.source,r.owner,r.role,r.id].join(' ')).includes(norm(query.value.trim())))
-   count.textContent=list.length+' de '+rows.length+' procesos · Indicadores superiores de todo el proyecto'
+   const list=(session?.rows||rows).filter(r=>(!scope.value||unitOne35(r))&&(!family.value||(family.value==='Pendientes técnicos'?r.group!=='Internos'&&r.value<100:r.group===family.value))&&(!flag.value||flag.value===r.flag)&&(!priority.value||priority.value===r.priority)&&norm([r.name,r.source,r.owner,r.role,r.id].join(' ')).includes(norm(query.value.trim())))
+   const area=scope.value?(session?.rows||rows).filter(unitOne35):(session?.rows||rows)
+   count.textContent=list.length+' de '+area.length+' procesos · '+area.filter(r=>r.value<100).length+' pendientes en el alcance elegido · Indicadores superiores de todo el proyecto'
    for(const r of list){
      const tr=body.insertRow(),name=tr.insertCell(),owner=tr.insertCell()
      add(name,'b',r.id+' · '+r.name)

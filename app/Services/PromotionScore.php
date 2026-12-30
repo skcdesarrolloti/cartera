@@ -94,11 +94,13 @@ final class PromotionScore
         $raw=[];
         foreach(array_chunk($queries,4,true) as $batch)$raw+=AdvisorReview::readSeries($batch);
         $ids=self::team($raw);
-        $photos=$owners=$notes=[];
+        $photos=$owners=$notes=$issues=[];
         for($i=1;$i<=$cut;$i++){
             $day=date('Y-m-t',strtotime(sprintf('%04d-%02d-01',$year,$i)));
             foreach(['avisos_retoque','avisos','tickets'] as $type){
-                $photos[$i][]=self::photo($raw[($type==='tickets'?'tickets':'avisos').$i]??[],$ids,$day,$type);
+                $issue='';
+                $photos[$i][]=self::photo($raw[($type==='tickets'?'tickets':'avisos').$i]??[],$ids,$day,$type,$issue);
+                $issues[$i][]=$issue;
             }
         }
         foreach(['arriendo','venta'] as $line){
@@ -118,7 +120,7 @@ final class PromotionScore
                 };
             }
         }
-        return compact('photos','owners','notes');
+        return compact('photos','owners','notes','issues');
     }
 
     public static function cohorts15(array $report,int $year,int $cut,string $line):array
@@ -159,24 +161,29 @@ final class PromotionScore
         return count($teams)===1?$teams[0]:[];
     }
 
-    private static function photo(array $photo,array $ids,string $date,string $key):?array
+    private static function photo(array $photo,array $ids,string $date,string $key,string &$issue=''):?array
     {
-        if(!$ids||($photo['fecha_snapshot_ref']??null)!==$date)return null;
+        if(!$ids){$issue='Equipo sin validar';return null;}
+        if(!$photo){$issue='Sin respuesta de la fuente';return null;}
+        if(($photo['fecha_snapshot_ref']??null)!==$date){$issue='Falta el corte exacto';return null;}
         $seen=[];$ok=$total=0;
         foreach($photo['data']??[] as $row){
             $id=(int)$row['id_empleado'];
             if(!in_array($id,$ids,true))continue;
-            if(isset($seen[$id])||($row['fecha_snapshot']??null)!==$date)return null;
+            if(isset($seen[$id])){$issue='Funcionario duplicado';return null;}
+            if(($row['fecha_snapshot']??null)!==$date){$issue='Fecha individual distinta';return null;}
             $seen[$id]=true;
             [$a,$b]=match($key){
                 'avisos_retoque'=>[$row['retoques']['ok']??null,$row['retoques']['total']??null],
                 'avisos'=>[$row['total_colocados']??null,$row['total_deseados']??null],
                 'tickets'=>[$row['cumple']??null,$row['total']??null],
             };
-            if(!is_numeric($a)||!is_numeric($b)||$a<0||$a>$b)return null;
+            if(!is_numeric($a)||!is_numeric($b)||$a<0||$a>$b||(int)$a!=$a||(int)$b!=$b){$issue='Conteos inconsistentes';return null;}
             $ok+=(int)$a;$total+=(int)$b;
         }
-        return count($seen)===count($ids)&&$total?[$ok,$total]:null;
+        if(count($seen)!==count($ids)){$issue='Equipo incompleto';return null;}
+        if(!$total){$issue='Sin casos';return null;}
+        return [$ok,$total];
     }
 
     public static function pilot(array $goals,array $prior,int $lastClosed,int $month,int $end):array

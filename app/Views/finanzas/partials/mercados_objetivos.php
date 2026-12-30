@@ -70,16 +70,60 @@ endif ?>
 </div>
 <div data-goal-panel="programas-metas" id="programas-metas" hidden>
 <h2>1.6 Indicadores por programa · <?= $h($goalPeriod) ?></h2>
+<p>Revise qué programa necesita intervención y acuerde una acción con su responsable. Los resultados de programa no añaden puntos a la valoración del cargo.</p>
+<nav class="goal-nav" aria-label="Programas de Mercadeo">
+<a data-sub16 href="#promocion16">1.6.1 Fachadas y propietarios</a>
+<?php if($year>=2027): ?>
+<a data-sub16 href="#canales16">1.6.2 Redes y aliados</a>
+<a data-sub16 href="#inventario16">1.6.3 Inventario</a>
+<a data-sub16 href="#demanda16">1.6.4 Demanda y campañas</a>
+<a data-sub16 href="#retoma16">1.6.5 Cierres y recuperación</a>
+<?php endif ?>
+</nav>
+<?php if($year<2027): ?><p>Los demás programas se habilitan desde 2027. Seleccione ese año en el encabezado para revisar las metas.</p><?php else: ?>
+<nav class="goal-nav" aria-label="Operación del programa"><?php foreach(['arriendo'=>'Arriendos','venta'=>'Ventas'] as $op16=>$title16): ?>
+<a <?= $line===$op16?'aria-current="true"':'' ?> data-line16 href="?view=markets&amp;focus=review&amp;year=<?= (int)$year ?>&amp;month=<?= (int)$m ?>&amp;scope=<?= $op16 ?>&amp;line=<?= $op16 ?>#programas-metas"><?= $title16 ?></a>
+<?php endforeach ?></nav>
+<?php endif ?>
+<div data-panel16 id="promocion16" hidden>
+<p>Empresa · Revise las rutas vencidas y confirme la solicitud del propietario antes de instalar un aviso. El corte operativo es actual. El seguimiento a propietarios corresponde al período elegido.</p>
+<div data-report-market="fachadas">Consultando avisos en fachada de toda la empresa…</div>
+<details><summary>Promoción y propietarios · KPI de gestión · <?= $h($goalPeriod) ?></summary>
+<p>Casos abiertos en el período y avance a la fecha en todas las modalidades. Indicadores de seguimiento sin peso en Compensación.</p>
+<?php
+if(isset($db,$area)&&$year>=2027){
+    try{
+        $promoData=(new \App\Repositories\PromotionBoard($db,$area))->read();
+        foreach(\App\Repositories\PromotionBoard::kpi($promoData['cases'],$year,$m) as $indicator=>[$num,$den])
+            echo '<b>'.$h($indicator).'</b> '.($den?"$num de $den · ".number_format(100*$num/$den,1,',','.').' %':'Sin base').' &nbsp; ';
+    }catch(\Throwable){echo 'Lectura pendiente.';}
+}else echo 'Control desde enero de 2027.';
+?>
+<p>Gestión y plazo sobre las alertas abiertas. Respuestas y acuerdos sobre los casos contactados. Validaciones sobre los casos con preaviso o vencimiento. El registro de soporte es manual.</p>
+<a href="?view=markets&amp;focus=promotion&amp;year=<?= $year ?>&amp;month=<?= $m ?>&amp;line=<?= $line ?>">Abrir revisión diaria</a></details>
+</div>
+<?php if($year>=2027): ?>
+<div data-panel16 id="canales16" hidden>
+<p>Mercadeo · Compare contactos con captaciones y negocios atribuibles. Si hay alcance sin respuesta, revise el mensaje y pruebe una invitación concreta. El Club PPH tiene un plan específico de 2027.</p>
+<?php require __DIR__.'/metas_sociales454.php'; ?>
 <?php if($year===2027): ?>
 <details id="kpi-club" style="scroll-margin-top:var(--bar-height,180px)">
 <summary>Club PPH · Actualización de 221 fichas · Cuatro indicadores del área</summary>
 <?php require __DIR__.'/mercados_club.php'; ?>
 </details>
 <?php endif ?>
-<?php if($year>=2027)require __DIR__.'/metas_sociales454.php'; ?>
-<div data-report-market="fachadas">Consultando avisos en fachada de toda la empresa…</div>
-<?php if($year>=2027){require __DIR__.'/mercados_vigencia313.php';if($year313===2027)require __DIR__.'/mercados_prioridades314.php';require __DIR__.'/mercados_calidad21.php';} ?>
+</div>
+<div data-panel16 id="inventario16" hidden>
+<p>Mercadeo y Comercial · Identifiquen las fichas vencidas o sin gestión. Confirmen disponibilidad con el propietario antes de ofrecerlas de nuevo.</p>
+<?php require __DIR__.'/mercados_vigencia313.php';if($year313===2027)require __DIR__.'/mercados_prioridades314.php'; ?>
+</div>
+<div data-panel16 id="demanda16" hidden>
+<p>Mercadeo · Compruebe la calidad de las solicitudes antes de evaluar cada campaña. Si falta presupuesto o ubicación, pida al consultor completar la ficha.</p>
+<?php require __DIR__.'/mercados_calidad21.php'; ?>
 <?php if($year>=\App\Services\MarketPilot::YEAR)require __DIR__.'/mercados_piloto24.php'; ?>
+</div>
+<div data-panel16 id="retoma16" hidden>
+<p>Supervisión y Contabilidad · Revisen motivos de cierre y fechas de retoma. Atribuyan ingresos solo cuando exista evidencia de la intervención y del recaudo.</p>
 <?php if($year>=\App\Services\MarketUnmet::CONTROL_START): ?>
 <details id="recovery23"><summary>2.3.3 · Valor económico de los negocios recuperados · <?= $h($goalPeriod) ?></summary>
 <p>Ingreso bruto de SKC por negocios recuperados con intervención comprobada de Mercadeo. Se mide en pesos colombianos por fecha de recaudo. La meta queda por presupuestar, sin peso en Compensación.</p>
@@ -99,26 +143,15 @@ endif ?>
 </details>
 <details id="control23"><summary>2.3 · Control de cierres y postergaciones · <?= $h($goalPeriod) ?></summary>
 <p>Control mensual compartido con Comercial, separado para Arriendos y Ventas. Mercadeo concilia las excepciones y Comercial completa los registros. Sin peso en Compensación.</p>
-<div class="scroll"><table><thead><tr><th>Indicador</th><th>Meta</th><th>Cálculo × 100</th><th>Arriendos</th><th>Ventas</th></tr></thead><tbody>
-<?php foreach(\App\Services\MarketUnmet::CONTROLS as [$metric23,$goal23,$formula23]): ?>
-<tr><td><?= $h($metric23) ?></td><td><?= $h($goal23) ?></td><td class="wrap"><?= $h($formula23) ?></td><td>Pendiente API</td><td>Pendiente API</td></tr>
+<div class="scroll" data-report-market="cierres" data-control16><table><thead><tr><th>Indicador</th><th>Meta</th><th>Cálculo × 100</th><th>Arriendos</th><th>Ventas</th></tr></thead><tbody>
+<?php foreach(\App\Services\MarketUnmet::CONTROLS as $i23=>[$metric23,$goal23,$formula23,$action23]): ?>
+<tr><td><?= $h($metric23) ?></td><td><?= $h($goal23) ?></td><td class="wrap"><?= $h($formula23) ?><br><small><?= $h($action23) ?></small></td><?php foreach(['arriendo','venta'] as $op16): ?><td data-metric16="<?= $i23 ?>" data-op16="<?= $op16 ?>">Por consultar</td><?php endforeach ?></tr>
 <?php endforeach ?>
 </tbody></table></div>
-<p>Los dos primeros indicadores cuentan eventos únicos por su fecha. El tercero cuenta búsquedas, excluye postergaciones y silencio sin desenlace. Una inferencia sola no acredita el motivo. Sin base validada no se asigna calificación.</p></details>
+<p>Los dos primeros indicadores cuentan eventos únicos por su fecha. El tercero cuenta búsquedas, excluye postergaciones y silencio sin desenlace. Una inferencia sola no acredita el motivo. Las cifras provisionales sirven para revisar casos con Comercial. Solo se evalúan bases conciliadas.</p></details>
 <?php endif ?>
-<details><summary>Promoción y propietarios · KPI de gestión · <?= $h($goalPeriod) ?></summary>
-<p>Casos abiertos en el período y avance a la fecha en todas las modalidades. Indicadores de seguimiento sin peso en Compensación.</p>
-<?php
-if(isset($db,$area)&&$year>=2027){
-    try{
-        $promoData=(new \App\Repositories\PromotionBoard($db,$area))->read();
-        foreach(\App\Repositories\PromotionBoard::kpi($promoData['cases'],$year,$m) as $indicator=>[$num,$den])
-            echo '<b>'.$h($indicator).'</b> '.($den?"$num de $den · ".number_format(100*$num/$den,1,',','.').' %':'Sin base').' &nbsp; ';
-    }catch(\Throwable){echo 'Lectura pendiente.';}
-}else echo 'Control desde enero de 2027.';
-?>
-<p>Gestión y plazo sobre las alertas abiertas. Respuestas y acuerdos sobre los casos contactados. Validaciones sobre los casos con preaviso o vencimiento. El registro de soporte es manual.</p>
-<a href="?view=markets&amp;focus=promotion&amp;year=<?= $year ?>&amp;month=<?= $m ?>&amp;line=<?= $line ?>">Abrir revisión diaria</a></details>
+</div>
+<?php endif ?>
 </div>
 <div data-goal-panel="gestion-metas" id="gestion-metas" hidden>
 <h2>1.5 Valoración de Mercadeo</h2>

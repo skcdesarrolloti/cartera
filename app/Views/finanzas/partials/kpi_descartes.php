@@ -13,6 +13,7 @@ $dcMonth=$m?sprintf('%04d-%02d',$year,$m):min($dcNow,sprintf('%04d-12',$year));
 <label>Año de las metas<br><input data-year type="number" min="2024" max="2100" required value="<?= $dcYear ?>" style="width:100px"></label>
 <label>Mes observado<br><input data-month required type="month" min="2024-01" max="<?= $dcNow ?>" value="<?= min($dcMonth,$dcNow) ?>"></label>
 </div>
+<?php if(sprintf('%04d-%02d',$year,$m?:1)>$dcNow): ?><p class="growth-alerts">El período elegido aún no tiene ejecución. Se muestra como referencia el mes observado disponible en el selector. Compare su año con el año de las metas antes de evaluar.</p><?php endif ?>
 <p role="status"></p>
 <div class="scroll"><table><thead><tr><th>Indicador y cálculo</th><th>Responsable</th><th>Exigencia</th><th>Meta</th><th>Resultado mensual</th></tr></thead>
 <tbody>

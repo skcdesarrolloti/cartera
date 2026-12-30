@@ -247,6 +247,21 @@ document.addEventListener('DOMContentLoaded',()=>{
      filter(selected<0?4:selected)
    }
  }
+ function readControl16(result,op,index){
+   if(result.future)return 'Período futuro'
+   const line=result.items?.cierres?.[op],loss=index===2
+   const row=line?.[['cierres','postergaciones','perdidas'][index]]
+   if(!row||result.failed?.length)return 'Lectura pendiente'
+   const n=loss?row.sin_causa_sustentada:row.cumplen
+   const base=loss?row.perdidas:row.total
+   const count=v=>Number.isSafeInteger(v)&&v>=0
+   if(!count(n)||!count(base)||n>base)return 'Por conciliar'
+   if(!base)return 'Sin casos'
+   if(!loss&&(!count(row.no_cumplen)||!count(row.por_comprobar)||n+row.no_cumplen+row.por_comprobar!==base))return 'Por conciliar'
+   const detail=n+' de '+base+' · '+(100*n/base).toLocaleString('es-CO',{maximumFractionDigits:2})+' %'
+   if(row.por_comprobar||row.estado!=='conciliado')return detail+' · Provisional'
+   return detail+(loss?n*100<=5*base?' · Cumple':' · Revisar':n===base?' · Cumple':' · Revisar')
+ }
  function show(root,k,result){
    const [y,m,op]=initial,topic=op==='venta'?'Venta':'Arriendo'
    const all=result.items
@@ -275,6 +290,14 @@ document.addEventListener('DOMContentLoaded',()=>{
      const priority=row=>/sin |catálogo|verificar/i.test(row[2])?0:row[2].includes('Vencido')?1:2
      table(box,['Código','Barrio','Revisar'],f.issues.sort((a,b)=>priority(a)-priority(b)))
      add(root,'small','El catálogo de referencia es manual. Pendientes en la API la ruta maestra vigente, inmuebles que requieren aviso sin registro y contactos únicos por fachada. Una ruta en el aviso no garantiza que el barrio esté asignado.')
+     return
+   }
+   if(k==='cierres'&&root.hasAttribute('data-control16')){
+     for(const cell of root.querySelectorAll('[data-metric16]')){
+       const value=readControl16(result,cell.dataset.op16,Number(cell.dataset.metric16))
+       cell.textContent=value
+       cell.style.color=value.endsWith('Cumple')?'#006d65':value.endsWith('Revisar')?'#994100':'#405e73'
+     }
      return
    }
    if(k==='cierres'&&root.hasAttribute('data-recovery23')){

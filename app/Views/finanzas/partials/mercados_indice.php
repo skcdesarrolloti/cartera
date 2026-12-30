@@ -10,7 +10,7 @@ $goalIndex=[
 if(!empty($mayUpdate)&&empty($personalLine))$goalIndex['kpi-descartes']='1.7 Control de descartes';
 ?>
 <style>
-.market-goals [data-panel14][hidden],.market-goals [hidden][data-panel15],.market-goals [data-goal-panel][hidden],.market-goals [data-origin-group][hidden]{display:none!important}
+.market-goals [data-panel16][hidden],.market-goals [data-panel14][hidden],.market-goals [hidden][data-panel15],.market-goals [data-goal-panel][hidden],.market-goals [data-origin-group][hidden]{display:none!important}
 .market-goals .goal-nav{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 15px}
 .market-goals .goal-nav :is(a,button){background:#edf4f8;color:#163c5a;font:inherit;font-weight:600;border:0;border-radius:7px;padding:10px 12px;text-decoration:none;cursor:pointer}
 .market-goals .goal-nav :is(a,button):hover{box-shadow:inset 0 0 0 1px #008479}
@@ -38,6 +38,15 @@ $goalHref=($goalReview===!empty($reviewOnly)?'':'?'.http_build_query($goalQuery)
    if(a.dataset.goalLink===selected)a.setAttribute('aria-current','location');
    else a.removeAttribute('aria-current');
   });
+  if(selected==='programas-metas'){
+   const panel=target.closest('[data-panel16]')||section.querySelector('#promocion16')
+   section.querySelectorAll('[data-panel16]').forEach(p=>p.hidden=p!==panel)
+   section.querySelectorAll('[data-sub16]').forEach(a=>a.hash==='#'+panel.id?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))
+   section.querySelectorAll('[data-line16]').forEach(a=>a.hash=panel.id)
+   const detail=target.closest('details')||panel.querySelector('#control23')||panel.querySelector(':scope > details')
+   if(detail)detail.open=true
+   if(key===panel.id)requestAnimationFrame(()=>section.scrollIntoView())
+  }
   if(selected==='gestion-metas'){
    const panel=target?.closest('[data-panel15]')||section.querySelector('#resultado15')
    section.querySelectorAll('[data-panel15]').forEach(el=>el.hidden=el!==panel)
