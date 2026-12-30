@@ -37,4 +37,11 @@ if($ref['target']!==161||!$ref['provisional']||$ref['points']!==null)throw new E
 $data['avisos']['fecha_snapshot_ref']='2026-10-31';
 $data['assigned']['items'][0]['meta']=0;
 if(PromotionScore::build($data,2026,11,11)['covered']!==15)throw new Exception('Corte o presupuesto incorrecto');
+$base=['oportunidades'=>3,'calificadas'=>2,'captadas'=>1,'publicadas'=>1];
+$report=['filters'=>['linea'=>'venta'],'resumen'=>['total'=>['oportunidades'=>9],
+    'cohorte'=>[['mes'=>'2026-1']+$base,['mes'=>'2026-01-01']+$base,['mes'=>'2025-12']+$base]]];
+if(PromotionScore::cohorts15($report,2026,1,'venta')[1]['oportunidades']!==6||
+    PromotionScore::cohorts15($report,2026,1,'arriendo'))throw new Exception('Segmentación por mes y línea');
+$report['resumen']['total']['oportunidades']=6;
+if(PromotionScore::cohorts15($report,2026,1,'venta'))throw new Exception('Total sin conciliar');
 echo "OK valoración de Promoción\n";
