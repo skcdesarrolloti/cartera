@@ -185,9 +185,9 @@ const mixConfig31=<?= json_encode(['preview'=>!$windowEnd&&$year===2027&&!$m&&!e
 <?php require __DIR__.'/inventario_composicion.js';require __DIR__.'/inventario_metas317.js';require __DIR__.'/inventario_pivot318.js';require __DIR__.'/inventario_calidad319.js'; ?>
 <?php if(!empty($mayUpdate)&&empty($personalLine)&&empty($inventoryOnly)): ?>
 window.inventoryReview35=op=>{
- const saved=<?= json_encode(isset($mixRecords)?array_map(static fn($r)=>array_intersect_key($r,['version'=>true,'values'=>true]),$mixRecords):null,JSON_HEX_TAG) ?>
- const proposals=<?= json_encode(['arriendo'=>\App\Services\InventoryMix::proposal('arriendo'),'venta'=>\App\Services\InventoryMix::proposal('venta')],JSON_HEX_TAG) ?>
- const date=<?= json_encode($live['date']??null) ?>
+ const saved=<?= json_encode(isset($mixRecords)?array_map(static fn($r)=>array_intersect_key($r,['version'=>true,'values'=>true]),$mixRecords):null,JSON_HEX_TAG) ?>;
+ const proposals=<?= json_encode(['arriendo'=>\App\Services\InventoryMix::proposal('arriendo'),'venta'=>\App\Services\InventoryMix::proposal('venta')],JSON_HEX_TAG) ?>;
+ const date=<?= json_encode($live['date']??null) ?>;
  const pool=inventoryLine(planningStock,op)
  if(!date||!pool.length||saved===null)return null
  const mix=saved[op]||{values:proposals[op]}

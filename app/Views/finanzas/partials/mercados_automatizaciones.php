@@ -97,14 +97,13 @@ const processes=`
 `.trim().split('\n').map(row=>row.split('|'))
 processes.sort((a,b)=>a[1].localeCompare(b[1],'es',{numeric:true}))
 const [catalog,load,clear]=root.querySelectorAll('button')
-const run=allowed?document.createElement('button'):null
+const run=document.getElementById('runSKC35')?document.createElement('button'):null
 if(run){run.type='button';run.textContent='Resultados automáticos · 8';catalog.after(run)}
 const [area,priority,state,owner,scope]=root.querySelectorAll('select')
 const [search,...capacity]=root.querySelectorAll('input')
 const head=q('thead'),body=q('tbody'),status=q('[role=status]'),result=q('[data-result]')
 const roles=['Analista','Auxiliar'],entries=new Map()
 const delivered=new Set(['06','07','12','14','16','20','23','34'])
-const allowed=<?= json_encode(!empty($mayUpdate)&&empty($personalLine)) ?>
 for(const p of processes)if(delivered.has(p[0]))p[5]='Automático al abrir'
 const high=new Set('02 04 05 06 07 08 09 10 11 13 15 16 18 19 23 24 25 27 30 31'.split(' '))
 const level=id=>high.has(id)?'Alta':'Media'
