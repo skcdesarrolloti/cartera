@@ -1175,11 +1175,156 @@
    14:['¿Qué factores determinan el orden de atención?','Los pesos distribuyen 100 puntos. El cupo define la capacidad semanal de la operación seleccionada. Ajustarlos cambia la prioridad de las filas, sin alterar la demanda original.'],
    15:['¿Cómo se distribuyen las necesidades?','Elija filas, columnas y medida. Ver inmuebles reúne las fichas distintas vinculadas a los perfiles de la fila. El número de perfiles, cupos o consultas puede diferir de la cantidad de fichas.']
  }
+ let timeline41=false,map41=false,geometry41,getting41=false
+ const monthly41=()=>cuts.slice(+cut.value).filter((c,i,a)=>!i||a[i-1].date.slice(0,7)!==c.date.slice(0,7))
+ el('listArea41').onclick=()=>{map41=false;render()}
+ el('mapArea41').onclick=()=>{map41=true;render()}
+ function trend41(history,filtered){
+   table.replaceChildren()
+   el('hint41').textContent='Último corte disponible por mes hasta la fecha elegida. La variación compara referencias de meses consecutivos con datos en ambos. Revise cambios de cobertura antes de interpretar el crecimiento. Sin observar indica falta de evidencia.'+(history.length===1?' Hace falta otro mes para medir tendencia.':'')
+   row(table.createTHead(),['Inmobiliaria','Corte','Referencias','Cambio mensual','Participación','Barrios identificados','Con precio y área',op?'Mediana venta/m²':'Mediana canon/m²'])
+   const body=table.createTBody()
+   const months=history.map(c=>{
+     const rows=c.rows.filter(filtered)
+     return {date:c.date,month:Number(c.date.slice(0,4))*12+Number(c.date.slice(5,7)),groups:group(rows,0),n:rows.length}
+   })
+   firms.forEach((name,i)=>{
+     if(firm.value!==''&&+firm.value!==i)return
+     months.forEach((m,j)=>{
+       const list=m.groups.get(i)||[],prev=months[j+1],prior=prev?.groups.get(i)?.length
+       const delta=list.length&&prior&&m.month===prev.month+1?(list.length-prior).toLocaleString('es-CO',{signDisplay:'exceptZero'}):'—'
+       const [median,n]=price(list)
+       row(body,[name,date(m.date),list.length?fmt(list.length):'Sin observar',delta,list.length?pct(100*list.length/m.n):'—',list.length?new Set(list.map(r=>r[3]).filter(z=>z!=='Ubicación por validar')).size:'—',n,median])
+       if(list.length)inventory41(body.rows[body.rows.length-1],list,name+' · '+date(m.date))
+     })
+   })
+   table.parentElement.scrollTop=0
+ }
+ async function territory41(base,selected){
+   const canvas=el('geo41'),caption=el('place41')
+   canvas.replaceChildren()
+   el('coverage41').textContent=el('missing41').textContent=''
+   caption.textContent='Consultando la cartografía de barrios…'
+   if(!geometry41){
+     if(getting41)return
+     getting41=true
+     try{
+       const resp=await fetch(location.pathname+'?view=markets&marketSync=mapa',{cache:'no-store'})
+       if(!resp.ok)throw Error()
+       const map=(await resp.json()).items?.mapa
+       if(!map?.rows?.length)throw Error()
+       geometry41=map
+     }catch{
+       caption.textContent='Cartografía sin respuesta. Pulse Mapa de penetración para reintentar. La tabla sigue disponible.'
+     }finally{getting41=false}
+     if(geometry41&&map41&&tab===2)render()
+     return
+   }
+   const names=new Map(),links=new Map(),zones=new Map(),missing=[]
+   for(const [name,,aliases=[]] of geometry41.rows){
+     names.set(norm(name),name)
+     for(const a of aliases){
+       if(!links.has(norm(a)))links.set(norm(a),new Set())
+       links.get(norm(a)).add(norm(name))
+     }
+   }
+   for(const r of base){
+     const k=norm(r[3]),ids=links.get(k),id=names.has(k)?k:ids?.size===1?[...ids][0]:null
+     if(!id||r[3]==='Ubicación por validar'){missing.push(r);continue}
+     if(!zones.has(id))zones.set(id,[])
+     zones.get(id).push(r)
+   }
+   const ns='http://www.w3.org/2000/svg'
+   function svg(tag,attrs,parent){
+     const e=document.createElementNS(ns,tag)
+     for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v)
+     parent.append(e);return e
+   }
+   const chart=svg('svg',{width:'100%',height:440,'aria-label':'Participación por barrio de Cartagena',style:'background:#f3f8fa'},canvas)
+   const pattern=svg('pattern',{id:'small41',width:6,height:6,patternUnits:'userSpaceOnUse'},svg('defs',{},chart))
+   svg('path',{d:'M0 6L6 0',stroke:'#ffffff','stroke-width':1.6},pattern)
+   const features=geometry41.rows.filter(r=>r[1]?.length)
+   const active=features.filter(([name])=>zones.get(norm(name))?.some(selected))
+   let x1=Infinity,x2=-Infinity,y1=Infinity,y2=-Infinity
+   for(const [,pts] of active.length?active:features)for(const [x,y] of pts){
+     x1=Math.min(x1,x);x2=Math.max(x2,x);y1=Math.min(y1,-y);y2=Math.max(y2,-y)
+   }
+   const scale=100000
+   chart.setAttribute('viewBox',[(x1-.002)*scale,(y1-.002)*scale,(x2-x1+.004)*scale,(y2-y1+.004)*scale].join(' '))
+   const original=chart.getAttribute('viewBox')
+   let zoom=1
+   function focus(x,y,amount){
+     zoom=Math.max(1,Math.min(12,amount))
+     const [a,b,w,h]=original.split(' ').map(Number)
+     chart.setAttribute('viewBox',[Math.min(a+w-w/zoom,Math.max(a,x-w/zoom/2)),Math.min(b+h-h/zoom,Math.max(b,y-h/zoom/2)),w/zoom,h/zoom].join(' '))
+   }
+   el('resetMap41').onclick=()=>focus(0,0,1)
+   chart.onwheel=e=>{
+     if(!e.ctrlKey)return
+     e.preventDefault()
+     const pt=new DOMPoint(e.clientX,e.clientY).matrixTransform(chart.getScreenCTM().inverse())
+     focus(pt.x,pt.y,zoom*(e.deltaY<0?1.5:1/1.5))
+   }
+   pattern.setAttribute('patternTransform','scale('+Math.max(1,(y2-y1)*scale/440)+')')
+   const stats=[]
+   for(const [name,pts] of features){
+     const list=zones.get(norm(name))||[],ranked=[...group(list.filter(selected),0)].sort((a,b)=>b[1].length-a[1].length)
+     const n=ranked[0]?.[1].length||0,share=n?100*n/list.length:0
+     const lead=ranked.filter(x=>x[1].length===n).map(x=>firms[x[0]]).join(' / ')
+     const msg=name+' · '+(n?lead+' · '+n+' de '+list.length+' · '+pct(share)+(list.length<5?' · Base pequeña':''):'Sin observar · '+list.length+' en la muestra')
+     if(n&&!stats.some(v=>v.name===name))stats.push({name,n,msg})
+     const d='M'+pts.map(([x,y])=>Math.round(x*scale)+','+Math.round(-y*scale)).join('L')+'Z'
+     const fill=!n?'#dbe4e9':share<10?'#ccefe6':share<25?'#65cdc0':share<50?'#147b85':'#10385b'
+     const path=svg('path',{d,fill,stroke:'white','stroke-width':.65,'vector-effect':'non-scaling-stroke'},chart)
+     svg('title',{},path).textContent=msg
+     if(n&&list.length<5)svg('path',{d,fill:'url(#small41)','pointer-events':'none'},chart)
+     path.onmouseenter=path.onfocus=()=>{caption.textContent=msg}
+     if(list.length){
+       path.setAttribute('tabindex','0');path.setAttribute('role','button');path.setAttribute('aria-label',msg)
+       path.style.cursor='pointer'
+       path.onclick=()=>{
+         const matches=new Set(list.map(r=>r[3]))
+         if(matches.size===1){zone.value=list[0][3];render()}
+         else caption.textContent=msg+' · En la tabla consulte '+[...matches].join(', ')
+         el('results41').scrollIntoView({block:'center'})
+       }
+       path.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();path.onclick()}}
+     }
+   }
+   caption.textContent=stats.length?'Mayor volumen observado · '+stats.sort((a,b)=>b.n-a.n)[0].msg:'Sin coincidencias ubicables para estos filtros.'
+   const count=base.filter(selected).length,rest=missing.filter(selected)
+   const top=el('top41')
+   top.replaceChildren()
+   for(const v of stats.slice(0,5)){
+     const b=document.createElement('button')
+     b.type='button';b.textContent=v.name+' · '+v.n
+     b.onclick=()=>{
+       const pts=features.find(r=>r[0]===v.name)[1]
+       const x=pts.map(p=>p[0]),y=pts.map(p=>-p[1])
+       focus((Math.min(...x)+Math.max(...x))*scale/2,(Math.min(...y)+Math.max(...y))*scale/2,4)
+       caption.textContent=v.msg
+     }
+     top.append(b)
+   }
+   el('coverage41').textContent=(count-rest.length)+' de '+count+' referencias seleccionadas ubicadas · '+stats.length+' barrios con presencia · '+geometry41.source+'. Se agrupan nombres y equivalencias oficiales inequívocas. El porcentaje se calcula sobre la muestra, sin inferir ventas.'
+   el('missing41').textContent=[...group(rest,3)].sort((a,b)=>b[1].length-a[1].length).map(([z,l])=>z+' ('+l.length+')').join(' · ')||'Ninguna referencia pendiente.'
+ }
+
  function render(){
+   el('territory41').hidden=tab!==2||!map41||!cuts.length
+   el('areas41').hidden=tab!==2
+   el('listArea41').setAttribute('aria-pressed',String(!map41))
+   el('mapArea41').setAttribute('aria-pressed',String(map41))
+   el('sync41').hidden=!cuts.length||tab===10||tab===11||tab===9&&view45!==0
+   if(cuts.length){
+     const today=new Date().toLocaleDateString('sv-SE',{timeZone:'America/Bogota'})
+     el('stamp41').textContent='Última actualización de datos · '+date(cuts[0].date)+' · '+cuts.length+' '+(cuts.length===1?'corte':'cortes')+' · '+(today.slice(0,7)>cuts[0].date.slice(0,7)?'Pendiente el corte del mes':'Corte del mes disponible')
+   }
+
    promotion45()
    el('rotation44').hidden=tab!==4||!cuts.length
    by44.closest('label').hidden=view44.value==='series'
-   const lesson=lessons41[tab]
+   const lesson=timeline41?['¿Qué firmas crecen mes a mes?', 'Compare el mismo tipo, barrio y operación. El cambio se calcula restando las referencias del mes anterior a las del actual. La participación usa toda la muestra filtrada, incluso al elegir una firma. Un cambio de cobertura puede alterar ambos resultados.']:lessons41[tab]
    el('academy41').hidden=!lesson
    if(lesson){
      el('question41').textContent=lesson[0]
@@ -1209,11 +1354,11 @@
    }
    custom47.hidden=tab!==7||!cuts.length
 
-   firm.closest('label').hidden=tab===1||in47
+   firm.closest('label').hidden=tab===1&&!timeline41||in47
    const general=(tab===9&&view45!==0)||tab===0||tab===8||tab===14||tab===10||tab===11
    el('guide41').hidden=tab!==0
    el('filters41').hidden=el('results41').hidden=general||!cuts.length
-   for(const [id,index] of [['op41',op],['tabs41',tab],['tabs47',tabs47.indexOf(tab)],['modules47',section]]){
+   for(const [id,index] of [['op41',op],['tabs41',timeline41?2:tab],['tabs47',tabs47.indexOf(tab)],['modules47',section]]){
      nav41(id).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)))
    }
    el('summary41').hidden=tab===9&&view45!==0
@@ -1249,8 +1394,8 @@
      else balance47(current,data,stock,demand)
      return
    }
-   const history=tab===4?cuts.slice(+cut.value):[]
-   const pool44=tab===4?history.flatMap(c=>c.rows.filter(r=>r[1]===line())):data
+   const history=tab===4||timeline41?monthly41():[]
+   const pool44=tab===4||timeline41?history.flatMap(c=>c.rows.filter(r=>r[1]===line())):data
    for(const [sel,i] of [[zone,3],[type,4]]){
      const keys=[...group(pool44,i).keys()].filter(k=>k!=='Ubicación por validar').sort((a,b)=>a.localeCompare(b,'es'))
      options(sel,keys.map(k=>[k,k]),'Todos')
@@ -1261,6 +1406,11 @@
    const summary=el('summary41')
    summary.textContent=line()+' · '+date(current.date)+' · '+(general?fmt(data.length)+' referencias observadas':fmt(shown.length)+' de '+fmt(base.length)+(base.length===1?' referencia · ':' referencias · ')+fmt(shown.filter(r=>r[6]&&r[7]).length)+' con precio y área')+' · Cobertura parcial del mercado.'
    if(general)return
+   if(timeline41){
+     summary.textContent=line()+' · '+history.length+' meses disponibles hasta '+date(current.date)+' · Cobertura parcial'
+     return trend41(history,filtered)
+   }
+   if(tab===2&&map41)territory41(base,selected)
    if(tab===4&&view44.value!=='series')return rotation44(history,filtered,selected)
    const metric=op?'Venta/m²':'Canon/m² al mes'
    if(tab===9){
@@ -1330,7 +1480,7 @@
      }
    }
    if(tab===4){
-     const series=cuts.slice(+cut.value).map(c=>{
+     const series=history.map(c=>{
        const all=c.rows.filter(filtered),rows=all.filter(selected)
        const month=Number(c.date.slice(0,4))*12+Number(c.date.slice(5,7))
        return {month,d:c.date,all,n:all.length,rows,share:rows.length?100*rows.length/all.length:null}
@@ -1353,7 +1503,10 @@
    nav41(id).forEach((b,i)=>b.onclick=()=>{
      closeScope41()
      if(id==='op41'){if(op!==i)reset47();op=i}
-     else tab=id==='modules47'?modules47[i]:id==='tabs47'?tabs47[i]:i
+     else{
+       timeline41=id==='tabs41'&&i===2
+       tab=timeline41?1:id==='modules47'?modules47[i]:id==='tabs47'?tabs47[i]:i
+     }
      for(const [k,v] of cache47)if(v&&!v.stock&&!v.rows&&v.closed!==false)cache47.delete(k)
      settingsError47=false
      if(tab===13||tab===15){
@@ -1380,6 +1533,12 @@
    el('panel41').hidden=false
    render()
    if(loading||cuts.length)return
+   refreshCuts41()
+ }
+ el('read41').onclick=refreshCuts41
+ async function refreshCuts41(){
+   if(loading)return
+   el('read41').disabled=true
    loading=true
    el('summary41').textContent='Cargando cortes…'
    try{
@@ -1388,13 +1547,15 @@
      const data=await response.json()
      if(!Array.isArray(data)||!data.length)throw Error()
      for(const c of data)for(const r of c.rows)r[3]=unresolved.has(r[3])?'Ubicación por validar':(aliases.get(r[3])||r[3])
-   cuts=data
+   cuts=data.sort((a,b)=>b.date.localeCompare(a.date))
+     el('readStatus41').textContent='Consulta '+new Date().toLocaleString('es-CO',{timeZone:'America/Bogota'})+' Bogotá · Lee cortes publicados en Financiera. La consulta no descarga nuevos anuncios.'
+     cut.value='0'
      options(cut,cuts.map((c,i)=>[i,date(c.date)]))
      render()
    }catch{
-     cuts=[]
-     el('summary41').textContent='No se pudo leer el histórico. Seleccione Competencia de nuevo para reintentar.'
-   }finally{loading=false}
+     el('summary41').textContent='No se pudo leer el histórico. '+(cuts.length?'Se conserva la última consulta.':'Seleccione Competencia de nuevo para reintentar.')
+     el('readStatus41').textContent='Actualización pendiente.'
+   }finally{loading=false;el('read41').disabled=false}
  }
  window.addEventListener('hashchange',open41)
  document.addEventListener('DOMContentLoaded',open41)

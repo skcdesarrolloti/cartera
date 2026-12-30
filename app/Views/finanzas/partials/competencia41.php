@@ -92,7 +92,7 @@
 <button type="button">Arriendos</button><button type="button">Ventas</button>
 </div>
 <div class="bar41" id="tabs41">
-<button type="button">Generalidades</button><button type="button">Por inmobiliaria</button>
+<button type="button">Generalidades</button><button type="button">Por inmobiliaria</button><button type="button">Histórico por inmobiliaria</button>
 </div>
 <div id="academy41"><strong id="question41"></strong><details><summary>Cómo interpretarlo y qué verificar</summary><div id="lesson41"></div></details></div>
 <div id="promotion45" hidden>
@@ -305,6 +305,8 @@ $ordered454=$views454;sort($ordered454);$median454=($ordered454[2]+$ordered454[3
 <p><b>Alcance.</b> Son publicaciones observadas en catálogos y muestras indexadas. Una propiedad anunciada por dos firmas puede aparecer en ambas. Una ficha mixta cuenta una vez en cada línea. Sin observar significa que la muestra no permite confirmar existencias.</p>
 <p><b>Seguimiento.</b> Cada mes se incorpora un corte fechado de fuentes públicas o autorizadas. El selector es independiente del período contable. No se suman meses ni se reconstruyen meses sin evidencia. Revise si cambió la cobertura antes de interpretar una variación.</p>
 </div>
+<div class="bar41" id="sync41" hidden><span id="stamp41"></span><button type="button" id="read41">Consultar cortes disponibles</button><small id="readStatus41" aria-live="polite"></small></div>
+<div class="bar41" id="areas41" hidden><button type="button" id="listArea41">Por barrio</button><button type="button" id="mapArea41">Mapa de penetración</button></div>
 <div id="filters41" class="bar41">
 <label id="queueLabel47" hidden>Lista de trabajo<select id="queue47"><option value="week">Esta semana</option><option value="wait">En espera</option><option value="all">Todas las necesidades</option></select></label>
 <label>Corte de Competencia<select id="cut41"></select></label>
@@ -341,6 +343,14 @@ $ordered454=$views454;sort($ordered454);$median454=($ordered454[2]+$ordered454[3
 <label>Medida<select id="metric47"><option value="profiles">Perfiles</option><option value="first">Cupos por captar</option><option value="check">Cupos por validar</option><option value="hits">Consultas</option><option value="index">Índice promedio</option></select></label></div>
 <p role="status" id="summary41">Cargando cortes…</p>
 <details id="budget47" hidden><summary>¿Qué presupuesto llega desde Llamadas?</summary><div></div></details>
+<div id="territory41" hidden>
+<p>El color muestra la participación de la firma en los anuncios observados de cada barrio. Con «Todas» se muestra la firma con mayor participación y los empates. Seleccione un barrio en el mapa para consultar sus fichas en la tabla.</p>
+<div style="display:flex;gap:12px;flex-wrap:wrap;font-size:.9em">
+<span style="color:#607486">■ Sin observar</span><span style="background:#ccefe6">Menos de 10 %</span><span style="background:#65cdc0">10 a menos de 25 %</span><span style="background:#147b85;color:white">25 a menos de 50 %</span><span style="background:#10385b;color:white">50 % o más</span><span>Rayado · Menos de 5 anuncios en el barrio</span></div>
+<div class="bar41"><strong>Mayor volumen</strong><div id="top41" class="bar41"></div><button type="button" id="resetMap41">Ver extensión inicial</button></div>
+<small>Pulse un nombre para acercar el mapa o use Ctrl y la rueda sobre la zona de interés. Para volver a todos los barrios, seleccione «Todos» en Barrio.</small>
+<p id="place41" aria-live="polite"></p><div id="geo41"></div><small id="coverage41"></small>
+<details><summary>Barrios pendientes de ubicar</summary><p id="missing41"></p></details></div>
 <div id="results41">
 <p id="hint41"></p>
 <div class="grid41"><table id="table41"></table></div>

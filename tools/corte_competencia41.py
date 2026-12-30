@@ -52,8 +52,8 @@ def positive(raw):
 def import_cut(day, source):
     folder = ROOT / 'app/Data/competencia'
     stamp = day.isoformat()
-    if day > date.today() or list(folder.glob(stamp[:7] + '-*.json')):
-        raise ValueError('Fecha futura o mes ya registrado')
+    if day > date.today() or (folder / (stamp + '.json')).exists():
+        raise ValueError('Fecha futura o dia ya registrado')
     rows = []
     seen = set()
     with source.open(encoding='utf-8-sig', newline='') as stream:

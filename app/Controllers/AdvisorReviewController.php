@@ -224,7 +224,7 @@ final class AdvisorReviewController
             $cuts=[];
             foreach(glob(dirname(__DIR__).'/Data/competencia/????-??-??.json') ?: [] as $file){
                 $date=basename($file,'.json');
-                $cuts[substr($date,0,7)]=['date'=>$date,'rows'=>json_decode(file_get_contents($file),true,512,JSON_THROW_ON_ERROR)];
+                $cuts[$date]=['date'=>$date,'rows'=>json_decode(file_get_contents($file),true,512,JSON_THROW_ON_ERROR)];
             }
             krsort($cuts);
             header('Cache-Control: private, no-store');
