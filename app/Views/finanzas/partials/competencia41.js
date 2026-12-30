@@ -1190,7 +1190,42 @@
    }).catch(()=>history42.set(key,{})).finally(()=>{if(areasMode42()&&profit42&&key===op47())render()})
    return null
  }
- function estimate42(target){
+ function medianDays42(values){
+   const sorted=values.filter(Number.isFinite).sort((a,b)=>a-b),n=sorted.length
+   return n>=3?(sorted[(n-1)>>1]+sorted[n>>1])/2:null
+ }
+ function rentSignal42(v,target,count,days,reference,complete,margin){
+   const missing=[]
+   if(!v.n)missing.push('Sin líder observado')
+   else if(!Number.isFinite(target))missing.push('Meta pendiente')
+   if(!v.verified)missing.push('Validar solicitudes')
+   if(!complete)missing.push('Histórico pendiente')
+   else if(days===null||reference===null)missing.push('Faltan plazos')
+   if(margin<0)return ['l1','Limitar','Contribución negativa']
+   if(margin===null&&Number.isFinite(target))missing.push('Margen pendiente')
+   const review=[]
+   if(v.total<3)review.push('Menos de 3 búsquedas')
+   if(v.verified&&!v.gap)review.push('Demanda directa cubierta')
+   if(days!==null&&reference!==null&&days>reference)review.push('Rotación más lenta')
+   if(complete&&count<target)review.push('Meta superior al histórico')
+   if(margin===0)review.push('En equilibrio')
+   if(missing.length)return ['l0','Por validar',[...missing,...review].join(' · ')]
+   if(review.length)return ['l2','Revisar',review.join(' · ')]
+   if(v.n<5)return ['blue42','Explorar','Confirmar la muestra externa']
+   return ['l3','Liderar',v.ready>v.lead?'Proteger la ventaja':'Priorizar la brecha']
+ }
+ function rentCell42(v,target,count,days,reference,complete){
+   const host=document.createElement('div'),badge=document.createElement('span'),reason=document.createElement('small')
+   host.append(badge,reason)
+   function show(amount){
+     const [color,label,why]=rentSignal42(v,target,count,days,reference,complete,amount)
+     badge.className='light41 '+color;badge.textContent=label;reason.textContent=why
+   }
+   show(null)
+   if(Number.isFinite(target))host.append(estimate42(target,show))
+   return host
+ }
+ function estimate42(target,show=()=>{}){
    const box=document.createElement('details'),title=document.createElement('summary'),result=document.createElement('p')
    title.textContent='Simular margen';box.append(title)
    const inputs=['Ingreso SKC por cierre','Costo directo por cierre','Captación y promoción anual'].map(name=>{
@@ -1199,8 +1234,9 @@
      label.append(name,field);box.append(label,document.createElement('br'));return field
    })
    function update(){
-     if(inputs.some(i=>!i.value||!i.validity.valid)){result.textContent='Complete los tres valores en pesos. Use 0 solo si está confirmado.';return}
+     if(inputs.some(i=>!i.value||!i.validity.valid)){show(null);result.textContent='Complete los tres valores en pesos. Use 0 solo si está confirmado.';return}
      const [income,cost,annual]=inputs.map(i=>+i.value),unit=income-cost,total=unit*target-annual
+     show(total)
      result.textContent=target+' cierres · Contribución estimada $ '+fmt(total)+(unit>0?' · Cierres para equilibrio · '+Math.ceil(annual/unit)+'.':' · Sin aporte positivo por negocio.')
    }
    inputs.forEach(i=>i.oninput=update);box.append(result);update();return box
@@ -1326,13 +1362,19 @@
    el('summary41').textContent=line()+' · Demanda '+demand.from+'–'+demand.to+' de '+demand.year+' · SuCasa '+date(stock.day)+' · Competencia '+date(current.date)+' · '+list.length+' segmentos · '+excluded+' búsquedas del período sin barrio o tipo utilizable.'
    el('hint41').textContent=(signal?'Primero los segmentos más consultados. ':'Primero las búsquedas con barrio, tipo y presupuesto directos sin ficha cotizable compatible. ')+'Una búsqueda con alternativas puede aparecer en varias filas. No sume filas. En Ver inmuebles se muestra todo el segmento. Confirme el caso concreto en 4.7 antes de actuar.'
    table.replaceChildren()
-   const hist=profit42?deals42():null,closed=new Map()
+   const hist=profit42?deals42():null,closed=new Map(),byType42=new Map(),rent42=profit42&&op47()==='arriendo'
+   el('rulesRent42').hidden=!rent42
    if(profit42){
      el('hint41').textContent=hist===null?'Consultando cierres propios…':!hist.rows?'Histórico pendiente. Seleccione un período cerrado o vuelva a pulsar Liderazgo rentable.':'12 meses hasta '+hist.end+'/'+year47+' · '+(hist.complete?'Detalle conciliado':'Detalle parcial, no extrapolar')+' · Búsquedas del período seleccionado. Valide presupuestos en 4.7. Metas editables en 3.1.7.7.'
      for(const r of hist?.rows||[]){
        const id=norm(district(r[0]))+'|'+norm(r[1])
        if(!closed.has(id))closed.set(id,[])
        closed.get(id).push(r)
+       if(rent42&&Number.isFinite(r[5])){
+         const k=norm(r[1])
+         if(!byType42.has(k))byType42.set(k,[])
+         byType42.get(k).push(r[5])
+       }
      }
    }
    el('auditSales42').hidden=op47()!=='venta'||!profit42
@@ -1348,7 +1390,7 @@
    }
    const noProof=profit42&&hist?.rows&&list.length&&!list.some(v=>closed.has(norm(v.z)+'|'+norm(v.t)))
    if(noProof)el('hint41').textContent=(op47()==='venta'&&hist.complete&&!hist.rows.length?'Comercial no reporta ventas propias confirmadas en los 12 meses. Revise la conciliación antes de exigir captaciones. ':'Sin cierres propios identificados en estos segmentos. Verifique la clasificación del negocio y los nombres de barrio y tipo antes de fijar metas. ')+el('hint41').textContent.replace('Detalle conciliado','Registros recibidos conciliados')
-   row(table.createTHead(),profit42?['Barrio y tipo','Búsquedas','Líder observado','SKC hoy','Meta de penetración','Cierres propios','Días en vitrina','Meta de cierres','Resultado estimado']:['Barrio y tipo','Búsquedas','Datos directos','Sin opción SKC','SKC cotizables','Por renovar','Externas','Líder externo','Meta de penetración','Peso SKC','Cambio externo mensual','Gestión'])
+   row(table.createTHead(),profit42?['Barrio y tipo','Búsquedas','Líder observado','SKC hoy','Meta de penetración','Cierres propios','Días en vitrina','Meta de cierres',rent42?'Semáforo y margen':'Resultado estimado']:['Barrio y tipo','Búsquedas','Datos directos','Sin opción SKC','SKC cotizables','Por renovar','Externas','Líder externo','Meta de penetración','Peso SKC','Cambio externo mensual','Gestión'])
    const body=table.createTBody()
    for(const v of list){
      const badge=text(v.action,!v.verified?'Confirmar barrio, tipo y tope':v.recover?v.recover+' por revisar':v.rival?v.rival+' con alternativa externa':'')
@@ -1356,10 +1398,12 @@
      if(profit42){
        const deals=closed.get(norm(v.z)+'|'+norm(v.t))||[],days=deals.map(r=>r[5]).filter(Number.isFinite).sort((a,b)=>a-b),n=days.length
        const target=goal42(v,cfg,true),valid=Number.isFinite(target)
+       const reference=medianDays42(byType42.get(norm(v.t))||[])
+       const comparison=reference===null?'':' · Tipo SKC '+fmt(reference)+' días'
        row(body,[text(v.z,v.t),text(v.total,v.verified+' con datos directos'),v.n?text(v.leaders,v.lead+' de '+v.n):'Sin observar',text(v.ready,v.renew+' por renovar'),goal42(v,cfg),
          hist?.rows?text(hist.complete&&!noProof?deals.length:deals.length||'—',noProof?'Sin confirmar':hist.complete?'12 meses':'Parcial'):'—',
-         n?text(fmt((days[(n-1)>>1]+days[n>>1])/2),n+' plazos'+(n<3?' · Base pequeña':'')):'—',
-         valid?text(target,!hist?.complete||noProof?'Validar histórico':target>deals.length?'Exige '+(target-deals.length)+' más':'Dentro del histórico'):'—',valid&&hist!==null?estimate42(target):'Validar meta'])
+         n?text(fmt((days[(n-1)>>1]+days[n>>1])/2),n+' plazos'+(n<3?' · Base pequeña':'')+comparison):text('—',comparison),
+         valid?text(target,!hist?.complete||noProof?'Validar histórico':target>deals.length?'Exige '+(target-deals.length)+' más':'Dentro del histórico'):'—',rent42?rentCell42(v,target,deals.length,medianDays42(days),reference,hist?.complete):valid&&hist!==null?estimate42(target):'Validar meta'])
      }else row(body,[text(v.z,v.t),v.total,v.verified,v.verified?v.gap:'—',v.ready,v.renew,text(v.n||'S/O',v.presence),v.n?text(v.leaders,pct(100*v.lead/v.n)+' · '+v.lead+' de '+v.n+(v.n<5?' · Base pequeña':'')):'—',goal42(v,cfg),v.n?pct(100*v.ready/(v.ready+v.n)):'—',v.delta,badge])
      const items=v.own.map(r=>[...r.slice(0,8),{...r[8],origin47:'SuCasa · '+({ready:'Cotizable',renew:'Renovar',check:'Verificar'})[r[0]]}])
      if(items.length+v.n)inventory41(body.rows[body.rows.length-1],[...items,...v.ext],v.z+' · '+v.t)
