@@ -57,6 +57,8 @@ function render15(){
   const n=sum(v.map(x=>x.oportunidades)),p=sum(v.map(x=>x[k]))
   return n?p+' de '+n+' · '+fmt(100*p/n,'%'):'Sin oportunidades'
  }
+ const note=data.notes?.[el('line15').value]
+ if(note){el('quality15').textContent=note+' Los resultados quedan pendientes de validación.';return}
  el('quality15').innerHTML=table(['Sobre oportunidades creadas',months[m],'Acumulado desde enero','Qué revisar'],[['calificadas','Calificadas','Necesidad y datos de contacto'],['captadas','Con captación','Seguimiento y propuesta al propietario'],['publicadas','Con publicación','Disponibilidad y calidad de la ficha']].map(([k,name,help])=>[name,ratio(k,false),ratio(k,true),help]))
 }
 async function load15(){

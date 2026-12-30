@@ -94,7 +94,7 @@ final class PromotionScore
         $raw=[];
         foreach(array_chunk($queries,4,true) as $batch)$raw+=AdvisorReview::readSeries($batch);
         $ids=self::team($raw);
-        $photos=$owners=[];
+        $photos=$owners=$notes=[];
         for($i=1;$i<=$cut;$i++){
             $day=date('Y-m-t',strtotime(sprintf('%04d-%02d-01',$year,$i)));
             foreach(['avisos_retoque','avisos','tickets'] as $type){
@@ -109,8 +109,16 @@ final class PromotionScore
                 $report['filters']['linea']=$line;
             }
             $owners[$line]=self::cohorts15($report,$year,$cut,$line);
+            if(!$owners[$line]){
+                $notes[$line]=match(true){
+                    !$report=>'La API no devolvió un informe válido.',
+                    empty($report['resumen']['cohorte'])=>'La fuente no entregó el desglose mensual de oportunidades.',
+                    ($report['filters']['linea']??null)!==$line=>'La fuente no confirmó la operación solicitada.',
+                    default=>'Revisar meses y conteos de oportunidades. La base no pudo conciliarse con el total informado.'
+                };
+            }
         }
-        return compact('photos','owners');
+        return compact('photos','owners','notes');
     }
 
     public static function cohorts15(array $report,int $year,int $cut,string $line):array
