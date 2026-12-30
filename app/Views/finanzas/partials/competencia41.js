@@ -941,7 +941,7 @@
  const plans454=JSON.parse(el('plan454').textContent)
  function goals454(){
    const mode=op?'venta':'arriendo',plan=plans454?.[mode]
-   el('strategy454').href='?view=markets&focus=demand&trend=1&year=2027&month=0&actions=content&line='+mode+'#acciones-mercadeo'
+
    el('planBox454').hidden=!plan
    el('planTitle454').textContent=plan?line()+' · Metas anuales '+plan.year+' · '+(plan.version?'Versión '+plan.version:plan.year===2027?'Propuesta piloto':'Por definir'):'Metas no disponibles'
    if(!plan)return
@@ -1025,7 +1025,7 @@
    const until=new Date(2000,sample.cut-1,1).toLocaleString('es-CO',{month:'long'})
    info.textContent=line()+' · Enero a '+until+' en ambos años. N/D indica información pendiente. Cero indica que no se registraron casos bajo esa etiqueta.'
    for(const name of Object.keys(sample.rows)){
-     if(!el('other454').checked&&!['Instagram','Facebook','YouTube','TikTok'].includes(name))continue
+     if(!el('other454').checked&&!['Instagram','Facebook','YouTube','TikTok','LinkedIn'].includes(name))continue
      pair.forEach((x,j)=>{
        const [search,capt,mix,visits,wins,first]=x?.rows[name]||[]
        let cells
@@ -1066,6 +1066,11 @@
    const panel=['intro','presence','posts','commercialBox','commercialBox','cost','commercialBox'][socialTab]
    for(const id of ['intro','presence','posts','commercialBox','cost'])el(id+'454').hidden=id!==panel
    ++request454
+   const path454='?view=markets&focus=demand&trend=1&year=2027&month=0&actions=content&line='+(op?'venta':'arriendo')
+   el('strategy454').href=path454+'#acciones-mercadeo'
+   el('series454').href=path454+'&series=guardian#acciones-mercadeo'
+   el('videoSale454').hidden=!op
+   el('videoRent454').hidden=!!op
    if(panel==='intro')return goals454()
    if(panel==='commercialBox')return results454()
    if(panel==='presence')return history454()

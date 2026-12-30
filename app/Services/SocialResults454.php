@@ -24,13 +24,15 @@ final class SocialResults454
     public static function counts(?array $b,?array $sources,?array $mixed):array
     {
         $rows=[];
-        foreach(['Instagram','Facebook','YouTube','TikTok','Estado WhatsApp','WhatsApp','Publicidad','Chat','Sitio web','Redes sociales','Sin dato','Por conciliar'] as $label){
+        foreach(['Instagram','Facebook','YouTube','TikTok','LinkedIn','Estado WhatsApp','WhatsApp','Publicidad','Chat','Sitio web','Redes sociales','Sin dato','Por conciliar'] as $label){
             $rows[$label]=[0,0,0,0,0,0];
         }
+        $linkedInSeen=[];
         foreach(array_keys(($b['media']??[])+($sources??[])+($mixed??[])) as $name){
             $key=strtolower(str_replace(' ','',trim((string)$name)));
             $key=match($key){
                 'historiainstagram','publicidadinstagram'=>'instagram',
+                'publicidadlinkedin'=>'linkedin',
                 'publicidadfacebook'=>'facebook',
                 default=>$key,
             };
@@ -39,6 +41,11 @@ final class SocialResults454
                 if(strtolower(str_replace(' ','',$candidate))===$key){$label=$candidate;break;}
             }
             $rows[$label]??=[0,0,0,0,0,0];
+            if($label==='LinkedIn'){
+                if(isset($b['media'][$name]))$linkedInSeen['search']=true;
+                if(isset($sources[$name]))$linkedInSeen['source']=true;
+                if(isset($mixed[$name]))$linkedInSeen['mixed']=true;
+            }
             $row=&$rows[$label];
             $row[0]+=array_sum($b['media'][$name]??[]);
             $row[1]+=$sources[$name]??0;
@@ -56,6 +63,9 @@ final class SocialResults454
             if($sources===null)$r[1]=null;
             if($mixed===null)$r[2]=null;
         }
+        if(empty($linkedInSeen['search']))foreach([0,3,4,5] as $i)$rows['LinkedIn'][$i]=null;
+        if(empty($linkedInSeen['source']))$rows['LinkedIn'][1]=null;
+        if(empty($linkedInSeen['mixed']))$rows['LinkedIn'][2]=null;
         return $rows;
     }
 }

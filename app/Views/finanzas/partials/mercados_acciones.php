@@ -51,6 +51,11 @@
    }
    const mode=url.searchParams.get('contentLine')
    showLine(['arriendo','venta'].includes(mode)?mode:'<?= $line ?>')
+   if(id==='content'&&url.searchParams.get('series')==='guardian'&&url.hash==='#acciones-mercadeo'){
+     const title=document.getElementById('guardian454')
+     document.getElementById('scripts454').open=true
+     requestAnimationFrame(()=>title.scrollIntoView({block:'start'}))
+   }
    select(['club','content'].includes(id)&&['','#acciones-mercadeo'].includes(url.hash)?id:'strategy')
  }
  for(const key of ['strategy','club','content'])document.getElementById('action-'+key).onclick=()=>{
