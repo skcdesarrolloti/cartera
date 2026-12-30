@@ -1,0 +1,56 @@
+<?php
+declare(strict_types=1);
+namespace App\Services;
+
+final class SocialResults454
+{
+    public static function load(int $year,int $cut,bool $sales):array
+    {
+        $mode=$sales?'sale':'rent';
+        $behavior=$sources=$mixed=null;
+        try{
+            $data=MarketDemandProfile::load($year,1,$cut,$sales,true);
+            $behavior=$data['search']['behavior']??null;
+        }catch(\Throwable){error_log('4.5.4 demanda no disponible');}
+        try{
+            $queries=MarketOrigins::queries($year,0,$cut);
+            $raw=RentalDemand::read(array_intersect_key($queries,['new_'.$mode=>true,'new_mixed'=>true]));
+            $sources=MarketOrigins::newSources($raw,$mode,$cut);
+            $mixed=MarketOrigins::newSources($raw,'mixed',$cut);
+        }catch(\Throwable){error_log('4.5.4 captaciones no disponibles');}
+        return ['year'=>$year,'cut'=>$cut,'rows'=>self::counts($behavior,$sources,$mixed)];
+    }
+
+    public static function counts(?array $b,?array $sources,?array $mixed):array
+    {
+        $rows=[];
+        foreach(['Instagram','Facebook','YouTube','TikTok','Estado WhatsApp','WhatsApp','Publicidad','Chat','Sitio web','Redes sociales','Sin dato','Por conciliar'] as $label){
+            $rows[$label]=[0,0,0,0,0,0];
+        }
+        foreach(array_keys(($b['media']??[])+($sources??[])+($mixed??[])) as $name){
+            $key=strtolower(str_replace(' ','',trim((string)$name)));
+            $label='Otros medios';
+            foreach(array_keys($rows) as $candidate){
+                if(strtolower(str_replace(' ','',$candidate))===$key){$label=$candidate;break;}
+            }
+            $rows[$label]??=[0,0,0,0,0,0];
+            $row=&$rows[$label];
+            $row[0]+=array_sum($b['media'][$name]??[]);
+            $row[1]+=$sources[$name]??0;
+            $row[2]+=$mixed[$name]??0;
+            if(isset($b['media'][$name])){
+                if(!isset($b['socialVisits'][$name]))$row[3]=null;
+                elseif($row[3]!==null)$row[3]+=$b['socialVisits'][$name];
+            }
+            $row[4]+=array_sum($b['wins'][$name]??[]);
+            $row[5]+=$b['media'][$name]['first']??0;
+            unset($row);
+        }
+        foreach($rows as &$r){
+            if(!isset($b['media'],$b['wins']))$r[0]=$r[3]=$r[4]=$r[5]=null;
+            if($sources===null)$r[1]=null;
+            if($mixed===null)$r[2]=null;
+        }
+        return $rows;
+    }
+}

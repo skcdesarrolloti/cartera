@@ -208,6 +208,17 @@ final class AdvisorReviewController
             catch(\Throwable){http_response_code($save?409:503);}
             return;
         }
+        if($r->query('social454')==='1'){
+            if($view!=='markets'||!$mayUpdate||$personalLine||$r->method()!=='GET'){http_response_code(403);return;}
+            $baseYear=(int)$r->query('baseYear');
+            $y=(int)$r->query('sampleYear');
+            $through=StrategicObjectivesService::closedMonth($baseYear);
+            if(!$through||$baseYear<2024||!in_array($y,[$baseYear,$baseYear-1],true)){http_response_code(422);return;}
+            session_write_close();
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(\App\Services\SocialResults454::load($y,$through,$sales),JSON_THROW_ON_ERROR);
+            return;
+        }
         if($r->query('competition41')==='1'){
             if($view!=='markets'||!$mayUpdate||$personalLine||$r->method()!=='GET'){http_response_code(403);return;}
             $cuts=[];

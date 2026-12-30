@@ -868,7 +868,64 @@
  [11,null,null,null,null,'Pendiente validar el perfil de la inmobiliaria local.'],
  [15,null,null,null,null,'Confirmar el nombre de la cuenta para evitar homónimos.']
  ]
+ const cuts454=JSON.parse(el('igHistory454').textContent)
+ const dates454=Object.keys(cuts454).sort().reverse()
+ options(el('month454'),dates454.map(d=>[d,date(d)]))
+ const number454=v=>v==null?'N/D':fmt(v)
+ function history454(){
+   const d=el('month454').value,idx=dates454.indexOf(d)
+   const older=dates454[idx+1]
+   const body=el('growth454')
+   body.replaceChildren()
+   const now=cuts454[d],prior=cuts454[older]||{}
+   const delta=id=>now[id]?.followers!=null&&prior[id]?.followers>0&&now[id].user===prior[id].user?100*(now[id].followers/prior[id].followers-1):null
+   const skc=delta(-1)
+   el('base454').textContent=older?'Comparación con '+date(older)+' · Diferencia en puntos porcentuales frente a SuCasa.':'Línea base. La variación requiere un corte anterior de la misma cuenta.'
+   for(const id of [-1,...firms.keys()]){
+     const item=now[id],v=delta(id)
+     row(body,[firms[id]||'SuCasa',number454(prior[id]?.followers),(item?.rounded?'≈ ':'')+number454(item?.followers),v==null?'—':pct(v),v==null||skc==null||id===-1?'—':fmt(Math.round((v-skc)*100)/100)+' pp',number454(item?.visible)])
+   }
+ }
+ el('month454').onchange=history454
+ const loaded454=new Map()
+ const today454=new Date()
+ const recent454=today454.getFullYear()-(today454.getMonth()===0?1:0)
+ options(el('annual454'),Array.from({length:Math.max(1,recent454-2023)},(_,i)=>[recent454-i,(recent454-i-1)+' y '+(recent454-i)]))
+ async function results454(){
+   const year=+el('annual454').value,mode=op?'venta':'arriendo',key=year+mode
+   const info=el('resultNote454'),body=el('commercial454')
+   body.replaceChildren()
+   info.textContent='Consultando '+line()+' en 2.2.3 y 3.3.2…'
+   if(!loaded454.has(key))loaded454.set(key,Promise.all([year-1,year].map(async y=>{
+     const params=new URLSearchParams({view:'markets',line:mode,social454:1,baseYear:year,sampleYear:y})
+     try{
+       const res=await fetch(location.pathname+'?'+params)
+       if(res.ok){const data=await res.json();if(data.year===y&&data.rows)return data}
+     }catch{}
+     return null
+   })))
+   const pair=await loaded454.get(key)
+   if(key!==el('annual454').value+(op?'venta':'arriendo'))return
+   body.replaceChildren()
+   const sample=pair.find(Boolean)
+   if(pair.some(x=>!x||x.rows.Instagram.some(n=>n==null)))loaded454.delete(key)
+   if(!sample){info.textContent='Datos no disponibles. Vuelva a consultar.';return}
+   const until=new Date(2000,sample.cut-1,1).toLocaleString('es-CO',{month:'long'})
+   info.textContent=line()+' · Enero a '+until+' en ambos años. N/D indica información pendiente. Cero indica que no se registraron casos bajo esa etiqueta.'
+   for(const name of Object.keys(sample.rows)){
+     if(!el('other454').checked&&!['Instagram','Facebook','YouTube','TikTok'].includes(name))continue
+     pair.forEach((x,j)=>{
+       const [search,capt,mix,visits,wins,first]=x?.rows[name]||[]
+       row(body,[name,String(year-1+j),...[search,first,capt,mix,visits,wins].map(number454)])
+     })
+   }
+ }
+ el('annual454').onchange=el('other454').onchange=results454
+ el('refresh454').onclick=()=>{loaded454.clear();results454()}
+ el('commercialBox454').ontoggle=()=>{if(el('commercialBox454').open)results454()}
  function render454(){
+   history454()
+   if(el('commercialBox454').open)results454()
    const body=el('ig454')
    body.replaceChildren()
    for(const [id,user,followers,n,last,note,...posts] of instagram454){

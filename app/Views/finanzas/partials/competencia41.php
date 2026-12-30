@@ -100,6 +100,27 @@
 <button type="button">4.5.4 Redes sociales</button>
 </div>
 <div id="social454" hidden>
+<details id="commercialBox454"><summary>¿Cuántas búsquedas, captaciones, visitas y negocios registró SuCasa?</summary>
+<div class="bar41"><label>Años comparables<select id="annual454"></select></label><label><input id="other454" type="checkbox"> Ver también otros medios</label><button type="button" id="refresh454">Volver a consultar</button></div>
+<p id="resultNote454" role="status"></p>
+<div class="grid41"><table><thead><tr><th>Medio</th><th>Año</th><th>Búsquedas</th><th>Con primer medio identificado</th><th>Captaciones exclusivas de la línea</th><th>Mixtas</th><th>Visitas registradas</th><th>Búsquedas con negocio</th></tr></thead><tbody id="commercial454"></tbody></table></div>
+<details><summary>Cómo evitar atribuir un resultado a la red equivocada</summary>
+<p>Se comparan los mismos meses cerrados. El 2.2.3 agrupa las tareas por búsqueda, usa el primer medio conocido o, en su ausencia, la primera tarea del período. Si hay contradicciones, el caso queda por conciliar. Las visitas suman los conteos de esas tareas, no visitas al perfil. Una búsqueda con entrega o venta según el estado comercial cuenta una vez. El año corresponde a las tareas y puede diferir del año de ejecución del negocio.</p>
+<p>Las captaciones cuentan inmuebles nuevos por fecha de publicación y fuente del propietario. Las mixtas son las mismas en ambas líneas. No sumarlas dos veces. Un anuncio de Instagram puede terminar en WhatsApp. Sin vínculo verificable se conserva el medio registrado. Las captaciones no son una etapa de las búsquedas de clientes.</p></details></details>
+<script type="application/json" id="igHistory454"><?php
+$history454=[];
+foreach(glob(dirname(__DIR__,3).'/Data/social454/????-??-??.json') ?: [] as $file454){
+    $cut454=json_decode(file_get_contents($file454),true);
+    if(is_array($cut454)&&isset($cut454[-1]))$history454[basename($file454,'.json')]=$cut454;
+}
+echo json_encode($history454,JSON_HEX_TAG|JSON_THROW_ON_ERROR);
+?></script>
+<details><summary>Histórico de Instagram · SuCasa frente a cada inmobiliaria</summary>
+<div class="bar41"><label>Corte mensual<select id="month454"></select></label></div>
+<p id="base454"></p>
+<div class="grid41"><table><thead><tr><th>Cuenta</th><th>Seguidores anteriores</th><th>Seguidores al corte</th><th>Crecimiento</th><th>Frente a SuCasa</th><th>Piezas visibles en 30 días</th></tr></thead><tbody id="growth454"></tbody></table></div>
+<p>Corte manual. El crecimiento es el cambio de seguidores dividido por la cifra anterior. Las cuentas redondeadas dan variaciones aproximadas. Se revisan las últimas 12 piezas visibles. Sin datos de contacto o cierres de otras firmas, solo podemos contrastar audiencia y actividad pública.</p></details>
+
 <p><b>Instagram · 30 de noviembre al 29 de diciembre de 2026.</b> De 16 firmas revisadas, 11 perfiles identificados, 7 con actividad visible en el período y 5 por validar. SuCasa se presenta aparte como referencia.</p>
 <details><summary>Cómo interpretar la frecuencia y la interacción</summary>
 <p>Corte manual del 29/12/2026, independiente de los filtros de inventario. Seguidores de toda la cuenta, incluidas otras ciudades. Se revisaron las fechas de las 12 piezas visibles de cada perfil identificado. ≥ indica un mínimo en 30 días. Cero visibles significa que ninguna de las 12 cayó en el período. Pueden faltar historias, publicaciones no visibles o una cuenta alternativa.</p>

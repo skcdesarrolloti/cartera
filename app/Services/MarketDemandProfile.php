@@ -62,7 +62,8 @@ final class MarketDemandProfile
                     $date<sprintf('%04d-%02d',$year,$from) || $date>sprintf('%04d-%02d',$year,$to))return $result;
                 $rows[$id]=array_intersect_key($row,array_flip(['creada','id_busqueda','estado','cierre','controles','resultado_busqueda']));
                 if(!$volumeOnly)$rows[$id]+=array_intersect_key($row,['demanda'=>1,'medio'=>1]);
-                else $rows[$id]+=array_intersect_key($row,['id'=>1,'medio'=>1,'medio_primer_contacto'=>1]);
+                else $rows[$id]+=array_intersect_key($row,['id'=>1,'medio'=>1,'medio_primer_contacto'=>1])
+                    +['socialVisits'=>$row['conteos']['visitas']??null];
                 if($audit)$rows[$id]+=array_intersect_key($row,array_flip(['id','id_cliente_anonimo','medio_primer_contacto']));
                 if(!$volumeOnly){
                     $rows[$id]['responsable']=array_intersect_key($row['responsable']??[],['id_empleado'=>1,'nombre'=>1]);
