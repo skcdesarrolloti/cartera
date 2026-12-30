@@ -373,6 +373,29 @@
      tr.after(extra);btn.setAttribute('aria-expanded','true');btn.textContent='Ocultar inmuebles';show()
    }
  }
+ const nav41=id=>el(id).querySelectorAll('button:not(.scope41)')
+ const scopeNote41=el('scopeNote41')
+ let openScope41=null
+ function closeScope41(restore=false){
+   if(!openScope41)return
+   openScope41.setAttribute('aria-expanded','false')
+   scopeNote41.hidden=true
+   if(restore)openScope41.focus()
+   openScope41=null
+ }
+ for(const button of el('modules47').querySelectorAll('.scope41')){
+   button.onclick=()=>{
+     const toggle=button===openScope41
+     closeScope41()
+     if(toggle)return
+     openScope41=button
+     button.setAttribute('aria-expanded','true')
+     scopeNote41.hidden=false
+     scopeNote41.querySelector('span').textContent=button.previousElementSibling.textContent+' · '+button.dataset.scope
+   }
+ }
+ scopeNote41.querySelector('button').onclick=()=>closeScope41(true)
+ el('panel41').addEventListener('keydown',e=>{if(e.key==='Escape'&&openScope41){e.stopPropagation();closeScope41(true)}})
  const modules47=[1,2,3,4,9,10,13,11], tabs47=[8,13,6,5,12,7,14,15], cache47=new Map(), custom47=el('custom47')
  const fields47=[...custom47.querySelectorAll('input,select')]
  const params47=new URLSearchParams(location.search)
@@ -860,7 +883,7 @@
    el('guide41').hidden=tab!==0
    el('filters41').hidden=el('results41').hidden=general||!cuts.length
    for(const [id,index] of [['op41',op],['tabs41',tab],['tabs47',tabs47.indexOf(tab)],['modules47',section]]){
-     Array.from(el(id).children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)))
+     nav41(id).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)))
    }
    if(!cuts.length)return
    const current=cuts[+cut.value], data=current.rows.filter(x=>x[1]===line())
@@ -987,7 +1010,8 @@
  const reset47=()=>{for(const f of fields47)f.value=''}
  for(const f of fields47)f.oninput=render
  for(const id of ['op41','tabs41','modules47','tabs47']){
-   Array.from(el(id).children).forEach((b,i)=>b.onclick=()=>{
+   nav41(id).forEach((b,i)=>b.onclick=()=>{
+     closeScope41()
      if(id==='op41'){if(op!==i)reset47();op=i}
      else tab=id==='modules47'?modules47[i]:id==='tabs47'?tabs47[i]:i
      for(const [k,v] of cache47)if(v&&!v.stock&&!v.rows&&v.closed!==false)cache47.delete(k)

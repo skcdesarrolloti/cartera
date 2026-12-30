@@ -47,18 +47,32 @@
 #panel41 #table41 .ranges41 button:not(.row-guide){text-align:left;padding:4px 6px;font-size:inherit}
 #panel41 #academy41{background:#f1f7f9;padding:10px 14px;border-radius:8px}
 #academy41 summary{cursor:pointer;color:#006f68;font-weight:600}
+#modules47 .module41{display:inline-flex;align-items:center;max-width:100%;gap:4px}
+#panel41 #modules47 .scope41{flex:none;border-radius:50%;width:25px;height:25px;padding:0;background:white;color:#095987;border-color:#6192b1}
+#panel41 #modules47 .scope41[aria-expanded=true]{background:#095987;color:white}
+#panel41 #scopeNote41{display:flex;align-items:center;gap:12px;padding:8px 12px;background:#edf7f7;border-left:3px solid #008479}
+#scopeNote41 span{flex:1}
+#panel41 #scopeNote41 button{padding:4px 8px}
 </style>
 <div id="panel41">
 <div class="bar41" id="modules47">
-<button type="button">4.1 Presencia inmobiliaria</button>
-<button type="button">4.2 Inventario por barrio</button>
-<button type="button">4.3 Precios por m²</button>
-<button type="button">4.4 Rotación visible</button>
-<button type="button">4.5 Promoción</button>
-<button type="button">4.6 Captación y servicio</button>
-<button type="button">4.7 Cruce de demanda, oferta y competencia</button>
-<button type="button">4.8 Captación dirigida</button>
+<?php foreach ([
+    '4.1 Presencia inmobiliaria' => 'Quiénes compiten con SuCasa.',
+    '4.2 Inventario por barrio' => 'Quién domina cada sector.',
+    '4.3 Precios por m²' => 'Cuánto solicita la competencia por inmuebles comparables.',
+    '4.4 Rotación visible' => 'Cómo evoluciona la oferta publicada entre cortes.',
+    '4.5 Promoción' => 'Qué tan completa está la información de los anuncios.',
+    '4.6 Captación y servicio' => 'Qué ofrecen las inmobiliarias para atraer propietarios.',
+    '4.7 Cruce de demanda, oferta y competencia' => 'Qué necesitamos y dónde encontrarlo.',
+    '4.8 Captación dirigida' => 'Cómo convertir una necesidad en una gestión comercial.',
+] as $module41 => $scope41): ?>
+<span class="module41">
+<button type="button"><?= htmlspecialchars($module41) ?></button>
+<button type="button" class="scope41" aria-label="Alcance de <?= htmlspecialchars($module41) ?>" aria-expanded="false" aria-controls="scopeNote41" data-scope="<?= htmlspecialchars($scope41) ?>">?</button>
+</span>
+<?php endforeach ?>
 </div>
+<div id="scopeNote41" hidden><span aria-live="polite"></span><button type="button">Cerrar ayuda</button></div>
 <div class="bar41" id="op41">
 <button type="button">Arriendos</button><button type="button">Ventas</button>
 </div>
