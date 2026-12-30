@@ -23,9 +23,14 @@ final class CompanyResults14
                     +($k>=19?['incluir_detalle'=>1]:[]);
             }
             $q['sales']=['route'=>'reportes/negocios/cerrados','linea'=>'venta','year'=>$y,'month_from'=>$month?:1,'month_to'=>$month?:$cut,'incluir_negocios'=>1];
-            foreach(MarketOrigins::queries($y,$month,$cut) as $key=>$query)
-                if(str_starts_with($key,'new_'))$q[$key]=$query;
-            $data=AdvisorReview::readSeries($q);
+            foreach(MarketOrigins::queries($y,$month,$cut) as $key=>$query){
+                if(!str_starts_with($key,'new_'))continue;
+                $q[$key]=$query;
+                unset($query['tipo_captacion']);
+                $q['all_'.$key]=$query;
+            }
+            $data=[];
+            foreach(array_chunk($q,5,true) as $batch)$data+=AdvisorReview::readSeries($batch);
             if($reuse)$data['plan']['presupuestos']=$growth['budgets'];
             $out[$y]=self::build($data,$y,$month,$cut,$reuse?$growth['rows']:[]);
         }
@@ -86,9 +91,25 @@ final class CompanyResults14
         $sales=SalesHistory322::extract($data['sales']??[],$year,$month?:$cut,$seen);
         $rows['own']=($sales['confirmed']??null)===count($sales['deals']??[])?$sales['confirmed']:null;
         $rows['external']=$sales['outside']??null;
-        foreach(['rent','sale','mixed'] as $mode){
-            $v=$data['new_'.$mode]['total_year']??null;
-            $rows[$mode]=is_numeric($v)?(int)$v:null;
+        foreach(['rent'=>'Arriendo','sale'=>'Venta','mixed'=>'Arriendo/Venta'] as $mode=>$category){
+            foreach(['new_','all_new_'] as $prefix){
+                $report=$data[$prefix.$mode]??[];
+                $v=$report['total_year']??null;
+                $rows[$prefix.$mode]=is_numeric($v)&&($v==0||array_unique(array_column($report['por_categoria']??[],'categoria'))===[$category])
+                    ?(int)$v:null;
+            }
+            $rows[$mode]=$rows['new_'.$mode];
+            $all=$rows['all_new_'.$mode];
+            $rows['other_'.$mode]=isset($all,$rows[$mode])&&$all>=$rows[$mode]?$all-$rows[$mode]:null;
+            $report=$data['all_new_'.$mode]??[];
+            foreach($report['por_tipo_captacion']??$report['por_tipo']??[] as $group){
+                $name=mb_strtolower($group['categoria']??$group['tipo_captacion']??'');
+                $n=$group['total']??null;
+                if(in_array($name,['recaptación','recaptacion','recaptada'],true)&&is_numeric($n)&&(int)$n===$rows['other_'.$mode]){
+                    $rows['repeat_'.$mode]=(int)$n;
+                    if($mode!=='mixed')$rows[$mode==='rent'?7:23]['actual']??=(int)$n;
+                }
+            }
         }
         return $rows;
     }
