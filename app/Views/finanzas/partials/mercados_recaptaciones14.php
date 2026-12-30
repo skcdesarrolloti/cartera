@@ -60,18 +60,26 @@
          add(section,'summary',({total:'Consolidado',arriendo:'Arriendos',venta:'Ventas'})[line]+' · '+g.n+' inmuebles')
          add(section,'p','Motivos · '+summary(g.motivos))
          add(section,'p','Gestión · '+summary(g.estados))
-         add(section,'p','Cobertura · '+summary(g.cobertura))
+         add(section,'p','Desistimientos para revisión interna · '+summary(g.activity||{})+'. Las tareas históricas de la ficha no prueban demanda vigente ni autorización de contacto.')
          const zones=add(section,'details','')
          add(zones,'summary','Todos los retiros por barrio')
          add(zones,'p',summary(g.barrios))
          if(!g.revisar)continue
          const grid=add(section,'table','');grid.className='growth-board'
          const headers=grid.createTHead().insertRow(),body=grid.createTBody()
-         for(const t of ['Barrio','Verificar retiro','Con valor',line==='arriendo'?'Canon mensual (COP)':'Precio de oferta (COP)'])add(headers,'th',t)
-         const sum=[0,0,0]
+         for(const t of ['Barrio','Por revisar','Con valor',line==='arriendo'?'Canon mensual (COP)':'Precio de oferta (COP)','Con tareas'])add(headers,'th',t)
+         const sum=[0,0,0,0]
          for(const [zone,vals] of [...Object.entries(g.revisar),['Total',sum]]){
            const row=body.insertRow();row.insertCell().textContent=zone
            vals.forEach((v,i)=>{if(vals!==sum)sum[i]+=v;row.insertCell().textContent=i===2&&!vals[1]?'—':v.toLocaleString('es-CO')})
+         }
+         const detail=add(section,'details','')
+         add(detail,'summary','Ver fichas para revisión interna')
+         const grid2=add(detail,'table','');grid2.className='growth-board'
+         const h2=grid2.createTHead().insertRow(),b2=grid2.createTBody()
+         for(const t of ['Barrio','Código','Tipo','Modalidad','Último retiro','Valor (COP)','Tareas'])add(h2,'th',t)
+         for(const zone of Object.keys(g.revisar))for(const vals of g.list[zone]){
+           const r=b2.insertRow();for(const [i,v] of [zone,...vals].entries())r.insertCell().textContent=v==null?'—':i===5?Number(v).toLocaleString('es-CO'):v
          }
        }
      }

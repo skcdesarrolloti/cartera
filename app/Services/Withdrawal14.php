@@ -40,26 +40,35 @@ final class Withdrawal14
             foreach($deals[$ref]??[] as $dates)foreach($dates as $d)$lastDeal=max($lastDeal,$d);
             $zone=trim($unit['barrio']??$now['barrio']??'')?:'Sin barrio';
             $status=$unit['situacion_al_corte']??'Sin cruce';
-            $reason=preg_match('/^[\pL _\/-]{1,55}$/u',$reason)?$reason:'Sin motivo verificable';
+            $reason=in_array($reason,['Arrendado','Vendido','Ocupado','Vetado','Desistido'],true)?$reason:'Sin motivo verificable';
             $key=DistrictCoverage::key($reason);
             $state=match(true){
-                $lastDeal>=$day||preg_match('/arrendad|vendid|alquilad/',$key)===1=>'Cierre registrado',
+                $key==='vetado'||DistrictCoverage::key($unit['estado_actual']??'')==='vetado'=>'Veto · excluir',
+                $lastDeal>=$day||in_array($key,['arrendado','vendido'],true)=>'Arrendado o vendido',
                 $lastBack>$day||$status==='disponible'=>'Regresó o está en oferta',
                 !empty($unit['contrato_al_corte'])=>'Contrato al corte',
-                !$unit||$status==='incierto'||$lastBack===$day=>'Validar estado',
-                default=>'Verificar retiro'
+                $key==='ocupado'=>'Ocupado · esperar disponibilidad',
+                $status!=='no'||$lastBack===$day||$key!=='desistido'=>'Validar estado',
+                default=>'Desistido · revisar'
             };
             $lines=$op==='mixta'?['arriendo','venta']:[$op];
             foreach(array_merge(['total'],$lines) as $line){
                 $g=&$groups[$line];
                 foreach(['motivos'=>$reason,'estados'=>$state,'cobertura'=>$status,'barrios'=>$zone] as $k=>$v)$g[$k][$v]=($g[$k][$v]??0)+1;
                 $g['n']=($g['n']??0)+1;
-                if($state!=='Verificar retiro'||$line==='total')continue;
+                if($state!=='Desistido · revisar')continue;
+                $tasks=$unit['consultas']['tareas']??null;
+                $priority=!is_numeric($tasks)?'Sin dato':($tasks>0?'Con tareas':'Sin tareas');
+                $g['activity'][$priority]=($g['activity'][$priority]??0)+1;
+                if($line==='total')continue;
                 $priceKey=$line==='arriendo'?'canon':'precio_venta';
                 $v=$unit[$priceKey]??$now[$priceKey]??null;
                 $z=&$g['revisar'][$zone];
-                $z??=[0,0,0];$z[0]++;
+                $z??=[0,0,0,0];$z[0]++;
                 if(is_numeric($v)&&$v>0){$z[1]++;$z[2]+=$v;}
+                if($priority==='Con tareas')$z[3]++;
+                $code=$unit['codigo_inmueble']??$unit['promocion']['codigo']??null;
+                $g['list'][$zone][]=[$code&&ctype_digit((string)$code)?$code:'Sin código',$unit['tipo']??'Sin tipo',$op,$day,is_numeric($v)&&$v>0?$v:null,$tasks];
             }
         }
         foreach($groups as &$group){

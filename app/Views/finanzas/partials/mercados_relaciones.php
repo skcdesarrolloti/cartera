@@ -42,6 +42,10 @@ $relPath=static fn($options,$hash)=>'?'.http_build_query($options+['view'=>'mark
 <tr><td>Después del servicio</td><td>Recibir apoyo si aparece otra necesidad.</td><td>Confirmar interés y permiso antes de reactivar.</td></tr></tbody></table>
 <p class="pending">Pendiente la historia unificada por persona y contrato.</p></div>
 <div data-info5="7"><h3>¿Qué seguimiento necesita cada propietario?</h3>
+<details><summary>Recuperación de retiros del 1.4 · Protocolo propuesto, envíos inactivos</summary>
+<p>Mercadeo revisa en 5.11 los desistimientos con causa corregible. Validar en 5.3 titular, canal, finalidad y permiso vigente. Ante veto, baja, negativa, contrato, venta, ocupación, nueva publicación o datos dudosos, suspender el contacto.</p>
+<p>Programar tareas internas desde el último retiro. A 30 días, comprobar interés y disponibilidad. A 60, preparar comparables del 3.4 y demanda del 3.2. A 90, proponer la reactivación si existe interés. A 180, revisar únicamente si hay una fecha acordada. No acumular avisos vencidos.</p>
+<p>El Dashboard Comercial centraliza una gestión por propietario y agrupa fichas mixtas. Detener al responder, reasignar a Comercial y medir en 5.12 autorizaciones, publicaciones cotizables y cierres propios. La falta de respuesta no renueva el permiso.</p></details>
 <p>Revise vencimientos, última respuesta y próxima actuación. Antes de repetir un aviso compruebe si el inmueble se retiró, se arrendó o se vendió. Derive al responsable los cambios y los casos sin respuesta.</p>
 <nav class="relNav"><a href="<?= $h($relPath(['focus'=>'demand','trend'=>1],'acciones315')) ?>">Calendario de comunicación</a>
 <a href="<?= $h($relPath(['focus'=>'promotion'],'')) ?>">Revisión diaria</a></nav>
