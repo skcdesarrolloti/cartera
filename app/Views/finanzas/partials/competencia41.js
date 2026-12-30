@@ -1335,6 +1335,8 @@
        closed.get(id).push(r)
      }
    }
+   const noProof=profit42&&hist?.rows&&list.length&&!list.some(v=>closed.has(norm(v.z)+'|'+norm(v.t)))
+   if(noProof)el('hint41').textContent='Sin cierres propios identificados en estos segmentos. Verifique la clasificación del negocio y los nombres de barrio y tipo antes de fijar metas. '+el('hint41').textContent.replace('Detalle conciliado','Registros recibidos conciliados')
    row(table.createTHead(),profit42?['Barrio y tipo','Búsquedas','Líder observado','SKC hoy','Meta de penetración','Cierres propios','Días en vitrina','Meta de cierres','Resultado estimado']:['Barrio y tipo','Búsquedas','Datos directos','Sin opción SKC','SKC cotizables','Por renovar','Externas','Líder externo','Meta de penetración','Peso SKC','Cambio externo mensual','Gestión'])
    const body=table.createTBody()
    for(const v of list){
@@ -1344,9 +1346,9 @@
        const deals=closed.get(norm(v.z)+'|'+norm(v.t))||[],days=deals.map(r=>r[5]).filter(Number.isFinite).sort((a,b)=>a-b),n=days.length
        const target=goal42(v,cfg,true),valid=Number.isFinite(target)
        row(body,[text(v.z,v.t),text(v.total,v.verified+' con datos directos'),v.n?text(v.leaders,v.lead+' de '+v.n):'Sin observar',text(v.ready,v.renew+' por renovar'),goal42(v,cfg),
-         hist?.rows?text(hist.complete?deals.length:deals.length||'—',hist.complete?'12 meses':'Parcial'):'—',
+         hist?.rows?text(hist.complete&&!noProof?deals.length:deals.length||'—',noProof?'Sin confirmar':hist.complete?'12 meses':'Parcial'):'—',
          n?text(fmt((days[(n-1)>>1]+days[n>>1])/2),n+' plazos'+(n<3?' · Base pequeña':'')):'—',
-         valid?text(target,!hist?.complete?'Validar histórico':target>deals.length?'Exige '+(target-deals.length)+' más':'Dentro del histórico'):'—',valid&&hist!==null?estimate42(target):'Validar meta'])
+         valid?text(target,!hist?.complete||noProof?'Validar histórico':target>deals.length?'Exige '+(target-deals.length)+' más':'Dentro del histórico'):'—',valid&&hist!==null?estimate42(target):'Validar meta'])
      }else row(body,[text(v.z,v.t),v.total,v.verified,v.verified?v.gap:'—',v.ready,v.renew,text(v.n||'S/O',v.presence),v.n?text(v.leaders,pct(100*v.lead/v.n)+' · '+v.lead+' de '+v.n+(v.n<5?' · Base pequeña':'')):'—',goal42(v,cfg),v.n?pct(100*v.ready/(v.ready+v.n)):'—',v.delta,badge])
      const items=v.own.map(r=>[...r.slice(0,8),{...r[8],origin47:'SuCasa · '+({ready:'Cotizable',renew:'Renovar',check:'Verificar'})[r[0]]}])
      if(items.length+v.n)inventory41(body.rows[body.rows.length-1],[...items,...v.ext],v.z+' · '+v.t)
