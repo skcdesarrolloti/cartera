@@ -209,6 +209,22 @@ final class AdvisorReviewController
             catch(\Throwable){http_response_code($save?409:503);}
             return;
         }
+        if($r->query('portalReview')!==null){
+            if($view!=='markets'||!$mayUpdate||$personalLine||$r->method()!=='GET'){http_response_code(403);return;}
+            $part=$r->query('portalReview');
+            $from=$r->query('startMonth');
+            $to=$r->query('endMonth');
+            $today=(new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota')))->format('Y-m');
+            if(!in_array($part,['results','visits'],true)||!is_string($from)||!is_string($to)
+                ||!\App\Services\PortalReview::valid($from,$to,$today)){http_response_code(422);return;}
+            session_write_close();
+            header('Cache-Control: private, no-store');
+            header('Content-Type: application/json; charset=utf-8');
+            try{
+                echo json_encode(\App\Services\PortalReview::load($from,$to,$sales,$part),JSON_THROW_ON_ERROR);
+            }catch(\Throwable){http_response_code(503);echo '{}';}
+            return;
+        }
         if($r->query('social454')==='1'){
             if($view!=='markets'||!$mayUpdate||$personalLine||$r->method()!=='GET'){http_response_code(403);return;}
             $baseYear=(int)$r->query('baseYear');

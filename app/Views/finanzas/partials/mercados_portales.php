@@ -25,7 +25,7 @@ $cardsPortal=static function($fields,$record)use($pn,$h){
     foreach($fields as $key=>$text)echo '<div class="card">'.$h($text).'<b>'.$pn($record[$key]??null).'</b></div>';
     echo '</div>';
 };
-$byLine=in_array($portalTab,['red','fachadas','origen','campanas','resultados','conciliacion','anuncios'],true);
+$byLine=in_array($portalTab,['evaluacion','red','fachadas','origen','campanas','resultados','conciliacion','anuncios'],true);
 $opTitle=$sales?'Ventas':'Arriendos';
 if($portalTab==='red'){require __DIR__.'/mercados_relaciones.php';return;}
 ?>
@@ -51,7 +51,7 @@ if($portalTab==='red'){require __DIR__.'/mercados_relaciones.php';return;}
 <a class="btn <?= $portalTab===$key?'active':'' ?>" <?= $portalTab===$key?'aria-current="page"':'' ?> href="<?= $h($portalUrl($key)) ?>"><?= $title ?></a>
 <?php endforeach ?>
 </nav>
-<?php if($portalTab==='fachadas'): require __DIR__.'/mercados_fachadas.php'; elseif($portalTab==='campanas'): ?>
+<?php if($portalTab==='evaluacion'): require __DIR__.'/mercados_evaluacion.php'; elseif($portalTab==='fachadas'): require __DIR__.'/mercados_fachadas.php'; elseif($portalTab==='campanas'): ?>
 <h3>¿Qué negocios generó cada campaña?</h3>
 <p><b>Origen acreditado</b> · La primera interacción comprobable recibe el crédito. Los contactos posteriores son asistencias. Sin evidencia, el origen queda por confirmar.</p>
 <?php $cardsPortal(['busquedas'=>'Búsquedas','confirmadas'=>'Origen confirmado','sin_confirmar'=>'Por confirmar','entregas'=>'Entregas vinculadas'],$pd['total']??[]); ?>

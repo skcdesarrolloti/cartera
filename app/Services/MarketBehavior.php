@@ -7,7 +7,7 @@ final class MarketBehavior
     /** Only aggregates leave the server. One chain per eligible search. */
     public static function summarize(array $chains,array $index,bool $sales=false,array $labels=[]):array
     {
-        $socialVisits=$reasons=$dates=$originsByRef=$exclusive=$wins=$people=$refs=$media=$byZone=[];
+        $visitedSearches=$socialVisits=$reasons=$dates=$originsByRef=$exclusive=$wins=$people=$refs=$media=$byZone=[];
         $identified=$first=$linked=$withAds=$repeated=0;
         foreach($chains as $searchId=>$chain){
             $clients=$origins=$ads=[];
@@ -43,6 +43,7 @@ final class MarketBehavior
             if(MarketDemandTrend::outcome($chain,[],$sales)==='won')$wins[$source][count($origins)===1?'first':'task']++;
             foreach($chain as $task){
                 if(!array_key_exists('socialVisits',$task))continue;
+                if(is_numeric($task['socialVisits'])&&$task['socialVisits']>0)$visitedSearches[$source][$searchId]=true;
                 $v=$task['socialVisits'];
                 if(!array_key_exists($source,$socialVisits))$socialVisits[$source]=0;
                 if(!is_numeric($v)||$v<0)$socialVisits[$source]=null;
@@ -129,7 +130,8 @@ final class MarketBehavior
                 InventoryStrategy::furnishing($unit['amoblado']??null),$history,$breakdown
             ];
         }
-        return compact('lookup','concentration','clients','repeated','identified','first','media','wins','socialVisits','withAds','linked','list')+['people'=>count($people),'properties'=>count($refs)];
+        $visitedSearches=array_map('count',$visitedSearches);
+        return compact('visitedSearches','lookup','concentration','clients','repeated','identified','first','media','wins','socialVisits','withAds','linked','list')+['people'=>count($people),'properties'=>count($refs)];
     }
 
     public static function searchLabel(array $row,string $outcome):string
