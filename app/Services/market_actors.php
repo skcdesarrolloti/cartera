@@ -1,7 +1,7 @@
 <?php
 return [
-['Interesados en compra o arriendo','Llamadas y búsquedas','Solicitar un inmueble','Interés declarado'],
-['Futuros propietarios','Captación y precaptación','Ofrecer un inmueble','Titularidad pendiente'],
+['Interesados en compra o arriendo','Llamadas y búsquedas','Solicitar un inmueble','Interés declarado · Futuros arrendatarios o clientes compradores'],
+['Futuros propietarios','Captación y precaptación','Ofrecer un inmueble','Oferta del propietario y ausencia confirmada de contrato vigente con SuCasa'],
 ['Usuarios voluntarios','Inscripción voluntaria','Referir','Inscripción pendiente'],
 ['Propietarios activos','Mandatos y propiedad','Ofrecer o referir','Vínculo vigente'],
 ['Arrendatarios activos','Contratos','Referir','Ocupación vigente'],

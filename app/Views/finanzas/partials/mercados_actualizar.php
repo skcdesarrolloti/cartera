@@ -247,7 +247,8 @@ document.addEventListener('DOMContentLoaded',()=>{
      const y=Number(initial[0])
      const previous=get(k,y,initial[1],false,true)
      for(const [key,v] of Object.entries(all)){
-       const button=add(menu,'button',key==='Captacion'?'Propietarios':key==='Venta'?'Ventas':key==='Arriendo'?'Arriendos':key)
+       const audience={Captacion:'Propietarios',Arriendo:'Futuros arrendatarios',Venta:'Clientes compradores'}[key]||key
+       const button=add(menu,'button',audience)
        button.type='button'
        const panel=add(box,'div');panel.dataset.originGroup=key
        groups.push({button,panel})
@@ -255,8 +256,8 @@ document.addEventListener('DOMContentLoaded',()=>{
          g.panel.hidden=g.panel!==panel
          g.button.setAttribute('aria-pressed',String(g.panel===panel))
        })
-       add(panel,'h4',key==='Captacion'?'Propietarios que ofrecen un inmueble':key)
-       add(panel,'p',key==='Captacion'?'Cada caso es una oferta de inmueble para captación o recaptación en arriendo o venta. Un propietario puede aportar varios casos. Si un vecino le recomendó SuCasa, el propietario aporta la oferta y el vecino es quien recomienda. «Referido» identifica el origen, sin acreditar quién recomendó.':key==='Venta'?'Compara los casos de compradores por medio de origen y las ventas vinculadas a esos casos.':'Compara las búsquedas de arrendatarios por medio de origen y las entregas vinculadas a esas búsquedas.')
+       add(panel,'h4',key==='Captacion'?'Propietarios que ofrecen un inmueble':audience)
+       add(panel,'p',key==='Captacion'?'Cada caso es una oferta de inmueble para captación o recaptación en arriendo o venta. Una persona puede aportar varios casos. En el 5.2 la clasificamos como futuro propietario de la cartera cuando se confirma que ofrece un inmueble y no tiene contrato vigente con SuCasa. Este resumen no distingue la vigencia contractual. Si un vecino le recomendó SuCasa, el propietario aporta la oferta y el vecino es quien recomienda. «Referido» identifica el origen, sin acreditar quién recomendó.':key==='Venta'?'Personas interesadas en comprar. Compare los casos por medio de origen y las ventas vinculadas a esos casos.':'Personas interesadas en arrendar. Compare las búsquedas por medio de origen y las entregas vinculadas a esas búsquedas.')
        add(panel,'p',n(v.total.casos)+' casos · '+n(v.total.con_origen)+' con origen · '+n(v.total.por_primer_contacto)+' por primer contacto')
        const unit=key==='Captacion'?'Captaciones':key==='Venta'?'Ventas':'Entregas'
        const report=add(panel,'div')
