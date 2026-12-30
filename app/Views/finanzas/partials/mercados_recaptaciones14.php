@@ -1,18 +1,28 @@
-<div hidden data-panel14 id="returns14"><h3>Historial de retiros y regresos · Base para <?= (int)$year ?></h3>
-<p>Se toma el primer retiro de cada inmueble por año y línea, aunque se filtre un mes. Se cuenta la primera publicación o reactivación posterior y anterior al próximo retiro. Las fichas mixtas cuentan en ambas líneas y una vez en el total. La modalidad actual es una aproximación cuando falta la histórica. Un cambio de ciclo requiere comprobar autorización.</p>
-<p>Los días corresponden a quienes volvieron hasta el corte. La tasa a 90 días considera únicamente retiros con 90 días completos de seguimiento. Un negocio exige un cierre posterior al regreso y previo o simultáneo al siguiente retiro.</p>
-<button class="btn" type="button">Consultar historial de retiros</button>
+<div hidden data-panel14 id="returns14">
+<h3>1.4.4 · ¿Cuántos inmuebles retirados vuelven a la vitrina de SuCasa?</h3>
+<p><b>Fuente · Dashboard Comercial de SKC SuCasa.</b> Se cruzan captaciones, oferta y negocios propios. Las 16 inmobiliarias se analizan aparte en 4.4 Rotación visible.</p>
+<div data-target14 style="background:#eff7f8;padding:1rem;border-left:4px solid #008579">
+<label><b>Meta piloto de regreso en 90 días (%)</b> <input type="number" style="width:6rem" min="0" max="100" step="0.1" value="6"></label>
+<small> Simulación sin guardar · Solo se evalúan retiros con 90 días completos de seguimiento.</small>
+<div data-score14 aria-live="polite"></div>
+</div>
+<p><b>Qué hacer.</b> Identifique abajo los barrios donde cayó la oferta disponible. Revise los motivos y las fichas con demanda en 3.2.3 antes de contactar al propietario. Un retiro por cierre puede ser un buen resultado. Para reconocer una recaptación en 1.4.5, confirme autorización y disponibilidad para cotizar.</p>
+<button class="btn" type="button">Actualizar historial de retiros</button>
 <p role="status"></p>
 <div class="scroll"></div>
-<div hidden data-target14><label>Meta piloto de regreso en 90 días (% por línea) <input type="number" style="width:6rem" min="0" max="100" step="0.1" value="6"></label>
-<p aria-live="polite"></p><small>Escenario sin guardar. Se aplica el porcentaje a los retiros únicos de cada línea del último año observado y se redondea hacia arriba. Revisar cada mes los retiros que completan los 90 días. La autorización y el retorno a estado cotizable deben verificarse antes de reconocer una recaptación.</small></div>
 <script>
 (()=>{
  const panel=document.getElementById('returns14'),button=panel.querySelector('button'),msg=panel.querySelector('[role=status]'),box=panel.querySelector('.scroll')
  button.onclick=async()=>{
    const pilot=panel.querySelector('[data-target14]')
-   button.disabled=true;box.replaceChildren();pilot.hidden=true
+   const score=pilot.querySelector('[data-score14]'),input=pilot.querySelector('input')
+   button.disabled=true;box.replaceChildren();score.replaceChildren();input.oninput=null
+   const yearSelected=<?= (int)$year ?>
+
    const url=new URL(location.href)
+   url.searchParams.set('year',yearSelected)
+   url.searchParams.set('month',<?= (int)$m ?>)
+   url.searchParams.set('history14','1')
    url.searchParams.set('returns14','1')
    url.searchParams.set('focus','review')
    try{
@@ -25,17 +35,21 @@
        if(!d.step)break
      }
      if(!d.audit)throw Error()
-     msg.textContent='Corte '+d.end+' · El guion indica evidencia insuficiente. Los negocios se cruzan por referencia, línea y fecha posterior al regreso. En venta solo cuentan cierres propios confirmados.'
+     const year=Math.max(...Object.keys(d.audit))
+     msg.textContent=(year<yearSelected?'Año futuro · Últimos datos disponibles. ':'')+'Acumulado desde enero hasta '+d.end+' · Año anterior completo. Los retiros más antiguos han tenido más tiempo para volver.'+
+' · El guion indica evidencia insuficiente. Los negocios se cruzan por referencia, línea y fecha posterior al regreso. En venta solo cuentan cierres propios confirmados.'
      const table=document.createElement('table');table.className='growth-board'
      const head=table.createTHead().insertRow(), body=table.createTBody()
      for(const text of ['Retiros','Línea','Inmuebles retirados','Regresaron','Mediana en días','Ciclo distinto','Negocios vinculados','Promedio en días','Regreso a 90 días / base']){
        const th=document.createElement('th');th.textContent=text;head.append(th)
      }
-     box.append(table)
+     const note=document.createElement('p')
+     note.textContent='Primer retiro por inmueble, año y línea. Se cuenta la primera publicación o reactivación antes del siguiente retiro y los negocios posteriores al regreso hasta el próximo retiro. Los días se calculan entre quienes volvieron. Las fichas mixtas cuentan en ambas líneas y una vez en el total. Si falta la modalidad histórica se usa la actual.'
+     box.append(note,table)
      const summary=obj=>Object.entries(obj).map(([label,n])=>label+' '+n).join(', ')||'sin registros'
-     for(const [y,a] of Object.entries(d.audit)){
+     for(const [y,a] of Object.entries(d.audit).reverse()){
        for(const op of ['arriendo','venta','total']){
-         const row=body.insertRow(),values=d.rows[y]?.[op]||Array(8).fill(null)
+         const row=body.insertRow(),values=[...(d.rows[y]?.[op]||Array(8).fill(null))]
          const base=values.pop(),quick=values.pop()
          if(!values[1])values.fill(null,2)
          values.push(base?quick+' / '+base+' · '+(100*quick/base).toFixed(1)+' %':'—')
@@ -46,7 +60,7 @@
        p.textContent=y+' · Eventos de origen · '+summary(a.events)+' · Modalidad de retiro · '+summary(a.modes||{})+' · Retiros clasificados con ficha actual '+(a.proxy||0)+' · Cierres con referencia · '+summary(a.linked)+' · Eventos sin referencia o ciclo '+(a.missing||0)
        box.append(p)
      }
-     const year=Math.max(...Object.keys(d.audit)),input=pilot.querySelector('input')
+
      const add=(root,tag,text)=>{
        const el=document.createElement(tag);el.textContent=text;root.append(el);return el
      }
@@ -115,18 +129,29 @@
          }
        }
      }
-     if(d.rows[year]?.arriendo&&d.rows[year]?.venta){
-       pilot.hidden=false
-       input.oninput=()=>{
-         const target=op=>Math.ceil(d.rows[year][op][0]*input.valueAsNumber/100)
-         pilot.querySelector('p').textContent=input.value&&input.validity.valid?
-           'Con el volumen de '+year+' se necesitarían '+target('arriendo')+' regresos en arriendos y '+target('venta')+' en ventas. Las dos líneas pueden compartir inmuebles.':'Ingrese un porcentaje válido.'
+     input.oninput=()=>{
+       score.replaceChildren()
+       if(!input.value||!input.validity.valid){score.textContent='Ingrese un porcentaje entre 0 y 100.';return}
+       const pct=Math.round(input.valueAsNumber*10)
+       add(score,'h4','Resultado de SuCasa al '+d.end+(year<yearSelected?' · Último corte disponible para la consulta':''))
+       for(const [op,label] of [['arriendo','Arriendos'],['venta','Ventas']]){
+         const data=d.rows[year]?.[op],p=add(score,'p','')
+         add(p,'b',label+' · ')
+         if(!data){add(p,'span','Sin retiros verificables');continue}
+         const [total,,,,,,quick,base]=data
+         const target=Math.ceil(base*pct/1000)
+         const state=add(p,'strong',!base?'Sin base evaluable':quick>=target?'Cumple':'Faltaron '+(target-quick)+' para la meta')
+         state.style.color=!base?'inherit':quick>=target?'#00695c':'#993515'
+         if(base)add(p,'span',' · Volvieron en 90 días '+quick+' de '+base+' ('+(100*quick/base).toLocaleString('es-CO',{maximumFractionDigits:1})+' %) · Meta '+target)
+         add(p,'span',' · En seguimiento '+(total-base)+' de '+total+' retiros')
        }
-       input.oninput()
+       add(score,'small','Proyección al completar el seguimiento de todos los retiros de '+year+' · '+['arriendo','venta'].map(op=>op+' '+(d.rows[year]?.[op]?Math.ceil(d.rows[year][op][0]*pct/1000):'sin base')).join(' · ')+'. No sume las líneas por las fichas mixtas.')
      }
-   }catch{msg.textContent='Historial incompleto. Vuelva a consultar antes de definir las metas.'}
+     input.oninput()
+   }catch{box.replaceChildren();score.replaceChildren();msg.textContent='Historial incompleto. Vuelva a consultar antes de definir las metas.'}
    finally{button.disabled=false}
  }
+ panel.addEventListener('show14',()=>{if(!button.disabled)button.click()},{once:true})
 })()
 </script></div>
 <div hidden data-panel14 id="recuperar14"><h3>Recaptaciones · Cómo fijar la meta mensual por línea</h3>

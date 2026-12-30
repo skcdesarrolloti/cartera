@@ -973,7 +973,7 @@ final class AdvisorReviewController
                 header('Cache-Control: private, no-store');
                 header('Content-Type: application/json; charset=utf-8');
                 ReportReadSteps::begin($area,true);
-                try{$result14=\App\Services\Returns14::load($year);}
+                try{$result14=\App\Services\Returns14::load($year,$r->query('history14')==='1'?(int)$r->query('month'):null);}
                 catch(\Throwable $error){$result14=['error'=>'Historial incompleto. No se suman páginas parciales.'];}
                 ReportReadSteps::finish();
                 echo json_encode($result14,JSON_INVALID_UTF8_SUBSTITUTE);

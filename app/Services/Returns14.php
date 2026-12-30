@@ -4,11 +4,16 @@ namespace App\Services;
 
 final class Returns14
 {
-    public static function load(int $plan):array
+    public static function load(int $plan,?int $historyMonth=null):array
     {
         $today=new \DateTimeImmutable('today',new \DateTimeZone('America/Bogota'));
-        $last=min($plan-1,(int)$today->format('Y'));
-        $end=min($today->format('Y-m-d'),"$last-12-31");
+        // El plan territorial usa el año previo. El historial mide el año elegido hasta el mes indicado.
+        $last=min($historyMonth===null?$plan-1:$plan,(int)$today->format('Y'));
+        $limit="$last-12-31";
+        if($last===$plan && $historyMonth>=1 && $historyMonth<=12){
+            $limit=$today->setDate($last,$historyMonth,1)->format('Y-m-t');
+        }
+        $end=min($today->format('Y-m-d'),$limit);
         $events=$deals=$audit=$details=[];
         foreach([$last-1,$last] as $y){
             $until=min($end,"$y-12-31");
