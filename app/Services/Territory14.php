@@ -25,7 +25,7 @@ final class Territory14
 
     public static function group(array $units,?array $links):array
     {
-        $stock=$codes=$linked=[];
+        $stock=$codes=$linked=$area=[];
         foreach($units as $u)if(!empty($u['ref']))$stock[$u['ref']]=$u;
         $counts=['arriendo'=>[],'venta'=>[]];
         foreach($stock as $id=>$u){
@@ -38,6 +38,10 @@ final class Territory14
         }
         foreach($stock as $id=>$u){
             $z=trim($u['barrio']??'')?:'Sin barrio';
+            $area[$z]??=['files'=>0,'contracts'=>0,'contractFields'=>0];
+            $area[$z]['files']++;
+            if(array_key_exists('contrato_al_corte',$u))$area[$z]['contractFields']++;
+            if(!empty($u['contrato_al_corte']))$area[$z]['contracts']++;
             foreach(['arriendo','venta'] as $op){
                 if(!in_array($u['modalidad']??'',[$op,'mixta'],true))continue;
                 $available=($u['situacion_al_corte']??'')==='disponible'&&($op==='venta'||empty($u['contrato_al_corte']));
@@ -47,6 +51,6 @@ final class Territory14
                 if(isset($linked[$id]))$counts[$op][$z][1]++;
             }
         }
-        return ['counts'=>$counts,'matched'=>count($linked)];
+        return ['counts'=>$counts,'matched'=>count($linked),'area'=>$area];
     }
 }

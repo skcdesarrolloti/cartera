@@ -19,6 +19,13 @@ $total14=static function($key,$field,$end)use($monthly14){
 <p><?= $limit14?'Acumulado de enero a '.mb_strtolower($months[$limit14]).'.':'Aún no hay meses cerrados.' ?> Cada celda muestra <b>presupuesto / ejecución</b>. El porcentaje compara la ejecución con el presupuesto y la brecha indica cuánto falta o sobra.</p>
 <small>El guion indica dato pendiente. Los meses abiertos conservan su presupuesto y quedan fuera del cumplimiento. Los totales requieren todos los meses del período.</small>
 <?php if($year>=2027)require __DIR__.'/mercados_referencias14.php'; ?>
+<?php if($year>=2027): ?>
+<details><summary>Qué mide cada área · Consultores y Mercadeo</summary>
+<p><b>Consultores</b> · Se conserva la cuota anual de captaciones del presupuesto. Arriendos <?= $fmtGoal($total14(5,'plan',12)) ?> · Ventas <?= $fmtGoal($ref14(21,13)) ?> <?= $total14(21,'plan',12)===null?'(referencia homologada, pendiente de presupuesto)':'' ?>.</p>
+<p><b>Mercadeo</b> · Compruebe por barrio, operación y mes si las captaciones de cualquier origen y las recaptaciones válidas cubren el perfil requerido. Active campañas solo por el faltante. Los excedentes de otro barrio no lo cubren.</p>
+<p>Una ficha cotizable en el barrio solicitado puede contribuir a ambos indicadores. Cuéntela una sola vez en el consolidado. Los referidos identifican el origen y no aumentan la cuota del consultor. El plan territorial es una simulación, no modifica las metas individuales.</p>
+</details>
+<?php endif ?>
 <?php foreach(['Arriendos'=>[3,5,7,9],'Ventas'=>[19,21,23,25,26]] as $line14=>$keys14): ?>
 <h3><?= $line14 ?></h3>
 <div class="scroll"><table class="growth-board"><thead><tr><th>Mes</th>

@@ -58,6 +58,7 @@ $redTabs=['Generalidades','Actores y segmentos','Cobertura e influencia geográf
 </div>
 <div data-panel hidden>
 <h3>5.9 Referidos y oportunidades</h3>
+<?php if(!empty($mayUpdate)&&empty($personalLine))require __DIR__.'/cobertura59.php'; ?>
 <div class="box" data-campaign14 hidden>
 <b></b>
 <p>Mercadeo confirma con Comercial qué perfil falta en 3.2. Seleccione en 5.4 los actores con propiedad, residencia, administración, trabajo o influencia demostrada en el sector. Compruebe su permiso y canal en 5.3. Una afiliación por sí sola no autoriza el contacto.</p>

@@ -63,7 +63,7 @@ function capture14({rows,groups,op,year,rates,demand,validDeals,base,money,setti
      cell(club.get(v.k)??'S/D');cell(v.refs||'S/D');cell(r,'skc14');cell(p.total-r)
      if(!r){cell('Sin cuota');continue}
      const link=add(cell(''),'a','Preparar en 5.9')
-     link.href='?'+new URLSearchParams({view:'markets',focus:'relaciones',rel:9,line:op,year,month:0,zone14:v.z,quota14:r})+'#relacionamiento'
+     link.href='?'+new URLSearchParams({view:'markets',focus:'relaciones',rel:9,line:op,year,month:0,zone14:v.z,quota14:r,total14:p.total})+'#relacionamiento'
    }
  }
  if(mode===5){

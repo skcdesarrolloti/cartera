@@ -119,10 +119,11 @@ const profile=new URL(location.href).searchParams
 if(profile.get('zone14')&&/^[1-9]\d{0,5}$/.test(profile.get('quota14'))){
  const zone=profile.get('zone14').slice(0,100),campaign=q('[data-campaign14]')
  campaign.hidden=false
- campaign.querySelector('b').textContent='Plan 1.4 · '+topic+' · '+zone+' · '+profile.get('quota14')+' captaciones anuales por referidos · Borrador'
+ const quota=Number(profile.get('quota14')),total=Number(profile.get('total14'))
+ campaign.querySelector('b').textContent='Plan 1.4 · '+topic+' · '+zone+' · '+(Number.isSafeInteger(total)&&total>=quota?quota+' de '+total:quota)+' captaciones anuales por referidos · Borrador'
  campaign.querySelector('button').onclick=()=>{
    const influence=campaign.querySelector('input').value.trim()||zone
-   form.reset()
+   for(const field of Object.values(fields))field.selectedIndex=0
    fields.Finalidad.value='Solicitar referidos'
    if(![...fields.Barrio.options].some(o=>o.value===influence))fields.Barrio.add(new Option(influence,influence))
    fields.Barrio.value=influence
