@@ -1,0 +1,41 @@
+<style>
+#programs16 {margin:12px 0 20px; font-size:.95rem}
+#programs16 .row16{display:grid;grid-template-columns:1.45fr 1fr 1fr 1.05fr 1fr;gap:10px;align-items:center;padding:11px;border-bottom:1px solid #d6e4ee}
+#programs16 .row16>*{min-width:0;overflow-wrap:anywhere}
+#programs16 .row16 small{display:block;color:#44627b;margin-top:4px}
+#programs16 .bar16{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+#programs16 .head16{background:#eaf3f7;font-weight:bold}
+#programs16 button{border:1px solid #aacadd;background:#f3f8fc;color:#10466c;border-radius:6px;padding:8px;cursor:pointer;font:inherit}
+#programs16 button.primary16{background:#006d65;color:white}
+#programs16 .edit16{padding:16px;background:#eff7f8;border-left:4px solid #00776e}
+#programs16 label{display:block;font-weight:600}
+#programs16 input,#programs16 select{display:block;max-width:100%;width:155px;font:inherit;padding:7px;background:white;color:#153b58;border:1px solid #a5c4d4;border-radius:5px;box-sizing:border-box}
+#programs16 .wide16{width:100%}
+#programs16 .flag16{font-size:.88em;display:inline-block;border-radius:5px;padding:3px 6px;margin-top:4px;background:#edf2f6;color:#43566b}
+#programs16 .ok16{background:#d9f4ea;color:#005842}
+#programs16 .warn16{background:#fff1cc;color:#734600}
+#programs16 .bad16{background:#ffe5df;color:#922e21}
+#programs16 .cap16{display:none}
+@media(max-width:1050px){#programs16 .row16{grid-template-columns:1fr 1fr}#programs16 .head16{display:none}#programs16 .row16>:first-child{grid-column:1/-1}#programs16 .cap16{display:block;font-weight:bold}}
+</style>
+<div id="programs16">
+<div class="bar16">
+<label>Evaluar hasta<select id="period16"><?php foreach(\App\Services\AdvisorReview::MONTHS as $k16=>$name16): if($k16<1||$k16>12)continue; ?><option value="<?= (int)$k16 ?>" <?= $k16===($m?:max(1,$cut))?'selected':'' ?>><?= $h($name16) ?> <?= (int)$year ?></option><?php endforeach ?></select></label>
+<button type="button" id="refresh16">Actualizar ejecución</button>
+<span role="status" id="notice16"></span>
+</div>
+<p class="muted">Cada fila compara ejecución y meta. Verde desde 100 % de cumplimiento, amarillo desde 80 % y rojo por debajo. Gris indica una base sin evaluar. El asterisco identifica una referencia sin confirmar para el mes.</p>
+<div id="list16"></div>
+<details><summary>Cómo interpretar las metas y el acumulado</summary>
+<p>El acumulado llega hasta el mes elegido. «En curso» señala un mes abierto y «Por iniciar» un período futuro. Se suman cantidades y pesos. En porcentajes se dividen los casos cumplidos entre los evaluados y se ponderan las metas por la base de cada mes. Una base cero confirmada no aporta peso. Un mes sin dato impide calificar el acumulado.</p>
+<p>Las referencias de inventario y comunicación siguen 3.1.3 y 3.1.5. Redes distribuye la meta anual de contactos de 4.5.4 entre doce meses. Las demás referencias son orientativas. Gerencia puede fijar una meta específica por mes y operación. El cambio no modifica las metas de origen ni Compensación.</p>
+<p>Se consultan las alertas, el inventario, la calidad de las búsquedas, los recaudos y los cierres. Cuando hay evidencia automática, tiene prioridad sobre la carga con soporte. Los demás resultados requieren soporte mensual. Los grupos inferiores conservan el período del encabezado. Las fichas mixtas pueden estar en ambas líneas. No sume los dos resultados como clientes únicos.</p>
+</details>
+</div>
+<script>
+(()=>{
+const programs=<?= json_encode(\App\Services\Programs16::LIST,JSON_UNESCAPED_UNICODE|JSON_HEX_TAG) ?>,
+ year=<?= (int)$year ?>,cut=<?= (int)$cut ?>,line=<?= json_encode($line) ?>,allowed=<?= json_encode(!empty($mayUpdate)&&empty($personalLine)) ?>;
+<?php readfile(__DIR__.'/programas16.js'); ?>
+})()
+</script>

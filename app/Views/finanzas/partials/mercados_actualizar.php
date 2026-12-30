@@ -105,6 +105,14 @@ document.addEventListener('DOMContentLoaded',()=>{
    if(opened&&!opened.hidden&&!confirm('La actualización recargará el informe abierto sin guardar los cambios. ¿Continuar?'))return
    busy=true;btn.disabled=true
    const y=form.elements.year.value,m=form.elements.periodo.value
+   if(document.getElementById('programas-metas')?.hidden===false){
+     const flag=add(form,'input')
+     flag.type='hidden';flag.name='panel16';flag.value='1'
+     form.action=location.pathname+(document.querySelector('[data-sub16][aria-current]')?.hash||'#programas-metas')
+     progress('update','Consultando programas…')
+     HTMLFormElement.prototype.submit.call(form)
+     return
+   }
    if(document.getElementById('gestion-metas')?.hidden===false){
      const flag=add(form,'input')
      flag.type='hidden';flag.name='panel15';flag.value='1'

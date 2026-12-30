@@ -34,6 +34,11 @@ final class PromotionBoard
             $this->db->commit();
         }catch(\Throwable $e){$this->db->rollback();throw $e;}
     }
+    public function save16(int $year,string $line,array $input,int $actor,string $today):void
+    {
+        $this->change(static fn($data)=>\App\Services\Programs16::save($data,$year,$line,$input,$actor,$today));
+    }
+
     public function meeting35(array $input,int $actor,\DateTimeImmutable $now):void
     {
         $this->change(static fn($data)=>\App\Services\AutomationProgress35::meeting($data,$input,$actor,$now));

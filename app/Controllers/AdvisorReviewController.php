@@ -186,6 +186,31 @@ final class AdvisorReviewController
         }
         $m=(int)$r->query('month',$r->query('periodo',0));
         if($r->query('month')===null&&$r->query('periodo')===null&&in_array($view,['month','markets'],true))$m=StrategicObjectivesService::closedMonth($year);
+        if($r->query('programs16')==='1'){
+            header('Cache-Control: private, no-store');
+            header('Content-Type: application/json; charset=utf-8');
+            $today=(new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota')))->format('Y-m-d');
+            if($view!=='markets'||!$mayUpdate||$personalLine||$year<2026||$year>max(2027,(int)$today+1)||!in_array($r->method(),['GET','POST'],true)){http_response_code(403);return;}
+            $token=$_SESSION['advisor_review_csrf']??=bin2hex(random_bytes(32));
+            $edit=$manager&&$actor>0;
+            try{
+                $board=new \App\Repositories\PromotionBoard($db,$area);
+                if($r->method()==='POST'){
+                    if(!$edit||!is_string($r->post('csrf'))||!hash_equals($token,$r->post('csrf'))){http_response_code(403);return;}
+                    $input=[];
+                    foreach(['month','id','owner','proof','goal','actual','base','version','action','due'] as $k){
+                        $v=$r->post($k,'');
+                        if(!is_string($v))throw new \InvalidArgumentException('Formato inválido.');
+                        $input[$k]=$v;
+                    }
+                    $board->save16($year,$line,$input,$actor,$today);
+                }
+                echo json_encode(\App\Services\Programs16::report($board->read(),$year,$line)+['token'=>$edit?$token:null,'today'=>$today],JSON_THROW_ON_ERROR);
+            }catch(\DomainException){http_response_code(409);echo json_encode(['message'=>'Otra persona modificó el mes. Recargue antes de guardar.']);}
+            catch(\InvalidArgumentException $e){http_response_code(422);echo json_encode(['message'=>$e->getMessage()]);}
+            catch(\Throwable){http_response_code(500);echo json_encode(['message'=>'No se pudo confirmar el registro.']);}
+            return;
+        }
         if($r->query('progress35')==='1'){
             header('Cache-Control: private, no-store');
             header('Content-Type: application/json; charset=utf-8');
@@ -1050,6 +1075,12 @@ final class AdvisorReviewController
             $marketData=[];
             header('Cache-Control: private, no-store');
             ReportReadSteps::begin($area);
+            $programOnly=$reviewOnly&&$r->query('panel16')==='1';
+            if($programOnly){
+                ReportReadSteps::finish();
+                require dirname(__DIR__).'/Views/finanzas/informe_asesores.php';
+                return;
+            }
             $scoreOnly=$reviewOnly&&$mayUpdate&&!$personalLine&&$r->query('panel15')==='1';
             if($scoreOnly){
                 // La valoración necesita las metas mensuales del presupuesto solo desde 2027.

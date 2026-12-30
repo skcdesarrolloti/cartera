@@ -23,7 +23,8 @@ $goalReview=array_search($goalPos,array_keys($goalIndex),true)>=3;
 $goalQuery=['view'=>'markets','focus'=>$goalReview?'review':'growth','year'=>$year,'month'=>$m,'scope'=>$budgetScope??'total','line'=>$line,'advisor'=>$selectedAdvisor??0];
 if(!empty($salesScenario))$goalQuery['scenario']=$salesScenario;
 if($goalPos==='gestion-metas'&&!empty($mayUpdate)&&empty($personalLine))$goalQuery['panel15']=1;
-$localGoal=!empty($scoreOnly)?$goalPos==='gestion-metas':$goalReview===!empty($reviewOnly);
+if($goalPos==='programas-metas')$goalQuery['panel16']=1;
+$localGoal=!empty($programOnly)?$goalPos==='programas-metas':(!empty($scoreOnly)?$goalPos==='gestion-metas':$goalReview===!empty($reviewOnly));
 $goalHref=($localGoal?'':'?'.http_build_query($goalQuery)).'#'.$goalPos;
 ?>
 <a data-goal-link="<?= $goalPos ?>" href="<?= $h($goalHref) ?>"><?= $goalTextNav ?></a>
@@ -33,8 +34,8 @@ $goalHref=($localGoal?'':'?'.http_build_query($goalQuery)).'#'.$goalPos;
 (()=>{
  const section=document.currentScript.closest('.market-goals');
  function selectGoal(){
-  const single=<?= json_encode(!empty($scoreOnly)) ?>;
-  const key=single&&(location.hash==='#revision-mercadeo'||!section.contains(document.getElementById(location.hash.slice(1))))?'gestion-metas':location.hash.slice(1),target=document.getElementById(key);
+  const single=<?= json_encode(!empty($scoreOnly)?'gestion-metas':(!empty($programOnly)?'programas-metas':'')) ?>;
+  const key=single&&(location.hash==='#revision-mercadeo'||!section.contains(document.getElementById(location.hash.slice(1))))?single:location.hash.slice(1),target=document.getElementById(key);
   const selected=target?.closest('[data-goal-panel]')?.dataset.goalPanel||section.id;
   section.querySelectorAll('[data-goal-panel]').forEach(p=>p.hidden=p.dataset.goalPanel!==selected);
   section.querySelectorAll('[data-goal-link]').forEach(a=>{
@@ -42,12 +43,13 @@ $goalHref=($localGoal?'':'?'.http_build_query($goalQuery)).'#'.$goalPos;
    else a.removeAttribute('aria-current');
   });
   if(selected==='programas-metas'){
-   const panel=target.closest('[data-panel16]')||section.querySelector('#promocion16')
+   const panel=target.closest('[data-panel16]')||section.querySelector('#todos16')
    section.querySelectorAll('[data-panel16]').forEach(p=>p.hidden=p!==panel)
    section.querySelectorAll('[data-sub16]').forEach(a=>a.hash==='#'+panel.id?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))
    section.querySelectorAll('[data-line16]').forEach(a=>a.hash=panel.id)
    const detail=target.closest('details')||panel.querySelector('#control23')||panel.querySelector(':scope > details')
    if(detail)detail.open=true
+   section.querySelector('#programs16')?.dispatchEvent(new CustomEvent('program16',{detail:panel.id}))
    if(key===panel.id)requestAnimationFrame(()=>section.scrollIntoView())
   }
   if(selected==='gestion-metas'){
@@ -66,7 +68,7 @@ $goalHref=($localGoal?'':'?'.http_build_query($goalQuery)).'#'.$goalPos;
    if(panel&&key===panel.id)requestAnimationFrame(()=>section.scrollIntoView())
   }
   if(selected==='kpi-descartes')target.open=true;
-  if((!single||!location.hash||location.hash==='#gestion-metas')&&target&&section.contains(target)&&section.querySelector('[aria-current][data-goal-link]')?.dataset.goalLink===key){
+  if((!single||!location.hash||location.hash==='#'+single)&&target&&section.contains(target)&&section.querySelector('[aria-current][data-goal-link]')?.dataset.goalLink===key){
    requestAnimationFrame(()=>section.scrollIntoView());
   }
  }
