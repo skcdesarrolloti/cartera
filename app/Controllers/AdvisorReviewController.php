@@ -766,12 +766,24 @@ final class AdvisorReviewController
             $fullPrior=$territory||($r->query('prior41')==='1'&&$line==='arriendo');
             $response=['through'=>$last,'years'=>[]];
             $queries=[];
-            if($last)foreach([$base-1,$base] as $y){
+            $auditSales=$territory&&$line==='venta';
+            if($last)foreach($auditSales&&$last===12?[$base]:[$base-1,$base] as $y){
                 $queries['year'.$y]=['route'=>'reportes/negocios/cerrados','year'=>$y,'month_from'=>1,'month_to'=>$fullPrior&&$y===$base-1?12:$last,'incluir_negocios'=>1];
+                if($auditSales){
+                    $queries['year'.$y]['linea']='venta';
+                    if($y===$base-1)$queries['year'.$y]['month_from']=$last+1;
+                }
             }
             try{
+                $seen42=[];
                 foreach(Review::readSeries($queries) as $key=>$data){
                     $y=(int)substr($key,4);
+                    if($auditSales){
+                        $q=$queries[$key];
+                        $part=\App\Services\SalesHistory322::territory($data,$y,$q['month_from'],$q['month_to'],$seen42,$manager);
+                        if($part)$response['years'][$y]=$part;
+                        continue;
+                    }
                     foreach($data['lineas']??[] as $record){
                         if(strtolower($record['linea']??'')!==$line)continue;
                         if(isset($data['negocios']))$record['negocios']=array_filter($data['negocios'],static fn($d)=>strtolower($d['linea']??'')===$line);

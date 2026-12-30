@@ -1186,7 +1186,7 @@
    fetch(location.pathname+'?'+q,{cache:'no-store'}).then(res=>res.ok?res.json():null).then(data=>{
      const end=data?.through,y=Number(year47),a=data?.years?.[y],b=data?.years?.[y-1]
      if(!end||!a||end<12&&!b)throw Error()
-     history42.set(key,{end,complete:a.complete&&(end===12||b.complete),rows:[...a.rows,...(end===12?[]:b.rows.filter(r=>r[6]>end))]})
+     history42.set(key,{end,periods:end===12?[[y,a]]:[[y-1,b],[y,a]],complete:a.complete&&(end===12||b.complete),rows:[...a.rows,...(end===12?[]:b.rows.filter(r=>r[6]>end))]})
    }).catch(()=>history42.set(key,{})).finally(()=>{if(areasMode42()&&profit42&&key===op47())render()})
    return null
  }
@@ -1335,8 +1335,19 @@
        closed.get(id).push(r)
      }
    }
+   el('auditSales42').hidden=op47()!=='venta'||!profit42
+   const detail=el('detailSales42')
+   detail.replaceChildren()
+   if(profit42&&op47()==='venta'){
+     if(!hist?.periods)detail.textContent=hist===null?'Consultando…':'Sin conciliación disponible.'
+     for(const [y,a] of hist?.periods||[]){
+       const s=a.stats||{},p=document.createElement('p')
+       p.textContent=y+' · Mes '+a.from+' a '+a.through+' · Propias confirmadas '+(s.confirmed??'—')+' · Incluidas '+a.rows.length+' · Propias sin confirmar '+(s.unsigned??'—')+' · Terceros '+(s.outside??'—')+' · Por conciliar '+(s.pending??'—')+(a.codes?.length?' · Fichas pendientes con fecha y código · #'+a.codes.join(', #'):'')
+       detail.append(p)
+     }
+   }
    const noProof=profit42&&hist?.rows&&list.length&&!list.some(v=>closed.has(norm(v.z)+'|'+norm(v.t)))
-   if(noProof)el('hint41').textContent='Sin cierres propios identificados en estos segmentos. Verifique la clasificación del negocio y los nombres de barrio y tipo antes de fijar metas. '+el('hint41').textContent.replace('Detalle conciliado','Registros recibidos conciliados')
+   if(noProof)el('hint41').textContent=(op47()==='venta'&&hist.complete&&!hist.rows.length?'Comercial no reporta ventas propias confirmadas en los 12 meses. Revise la conciliación antes de exigir captaciones. ':'Sin cierres propios identificados en estos segmentos. Verifique la clasificación del negocio y los nombres de barrio y tipo antes de fijar metas. ')+el('hint41').textContent.replace('Detalle conciliado','Registros recibidos conciliados')
    row(table.createTHead(),profit42?['Barrio y tipo','Búsquedas','Líder observado','SKC hoy','Meta de penetración','Cierres propios','Días en vitrina','Meta de cierres','Resultado estimado']:['Barrio y tipo','Búsquedas','Datos directos','Sin opción SKC','SKC cotizables','Por renovar','Externas','Líder externo','Meta de penetración','Peso SKC','Cambio externo mensual','Gestión'])
    const body=table.createTBody()
    for(const v of list){

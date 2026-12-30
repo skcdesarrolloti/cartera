@@ -82,6 +82,28 @@ final class SalesHistory322
         return [];
     }
 
+    public static function territory(array $data,int $year,int $from,int $to,array &$seen,bool $manager):array
+    {
+        $stats=self::extract($data,$year,$to,$seen);
+        if(!$stats)return [];
+        $deals=array_filter($stats['deals'],static fn($d)=>(int)substr($d['fecha_ejecucion'],5,2)>=$from);
+        unset($stats['deals']);
+        $project=MarketClosedDeals::project(['linea'=>'venta','negocios'=>$deals],true,0,$year);
+        $rows=$project['rows'];
+        $complete=$stats['confirmed']===count($rows);
+        $codes=[];
+        foreach($data['lineas']??[] as $line){
+            if(!$manager||strtolower($line['linea']??'')!=='venta')continue;
+            foreach($data['ventas_por_conciliar']??$line['ventas_por_conciliar']??[] as $case){
+                if(($case['clase']??'')!=='pendiente')continue;
+                $date=substr((string)($case['fecha']??''),0,10);
+                $code=(string)($case['codigo_inmueble']??'');
+                if(ctype_digit($code)&&substr($date,0,4)===(string)$year&&(int)substr($date,5,2)>=$from&&(int)substr($date,5,2)<=$to)$codes[$code]=$code;
+            }
+        }
+        return compact('rows','complete','from','stats')+['through'=>$to,'codes'=>array_values($codes)];
+    }
+
     public static function sample(array $segments,array $deals):array
     {
         $index=[];$rows=[];
