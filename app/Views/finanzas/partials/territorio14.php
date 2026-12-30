@@ -19,7 +19,7 @@
 <nav><button type="button" class="btn" data-mode="0">Liderazgo</button><button type="button" class="btn" data-mode="1">Barrios × inmobiliarias</button><button type="button" class="btn" data-mode="2">Enero a diciembre</button><button type="button" class="btn" data-mode="3">Demanda y rentabilidad</button></nav>
 <nav><button type="button" class="btn" data-mode="4">Inversión y reposición</button><button type="button" class="btn" data-mode="5">Captaciones mensuales</button><button type="button" class="btn" data-mode="6">Campañas de referidos</button></nav>
 <div hidden data-options>
-<label>Escenario <select data-scenario><option>Todo el liderazgo</option><option>Expansión con búsquedas y cierres propios confirmados</option><option>Solo reposición</option></select></label>
+<label>Escenario <select data-scenario><option>Todo el liderazgo</option><option>Expansión con búsquedas y cierres propios confirmados</option><option>Solo reposición</option><option>Expansión prioritaria · 3 o más cierres y búsquedas suficientes</option></select></label>
 <label>Captaciones por referidos (%) <input data-percent type="number" min="0" max="100" step="1" value="50" style="width:5em"></label>
 <label>Mostrar <select data-channel><option>Total</option><option>Referidos</option><option>Gestión directa</option></select></label>
 <small>Simulación por línea, sin guardar. El 50 % es un supuesto editable. El consultor gestiona también las oportunidades referidas.</small>

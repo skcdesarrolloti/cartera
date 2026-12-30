@@ -1,5 +1,5 @@
 function scenario14(v,scenario,verified){
- const expansion=scenario===0||scenario===1&&verified?v.gap:0
+ const expansion=scenario===0||scenario===1&&verified||scenario===3&&verified&&v.deals>=3&&v.requests>=v.gap?v.gap:0
  const monthly=Array.from({length:12},(_,i)=>(v.exits?.[i]||0)+Math.ceil(expansion*(i+1)/12)-Math.ceil(expansion*i/12))
  return {expansion,monthly,total:monthly.reduce((a,b)=>a+b,0),ref:[]}
 }
@@ -22,13 +22,24 @@ function capture14({rows,groups,op,year,rates,demand,validDeals,base,money,setti
  const map=f=>sum(rows.map(v=>f(v,plan.get(v.k))))
  const total=map((v,p)=>p.total),expanded=map((v,p)=>p.expansion),ref=map((v,p)=>sum(p.ref))
  const commercial=map(v=>v.requests&&verified(v)?v.gap:0)
- add(out,'p','Expansión con búsquedas y cierres propios confirmados · '+(validDeals&&demand?.rows?commercial:'Pendiente de conciliación')+' fichas. El margen requiere costos e ingresos validados por barrio.')
+ const strong=v=>verified(v)&&v.deals>=3&&v.requests>=v.gap&&v.gap>0
+ const candidates=rows.filter(strong).sort((a,b)=>b.deals-a.deals||b.requests-a.requests)
+ if(validDeals&&demand?.rows){
+   add(out,'p',commercial+' fichas con búsquedas y cierres propios. De ellas, '+sum(candidates.map(v=>v.gap))+' pasan el filtro prioritario de inversión. Confirme el margen antes de comprometer recursos.')
+   if(candidates.length){
+     const list=add(out,'details')
+     add(list,'summary','Barrios prioritarios · '+candidates.length)
+     add(list,'p',candidates.map(v=>v.z+' +'+v.gap).join(' · '))
+   }
+ }else add(out,'p','Expansión pendiente de conciliación. Los escenarios selectivos solo incluyen reposición mientras falta respaldo comercial.')
+
  add(out,'b','Escenario · '+expanded+' de crecimiento + '+(total-expanded)+' de reposición = '+total+' captaciones brutas · '+(total/12).toLocaleString('es-CO',{maximumFractionDigits:1})+' al mes en promedio.')
  add(out,'p','Referidos '+ref+' · Gestión directa '+(total-ref)+' · Salidas en ambas fuentes contadas una vez '+map(v=>v.overlap||0)+' · Fuera del plan por ubicación pendiente en toda la línea '+unplaced+'.')
  const guide=add(out,'details')
  add(guide,'summary','Cómo se calcula y cómo decidir la inversión')
  add(guide,'p','Se repite el mes de la última salida anual por ficha y operación hasta '+base.end+'. Se unen retiros del 1.4 con salidas por arriendo o venta del 3.2.4, incluidas las de terceros. Se toma la fecha posterior si aparece en ambas fuentes. Es una aproximación. Falta de actividad histórica no equivale a ausencia de rotación futura.')
  add(guide,'p','Cada mes suma salidas previstas y aumento del inventario objetivo respecto al mes anterior. Las recaptaciones válidas cubren parte de esa cuota. No vuelva a sumar los cupos del 3.2. La columna de expansión exige al menos una búsqueda y un cierre propio en el barrio para el escenario selectivo. Confirme el perfil en 3.2 antes de invertir.')
+ add(guide,'p','El escenario prioritario usa un criterio piloto de tres cierres propios como mínimo y tantas búsquedas como fichas adicionales o más en el barrio. No estima una conversión del 100 %. Verifique el segmento, la vigencia de la solicitud y que los cierres adicionales cubran los costos adicionales de campaña y captación.')
  add(guide,'p','El reparto aplica el porcentaje al acumulado por mes y barrio en orden alfabético, redondeando una vez y distribuyendo las diferencias. La proporción local puede variar. Cada captación se atribuye a un único canal. La simulación de margen se completa en Demanda y rentabilidad y corresponde al objetivo pleno del barrio.')
  const months='Ene Feb Mar Abr May Jun Jul Ago Sep Oct Nov Dic'.split(' ')
  const headers=mode===4?['Búsquedas','Cierres','Brecha','Reponer','Captar','Criterio para crecer']:mode===5?[...months,'Año']:['Afiliaciones PPH','Referidos verificados','Meta por referidos','Gestión directa','Preparación']
@@ -44,7 +55,7 @@ function capture14({rows,groups,op,year,rates,demand,validDeals,base,money,setti
      const costs=money.get(op+v.k)
      const margin=costs?.every(x=>x!==''&&Number.isFinite(+x)&&+x>=0)?(costs[0]-costs[1])*v.goal-costs[2]:null
      cell(demand?.rows?v.requests:'S/D');cell(validDeals?v.deals:'S/D');cell(v.gap);cell(p.total-p.expansion);cell(p.total,'skc14')
-     cell(!v.gap?'Conservar y revisar salidas':!v.requests?'Validar demanda':!validDeals?'Conciliar cierres':!v.deals?'Piloto sin pauta':margin===null?'Evaluar margen':margin>0?'Validar inversión incremental':'Revisar costos')
+     cell(!v.gap?'Conservar y revisar salidas':!v.requests?'Validar demanda':!validDeals?'Conciliar cierres':!v.deals?'Piloto sin pauta':!strong(v)?'Piloto limitado':margin===null?'Priorizar evaluación de margen':margin>0?'Validar inversión incremental':'Revisar costos')
    }else if(mode===5){
      const a=p.monthly.map((n,i)=>channel===1?p.ref[i]:channel===2?n-p.ref[i]:n)
      a.forEach((n,i)=>{cell(n);totals[i]+=n});cell(sum(a),'skc14')
