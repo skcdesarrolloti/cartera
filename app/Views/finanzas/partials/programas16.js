@@ -39,7 +39,7 @@ function draw(){
   const row=add(list,'div','','row16')
   const title=add(row,'div')
   add(title,'strong',name)
-  add(title,'small','1.6.'+g+' · '+x.source)
+  add(title,'small','1.6.'+g+' · '+(x.future?'Planificación':x.source))
   const current=roll16([x],u==='%'),acc=roll16(seq,u==='%')
   if(current.color==='bad16')red++
   if(current.color==='warn16')amber++
@@ -48,7 +48,8 @@ function draw(){
    const c=add(row,'div')
    add(c,'span',titles[i+1],'cap16')
    add(c,'span',fmt(v.actual,u)+' / '+fmt(v.goal,u)+(v.reference&&v.goal?'*':''))
-   add(c,'div')
+   if(!i&&u==='%'&&x.actual!=null)add(c,'small',x.actual+' de '+x.base+' casos')
+   else add(c,'div')
    add(c,'span',v.label+(v.ratio==null?'':' · '+fmt(100*v.ratio,'%')), 'flag16 '+v.color)
   }
   const who=add(row,'div',r.owner||owner)
@@ -101,8 +102,12 @@ function editor(id,m,r,x,description,owner,action,u){
  form.oninput=()=>lock(true)
  form.onsubmit=async e=>{
   e.preventDefault()
+  if(!x.auto&&point(id,m).auto&&form.elements.namedItem('actual')?.value){
+   status.textContent='Llegó el resultado automático. Borre la ejecución manual y su soporte para guardar los demás cambios.'
+   return
+  }
   const body=new URLSearchParams(new FormData(form))
-  if(x.future||x.auto)for(const k of ['actual','base','proof'])body.set(k,r[k]??'')
+  if(x.future||x.auto||point(id,m).auto)for(const k of ['actual','base','proof'])body.set(k,r[k]??'')
   for(const [k,v] of Object.entries({month:m,id,csrf:d.token,version:r.version||0}))body.set(k,v)
   lock(true);for(const f of form.elements)f.disabled=true
   status.textContent='Guardando…'
@@ -157,12 +162,13 @@ async function load(force=false){
   let errors=0
   for(let i=to;i>=1;i--){
    if(!force&&external.quality?.[i]&&external.income?.[i]&&external.close?.[i])continue
-   if(edited||open||requested!==month.value)break
+   if(requested!==month.value)break
    notice.textContent='Consultando cierres y calidad · '+(to-i+1)+' de '+to+' meses'
    if(await sources(i,force))errors++
    if(!open)draw()
   }
   if(!open){draw();if(errors)notice.textContent+=' · Lectura parcial, vuelva a actualizar'}
+  else notice.textContent=errors?'Lectura parcial. Se conserva su edición.':'Consulta terminada. Se conserva su edición.'
  }catch{notice.textContent='No fue posible consultar los programas. Reintente la actualización.'}
  finally{busy=false;lock(edited);if(requested!==month.value&&!edited&&!open)load()}
 }
