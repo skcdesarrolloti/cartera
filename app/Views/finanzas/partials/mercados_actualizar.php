@@ -344,6 +344,34 @@ document.addEventListener('DOMContentLoaded',()=>{
          rows.push(build('Total',total(before),total(v)))
          report.replaceChildren()
          table(report,['Origen',... [y-1,y].flatMap(year=>['Casos '+year,unit+' '+year,'Conversión '+year]),'Cambio en '+unit.toLowerCase()],rows)
+         if(root.closest('[data-goal-panel="origen-metas"]')&&key==='Captacion'){
+           const ranked=rows.slice(0,-1).filter(r=>Number.isFinite(r[5])&&r[5]>0&&!/sin (dato|origen|identificar)/i.test(r[0]))
+           const lead=ranked.slice().sort((a,b)=>b[5]-a[5])[0]
+           const loss=rows.slice(0,-1).filter(r=>Number.isFinite(r[7])&&r[7]<0).sort((a,b)=>a[7]-b[7])[0]
+           const plan=add(report,'details');plan.open=true
+           add(plan,'summary','Cómo aumentar la oferta · Prioridades por origen')
+           add(plan,'p','Mercadeo revisa el principal aporte y la mayor caída en captaciones vinculadas. Antes de asignar una tarea, confirme el origen con Comercial y seleccione el perfil faltante en 3.2. Los casos de propietarios incluyen recaptaciones y ambas operaciones.')
+           for(const [row,goal] of [[lead,'Fortalecer'],[loss,'Recuperar']]){
+             if(!row)continue
+             const source=String(row[0])
+             const how=goal==='Recuperar'?'Comparar el registro de origen y los casos sin publicación. Revisar con Comercial los motivos y reactivar solo con permiso.':
+               /referid|club/i.test(source)?'Identificar quién recomendó en 5.9. Pedir a los aliados autorizados presentaciones de propietarios en barrios con faltantes.':
+               /ruta|aviso/i.test(source)?'Dirigir las rutas a barrios con faltantes. Instalar avisos solo si el propietario los solicita.':
+               'Preparar una campaña para propietarios del perfil faltante. Usar un enlace por canal y verificar las captaciones en Comercial.'
+             const evidence=goal==='Recuperar'?(-row[7])+' captaciones menos que en '+(y-1):row[5]+' captaciones en '+y
+             add(plan,'h4',goal+' · '+source+' · '+evidence)
+             add(plan,'p',how+' Medir inmuebles nuevos cotizables del perfil y sus colocaciones.')
+             <?php if(!empty($manager)&&!empty($mayUpdate)): ?>
+             for(const op of ['arriendo','venta']){
+               const url=new URL(location.href)
+               url.search=new URLSearchParams({view:'markets',focus:'demand',year:y,month:initial[1],line:op,trend:1,draft12:goal+' '+source+'. '+how+' Indicador · nuevas fichas cotizables del perfil. Barrio, meta y fecha de revisión por definir.'})
+               url.hash='acciones-mercadeo'
+               const a=add(plan,'a','Preparar tarea de '+op);a.href=url;a.className='btn'
+             }
+             <?php endif ?>
+           }
+           if(!lead&&!loss)add(plan,'p','Faltan resultados comparables para priorizar un origen.')
+         }
          note.textContent='Mismo período de ambos años. Conversión = '+unit.toLowerCase()+' ÷ casos del medio. La raya indica falta de registro o de base. El cambio se expresa en unidades. Solo se muestran los resultados vinculados a estos casos.'
        })
      }

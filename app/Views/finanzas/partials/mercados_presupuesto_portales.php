@@ -20,7 +20,8 @@ $combined=static fn($a,$b)=>isset($a,$b)?$a+$b:null;
 ?>
 <h3 id="presupuesto-portales" style="scroll-margin-top:var(--bar-height,190px);margin-top:22px">Portales y canales digitales · <?= $h($goalPeriod) ?></h3>
 <details><summary>Seguimiento del 1.3 · 5 pendientes de cierre · Prioridad alta en visitas</summary>
-<div class="scroll"><table class="growth-board"><thead><tr><th>Frente</th><th>Responsable propuesto</th><th>Evidencia para cerrar</th></tr></thead><tbody>
+<style>.market-goals .control13 :is(td,th){white-space:normal;text-align:left;overflow-wrap:anywhere}.market-goals .control13{table-layout:fixed;width:100%}</style>
+<div class="scroll"><table class="growth-board control13"><thead><tr><th style="width:25%">Frente</th><th style="width:21%">Responsable propuesto</th><th>Evidencia para cerrar</th></tr></thead><tbody>
 <tr><td>Cotizaciones y visitas · requerimiento preparado</td><td>Ingeniería y Supervisión Comercial</td><td>Probar la obligación automática de gestionar visita tras cotizar, revisar rechazos con evidencia y contar solo visitas realizadas. Reasignar pendientes de personal retirado.</td></tr>
 <tr><td>Vallas · medir resultados</td><td>Mercadeo</td><td>Identificar la ubicación y vincular contactos, visitas y cierres con el costo de cada valla.</td></tr>
 <tr><td>Impresos y revista Esencia · rediseñar</td><td>Mercadeo y Gerencia</td><td>Aprobar el nuevo formato y medir contactos por edición mediante QR propio.</td></tr>
@@ -50,7 +51,12 @@ $buyers=$portals['marketing'][$i]??null;
 <?php if($scope==='total'):?><td><b><?= $fmtGoal($combined($expected,$buyers)) ?></b></td><?php endif ?>
 <td><?= $adText($i) ?></td></tr>
 <?php endforeach ?>
-<?php if(isset($shownAds['by'][5])):?><tr><td>Publicidad compartida y reserva</td><td colspan="<?= $scope==='total'?4:($withSale?2:1) ?>">—</td><td><?= $adText(5) ?></td></tr><?php endif ?>
+<?php foreach($shownAds['lines']??[] as $adLine):
+if(PortalReview::adChannel($adLine['name'])!==5)continue;
+$adCategory=$adLine['category']??'';
+?>
+<tr><td class="wrap"><?= $h($adLine['name']) ?></td><td class="wrap" colspan="<?= $scope==='total'?4:($withSale?2:1) ?>"><?= $h($adCategory) ?></td><td><?= $expenseText($periodExpense($adLine['months_values'])) ?></td></tr>
+<?php endforeach ?>
 </tbody>
 <tfoot><tr><th>Total</th><?php if($withRent):?><th><?= $fmtGoal($digital) ?></th><?php endif ?>
 <?php if($withSale):?><th><?= $fmtGoal($totals['marketing']) ?></th><th><?= $fmtGoal($totals['digitalOffers']) ?></th><?php endif ?>

@@ -762,7 +762,8 @@ final class AdvisorReviewController
             $task=(array)$r->post('marketTask');
             $due=(string)($task['due']??'');
             $action=trim((string)($task['action']??''));
-            $prefix='[2.1 · '.($sales?'Ventas':'Arriendos').' · '.$year.($m?sprintf('-%02d',$m):'').'] ';
+            $taskOrigin=($task['origin']??'')==='1.2'?'1.2':'2.1';
+            $prefix='['.$taskOrigin.' · '.($sales?'Ventas':'Arriendos').' · '.$year.($m?sprintf('-%02d',$m):'').'] ';
             $period=(int)str_replace('-','',substr($due,0,7));
             $target=['view'=>'markets','focus'=>'demand','year'=>$year,'month'=>$m,'line'=>$line];
             try{
@@ -844,7 +845,7 @@ final class AdvisorReviewController
             try{
                 $board=new \App\Repositories\MarketCommitments($db,$area);
                 foreach($board->rows($year,$m) as $entry){
-                    if(str_starts_with($entry['accion'],'[2.1 · '.($sales?'Ventas':'Arriendos').' · '))$actionRows[]=$entry;
+                    foreach(['1.2','2.1'] as $origin)if(str_starts_with($entry['accion'],'['.$origin.' · '.($sales?'Ventas':'Arriendos').' · '))$actionRows[]=$entry;
                 }
             }catch(\Throwable){$taskStatus='unavailable';}
             $cut=StrategicObjectivesService::closedMonth($year);

@@ -62,8 +62,34 @@
          add(section,'p','Gestión · '+summary(g.estados))
          add(section,'p','Desistimientos para revisión interna · '+summary(g.activity||{})+'. Las tareas históricas de la ficha no prueban demanda vigente ni autorización de contacto.')
          const zones=add(section,'details','')
-         add(zones,'summary','Todos los retiros por barrio')
-         add(zones,'p',summary(g.barrios))
+         add(zones,'summary','Todos los retiros por barrio · Comparativo anual')
+         if(!g.comparison?.length){
+           add(zones,'p','Falta el corte anterior para comparar. Retiros del año · '+summary(g.barrios))
+         }else{
+           add(zones,'p','Desde enero hasta '+g.priorEnd+' y '+d.end+' respectivamente. Cada columna cuenta referencias únicas. Captadas incluye altas registradas, independientemente de su publicación. Disponible se mide al corte y puede requerir validación. Se excluyen contratos vigentes de arriendo. Cero indica ausencia en el reporte.')
+           add(zones,'p','Primero se muestran las mayores caídas de disponibles. Un retiro por cierre no supone pérdida de mercado. Contraste demanda del 3.2 y motivo antes de captar. La clasificación histórica por línea puede depender de la ficha actual.')
+           const search=add(zones,'input','');search.placeholder='Buscar barrio';search.type='search';search.setAttribute('aria-label','Buscar barrio en '+line)
+           const grid=add(zones,'table','');grid.className='growth-board'
+           const header=grid.createTHead().insertRow(),body=grid.createTBody()
+           for(const t of ['Barrio','Retiros '+(year-1),'Retiros '+year,'Cambio retiros','Captadas '+(year-1),'Captadas '+year,'Disponibles '+(year-1),'Disponibles '+year,'Cambio oferta'])add(header,'th',t)
+           const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+           const draw=()=>{
+             body.replaceChildren()
+             const matches=g.comparison.filter(r=>norm(r[0]).includes(norm(search.value.trim())))
+             if(!matches.length){add(body.insertRow(),'td','Sin barrios coincidentes').colSpan=9;return}
+             const total=['Total',0,0,0,0,0,0]
+             for(const r of [...matches,total]){
+               if(r!==total)for(let i=1;i<=6;i++)total[i]+=r[i]
+               const [zone,a,b,c,x,y,z]=r,row=body.insertRow()
+               if(r===total)row.style.fontWeight='bold'
+               for(const [i,v] of [zone,a,x,x-a,b,y,c,z,z-c].entries()){
+                 const cell=row.insertCell();cell.textContent=(i===3||i===8)&&v>0?'+'+v:v
+                 if(i===8&&v)cell.style.color=v<0?'#ac3728':'#00695c'
+               }
+             }
+           }
+           search.oninput=draw;draw()
+         }
          if(!g.revisar)continue
          const grid=add(section,'table','');grid.className='growth-board'
          const headers=grid.createTHead().insertRow(),body=grid.createTBody()

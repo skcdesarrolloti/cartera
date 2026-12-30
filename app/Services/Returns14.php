@@ -32,7 +32,8 @@ final class Returns14
                 }
                 if($kind==='retirada')$a['modes'][$op?:'Sin identificar']=($a['modes'][$op?:'Sin identificar']??0)+1;
                 $events[$ref][]=[$d,$kind,$op,(string)$cycle];
-                if($y===$last&&$kind==='retirada'){
+                if($kind==='captada')$details[$ref]['zone']=$e['actual']['barrio']??'';
+                if($kind==='retirada'){
                     $reason=$e['motivo_retiro']??$e['motivo']??$e['al_evento']['motivo_retiro']??'';
                     $details[$ref][$d]=['actual'=>$e['actual']??[],'reason'=>is_string($reason)?trim($reason):''];
                 }

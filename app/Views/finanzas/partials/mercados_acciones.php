@@ -188,10 +188,12 @@ foreach($search['districts'] as $district){
 </table></div></details>
 <?php else:?><p>Sin base cerrada para generar recomendaciones del 2.1.</p><?php endif ?>
 <?php if(!empty($manager)&&!empty($mayUpdate)&&($taskStatus??'')!=='unavailable'):?>
-<details><summary>Registrar tarea de Mercadeo · origen 2.1</summary>
+<?php $draft12=is_string($_GET['draft12']??null)?mb_substr(trim($_GET['draft12']),0,440):''; ?>
+<details id="draft12" <?= $draft12!==''?'open':'' ?>><summary>Registrar tarea de Mercadeo · origen <?= $draft12!==''?'1.2':'2.1' ?></summary>
 <form method="post" action="#acciones-mercadeo">
+<input type="hidden" name="marketTask[origin]" value="<?= $draft12!==''?'1.2':'2.1' ?>">
 <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
-<?php if(isset($priorities)):?>
+<?php if(isset($priorities)&&$draft12===''):?>
 <label>Partir de una propuesta<select id="task-template"><option value="">Escribir otra acción</option>
 <?php foreach($priorities as [$goal,$action,$metric]):?>
 <option value="<?= $h($action.' Indicador · '.$metric.'.') ?>"><?= $goal ?></option>
@@ -201,7 +203,8 @@ foreach($search['districts'] as $district){
 <?php endforeach ?>
 </select></label>
 <?php endif ?>
-<label>Acción, zona, indicador y meta<textarea id="task-action" name="marketTask[action]" maxlength="440" required></textarea></label>
+<label>Acción, zona, indicador y meta<textarea id="task-action" name="marketTask[action]" maxlength="440" required><?= $h($draft12) ?></textarea></label>
+<?php if($draft12!==''): ?><script>window.addEventListener('load',()=>document.getElementById('draft12').scrollIntoView({block:'center'}))</script><?php endif ?>
 <script>document.getElementById('task-template')?.addEventListener('change',event=>{
  const field=document.getElementById('task-action');
  if(!field.value||window.confirm('¿Reemplazar el borrador de la tarea?'))field.value=event.target.value;

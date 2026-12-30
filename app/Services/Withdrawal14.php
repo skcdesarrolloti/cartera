@@ -6,23 +6,55 @@ final class Withdrawal14
 {
     public static function load(array $events,array $details,array $deals,int $year,string $end):array
     {
-        $source=AdvisorReview::readSeries(['stock'=>['route'=>'reportes/oferta/cobertura','desde'=>"$year-01-01",'fecha_corte'=>$end,'incluir_inmuebles'=>1]]);
-        if(empty($source['stock']['inmuebles']))return [];
-        $stock=[];
-        foreach($source['stock']['inmuebles'] as $unit)if(!empty($unit['ref']))$stock[$unit['ref']]=$unit;
-        return self::build($events,$details,$deals,$stock,$year,$end);
+        $prior=$year-1;
+        $prevEnd=$prior.substr($end,4);
+        if(!checkdate((int)substr($end,5,2),(int)substr($end,8),$prior))$prevEnd="$prior-02-28";
+        $result=[];
+        foreach([$year=>$end,$prior=>$prevEnd] as $y=>$until){
+            $source=AdvisorReview::readSeries(['stock'=>['route'=>'reportes/oferta/cobertura','desde'=>"$y-01-01",'fecha_corte'=>$until,'incluir_inmuebles'=>1]]);
+            if(empty($source['stock']['inmuebles']))break;
+            $stock=[];
+            foreach($source['stock']['inmuebles'] as $unit)if(!empty($unit['ref']))$stock[$unit['ref']]=$unit;
+            $result[$y]=self::build($events,$details,$deals,$stock,$y,$until);
+        }
+        return self::compare($result[$year]??[],$result[$prior]??[],$prevEnd);
+    }
+    public static function compare(array $current,array $previous,string $priorEnd):array
+    {
+        foreach($current as $line=>&$g){
+            if(empty($previous[$line]['barrios']))continue;
+            $old=$previous[$line];
+            $g['priorEnd']=$priorEnd;
+            $zones=[];
+            foreach([$old,$g] as $group)foreach(['barrios','stock','entradas'] as $key)
+                foreach($group[$key]??[] as $name=>$v)$zones[DistrictCoverage::key($name)]=$name;
+            foreach([$old,$g] as $i=>$group){
+                foreach($zones as $id=>$name)$g['comparison'][$id][$i]=[0,0,0];
+                foreach(['barrios','entradas','stock'] as $j=>$key)
+                    foreach($group[$key]??[] as $name=>$count)$g['comparison'][DistrictCoverage::key($name)][$i][$j]+=$count;
+            }
+            $g['comparison']=array_map(static fn($k,$name)=>[$name,...$g['comparison'][$k][0],...$g['comparison'][$k][1]],array_keys($zones),array_values($zones));
+            usort($g['comparison'],static fn($a,$b)=>[$a[6]-$a[3],-$a[4],$a[0]]<=>[$b[6]-$b[3],-$b[4],$b[0]]);
+        }
+        return $current;
     }
     public static function build(array $events,array $details,array $deals,array $stock,int $year,string $end):array
     {
         $groups=[];
         foreach($events as $ref=>$list){
-            $void=[];$withdraw=[];$lastBack=$lastDeal='';
-            foreach($list as [$day,$kind,$op,$cycle])if($kind==='anulada')$void[$cycle]=true;
+            $void=[];$withdraw=[];$lastBack=$lastDeal='';$entry=null;
+            foreach($list as [$day,$kind,$op,$cycle])if($day<=$end&&$kind==='anulada')$void[$cycle]=true;
             foreach($list as [$day,$kind,$op,$cycle]){
                 if(isset($void[$cycle])||$day<"$year-01-01"||$day>$end)continue;
                 if($kind==='retirada')$withdraw[$day]=$op;
+                if($kind==='captada')$entry=$op;
                 if(in_array($kind,['reactivada','publicada'],true))$lastBack=max($lastBack,$day);
                 if($kind==='colocada')$lastDeal=max($lastDeal,$day);
+            }
+            if($entry!==null){
+                $name=trim($stock[$ref]['barrio']??$details[$ref]['zone']??'')?:'Sin barrio';
+                foreach($entry==='mixta'?['total','arriendo','venta']:['total',$entry] as $line)
+                    $groups[$line]['entradas'][$name]=($groups[$line]['entradas'][$name]??0)+1;
             }
             if(!$withdraw)continue;
             $day=max(array_keys($withdraw));
@@ -37,7 +69,7 @@ final class Withdrawal14
                 if($fin===$day&&!$reason)$reason=trim($span['motivo_fin']??'');
                 if(in_array($span['motivo_fin']??'',['Arrendado','Vendido'],true)&&$fin<=$end)$lastDeal=max($lastDeal,$fin);
             }
-            foreach($deals[$ref]??[] as $dates)foreach($dates as $d)$lastDeal=max($lastDeal,$d);
+            foreach($deals[$ref]??[] as $dates)foreach($dates as $d)if($d<=$end)$lastDeal=max($lastDeal,$d);
             $zone=trim($unit['barrio']??$now['barrio']??'')?:'Sin barrio';
             $status=$unit['situacion_al_corte']??'Sin cruce';
             $reason=in_array($reason,['Arrendado','Vendido','Ocupado','Vetado','Desistido'],true)?$reason:'Sin motivo verificable';
@@ -71,8 +103,17 @@ final class Withdrawal14
                 $g['list'][$zone][]=[$code&&ctype_digit((string)$code)?$code:'Sin código',$unit['tipo']??'Sin tipo',$op,$day,is_numeric($v)&&$v>0?$v:null,$tasks];
             }
         }
+        foreach($stock as $unit){
+            if(($unit['situacion_al_corte']??'')!=='disponible')continue;
+            $name=trim($unit['barrio']??'')?:'Sin barrio';
+            $mode=$unit['modalidad']??'';
+            $lines=[];
+            if(in_array($mode,['arriendo','mixta'],true)&&empty($unit['contrato_al_corte']))$lines[]='arriendo';
+            if(in_array($mode,['venta','mixta'],true))$lines[]='venta';
+            if($lines)foreach([...$lines,'total'] as $line)$groups[$line]['stock'][$name]=($groups[$line]['stock'][$name]??0)+1;
+        }
         foreach($groups as &$group){
-            foreach(['motivos','estados','barrios','cobertura'] as $k)arsort($group[$k]);
+            foreach(['motivos','estados','barrios','cobertura'] as $k)if(isset($group[$k]))arsort($group[$k]);
             if(isset($group['revisar']))arsort($group['revisar']);
         }
         return $groups;

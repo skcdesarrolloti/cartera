@@ -14,3 +14,7 @@ $e[8][]=['2026-02-01','anulada','mixta','A'];
 $r=Withdrawal14::build($e,$d,[],$stock,2026,'2026-12-30');
 if($r['total']['n']!==8||$r['total']['activity']['Con tareas']!==1||$r['arriendo']['revisar']['Centro']!==[1,1,10,1]||$r['venta']['revisar']['Centro']!==[1,1,200,1])throw new RuntimeException('Revisar exclusiones');
 echo 'OK 1.4 retiros y mixtos';
+$prior=['total'=>['barrios'=>['Santa Lucía'=>2,'Otro'=>5],'stock'=>['Santa Lucía'=>5]]];
+$current=['total'=>['barrios'=>['Santa Lucia'=>4],'entradas'=>['Santa Lucia'=>1],'stock'=>['Santa Lucia'=>2,'Nuevo'=>1]]];
+$c=Withdrawal14::compare($current,$prior,'2025-12-30')['total']['comparison'];
+if(count($c)!==3||$c[0]!==['Santa Lucia',2,0,5,4,1,2])throw new RuntimeException('Variación por barrio');
