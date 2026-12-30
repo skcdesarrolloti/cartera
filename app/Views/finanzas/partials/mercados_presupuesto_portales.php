@@ -10,6 +10,9 @@ $shownAds=$referenceOnly?$nextChannelAds:($channelAds??[]);
 $adYear=$referenceOnly?$year+1:$year;
 $adBudget=$periodExpense($shownAds['months']??[]);
 $adText=static fn($i)=>isset($shownAds['by'][$i])?$expenseText($periodExpense($shownAds['by'][$i])):'Sin partida propia';
+$digitalLines=array_filter($shownAds['lines']??[],static fn($item)=>PortalReview::adChannel($item['name'])===5&&mb_strtolower(trim($item['category']??''))==='publicidad digital');
+$digitalCosts=array_map(static fn($item)=>$periodExpense($item['months_values']),$digitalLines);
+$digitalSubtotal=$expenseText(in_array(null,$digitalCosts,true)?null:array_sum($digitalCosts));
 $withRent=$scope!=='venta';
 $withSale=$scope!=='arriendo';
 $portals=$withSale?\App\Services\MarketSalesTargets::portals($salesTargets??[],$m):[];
@@ -25,7 +28,7 @@ $combined=static fn($a,$b)=>isset($a,$b)?$a+$b:null;
 <tr><td>Cotizaciones y visitas · requerimiento preparado</td><td>Ingeniería y Supervisión Comercial</td><td>Probar la obligación automática de gestionar visita tras cotizar, revisar rechazos con evidencia y contar solo visitas realizadas. Reasignar pendientes de personal retirado.</td></tr>
 <tr><td>Vallas · medir resultados</td><td>Mercadeo</td><td>Identificar la ubicación y vincular contactos, visitas y cierres con el costo de cada valla.</td></tr>
 <tr><td>Impresos y revista Esencia · rediseñar</td><td>Mercadeo y Gerencia</td><td>Aprobar el nuevo formato y medir contactos por edición mediante QR propio.</td></tr>
-<tr><td>Publicidad digital · completar atribución</td><td>Mercadeo e Ingeniería</td><td>Seguir una campaña desde su enlace hasta Llamadas, visita y negocio. Cuantificar registros sin origen.</td></tr>
+<tr><td>Publicidad digital · completar atribución<?php if($digitalLines): ?><br>Presupuesto <?= $adYear ?> · <?= $digitalSubtotal ?><?php endif ?></td><td>Mercadeo e Ingeniería</td><td>Seguir una campaña desde su enlace hasta Llamadas, visita y negocio. Cuantificar registros sin origen.</td></tr>
 <tr><td>Rentabilidad por medio · conciliar</td><td>Contabilidad y Mercadeo</td><td>Conciliar facturas y ejecución por canal frente al presupuesto. Separar arriendos y ventas sin duplicar costos compartidos.</td></tr>
 </tbody></table></div></details>
 <p>Publicidad de la empresa · Presupuesto <?= $adYear ?> · <b><?= $expenseText($adBudget) ?></b> · Cuenta 51951505. Los importes siguen el calendario de pagos.</p>
@@ -49,9 +52,10 @@ $buyers=$portals['marketing'][$i]??null;
 <tr><td><?= $h($channel) ?></td><?php if($withRent):?><td><?= $fmtGoal($expected) ?></td><?php endif ?>
 <?php if($withSale):?><td><?= $fmtGoal($buyers) ?></td><td><?= $fmtGoal($portals['digitalOffers'][$i]??null) ?></td><?php endif ?>
 <?php if($scope==='total'):?><td><b><?= $fmtGoal($combined($expected,$buyers)) ?></b></td><?php endif ?>
-<td><?= $adText($i) ?></td></tr>
+<td><?php if($i===4&&$digitalLines): ?><details><summary><?= $digitalSubtotal ?> · <?= count($digitalLines) ?> partidas de publicidad digital</summary><?php foreach($digitalLines as $item): ?><div><?= $h($item['name']) ?> · <?= $expenseText($periodExpense($item['months_values'])) ?></div><?php endforeach ?></details><?php else: ?><?= $adText($i) ?><?php endif ?></td></tr>
 <?php endforeach ?>
-<?php foreach($shownAds['lines']??[] as $adLine):
+<?php foreach($shownAds['lines']??[] as $adKey=>$adLine):
+if(isset($digitalLines[$adKey]))continue;
 if(PortalReview::adChannel($adLine['name'])!==5)continue;
 $adCategory=$adLine['category']??'';
 ?>

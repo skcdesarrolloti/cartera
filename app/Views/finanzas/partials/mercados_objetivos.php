@@ -43,6 +43,20 @@ $fmtGoal=static fn($n)=>$n===null?'—':number_format($n,0,',','.');
 <div data-goal-panel="origen-metas" id="origen-metas" hidden>
 <h2>1.2 Origen de oportunidades · <?= $h($goalPeriod) ?></h2>
 <p>Seleccione el perfil del cliente al iniciar la consulta. Los resultados muestran captaciones, entregas o ventas según el perfil.</p>
+<?php if(!empty($manager)&&!empty($mayUpdate)): ?>
+<?php if(isset($_GET['task'])): ?><p role="status"><?= match($_GET['task']){'saved'=>'Tarea guardada en Acciones de Mercadeo.','existing'=>'Ya existe una tarea abierta con esta acción.',default=>'No se pudo guardar la tarea. Revise los datos.'} ?></p><?php endif ?>
+<template id="origen12-form">
+<form method="post">
+<input type="hidden" name="marketTask[origin]" value="1.2">
+<input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
+<label>Acción, barrio, indicador y meta<textarea style="width:100%" rows="4" name="marketTask[action]" maxlength="440" required></textarea></label>
+<div class="board-form"><label>Responsable<input name="marketTask[owner]" required maxlength="100"></label>
+<label>Fecha límite<input type="date" name="marketTask[due]" required min="<?= min($marketYears) ?>-01-01" max="<?= max($marketYears) ?>-12-31"></label>
+<button>Guardar tarea</button></div>
+<small>Se registra en el mes de vencimiento con la línea y el período de origen.</small>
+</form>
+</template>
+<?php endif ?>
 <div data-report-market="origenes"></div>
 </div>
 <div data-goal-panel="presupuesto-portales" hidden>

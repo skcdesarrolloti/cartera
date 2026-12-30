@@ -778,6 +778,11 @@ final class AdvisorReviewController
                     $_SESSION['advisor_review_csrf']=bin2hex(random_bytes(32));
                 }
             }catch(\Throwable){$target['task']='error';}
+            if($taskOrigin==='1.2'){
+                $target['focus']='growth';
+                header('Location: '.$url.'?'.http_build_query($target).'#origen-metas',true,303);
+                return;
+            }
             header('Location: '.$url.'?'.http_build_query($target).'#acciones-mercadeo',true,303);
             return;
         }
