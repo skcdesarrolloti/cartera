@@ -306,8 +306,14 @@ $ordered454=$views454;sort($ordered454);$median454=($ordered454[2]+$ordered454[3
 <p><b>Seguimiento.</b> Cada mes se incorpora un corte fechado de fuentes públicas o autorizadas. El selector es independiente del período contable. No se suman meses ni se reconstruyen meses sin evidencia. Revise si cambió la cobertura antes de interpretar una variación.</p>
 </div>
 <div class="bar41" id="sync41" hidden><span id="stamp41"></span><button type="button" id="read41">Consultar cortes disponibles</button><small id="readStatus41" aria-live="polite"></small></div>
-<div class="bar41" id="areas41" hidden><button type="button" id="listArea41">Por barrio</button><button type="button" id="mapArea41">Mapa de penetración</button><button type="button" id="strategy42">Oportunidades territoriales</button></div>
+<p id="guide42" hidden>Para comparar metas y cierres, abra <b>4.2 Inventario por barrio → Liderazgo rentable</b>. Los dos mapas están en 4.2 → Oportunidades territoriales → Color del mapa. En 4.4 → Vista de rotación puede elegir Histórico mensual y participación.</p>
+<div class="bar41" id="areas41" hidden><button type="button" id="listArea41">Por barrio</button><button type="button" id="mapArea41">Mapa de penetración</button><button type="button" id="strategy42">Oportunidades territoriales</button><button type="button" id="profit42">Liderazgo rentable</button></div>
 <div id="info42" hidden>
+<div id="economy42" hidden><p><b>¿Cuánto tendríamos que colocar para sostener el liderazgo?</b> Compare la meta anual con los cierres propios de los últimos 12 meses cerrados al período seleccionado. Abra «Simular margen» por barrio para probar los costos de 3.3.3.</p>
+<details><summary>Cómo leer la rotación y el resultado económico</summary>
+<p>La mediana mide los días desde la publicación hasta la ejecución entre los negocios con plazo conocido. Solo se cuentan ventas propias confirmadas. Con menos de tres plazos la referencia es débil. Los inmuebles que siguen publicados están fuera del cálculo.</p>
+<p>Resultado estimado del segmento = cierres proyectados × (ingreso de SuCasa por cierre − costo directo por cierre) − gasto del segmento en captación y promoción. Use el mismo horizonte de 12 meses. En arriendo use los honorarios previstos dentro del período y en venta la comisión. Evite repetir gastos. El resultado es una contribución antes de gastos generales.</p>
+<p>Los importes son temporales y se pierden al cambiar de vista o filtros. Una meta superior al histórico requiere explicar cómo conseguir los cierres adicionales. Antes de asignar captaciones, confirme demanda, precios y cobertura.</p></details></div>
 <details><summary>¿Cómo superar al líder y fijar las colocaciones?</summary>
 <p id="rates42"></p>
 <p>Abra la meta de la fila. El volumen es la suma observada por barrio, tipo y operación en las firmas externas. Una propiedad puede aparecer en varias firmas. Solo se incluyen segmentos con búsquedas. La meta redondea hacia arriba el inventario del mayor anunciante con el incremento elegido. Sin referencias externas se requiere validación.</p>

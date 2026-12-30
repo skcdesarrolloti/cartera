@@ -1175,9 +1175,39 @@
    14:['¿Qué factores determinan el orden de atención?','Los pesos distribuyen 100 puntos. El cupo define la capacidad semanal de la operación seleccionada. Ajustarlos cambia la prioridad de las filas, sin alterar la demanda original.'],
    15:['¿Cómo se distribuyen las necesidades?','Elija filas, columnas y medida. Ver inmuebles reúne las fichas distintas vinculadas a los perfiles de la fila. El número de perfiles, cupos o consultas puede diferir de la cantidad de fichas.']
  }
- let opportunity42=false,audit42=false
+ let profit42=params47.get('tab42')==='profit',opportunity42=profit42,audit42=false
+ if(profit42)tab=2
+ const history42=new Map()
+ function deals42(){
+   const key=op47()
+   if(history42.has(key))return history42.get(key)
+   history42.set(key,null)
+   const q=new URLSearchParams({view:'markets',focus:'inventory',line:key,year:year47,month:month47,compare318:1,territory42:1})
+   fetch(location.pathname+'?'+q,{cache:'no-store'}).then(res=>res.ok?res.json():null).then(data=>{
+     const end=data?.through,y=Number(year47),a=data?.years?.[y],b=data?.years?.[y-1]
+     if(!end||!a||end<12&&!b)throw Error()
+     history42.set(key,{end,complete:a.complete&&(end===12||b.complete),rows:[...a.rows,...(end===12?[]:b.rows.filter(r=>r[6]>end))]})
+   }).catch(()=>history42.set(key,{})).finally(()=>{if(areasMode42()&&profit42&&key===op47())render()})
+   return null
+ }
+ function estimate42(target){
+   const box=document.createElement('details'),title=document.createElement('summary'),result=document.createElement('p')
+   title.textContent='Simular margen';box.append(title)
+   const inputs=['Ingreso SKC por cierre','Costo directo por cierre','Captación y promoción anual'].map(name=>{
+     const field=document.createElement('input'),label=document.createElement('label')
+     field.type='number';field.min='0';field.placeholder='COP';field.style.width='145px'
+     label.append(name,field);box.append(label,document.createElement('br'));return field
+   })
+   function update(){
+     if(inputs.some(i=>!i.value||!i.validity.valid)){result.textContent='Complete los tres valores en pesos. Use 0 solo si está confirmado.';return}
+     const [income,cost,annual]=inputs.map(i=>+i.value),unit=income-cost,total=unit*target-annual
+     result.textContent=target+' cierres · Contribución estimada $ '+fmt(total)+(unit>0?' · Cierres para equilibrio · '+Math.ceil(annual/unit)+'.':' · Sin aporte positivo por negocio.')
+   }
+   inputs.forEach(i=>i.oninput=update);box.append(result);update();return box
+ }
+ el('profit42').onclick=()=>{profit42=true;opportunity42=true;map41=false;if(history42.get(op47())&&!history42.get(op47()).rows)history42.delete(op47());resetCache42();render()}
  const areasMode42=()=>tab===2&&opportunity42
- el('strategy42').onclick=()=>{map41=true;opportunity42=true;resetCache42();render()}
+ el('strategy42').onclick=()=>{profit42=false;map41=true;opportunity42=true;resetCache42();render()}
  el('decision42').onchange=render
  el('lens42').onchange=render
  function resetCache42(){
@@ -1208,12 +1238,13 @@
    })
    table.parentElement.scrollTop=0
  }
- function goal42(v,cfg){
+ function goal42(v,cfg,economy=false){
    if(!cfg)return settingsError47?'Metas sin verificar':'Consultando metas…'
    if(!v.lead)return 'Validar presencia'
    const rates=cfg.values,extra=v.n<=30?rates.small:v.n<=100?rates.medium:rates.large
    const target=Math.ceil(v.lead*(100+extra)/100),gap=Math.max(0,target-v.ready)
    const renew=Math.min(gap,v.renew),base=Math.max(v.ready,target)
+   if(economy)return Math.ceil(base*rates.close/100)
    const box=document.createElement('details'),title=document.createElement('summary')
    title.textContent=target+' cotizables · '+(gap?'faltan '+gap:'mantener')
    box.append(title,text(v.lead+' + '+extra+' % · '+v.n+' externas',renew+' por renovar · '+(gap-renew)+' por captar si se recuperan · '+gap+' si ninguna se recupera.'),
@@ -1238,7 +1269,7 @@
      const key=district47(z),ids=links.get(key)
      return official.get(key)||(ids?.size===1?official.get([...ids][0]):aliases.get(z)||z)
    }
-   const signal=el('lens42').value==='signal'
+   const signal=profit42||el('lens42').value==='signal'
    el('legendSignal42').hidden=!signal
    el('legendAction42').hidden=signal
    el('topLabel41').textContent=signal?'Búsquedas del segmento':'Sin opción propia'
@@ -1295,12 +1326,28 @@
    el('summary41').textContent=line()+' · Demanda '+demand.from+'–'+demand.to+' de '+demand.year+' · SuCasa '+date(stock.day)+' · Competencia '+date(current.date)+' · '+list.length+' segmentos · '+excluded+' búsquedas del período sin barrio o tipo utilizable.'
    el('hint41').textContent=(signal?'Primero los segmentos más consultados. ':'Primero las búsquedas con barrio, tipo y presupuesto directos sin ficha cotizable compatible. ')+'Una búsqueda con alternativas puede aparecer en varias filas. No sume filas. En Ver inmuebles se muestra todo el segmento. Confirme el caso concreto en 4.7 antes de actuar.'
    table.replaceChildren()
-   row(table.createTHead(),['Barrio y tipo','Búsquedas','Datos directos','Sin opción SKC','SKC cotizables','Por renovar','Externas','Líder externo','Meta de penetración','Peso SKC','Cambio externo mensual','Gestión'])
+   const hist=profit42?deals42():null,closed=new Map()
+   if(profit42){
+     el('hint41').textContent=hist===null?'Consultando cierres propios…':!hist.rows?'Histórico pendiente. Seleccione un período cerrado o vuelva a pulsar Liderazgo rentable.':'12 meses hasta '+hist.end+'/'+year47+' · '+(hist.complete?'Detalle conciliado':'Detalle parcial, no extrapolar')+' · Búsquedas del período seleccionado. Valide presupuestos en 4.7. Metas editables en 3.1.7.7.'
+     for(const r of hist?.rows||[]){
+       const id=norm(district(r[0]))+'|'+norm(r[1])
+       if(!closed.has(id))closed.set(id,[])
+       closed.get(id).push(r)
+     }
+   }
+   row(table.createTHead(),profit42?['Barrio y tipo','Búsquedas','Líder observado','SKC hoy','Meta de penetración','Cierres propios','Días en vitrina','Meta de cierres','Resultado estimado']:['Barrio y tipo','Búsquedas','Datos directos','Sin opción SKC','SKC cotizables','Por renovar','Externas','Líder externo','Meta de penetración','Peso SKC','Cambio externo mensual','Gestión'])
    const body=table.createTBody()
    for(const v of list){
      const badge=text(v.action,!v.verified?'Confirmar barrio, tipo y tope':v.recover?v.recover+' por revisar':v.rival?v.rival+' con alternativa externa':'')
      badge.className='light41 '+({Competir:'l1',Explorar:'l4',Recuperar:'l2',Atender:'l3'}[v.action]||'l0')
-     row(body,[text(v.z,v.t),v.total,v.verified,v.verified?v.gap:'—',v.ready,v.renew,text(v.n||'S/O',v.presence),v.n?text(v.leaders,pct(100*v.lead/v.n)+' · '+v.lead+' de '+v.n+(v.n<5?' · Base pequeña':'')):'—',goal42(v,cfg),v.n?pct(100*v.ready/(v.ready+v.n)):'—',v.delta,badge])
+     if(profit42){
+       const deals=closed.get(norm(v.z)+'|'+norm(v.t))||[],days=deals.map(r=>r[5]).filter(Number.isFinite).sort((a,b)=>a-b),n=days.length
+       const target=goal42(v,cfg,true),valid=Number.isFinite(target)
+       row(body,[text(v.z,v.t),text(v.total,v.verified+' con datos directos'),v.n?text(v.leaders,v.lead+' de '+v.n):'Sin observar',text(v.ready,v.renew+' por renovar'),goal42(v,cfg),
+         hist?.rows?text(hist.complete?deals.length:deals.length||'—',hist.complete?'12 meses':'Parcial'):'—',
+         n?text(fmt((days[(n-1)>>1]+days[n>>1])/2),n+' plazos'+(n<3?' · Base pequeña':'')):'—',
+         valid?text(target,!hist?.complete?'Validar histórico':target>deals.length?'Exige '+(target-deals.length)+' más':'Dentro del histórico'):'—',valid&&hist!==null?estimate42(target):'Validar meta'])
+     }else row(body,[text(v.z,v.t),v.total,v.verified,v.verified?v.gap:'—',v.ready,v.renew,text(v.n||'S/O',v.presence),v.n?text(v.leaders,pct(100*v.lead/v.n)+' · '+v.lead+' de '+v.n+(v.n<5?' · Base pequeña':'')):'—',goal42(v,cfg),v.n?pct(100*v.ready/(v.ready+v.n)):'—',v.delta,badge])
      const items=v.own.map(r=>[...r.slice(0,8),{...r[8],origin47:'SuCasa · '+({ready:'Cotizable',renew:'Renovar',check:'Verificar'})[r[0]]}])
      if(items.length+v.n)inventory41(body.rows[body.rows.length-1],[...items,...v.ext],v.z+' · '+v.t)
    }
@@ -1351,7 +1398,7 @@
      }catch{
        caption.textContent='Cartografía sin respuesta. Pulse Mapa de penetración para reintentar. La tabla sigue disponible.'
      }finally{getting41=false}
-     if(geometry41&&map41&&tab===2)render()
+     if(geometry41&&(map41||opportunity42)&&tab===2)render()
      return
    }
    const names=new Map(),links=new Map(),zones=new Map(),missing=[]
@@ -1463,8 +1510,12 @@
    el('key42').hidden=!areasMode42()
    el('key41').hidden=areasMode42()
    el('topLabel41').textContent=areasMode42()?'Sin opción propia':'Mayor volumen'
-   el('strategy42').setAttribute('aria-pressed',String(areasMode42()))
-   el('listArea41').setAttribute('aria-pressed',String(!map41))
+   el('guide42').hidden=tab!==1
+   el('profit42').setAttribute('aria-pressed',String(areasMode42()&&profit42))
+   el('economy42').hidden=!profit42
+   el('lens42').closest('label').hidden=profit42
+   el('strategy42').setAttribute('aria-pressed',String(areasMode42()&&!profit42))
+   el('listArea41').setAttribute('aria-pressed',String(!map41&&!opportunity42))
    el('mapArea41').setAttribute('aria-pressed',String(map41&&!opportunity42))
    el('sync41').hidden=!cuts.length||tab===10||tab===11||tab===9&&view45!==0
    if(cuts.length){
@@ -1475,7 +1526,7 @@
    promotion45()
    el('rotation44').hidden=tab!==4||!cuts.length
    by44.closest('label').hidden=view44.value==='series'
-   const lesson=audit42?['¿Qué tan completa es la información de cada firma?', 'Compruebe el catálogo original, el número de páginas, las fichas con precio y área y las ubicaciones. Una muestra indexada puede ser parcial.']:areasMode42()?['¿Dónde conviene explorar y dónde competir?', 'La demanda orienta el análisis. El mapa propone la primera gestión por barrio. La tabla separa tipos de inmueble y permite examinar tanto SuCasa como la competencia.']:timeline41?['¿Qué firmas crecen mes a mes?', 'Compare el mismo tipo, barrio y operación. El cambio se calcula restando las referencias del mes anterior a las del actual. La participación usa toda la muestra filtrada, incluso al elegir una firma. Un cambio de cobertura puede alterar ambos resultados.']:lessons41[tab]
+   const lesson=audit42?['¿Qué tan completa es la información de cada firma?', 'Compruebe el catálogo original, el número de páginas, las fichas con precio y área y las ubicaciones. Una muestra indexada puede ser parcial.']:areasMode42()&&profit42?['¿Qué barrios justifican crecer?', 'Compare cierres, días y contribución estimada por tipo. Si el histórico está incompleto, valide las fichas antes de asignar una meta.']:areasMode42()?['¿Dónde conviene explorar y dónde competir?', 'La demanda orienta el análisis. El mapa propone la primera gestión por barrio. La tabla separa tipos de inmueble y permite examinar tanto SuCasa como la competencia.']:timeline41?['¿Qué firmas crecen mes a mes?', 'Compare el mismo tipo, barrio y operación. El cambio se calcula restando las referencias del mes anterior a las del actual. La participación usa toda la muestra filtrada, incluso al elegir una firma. Un cambio de cobertura puede alterar ambos resultados.']:lessons41[tab]
    el('academy41').hidden=!lesson
    if(lesson){
      el('question41').textContent=lesson[0]
@@ -1553,13 +1604,14 @@
    if(areasMode42()){
      const stock=source47('stock'),demand=source47('demand')
      table.replaceChildren();el('hint41').textContent=''
-     el('territory41').hidden=!stock?.stock||!demand?.rows
+     el('territory41').hidden=profit42||!stock?.stock||!demand?.rows
      if(!stock?.stock||!demand?.rows){
        el('summary41').textContent=!stock||!demand?'Consultando inventario y demanda…':demand.closed===false?'Seleccione un período cerrado para consultar demanda.':'Datos incompletos. Pulse Oportunidades territoriales para reintentar.'
        return
      }
+     if(profit42&&!geometry41)territory41([],()=>true)
      const plans=opportunities42(current,stock,demand)
-     return territory41([],()=>true,plans)
+     return profit42?undefined:territory41([],()=>true,plans)
    }
    const history=tab===4||timeline41?monthly41():[]
    const pool44=tab===4||timeline41?history.flatMap(c=>c.rows.filter(r=>r[1]===line())):data
