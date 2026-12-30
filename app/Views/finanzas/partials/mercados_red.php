@@ -43,8 +43,8 @@ $redTabs=['Generalidades','Actores y segmentos','Cobertura e influencia geográf
 <div data-geo></div><p class="pending">Pendiente el cruce con rutas, edificios, barrios solicitados, contratos actuales e históricos y referidos.</p>
 </div>
 <div data-panel hidden>
-<h3>Preparar un segmento</h3>
-<p>Combine actores y condiciones. Se admite cualquiera de los actores marcados y se exigen todos los filtros elegidos. La selección de personas queda pendiente de la API.</p>
+<h3>Preparar un segmento</h3><p>Barrio indica dónde actúa el aliado. Barrio objetivo indica dónde se busca el inmueble. Guarde el segmento y vuelva a 5.3.1 para revisar la campaña.</p><button type="button" data-next5="9">Volver a Referidos y oportunidades</button>
+<p>Combine actores y condiciones. Se admite cualquiera de los actores marcados y se exigen todos los filtros elegidos. En Difusión de campañas del Dashboard Comercial, aplique los criterios guardados y valide destinatarios. Aquí solo prepara los filtros.</p>
 <form data-segment>
 <details class="box"><summary data-selected>Actores · Todos</summary><div class="chips">
 <?php foreach($redActors as $iRed=>$rRed): ?><label><input type="checkbox" name="actorRed" value="<?= $iRed+1 ?>"> <?= $h($rRed[0]) ?></label><?php endforeach ?>
@@ -57,28 +57,30 @@ $redTabs=['Generalidades','Actores y segmentos','Cobertura e influencia geográf
 <div data-saved></div>
 </div>
 <div data-panel hidden>
-<h3>5.9 Referidos y oportunidades</h3>
+<h3>5.3.1 Referidos y oportunidades</h3>
+<div class="relNote"><b>¿A quién pedir una recomendación y cómo saber si dio resultado?</b>
+<p>Primero prepare el perfil de los aliados. La selección de personas y el envío se hacen en Difusión de campañas del Dashboard Comercial. Abajo puede revisar quién recomendó antes y qué ocurrió con cada caso identificado.</p></div>
 <?php if(!empty($mayUpdate)&&empty($personalLine))require __DIR__.'/cobertura59.php'; ?>
 <div class="box" data-campaign14 hidden>
 <b></b>
-<p>Mercadeo confirma con Comercial qué perfil falta en 3.2. Seleccione en 5.4 los actores con propiedad, residencia, administración, trabajo o influencia demostrada en el sector. Compruebe su permiso y canal en 5.3. Una afiliación por sí sola no autoriza el contacto.</p>
+<p>Mercadeo confirma con Comercial qué perfil falta en 3.2. Seleccione en 5.1.4 los actores con propiedad, residencia, administración, trabajo o influencia demostrada en el sector. Compruebe su permiso y canal en 5.1.3. Una afiliación por sí sola no autoriza el contacto.</p>
 <p>Invite al aliado a compartir una estimación orientativa de canon o precio con el propietario interesado. El propietario inicia el contacto. Registre campaña, actor, barrio solicitado y referencia en Comercial. Reconozca una sola captación por inmueble y línea al quedar cotizable. Revise cada mes presentaciones, captaciones, colocaciones y costo en Acciones de Mercadeo.</p>
 <label>Zona de influencia verificada, si es distinta del barrio objetivo <input type="text" maxlength="100" placeholder="Barrio donde actúa el aliado"></label>
-<button type="button">Preparar segmento en 5.4</button>
+<button type="button">Preparar segmento en 5.1.4</button>
 </div>
-<p>El aliado recomienda a SuCasa. La persona recomendada ofrece un inmueble o busca arrendar o comprar. El consultor atiende la solicitud.</p>
+<h3>Revisar resultados del período · Todos los barrios</h3><p>El aliado recomienda a SuCasa. La persona recomendada ofrece un inmueble o busca arrendar o comprar. El consultor atiende la solicitud.</p>
 <nav aria-label="Análisis de referidos">
-<?php foreach(['Resultados','Aliados y recurrencia','Inmuebles y negocios','Cómo fortalecer la relación'] as $i59=>$name59): ?>
+<?php foreach(['Resultados históricos','Aliados y recurrencia','Inmuebles y negocios','Cómo fortalecer la relación'] as $i59=>$name59): ?>
 <button type="button" data-tab59="<?= $i59 ?>" aria-pressed="<?= $i59?'false':'true' ?>"><?= $name59 ?></button>
 <?php endforeach ?></nav>
 <div data-page59><div data-summary59></div>
 <details><summary>Comparar con los demás medios</summary><div data-sources></div></details></div>
 <div data-page59 hidden>
-<label>Actor al recomendar<select data-actor59><option value="">Todos los actores</option><?php foreach($redActors as $i59=>$actor59): ?><option value="<?= $i59+1 ?>"><?= $h($actor59[0]) ?></option><?php endforeach ?></select></label>
+<p>Este filtro solo consulta recomendaciones anteriores con aliado identificado. Es independiente del barrio y de la selección para la próxima campaña.</p><label>Actor al recomendar<select data-actor59><option value="">Todos los actores</option><?php foreach($redActors as $i59=>$actor59): ?><option value="<?= $i59+1 ?>"><?= $h($actor59[0]) ?></option><?php endforeach ?></select></label>
 <div data-allies59></div></div>
 <div data-page59 hidden><div data-cases59></div></div>
 <div data-page59 hidden>
-<div class="box"><b>Primera recomendación</b><p>Compruebe el aporte y el permiso en 5.3. Agradezca por el canal autorizado y elija en 5.5 un beneficio útil, como una estimación orientativa de canon para un propietario.</p>
+<div class="box"><b>Primera recomendación</b><p>Compruebe el aporte y el permiso en 5.1.3. Agradezca por el canal autorizado y elija en 5.2.1 un beneficio útil, como una estimación orientativa de canon para un propietario.</p>
 <b>Recomendaciones repetidas</b><p>Revise los barrios y tipos aportados. Cruce con las prioridades del 4.7 y facilite una invitación que el aliado pueda compartir voluntariamente. No revele datos del recomendado.</p>
 <b>Si falta evidencia</b><p>Revise la tarea original con el consultor. Mantenga el aporte pendiente hasta identificar al aliado y confirmar el vínculo. No asigne premios ni envíe comunicaciones automáticas.</p></div>
 </div>

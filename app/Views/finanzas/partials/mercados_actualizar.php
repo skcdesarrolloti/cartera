@@ -320,7 +320,7 @@ document.addEventListener('DOMContentLoaded',()=>{
          g.button.setAttribute('aria-pressed',String(g.panel===panel))
        })
        add(panel,'h4',key==='Captacion'?'Propietarios que ofrecen un inmueble':audience)
-       add(panel,'p',key==='Captacion'?'Cada caso es una oferta de inmueble para captación o recaptación en arriendo o venta. Una persona puede aportar varios casos. En el 5.2 la clasificamos como futuro propietario de la cartera cuando se confirma que ofrece un inmueble y no tiene contrato vigente con SuCasa. Este resumen no distingue la vigencia contractual. Si un vecino le recomendó SuCasa, el propietario aporta la oferta y el vecino es quien recomienda. «Referido» identifica el origen, sin acreditar quién recomendó.':key==='Venta'?'Personas interesadas en comprar. Compare los casos por medio de origen y las ventas vinculadas a esos casos.':'Personas interesadas en arrendar. Compare las búsquedas por medio de origen y las entregas vinculadas a esas búsquedas.')
+       add(panel,'p',key==='Captacion'?'Cada caso es una oferta de inmueble para captación o recaptación en arriendo o venta. Una persona puede aportar varios casos. En el 5.1.2 la clasificamos como futuro propietario de la cartera cuando se confirma que ofrece un inmueble y no tiene contrato vigente con SuCasa. Este resumen no distingue la vigencia contractual. Si un vecino le recomendó SuCasa, el propietario aporta la oferta y el vecino es quien recomienda. «Referido» identifica el origen, sin acreditar quién recomendó.':key==='Venta'?'Personas interesadas en comprar. Compare los casos por medio de origen y las ventas vinculadas a esos casos.':'Personas interesadas en arrendar. Compare las búsquedas por medio de origen y las entregas vinculadas a esas búsquedas.')
        add(panel,'p',n(v.total.casos)+' casos · '+n(v.total.con_origen)+' con origen · '+n(v.total.por_primer_contacto)+' por primer contacto')
        const unit=key==='Captacion'?'Captaciones':key==='Venta'?'Ventas':'Entregas'
        const report=add(panel,'div')
@@ -355,7 +355,7 @@ document.addEventListener('DOMContentLoaded',()=>{
              if(!row)continue
              const source=String(row[0])
              const how=/ruta/i.test(source)?'Comprobar el registro de rutas con Comercial. Priorizar recorridos donde cae el inventario en 1.4 y hay demanda sin cubrir en 3.2.':goal==='Recuperar'?'Comparar el registro de origen y los casos sin publicación. Revisar con Comercial los motivos y reactivar solo con permiso.':
-               /referid|club/i.test(source)?'Identificar quién recomendó en 5.9. Pedir a los aliados autorizados presentaciones de propietarios en barrios con faltantes.':
+               /referid|club/i.test(source)?'Identificar quién recomendó en 5.3.1. Pedir a los aliados autorizados presentaciones de propietarios en barrios con faltantes.':
                /ruta|aviso/i.test(source)?'Dirigir las rutas a barrios con faltantes. Instalar avisos solo si el propietario los solicita.':
                'Preparar una campaña para propietarios del perfil faltante. Usar un enlace por canal y verificar las captaciones en Comercial.'
              const evidence=goal==='Recuperar'?(-row[7])+' captaciones menos que en '+(y-1):row[5]+' captaciones en '+y+(row[7]<0?' · '+(-row[7])+' menos que en '+(y-1):'')

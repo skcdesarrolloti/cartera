@@ -180,7 +180,7 @@ function brief326(r){
      dialog.dataset.from32='1'
      location.hash='competition-scope'
    }
-   const link=document.createElement('a');link.href=u;link.className='btn';link.textContent='5.4 Preparar segmento'
+   const link=document.createElement('a');link.href=u;link.className='btn';link.textContent='5.1.4 Preparar segmento'
    target.append(lookup,' ',link,' ')
  }
  const close=document.createElement('button');close.type='button';close.textContent='Cerrar detalle';close.onclick=()=>target.hidden=true;target.append(close)

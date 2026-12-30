@@ -70,7 +70,7 @@
  window.addEventListener('hashchange',loadAction)
 })()
 </script>
-<a id="reports-action454" href="?view=markets&amp;focus=relaciones&amp;rel=8&amp;year=<?= $year ?>&amp;month=<?= $m ?>&amp;line=<?= $line ?>#relacionamiento">5.8 Informes a propietarios · PDF</a>
+<a id="reports-action454" href="?view=markets&amp;focus=relaciones&amp;rel=8&amp;year=<?= $year ?>&amp;month=<?= $m ?>&amp;line=<?= $line ?>#relacionamiento">5.2.4 Informes a propietarios · PDF</a>
 <div id="action-strategies">
 <h3><?= $label ?> · <?= $h($range) ?> <?= $year ?></h3>
 <nav aria-label="Línea de acciones">

@@ -31,7 +31,7 @@ for($i15=1;$i15<=12;$i15++){
 <p>Seguimos las oportunidades creadas en cada mes, incluidos sus avances posteriores. Las recientes han tenido menos tiempo para convertirse. Los datos incluyen todos los canales de la empresa y no suman puntos a Mercadeo.</p>
 <div id="quality15"></div>
 <h4>Variables propuestas para la siguiente revisión</h4>
-<p>Medir cobertura por barrio (1.4) sumando captaciones hasta el tope de cada meta y dividiendo por la meta total. Medir referidos efectivos (5.9) como referidos que generan captación sobre referidos válidos. Medir costo por captación cotizable (1.3) dividiendo gasto conciliado entre captaciones aptas atribuibles al canal. Validar fuentes y metas antes de asignar peso.</p>
+<p>Medir cobertura por barrio (1.4) sumando captaciones hasta el tope de cada meta y dividiendo por la meta total. Medir referidos efectivos (5.3.1) como referidos que generan captación sobre referidos válidos. Medir costo por captación cotizable (1.3) dividiendo gasto conciliado entre captaciones aptas atribuibles al canal. Validar fuentes y metas antes de asignar peso.</p>
 </div>
 <script>
 (()=>{

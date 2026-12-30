@@ -35,12 +35,13 @@
    }
    document.getElementById('benefit-plan').hidden=n!==5
    owner.hidden=n!==8
+   if(n===9)document.getElementById('area59')?.dispatchEvent(new Event('coverage-open'))
    if(n===8)owner.dispatchEvent(new Event('owner-open'))
    const u=new URL(location.href)
    u.searchParams.set('rel',n);u.searchParams.set('focus','relaciones');u.searchParams.delete('portalTab');u.hash='relacionamiento'
    history.replaceState(history.state,'',u)
    for(const a of all('[data-line5]')){
-     const target=new URL(a.href);target.searchParams.set('rel',n);a.href=target
+     const target=new URL(a.href);target.searchParams.set('rel',n);if(n===9&&document.querySelector('#area59 select')?.value)target.searchParams.set('zone14',document.querySelector('#area59 select').value);a.href=target
    }
  }
  for(const b of all('[data-group5],[data-rel5],[data-next5]'))b.onclick=()=>show(Number(b.dataset.group5||b.dataset.rel5||b.dataset.next5))

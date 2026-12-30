@@ -124,7 +124,7 @@ function territorio14({firms,aliases,unresolved,norm}){
     'Hasta 30 referencias externas +'+rates.small+' %, de 31 a 100 +'+rates.medium+' %, más de 100 +'+rates.large+' %. La meta cubre todas las firmas observadas. ★ Cinco barrios en seguimiento.',
     'Cada celda muestra fichas y participación. Verde identifica a SuCasa y dorado al líder externo, incluidos los empates. Desplace la tabla hacia la derecha.',
     'Inventario objetivo al cierre de cada mes de '+year+'. No sume los meses. La última columna estima cierres propios anuales con la tasa de '+rates.close+' %.',
-    'Búsquedas y cierres de '+prior+' hasta mes '+(demand?.to||'pendiente')+' · '+(validDeals?'Cierres conciliados':'Cierres parciales o pendientes')+' · Cotizables '+(stock?.day||'pendientes')+' · '+(base.matched?'Referidos verificados de 5.9':'5.9 sin vínculos territoriales confirmados')+'. Simule el aporte por barrio en COP.'
+    'Búsquedas y cierres de '+prior+' hasta mes '+(demand?.to||'pendiente')+' · '+(validDeals?'Cierres conciliados':'Cierres parciales o pendientes')+' · Cotizables '+(stock?.day||'pendientes')+' · '+(base.matched?'Referidos verificados de 5.3.1':'5.3.1 sin vínculos territoriales confirmados')+'. Simule el aporte por barrio en COP.'
    ][mode])
    const table=add(add(out,'div','','grid14'),'table'),head=table.createTHead().insertRow(),body=table.createTBody()
    const labels=[['Líder externo','Fichas líder','SuCasa base','Cuota SKC','Meta dic.','Cuota meta','Faltan'],['SuCasa',...firms],['Base',...'Ene Feb Mar Abr May Jun Jul Ago Sep Oct Nov Dic'.split(' '),'Cierres año'],['Búsquedas','Cotizables hoy','Brecha del plan','Referidos','Cierres propios','Meta cierres','Margen proyectado','Gestión sugerida']][mode]
@@ -153,7 +153,7 @@ function territorio14({firms,aliases,unresolved,norm}){
          const ok=values.every(x=>x!==''&&Number.isFinite(+x)&&+x>=0)
          const margin=(values[0]-values[1])*v.goal-values[2]
          summary.textContent=ok?'$ '+margin.toLocaleString('es-CO'):'Simular'
-         decision.textContent=!v.lead?'Validar presencia':!v.gap?'Defender posición':!v.requests?'Validar demanda':ok&&margin<=0?'Revisar costos':!validDeals?'Conciliar cierres':!v.deals?'Probar demanda':!ok?'Simular margen':v.refs?'Activar referidos 5.9':'Validar aliados 5.9'
+         decision.textContent=!v.lead?'Validar presencia':!v.gap?'Defender posición':!v.requests?'Validar demanda':ok&&margin<=0?'Revisar costos':!validDeals?'Conciliar cierres':!v.deals?'Probar demanda':!ok?'Simular margen':v.refs?'Activar referidos 5.3.1':'Validar aliados 5.3.1'
        }
        ;['Ingreso SKC por cierre','Costo por cierre','Captación y promoción anual'].forEach((s,i)=>{
          const field=add(add(box,'label',s),'input');field.type='number';field.min=0;field.value=values[i];add(box,'br')

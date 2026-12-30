@@ -27,5 +27,5 @@ $channels454=[
 ['Empresas y directivos','¿Qué ubicación se ajusta a nuestra operación?','Dos alternativas con accesos, costos y requisitos de adecuación.']
 ] as $benefit454): ?><tr><?php foreach($benefit454 as $cell454): ?><td style="white-space:normal;text-align:left;vertical-align:top;padding:8px"><?= htmlspecialchars($cell454) ?></td><?php endforeach ?></tr><?php endforeach ?>
 </tbody></table></div>
-<p>Confirmar permisos en 5.3 y vigencia del beneficio en 5.5 antes de ofrecerlo. El propietario puede solicitar primero la orientación de precio y luego la simulación de ingreso neto.</p>
+<p>Confirmar permisos en 5.1.3 y vigencia del beneficio en 5.2.1 antes de ofrecerlo. El propietario puede solicitar primero la orientación de precio y luego la simulación de ingreso neto.</p>
 </details>

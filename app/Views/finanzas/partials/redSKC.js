@@ -23,7 +23,7 @@ function select(p,name,values){
 const form=q('[data-segment]'),actors=all('[name=actorRed]'),fields={},places=['Parque Heredia','Manga','Castillogrande','Crespo','Bocagrande','Ternera','Los Alpes','Canapote','Villa Rosita']
 const schema={
  'Finalidad':['Captar','Solicitar referidos','Reactivar búsqueda','Recuperar inmueble','Promover inversión','Fidelizar','Alianza territorial'],
- 'Barrio':places,'Vínculo territorial':['Propiedad','Residencia actual','Residencia anterior','Lugar de trabajo','Administración','Barrio solicitado','Anuncio consultado','Referido previo'],
+ 'Barrio':places,'Barrio objetivo del inmueble':[...places],'Vínculo territorial':['Propiedad','Residencia actual','Residencia anterior','Lugar de trabajo','Administración','Barrio solicitado','Anuncio consultado','Referido previo'],
  'Evidencia':['Confirmada','Declarada','Inferida','Por verificar'],
  'Tipo':['Apartamento','Casa','Apartaestudio','Local','Oficina','Bodega','Lote'],
  'Destinación':['Vivienda','Comercio'],'Estrato':['1','2','3','4','5','6','Sin clasificación'],
@@ -119,6 +119,15 @@ const profile=new URL(location.href).searchParams
 if(profile.get('zone14')&&/^[1-9]\d{0,5}$/.test(profile.get('quota14'))){
  const zone=profile.get('zone14').slice(0,100),campaign=q('[data-campaign14]')
  campaign.hidden=false
+ const planner=q('#area59')
+ if(planner){
+   planner.prepend(campaign)
+   campaign.querySelector('label').hidden=true
+   campaign.querySelector('button').hidden=true
+   const checkZone=()=>campaign.hidden=planner.querySelector('select').value!==zone
+   planner.querySelector('select').addEventListener('change',checkZone)
+   checkZone()
+ }
  const quota=Number(profile.get('quota14')),total=Number(profile.get('total14'))
  campaign.querySelector('b').textContent='Plan 1.4 · '+topic+' · '+zone+' · '+(Number.isSafeInteger(total)&&total>=quota?quota+' de '+total:quota)+' captaciones anuales por referidos · Borrador'
  campaign.querySelector('button').onclick=()=>{

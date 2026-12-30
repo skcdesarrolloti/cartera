@@ -30,7 +30,7 @@ $clubLink='?view=markets&year=2027&month=0&line='.($line==='venta'?'venta':'arri
 <p><b>Piloto 2027 · 30 días desde la aprobación</b> · En preparación, sin envíos. La base de revisión es común a ambas líneas.</p>
 <div class="note"><b>¿Qué gana el aliado?</b>
 <p>Validar su vínculo y elegir un beneficio que le sirva. Por ejemplo, una guía para comparar opciones de vivienda según su presupuesto. La actualización y el acceso al beneficio son independientes del permiso para recibir publicidad.</p>
-<a href="<?= $h($clubLink.'&focus=relaciones&rel=5#relacionamiento') ?>">5.5 Revisar beneficios por actor</a></div>
+<a href="<?= $h($clubLink.'&focus=relaciones&rel=5#relacionamiento') ?>">5.2.1 Revisar beneficios por actor</a></div>
 <h3>Meta de cierre · Revisar las <?= $clubBase ?> fichas</h3>
 <p>Mercadeo valida el beneficio, los recursos y el plazo de entrega antes de iniciar. Las fichas pendientes de revisión no equivalen a destinatarios autorizados.</p>
 <div class="blocks">

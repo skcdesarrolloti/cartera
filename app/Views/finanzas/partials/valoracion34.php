@@ -49,7 +49,7 @@ $pages34=['Generalidades','Valoración comercial','Inmuebles comparables','Compe
 <?php if(!empty($mayUpdate)&&empty($personalLine)): ?>
 <a data-action34="7" data-history34 href="?view=markets&amp;focus=demand&amp;trend=1&amp;line=<?= $sales?'venta':'arriendo' ?>&amp;year=<?= (int)$year ?>&amp;month=<?= (int)$m ?>#oferta-ficha">Consultar historial por código · período seleccionado</a>
 <?php endif ?>
-<a data-action34="6,7" href="?view=markets&amp;focus=relaciones&amp;rel=8&amp;year=<?= (int)$year ?>&amp;month=<?= (int)$m ?>&amp;line=<?= $sales?'venta':'arriendo' ?>#relacionamiento">5.8 Informes a propietarios</a>
+<a data-action34="6,7" href="?view=markets&amp;focus=relaciones&amp;rel=8&amp;year=<?= (int)$year ?>&amp;month=<?= (int)$m ?>&amp;line=<?= $sales?'venta':'arriendo' ?>#relacionamiento">5.2.4 Informes a propietarios</a>
 </div>
 </div>
 <details id="reference34" class="stock-box"><summary>Conciliación de la empresa · todas las modalidades</summary>
