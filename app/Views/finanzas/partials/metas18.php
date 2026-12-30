@@ -119,7 +119,7 @@ function filter(){
   tr.hidden=!found||!!group.value&&group.value!==tr.cells[0].textContent||!!sign.value&&sign.value!==d.sign
   if(!tr.hidden)n++
  }
- id('count18').textContent=n+' indicadores visibles · '+id('body18').rows.length+' en esta operación'
+ id('count18').textContent=n+(n===1?' indicador visible · ':' indicadores visibles · ')+id('body18').rows.length+' en esta operación'
 }
 q.oninput=group.onchange=sign.onchange=filter
 id('clear18').onclick=()=>{q.value=group.value=sign.value='';filter()}
