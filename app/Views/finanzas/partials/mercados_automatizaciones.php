@@ -29,7 +29,7 @@
 <div data-catalog>
 <div class="apane"><b>Cómo leer la matriz</b>
 <p>Alta indica riesgo de perder oportunidades, contactar sin permiso o tomar decisiones con datos incompletos. Media identifica mejoras de eficiencia. «Al consultar» indica que existe un cálculo, «En Comercial» identifica un flujo que se debe reutilizar y «Por integrar» requiere validar o conectar fuentes.</p>
-La frecuencia y el resultado son propuestas para Ingeniería. Esta matriz no programa envíos ni certifica que existan tareas automáticas en el servidor. En cada ejecución registre fecha, línea, origen, responsable, resultado y errores. Evite repetir tareas con la misma referencia, período y acción.</div>
+Ocho procesos se calculan en Financiera al abrir Resultados automáticos con acceso de gestión. Los otros 27 requieren integración parcial o completa. La frecuencia indica cuándo revisar cada resultado. Esta matriz no programa envíos ni certifica que existan tareas automáticas en el servidor. En cada ejecución registre fecha, línea, origen, responsable, resultado y errores. Evite repetir tareas con la misma referencia, período y acción.</div>
 </div>
 <div data-load hidden class="apane">
 <h3>Simulación mensual · Analista de Inteligencia Inmobiliaria y Mercadeo y Auxiliar Inmobiliario Comercial</h3>
@@ -41,13 +41,27 @@ La frecuencia y el resultado son propuestas para Ingeniería. Esta matriz no pro
 <p role="status"></p>
 <div class="atable"><table><thead></thead><tbody></tbody></table></div>
 <p><b>Decisión de Gerencia.</b> Contraste las horas que quedarían después de automatizar con la capacidad disponible y el margen incremental del simulador 3.3.3.6. No atribuya al auxiliar el tiempo de los consultores ni contabilice dos veces la misma captación.</p>
+<?php if(!empty($mayUpdate)&&empty($personalLine)):
+$plan35=max(2027,(int)$year);
+$closed35=\App\Services\StrategicObjectivesService::closedMonth($plan35);
+$month35=$m&&$m<=$closed35?$m:$closed35;
+?>
+<div hidden id="runSKC35" data-line="<?= $sales?'venta':'arriendo' ?>" data-plan="<?= $plan35 ?>" data-month="<?= $month35 ?>" data-key="<?= hash('sha256',serialize([$area,$actor??0,$year,$m])) ?>">
+<p>8 procesos implementados en Financiera · 13 mixtos y 14 de Ingeniería pendientes. Cada línea se calcula al abrirla. Actualice después de un nuevo corte. Estos resultados no cambian presupuestos, crean tareas ni envían mensajes.</p>
+<div class="aflow"><button type="button" data-line="arriendo">Arriendos</button><button type="button" data-line="venta">Ventas</button><button type="button" data-refresh>Recalcular línea</button></div>
+<p data-state aria-live="polite"></p><progress max="8" value="0" style="width:100%"></progress>
+<div data-picker class="aflow"></div>
+<div data-detail></div>
+</div>
+<script><?php readfile(__DIR__.'/automatizaciones35.js') ?></script>
+<?php endif ?>
 <script>
 ;(()=>{
 const root=document.getElementById('automatizaciones'),q=s=>root.querySelector(s)
 const processes=`
 01|1.1 · 1.4.1 · 1.5|Control de presupuesto y ejecución|Medir avance mensual y acumulado por línea.|Cierre mensual|Al consultar|Analista|Cruzar Presupuesto y ejecución sin duplicar metas de consultores.|Brecha por indicador y responsable. Distinguir meta ausente de cero.
 02|1.2 · 5.3.1|Origen de oportunidades|Identificar quién aporta captaciones y negocios.|Al crear una oportunidad|Por integrar|Analista|Vincular primer contacto, actor, medio y código de negocio.|Casos con origen verificable y lista de registros sin vínculo.
-03|1.3 · 1.4.6|Costo y rendimiento de portales|Decidir dónde invertir por operación.|Cierre mensual|Por integrar|Contabilidad|Conciliar facturas, presupuesto, cupos y resultados de cada portal.|Costo por visita y cierre propio. Dejar sin repartir los gastos sin soporte.
+03|1.3 · 1.4.6|Aprovechamiento de portales anuales|Aprovechar el contrato vigente por operación.|Uso mensual y renovación anual|Por integrar|Analista|Revisar ocupación de cupos, ascensos, contactos, visitas y cierres. Contabilidad distingue anticipos, cuotas trimestrales y mensuales.|Reubicar cupos ociosos y mejorar anuncios. Comparar resultados con el costo anual al renovar, sin sumar dos veces los pagos.
 04|1.3.4|Avisos de fachada|Mantener visibles solo avisos solicitados por el propietario.|Programación diaria|En Comercial|Auxiliar|Reutilizar órdenes de instalación, retoque y retiro. Exigir solicitud vigente.|Ruta por barrio con evidencia de ejecución y pendientes vencidos.
 05|1.3.4 · 1.7|Visita después de cotizar|Evitar cotizaciones sin conversación ni seguimiento.|Cada cotización|Por integrar|Supervisión|Crear o actualizar obligación de visita. Escalar rechazo documentado o vencimiento.|Cotizaciones sin visita realizada. Excluir citas programadas o canceladas.
 06|1.4.3 · 4.2|Penetración territorial|Fijar prioridades del mes siguiente.|Tras validar los cortes mensuales|Al consultar|Analista|Recalcular líder, demanda, brecha y reposición. Guardar versión del plan.|Cinco barrios por línea con necesidad mensual. Alertar si falta un corte.
@@ -83,10 +97,15 @@ const processes=`
 `.trim().split('\n').map(row=>row.split('|'))
 processes.sort((a,b)=>a[1].localeCompare(b[1],'es',{numeric:true}))
 const [catalog,load,clear]=root.querySelectorAll('button')
+const run=allowed?document.createElement('button'):null
+if(run){run.type='button';run.textContent='Resultados automáticos · 8';catalog.after(run)}
 const [area,priority,state,owner,scope]=root.querySelectorAll('select')
 const [search,...capacity]=root.querySelectorAll('input')
 const head=q('thead'),body=q('tbody'),status=q('[role=status]'),result=q('[data-result]')
 const roles=['Analista','Auxiliar'],entries=new Map()
+const delivered=new Set(['06','07','12','14','16','20','23','34'])
+const allowed=<?= json_encode(!empty($mayUpdate)&&empty($personalLine)) ?>
+for(const p of processes)if(delivered.has(p[0]))p[5]='Automático al abrir'
 const high=new Set('02 04 05 06 07 08 09 10 11 13 15 16 18 19 23 24 25 27 30 31'.split(' '))
 const level=id=>high.has(id)?'Alta':'Media'
 const group=p=>p[1].split('.')[0]
@@ -121,6 +140,20 @@ function summary(){
    else add(line,'small','Indique las horas disponibles del cargo para comparar.')
  }
 }
+const results=document.getElementById('runSKC35')
+const panels=[q('[data-catalog]').previousElementSibling,q('[data-catalog]'),q('[data-load]'),status,q('.atable'),q('.atable').nextElementSibling]
+
+function switchRun(show){
+ if(!run)return
+ run.setAttribute('aria-pressed',String(show))
+ results.hidden=!show
+ for(const el of panels)el.hidden=show
+ if(show){
+   for(const b of [catalog,load])b.setAttribute('aria-pressed','false')
+   results.dispatchEvent(new Event('run35'))
+ }else draw()
+}
+if(run)run.onclick=()=>switchRun(true)
 function draw(){
  catalog.setAttribute('aria-pressed',String(!work));load.setAttribute('aria-pressed',String(work))
  q('[data-catalog]').hidden=work;q('[data-load]').hidden=!work
@@ -166,7 +199,7 @@ function draw(){
  }
  if(work)summary()
 }
-catalog.onclick=()=>{work=false;draw()};load.onclick=()=>{work=true;draw()}
+catalog.onclick=()=>{work=false;switchRun(false);if(!run)draw()};load.onclick=()=>{work=true;switchRun(false);if(!run)draw()}
 clear.onclick=()=>{for(const el of [area,priority,state,owner,search])el.value='';draw()}
 for(const select of [area,priority,state,owner,scope])select.onchange=draw
 search.oninput=draw

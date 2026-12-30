@@ -77,28 +77,7 @@ function territorio14({firms,aliases,unresolved,norm,openArea}){
      const original=cuts?.filter(c=>c.date<=initial?.end).sort((a,b)=>b.date.localeCompare(a.date))[0]
      const cut=cuts?.filter(c=>c.date<=base?.end).sort((a,b)=>b.date.localeCompare(a.date))[0],rates=ln==='total'?{}:settings?.territory?.[ln]?.values
      if(!base?.counts?.[ln]||!cut||!rates)throw Error(!base?.counts?'Falta la base anual de SuCasa.':!cut?'Falta un corte de competencia anterior al plan.':'Faltan las metas de 3.1.7.7.')
-     const groups=new Map(),at=z=>{
-       z=aliases.get(z)||z
-       if(!z||unresolved.has(z)||/^(sin barrio|sin dato|sin preferencia|ubicación por validar|sin precisar)$/i.test(z))return
-       const k=norm(z)
-       if(!groups.has(k))groups.set(k,{z,k,base:0,start:0,startCounts:firms.map(()=>0),counts:firms.map(()=>0),requests:0,ready:0,deals:0,refs:0})
-       return groups.get(k)
-     }
-     for(const [z,[n,r]] of Object.entries(base.counts[ln])){
-       const v=at(z);if(v){v.base+=n;v.refs+=r}
-     }
-     for(const [i,l,,z] of references14(cut.rows,ln))if(firms[i]){
-       const v=at(z);if(v)v.counts[i]++
-     }
-     if(elapsed&&original&&initial?.counts?.[ln]){
-       for(const [z,[n,r]] of Object.entries(initial.counts[ln])){
-         const v=at(z);if(v){v.start+=n;v.refs=r}
-       }
-       for(const [i,,,z] of references14(original.rows,ln))if(firms[i]){
-         const v=at(z);if(v)v.startCounts[i]++
-       }
-     }
-     const excluded=Object.values(base.counts[ln]).reduce((a,b)=>a+b[0],0)-[...groups.values()].reduce((a,b)=>a+b.base,0)
+     const {groups,at,excluded}=groupTerritory14({base,initial,original,cut,elapsed,ln,firms,aliases,unresolved,norm})
      report={base,initial,original,elapsed,cut,rates,groups,excluded,loading:ln!=='total'}
      render()
      if(ln==='total')return
@@ -106,9 +85,7 @@ function territorio14({firms,aliases,unresolved,norm,openArea}){
      const [demand,stock,hist]=await Promise.all([read({balance47:'demand',year:period,through14:elapsed||12,line:ln}),read({balance47:'stock'}),read({year:period,month:elapsed,line:ln,focus:'inventory',compare318:1,territory42:1})])
      if(t!==token)return
      const closed=hist?.years?.[period]
-     for(const p of demand?.rows||[])for(const v of new Set(p.zones.map(at)))if(v)v.requests+=p.count
-     for(const [state,l,,z] of stock?.stock||[])if(l.toLowerCase()===ln&&state==='ready'){const v=at(z);if(v)v.ready++}
-     for(const r of closed?.rows||[]){const v=at(r[0]);if(v)v.deals++}
+     activity14(at,demand,stock,closed,ln)
      Object.assign(report,{loading:false,demand,stock,closed,at})
      render()
    }catch(e){if(t===token){status.textContent=e.message+' Pulse Actualizar para reintentar.';report=null;out.replaceChildren()}}
@@ -127,17 +104,7 @@ function territorio14({firms,aliases,unresolved,norm,openArea}){
    const exits=data?.withdrawals?.[op]?.replacement
    snapshot.history=data
    snapshot.pending=false;snapshot.done=true;q('progress').hidden=true
-   if(exits&&data.end===snapshot.initial?.end){
-     snapshot.unplaced=0
-     for(const [z,r] of Object.entries(exits)){
-       const v=snapshot.at(z)
-       if(!v){snapshot.unplaced+=r.retiro+r.comercial+r.ambas;continue}
-       v.exits??=Array(12).fill(0)
-       r.months.forEach((n,i)=>v.exits[i]+=n)
-       v.overlap=(v.overlap||0)+r.ambas
-     }
-     snapshot.ok=true
-   }
+   applyExits14(snapshot,exits,data?.end)
    render()
  }
  async function recover(snapshot){
@@ -295,4 +262,48 @@ function territorio14({firms,aliases,unresolved,norm,openArea}){
  root.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>{if(op!==b.dataset.op){op=b.dataset.op;load()}})
  root.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=+b.dataset.mode;render()})
  buttons()
+}
+
+function groupTerritory14({base,initial,original,cut,elapsed,ln,firms,aliases,unresolved,norm}){
+     const groups=new Map(),at=z=>{
+       z=aliases.get(z)||z
+       if(!z||unresolved.has(z)||/^(sin barrio|sin dato|sin preferencia|ubicación por validar|sin precisar)$/i.test(z))return
+       const k=norm(z)
+       if(!groups.has(k))groups.set(k,{z,k,base:0,start:0,startCounts:firms.map(()=>0),counts:firms.map(()=>0),requests:0,ready:0,deals:0,refs:0})
+       return groups.get(k)
+     }
+     for(const [z,[n,r]] of Object.entries(base.counts[ln])){
+       const v=at(z);if(v){v.base+=n;v.refs+=r}
+     }
+     for(const [i,l,,z] of references14(cut.rows,ln))if(firms[i]){
+       const v=at(z);if(v)v.counts[i]++
+     }
+     if(elapsed&&original&&initial?.counts?.[ln]){
+       for(const [z,[n,r]] of Object.entries(initial.counts[ln])){
+         const v=at(z);if(v){v.start+=n;v.refs=r}
+       }
+       for(const [i,,,z] of references14(original.rows,ln))if(firms[i]){
+         const v=at(z);if(v)v.startCounts[i]++
+       }
+     }
+     const excluded=Object.values(base.counts[ln]).reduce((a,b)=>a+b[0],0)-[...groups.values()].reduce((a,b)=>a+b.base,0)
+ return {groups,at,excluded}
+}
+function activity14(at,demand,stock,closed,ln){
+     for(const p of demand?.rows||[])for(const v of new Set(p.zones.map(at)))if(v)v.requests+=p.count
+     for(const [state,l,,z] of stock?.stock||[])if(l.toLowerCase()===ln&&state==='ready'){const v=at(z);if(v)v.ready++}
+     for(const r of closed?.rows||[]){const v=at(r[0]);if(v)v.deals++}
+}
+function applyExits14(snapshot,exits,end){
+   if(exits&&end===snapshot.initial?.end){
+     snapshot.unplaced=0
+     for(const [z,r] of Object.entries(exits)){
+       const v=snapshot.at(z)
+       if(!v){snapshot.unplaced+=r.retiro+r.comercial+r.ambas;continue}
+       v.exits??=Array(12).fill(0)
+       r.months.forEach((n,i)=>v.exits[i]+=n)
+       v.overlap=(v.overlap||0)+r.ambas
+     }
+     snapshot.ok=true
+   }
 }

@@ -87,10 +87,10 @@ $pt(['Canal','Primer origen','Por tarea','Asistencias','Estudios','Aprobadas','E
 <small>Costos devueltos por Reportes. Un contrato compartido no representa inversión exclusiva de la línea. Los contratos incompletos impiden validar el costo histórico.</small>
 <?php elseif($portalTab==='cupos'): ?>
 <h3>¿Cuánto se contrató y qué queda disponible?</h3>
-<p>Los cupos simultáneos miden ocupación. Los ascensos se consumen por uso. El costo corresponde al contrato completo y se muestra una sola vez.</p>
+<p>Contratación anual · Primero revise cupos simultáneos libres, publicaciones vigentes y contactos por anuncio. Los ascensos se consumen por uso. El pago anticipado, trimestral o mensual afecta la caja. Evalúe el costo del contrato y sus resultados acumulados al renovar, sin sumar de nuevo las cuotas.</p>
 <?php foreach($pd['contratos']??[] as $c): ?>
 <h3><?= $fmtPortal($c['nombre']??$c['portal']??null) ?> · <?= $fmtPortal($c['plan']??null) ?></h3>
-<p><?= $fmtPortal($c['estado']??null) ?> · <?= $fmtPortal($c['inicio']??null) ?> a <?= $fmtPortal($c['fin']??null) ?> · Costo <?= $fmtPortal($c['cobro']??null) ?> <?= $pc($c['costo']??null) ?> · Equivalente mensual <?= $pc($c['costo_mensual']??null) ?></p>
+<p><?= $fmtPortal($c['estado']??null) ?> · <?= $fmtPortal($c['inicio']??null) ?> a <?= $fmtPortal($c['fin']??null) ?> · Cobro informado <?= $fmtPortal($c['cobro']??null) ?> · Importe registrado <?= $pc($c['costo']??null) ?> · Equivalente mensual <?= $pc($c['costo_mensual']??null) ?></p>
 <?php $rowsPortal=[];
 foreach($c['productos']??[] as $item){
     $used=$item['usados']??null;$cap=$item['contratados']??null;

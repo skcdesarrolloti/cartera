@@ -592,8 +592,8 @@
    return {zones:[p.zone],types:[p.type],low:p.low,high:p.high,level,
      use:!level47(level).length&&level?level:null}
  }
- function prospects47(items,stock,current,summary,hint,opportunities){
-   const skc=stock.stock?.filter(r=>r[1]===line())
+ function prospects47(items,stock,current,summary,hint,opportunities,operation=line()){
+   const skc=stock.stock?.filter(r=>r[1]===operation)
    let complete=0,partial=0,near=0
    const unique=new Set()
    for(const item of items){
@@ -837,6 +837,12 @@
 
    }
  }
+ function weeklyItems47(profiles,data,stock,cfg,operation){
+   const items=profiles.map(p=>({p,sorted:data.filter(r=>district47(r[3])===district47(p.zone)&&norm(r[4])===norm(p.type)).map(r=>({r}))}))
+   prospects47(items,stock,null,null,null,false,operation)
+   rank47(items,cfg)
+   return items
+ }
  function work47(current,data,stock){
    const summary=el('summary41'),hint=el('hint41'),cfg=settings47[op47()]
    table.replaceChildren();hint.textContent=''
@@ -846,9 +852,7 @@
      const keys=[...new Set(profiles.map(p=>p[k]))].sort((a,b)=>a.localeCompare(b,'es'))
      options(sel,keys.map(k=>[k,k]),'Todos')
    }
-   const items=profiles.map(p=>({p,sorted:data.filter(r=>district47(r[3])===district47(p.zone)&&norm(r[4])===norm(p.type)).map(r=>({r}))}))
-   prospects47(items,stock,current,summary,hint,false)
-   rank47(items,cfg)
+   const items=weeklyItems47(profiles,data,stock,cfg,line())
    const used=items.filter(q=>q.week),now=new Date().toLocaleDateString('sv-SE',{timeZone:'America/Bogota'})
    const monday=new Date(now+'T00:00:00Z')
    monday.setUTCDate(monday.getUTCDate()-(monday.getUTCDay()+6)%7)
@@ -1940,5 +1944,8 @@
  }
  window.addEventListener('hashchange',open41)
  document.addEventListener('DOMContentLoaded',open41)
+ document.addEventListener('DOMContentLoaded',()=>{
+   if(document.getElementById('runSKC35'))runSKC35({firms,aliases,unresolved,norm,weeklyItems47,metrics41,size44,range44,band})
+ })
  el('open-competition').addEventListener('click',()=>{if(location.hash==='#competition-scope')open41()})
 })()

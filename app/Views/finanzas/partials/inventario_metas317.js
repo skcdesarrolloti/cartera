@@ -81,16 +81,8 @@ function draw317(){
  add('h4',lineNames31[op]+' · '+source)
  if(page317==='3'||overview){
   note((rows.length?fmt(rows.length)+' referencias de la línea completa. ':'')+(readable?(mix.dirty?'Vista previa sin guardar.':form.querySelector('p').textContent):'Revise la lectura de metas y los totales de 100 %.'))
-  const data=[]
-  for(const [key,names] of Object.entries(mixGroups31)){
-   const pool=key==='stratum'?rows.filter(r=>r.use==='Vivienda'):rows
-   const group=r=>names.includes(String(r[key]))?String(r[key]):key==='use'?'Sin confirmar':names.at(-1)
-   for(const [i,name] of [...names,...(key==='use'&&pool.some(r=>group(r)==='Sin confirmar')?['Sin confirmar']:[])].entries()){
-    const n=pool.filter(r=>group(r)===name).length
-    const target=readable?mix.values[key][i]:null,gap=mixGap31(n,pool.length,target)
-    data.push([Math.abs(gap?.[0]??0),({type:'Tipo',use:'Destinación',stratum:'Estrato residencial'})[key],name,pool.length?n+' / '+pool.length:'—',pc(pool.length?100*n/pool.length:null),pc(target),signed(gap?.[0]),signal(gap?.[1])])
-   }
-  }
+  const data=mixRows317(rows,mix,readable,mixGroups31).map(({key,name,n,base,target,gap})=>
+    [Math.abs(gap?.[0]??0),({type:'Tipo',use:'Destinación',stratum:'Estrato residencial'})[key],name,base?n+' / '+base:'—',pc(base?100*n/base:null),pc(target),signed(gap?.[0]),signal(gap?.[1])])
   if(overview)data.sort((a,b)=>b[0]-a[0])
   add('h4',overview?'Tres mayores brechas de composición':'Participación por grupo')
   table(['Grupo','Segmento','Fichas / base','Participación','Meta 2027','Brecha (pp)','Semáforo'],(overview?data.slice(0,3):data).map(r=>r.slice(1)))
@@ -146,4 +138,18 @@ function draw317(){
   const a=add('a','Consultar KPI de disponibilidad, comunicación y calidad comercial')
   a.href='?view=markets&focus=review&year=2027&month=0&line='+op+'&scope='+op+'#kpi313'
  }
+}
+
+function mixRows317(rows,mix,readable,mixGroups31){
+  const data=[]
+  for(const [key,names] of Object.entries(mixGroups31)){
+   const pool=key==='stratum'?rows.filter(r=>r.use==='Vivienda'):rows
+   const group=r=>names.includes(String(r[key]))?String(r[key]):key==='use'?'Sin confirmar':names.at(-1)
+   for(const [i,name] of [...names,...(key==='use'&&pool.some(r=>group(r)==='Sin confirmar')?['Sin confirmar']:[])].entries()){
+    const n=pool.filter(r=>group(r)===name).length
+    const target=readable?mix.values[key][i]:null,gap=mixGap31(n,pool.length,target)
+    data.push({key,name,n,base:pool.length,target,gap})
+   }
+  }
+  return data
 }
