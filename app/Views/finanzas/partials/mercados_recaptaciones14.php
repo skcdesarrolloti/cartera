@@ -91,14 +91,18 @@
          }else{
            add(zones,'p','Desde enero hasta '+g.priorEnd+' y '+d.end+' respectivamente. Cada columna cuenta referencias únicas. Captadas incluye altas registradas, independientemente de su publicación. Disponible se mide al corte y puede requerir validación. Se excluyen contratos vigentes de arriendo. Cero indica ausencia en el reporte.')
            add(zones,'p','Primero se muestran las mayores caídas de disponibles. Un retiro por cierre no supone pérdida de mercado. Contraste demanda del 3.2 y motivo antes de captar. La clasificación histórica por línea puede depender de la ficha actual.')
-           const search=add(zones,'input','');search.placeholder='Buscar barrio';search.type='search';search.setAttribute('aria-label','Buscar barrio en '+line)
+           const label=add(zones,'label','Barrio · ')
+           const search=add(label,'select','')
+           search.setAttribute('aria-label','Barrio de retiros · '+line)
+           search.style.maxWidth='100%'
+           search.add(new Option('Todos los barrios',''))
+           for(const name of [...new Set(g.comparison.map(r=>r[0]))].sort((a,b)=>a.localeCompare(b,'es')))search.add(new Option(name,name))
            const grid=add(zones,'table','');grid.className='growth-board'
            const header=grid.createTHead().insertRow(),body=grid.createTBody()
            for(const t of ['Barrio','Retiros '+(year-1),'Retiros '+year,'Cambio retiros','Captadas '+(year-1),'Captadas '+year,'Disponibles '+(year-1),'Disponibles '+year,'Cambio oferta'])add(header,'th',t)
-           const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
            const draw=()=>{
              body.replaceChildren()
-             const matches=g.comparison.filter(r=>norm(r[0]).includes(norm(search.value.trim())))
+             const matches=g.comparison.filter(r=>!search.value||r[0]===search.value)
              if(!matches.length){add(body.insertRow(),'td','Sin barrios coincidentes').colSpan=9;return}
              const total=['Total',0,0,0,0,0,0]
              for(const r of [...matches,total]){
@@ -111,7 +115,7 @@
                }
              }
            }
-           search.oninput=draw;draw()
+           search.onchange=draw;draw()
          }
          if(!g.revisar)continue
          const grid=add(section,'table','');grid.className='growth-board'

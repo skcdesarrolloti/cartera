@@ -60,6 +60,7 @@ require __DIR__.'/oferta_objetivo.php';
 </section>
 <?php if($insight)require __DIR__.'/mercados_cupos.php'; ?>
 <?php endif ?>
+<?php require __DIR__.'/mercados_automatizaciones.php'; ?>
 <section id="seguimiento"><h2>Plan y seguimiento · <?= $h($periodLabel) ?></h2>
 <a class="btn" href="<?= $h($to('markets').'&focus=demand#acciones-mercadeo') ?>">Acciones de Mercadeo</a>
 <a class="btn" href="?view=markets&amp;focus=review&amp;year=<?= $year ?>&amp;periodo=<?= $m ?>#revision-mercadeo">Resultados y valoración de Mercadeo</a>

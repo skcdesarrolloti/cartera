@@ -164,10 +164,12 @@ main>.advisor-menu{overflow:visible}
 <?php if($view==='markets'):?>
 <nav id="market-links" style="display:flex;flex-wrap:wrap;gap:6px 18px;padding:10px 4px;font-size:.9rem">
 <?php if(!empty($canDiagnose)&&empty($portalOnly)):?><span data-tab="mercado-canales" hidden><a href="#portales">Diagnóstico de portales</a> · <a href="#cupos">Cupos</a></span><?php endif ?>
+<span data-tab="seguimiento" id="seguimiento-tabs" hidden><a class="btn" href="#seguimiento">Plan y compromisos</a> <a class="btn" href="#automatizaciones">Automatizaciones</a></span>
+<style>#seguimiento-tabs a[aria-current]{background:#006f68;color:white}#seguimiento-tabs a{text-decoration:none;display:inline-block}</style>
 <span data-tab="<?= $year===2027?'seguimiento':'mercado-canales' ?>" hidden><a href="<?= $h($to('marketing')) ?>"><?= $year===2027?'Plan de mercadeo y calendario':'Canales y publicidad' ?></a></span>
 <span data-tab="seguimiento" hidden><a href="#necesidades">Gestión de necesidades inmobiliarias</a> · <a href="#acuerdos">Compromisos</a><?php if(!empty($showRequests)):?> · <a href="#solicitudes">Solicitudes</a><?php endif ?></span>
 </nav>
-<?php elseif($view==='marketing'):?><a href="<?= $h($to('markets',$year===2027?'#seguimiento':'#mercado-canales')) ?>">← Volver a Inteligencia de Mercados</a><?php endif ?>
+<?php elseif($view==='marketing'):?><a href="<?= $h($to('markets',$year===2027?'#seguimiento':'#mercado-canales')) ?>">← Volver a Inteligencia de Mercados</a> <a class="btn" href="<?= $h($to('markets','#automatizaciones')) ?>">Automatizaciones</a><?php endif ?>
 </header>
 <?php if(!empty($marketGroups)&&$view==='markets')require __DIR__.'/mercados_competencia.php'; ?>
 <script>
@@ -214,7 +216,7 @@ main>.advisor-menu{overflow:visible}
    if(<?= json_encode($view==='markets') ?>)Object.assign(aliases,{
      'kpi-descartes':'revision-mercadeo',kpi454:'revision-mercadeo',
      acciones322:'acciones-mercadeo',kpi322:'revision-mercadeo',acciones315:'acciones-mercadeo',kpi314:'revision-mercadeo',acciones314:'acciones-mercadeo',kpi316:'revision-mercadeo',kpi313:'revision-mercadeo',acciones313:'acciones-mercadeo','kpi-club':'revision-mercadeo',pilot24:'revision-mercadeo',campaigns24:'acciones-mercadeo',control23:'revision-mercadeo','kpi-piloto':'revision-mercadeo','presupuesto-portales':'objetivos-mercadeo',invisible:'objetivo-oferta',estrategia:'objetivo-oferta','historico-demanda':'objetivo-oferta',
-     portales:'mercado-canales',cupos:'mercado-canales',necesidades:'seguimiento',acuerdos:'seguimiento',solicitudes:'seguimiento'
+     portales:'mercado-canales',cupos:'mercado-canales',automatizaciones:'seguimiento',necesidades:'seguimiento',acuerdos:'seguimiento',solicitudes:'seguimiento'
    });
    if(document.getElementById('relacionamiento')&&key==='mercado-canales')aliases[key]='relacionamiento';
    const goalRoot=document.getElementById(key)?.closest('.market-goals');
@@ -262,11 +264,13 @@ main>.advisor-menu{overflow:visible}
 
    }
    if(<?= json_encode($view==='markets') ?>){
-     document.querySelectorAll('#market-links [data-tab]').forEach(el=>el.hidden=el.dataset.tab!==panel);
+     const auto=panel==='seguimiento'&&key==='automatizaciones'&&!!document.getElementById(key)
+     document.querySelectorAll('#market-links [data-tab]').forEach(el=>el.hidden=el.dataset.tab!==panel||(auto&&el.id!=='seguimiento-tabs'))
+     document.querySelectorAll('#seguimiento-tabs a').forEach(a=>a.hash===(auto?'#automatizaciones':'#seguimiento')?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))
      const links32=document.getElementById('market-links');
      if(links32)links32.style.display=links32.querySelector('[data-tab]:not([hidden])')?'flex':'none';
      document.querySelectorAll('main > section[id]').forEach(el=>{
-       el.hidden=(aliases[el.id]||el.id)!==panel;
+       el.hidden=(aliases[el.id]||el.id)!==panel||(el.id==='automatizaciones')!==auto;
      });
    }
  };
