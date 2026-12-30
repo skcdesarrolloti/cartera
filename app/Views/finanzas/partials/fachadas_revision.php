@@ -11,7 +11,7 @@
 <script>
 (()=>{
  const root=document.getElementById('fa-review')
- const cases=<?= json_encode($fa['review'],JSON_HEX_TAG|JSON_HEX_AMP|JSON_INVALID_UTF8_SUBSTITUTE) ?>
+ const cases=<?= json_encode($fa['review'],JSON_HEX_TAG|JSON_HEX_AMP|JSON_INVALID_UTF8_SUBSTITUTE) ?>;
  const filters=root.querySelector('.filters'),boxes=root.querySelectorAll('.scroll')
  const choices={}
  function select(key,title,options){
