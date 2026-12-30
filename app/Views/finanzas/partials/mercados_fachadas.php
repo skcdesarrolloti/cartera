@@ -139,7 +139,7 @@ if($fa['live'])foreach($fa['rows'] as $fr)if($fr['ads'])$faCounts[$fr['name']]=$
    result.textContent='Consultando avisos de la empresa…'
    try{
      const params=new URLSearchParams({view:'origins',compare331:1,field331:1,facade331:1,year:<?= (int)$year ?>,month:<?= (int)$m ?>,advisor:0})
-     const response=await fetch(result.dataset.url+'?'+params,{cache:'no-store'})
+     const response=await (window.marketFetch || fetch)(result.dataset.url+'?'+params,{cache:'no-store'})
      const panel=new DOMParser().parseFromString(await response.text(),'text/html').querySelector('[data-comparison331]')
      if(!response.ok||!panel)throw Error()
      result.replaceChildren(panel)

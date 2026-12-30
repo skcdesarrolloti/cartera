@@ -1,10 +1,14 @@
-<div id="market-loading" role="status" hidden>
- <span>Consultando el informe…</span>
- <progress aria-label="Carga de Inteligencia de Mercados"></progress>
+<div id="market-loading" role="status" aria-atomic="true">
+ <span>Sin consultas en curso</span>
+ <progress aria-label="Carga de Inteligencia de Mercados" value="1" max="1"></progress>
 </div>
 <style>
-#market-loading:not([hidden]){position:fixed;inset:0 0 auto;z-index:100000;background:#123955;color:white;display:flex;align-items:center;justify-content:center;gap:14px;padding:9px 12px;box-shadow:0 2px 6px #173a5722;pointer-events:none;font-size:15px}
-#market-loading progress{display:block;width:min(35vw,380px);margin:0;accent-color:#17bba6;height:14px}
+#market-loading{display:flex;align-items:center;gap:16px;margin:7px 0;padding:6px 12px;border-radius:7px;background:#edf7f6;color:#006961;font-size:14px;font-weight:600}
+#market-loading.busy{background:#123955;color:white}
+#market-loading progress{display:block;flex:1;min-width:20%;width:0;margin:0;accent-color:#00766d;height:12px;border:0;border-radius:8px;overflow:hidden;appearance:none}
+#market-loading progress::-webkit-progress-bar{background:#d2e5e9}
+#market-loading progress::-webkit-progress-value{background:#01877c}
+#market-loading.busy progress::-webkit-progress-value{background:#41d7ba}
 #market-loading progress:indeterminate{appearance:none;border:0;border-radius:8px;background:linear-gradient(90deg,#44657c 25%,#41d7ba 50%,#44657c 75%) 0 0/200% 100%;animation:market-load 1.6s linear infinite}
 #market-loading progress:indeterminate::-webkit-progress-bar{background:transparent}
 @keyframes market-load{to{background-position:-200% 0}}
@@ -16,11 +20,21 @@
  const pending=new Map()
  let nav=false,expiry
  function sync(){
-  box.hidden=!nav&&!pending.size
-  if(box.hidden)return
+  box.classList.toggle('busy',nav||pending.size>0)
+  if(!nav&&!pending.size){
+   label.textContent='Sin consultas en curso'
+   bar.max=1;bar.value=1;return
+  }
   const [text,done,total]=nav?['Abriendo el informe…']:[...pending.values()].at(-1)
   label.textContent=text
   if(total){bar.max=total;bar.value=done}else bar.removeAttribute('value')
+ }
+ // Los paneles secundarios también consultan datos sin recargar la página.
+ window.marketFetch=async(input,options)=>{
+  const id=Symbol()
+  pending.set(id,['Consultando datos…']);sync()
+  try{return await fetch(input,options)}
+  finally{pending.delete(id);sync()}
  }
  document.addEventListener('market-loading',e=>{
   const {id,text,done,total}=e.detail

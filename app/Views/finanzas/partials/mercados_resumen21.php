@@ -65,7 +65,7 @@ $questions21=[
    url.search=new URLSearchParams({view:'markets',focus:'demand',summary21:1,year,month:0,line:op,historyYear:y,from21:start,to21:stop,consulta:Date.now()})
    try{
      for(let step=0;step<19;step++){
-       const res=await fetch(url,{cache:'no-store'})
+       const res=await (window.marketFetch || fetch)(url,{cache:'no-store'})
        if(!res.ok)return null
        const body=await res.json()
        if(body.step)continue

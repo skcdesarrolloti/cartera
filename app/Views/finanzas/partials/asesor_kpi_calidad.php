@@ -59,7 +59,7 @@ $value=$qualityRecord['values'][$key]??$default; ?>
    status.textContent='Consultando Llamadas · '+y
    try{
      for(let step=0;step<18;step++){
-       const res=await fetch(location.pathname+'?'+params,{cache:'no-store'})
+       const res=await (window.marketFetch || fetch)(location.pathname+'?'+params,{cache:'no-store'})
        if(!res.ok)throw Error()
        const data=await res.json()
        if(data?.step){status.textContent='Consultando '+y+' · Etapa '+data.step;continue}

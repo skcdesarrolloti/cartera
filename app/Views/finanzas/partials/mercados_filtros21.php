@@ -113,7 +113,7 @@
    url.search=new URLSearchParams({view:'markets',focus:'demand',summary21:1,pivot21:1,year,month:0,line:op,historyYear:y,from21:from,to21:to,consulta:Date.now()});
    try{
      for(let step=0;step<19;step++){
-       const res=await fetch(url,{cache:'no-store'});
+       const res=await (window.marketFetch || fetch)(url,{cache:'no-store'});
        if(!res.ok)break;
        const body=await res.json();
        if(seq!==generation)return;

@@ -26,7 +26,7 @@ Las hipótesis y los anuncios no completan la ficha. Un campo ausente de la API 
    target.textContent='Consultando…';
    try{
      for(let i=0;i<19;i++){
-       const res=await fetch(url,{cache:'no-store'});
+       const res=await (window.marketFetch || fetch)(url,{cache:'no-store'});
        if(!res.ok)break;
        const response=await res.json();
        if(response.step)continue;

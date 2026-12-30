@@ -63,7 +63,7 @@ $comparison=\App\Services\MarketReconciliation::compare($nr['rows'],$insight['we
    const url=new URL(location.href);
    url.searchParams.set('needsCheck','1');
    url.searchParams.set('needsWeek','<?= $nr['start'] ?>');
-   fetch(url,{cache:'no-store'}).then(async r=>{
+   void (window.marketFetch || fetch)(url,{cache:'no-store'}).then(async r=>{
      if(!r.ok||r.redirected)throw Error();
      const html=await r.text();
      if(!html.trim().startsWith('<article')&&!html.startsWith('Conciliación pendiente'))throw Error();

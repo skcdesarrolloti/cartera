@@ -110,7 +110,7 @@
    output.dataset.loaded='1';output.textContent=plan?'Comparando fuentes, meses y consultores…':'Consultando captaciones y negocios de ambos años…'
    try{
      const q=new URLSearchParams({view:'origins',compare331:1,field331:field?1:0,agents331:agents?1:0,strategy331:plan?1:0,year:<?= (int)$year ?>,month:<?= (int)$m ?>,advisor:0})
-     const response=await fetch(root.querySelector('[data-service]').dataset.service+'?'+q,{cache:'no-store'})
+     const response=await (window.marketFetch || fetch)(root.querySelector('[data-service]').dataset.service+'?'+q,{cache:'no-store'})
      const result=new DOMParser().parseFromString(await response.text(),'text/html').querySelector('[data-comparison331]')
      if(!response.ok||!result)throw Error()
      output.replaceChildren(result);filter()

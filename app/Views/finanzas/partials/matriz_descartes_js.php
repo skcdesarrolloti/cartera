@@ -91,7 +91,7 @@ foreach($dcRows as $dcLine=>$unusedDC)$dcRows[$dcLine][]=$dcPP[$dcLine];
    bar.value=i-1;out.append(' ',bar);
    let value=null;
    try{
-    const r=await fetch(url('month',i),{cache:'no-store',signal:AbortSignal.timeout(30000)});
+    const r=await (window.marketFetch || fetch)(url('month',i),{cache:'no-store',signal:AbortSignal.timeout(30000)});
     if(r.ok)value=await r.json();
    }catch{}
    if(id!==serial)return;

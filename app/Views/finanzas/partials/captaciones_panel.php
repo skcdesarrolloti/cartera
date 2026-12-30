@@ -46,7 +46,7 @@ async function consult(){
  output.textContent='Consultando captaciones…';
  if(company)company.hidden=person==='0';
  try{
-   const res=await fetch(board.dataset.service+'?'+query,{cache:'no-store'});
+   const res=await (window.marketFetch || fetch)(board.dataset.service+'?'+query,{cache:'no-store'});
    if(!res.ok||res.redirected)throw new Error();
    const doc=new DOMParser().parseFromString(await res.text(),'text/html');
    const result=doc.querySelector('[data-origin-result]');

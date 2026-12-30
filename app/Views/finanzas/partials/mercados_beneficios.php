@@ -86,7 +86,7 @@
    const body=new FormData(form)
    form.inert=true;save.disabled=true;status.textContent='Guardando…'
    try{
-     const res=await fetch('?view=markets&focus=demand',{method:'POST',body})
+     const res=await (window.marketFetch || fetch)('?view=markets&focus=demand',{method:'POST',body})
      const data=await res.json()
      if(!res.ok||!data.rows){status.textContent=data.error||'No se guardó. Revisa la sesión.';return}
      rows=data.rows;draw();form.reset();form.elements['benefit[id]'].value='';form.elements['benefit[version]'].value='0';dirty=false;status.textContent='Beneficio guardado. Puedes editarlo en la lista superior.'

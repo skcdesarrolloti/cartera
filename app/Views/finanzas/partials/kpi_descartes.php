@@ -66,9 +66,9 @@ $dcMonth=$m?sprintf('%04d-%02d',$year,$m):min($dcNow,sprintf('%04d-12',$year));
   actual.textContent='Por consultar';resetMatrix();
   if(filters.some(f=>!f.validity.valid)){status.textContent='Revise el año y el mes del control.';return}
   status.textContent='Consultando metas…';
-  fetch(url('month'),{cache:'no-store'}).then(r=>r.json()).then(d=>{if(id===version){metrics=d;paint()}}).catch(()=>{if(id===version)actual.textContent='Consulta pendiente'});
+  void (window.marketFetch || fetch)(url('month'),{cache:'no-store'}).then(r=>r.json()).then(d=>{if(id===version){metrics=d;paint()}}).catch(()=>{if(id===version)actual.textContent='Consulta pendiente'});
   try{
-   const r=await fetch(url('goal'),{cache:'no-store'});if(!r.ok)throw Error();
+   const r=await (window.marketFetch || fetch)(url('goal'),{cache:'no-store'});if(!r.ok)throw Error();
    const d=await r.json();if(id===version)show(d);
   }catch{if(id===version)status.textContent='Metas no disponibles. Vuelva a consultar.'}
  }
@@ -80,7 +80,7 @@ $dcMonth=$m?sprintf('%04d-%02d',$year,$m):min($dcNow,sprintf('%04d-12',$year));
   for(const input of inputs.slice(1))body.set('controls['+input.dataset.goal+']',input.value);
   [...filters,...inputs,reload,save].forEach(x=>x.disabled=true);
   try{
-   const res=await fetch(url('goal'),{method:'POST',body});if(!res.ok)throw Error();
+   const res=await (window.marketFetch || fetch)(url('goal'),{method:'POST',body});if(!res.ok)throw Error();
    show(await res.json());
   }catch{status.textContent='No se guardaron las metas. Revise la versión vigente antes de reintentar.';inputs.forEach(x=>x.disabled=false);save.disabled=false}
   finally{[...filters,reload].forEach(x=>x.disabled=false)}

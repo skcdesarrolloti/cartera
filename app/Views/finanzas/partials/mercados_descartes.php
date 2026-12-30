@@ -63,7 +63,7 @@ async function goals(post=false){
  goal=null;box.querySelector('[data-evidence]').textContent='por consultar';rate.disabled=save.disabled=true;msg.textContent='Consultando meta…';
  try{
   if(!year.value||!year.validity.valid)throw Error();
-  const res=await fetch(url('goal'),post?{method:'POST',body:new URLSearchParams({csrf:prev.token,line,rate:rate.value,version:prev.version})}:{cache:'no-store'});
+  const res=await (window.marketFetch || fetch)(url('goal'),post?{method:'POST',body:new URLSearchParams({csrf:prev.token,line,rate:rate.value,version:prev.version})}:{cache:'no-store'});
   if(!res.ok)throw Error();
   const data=await res.json();if(id!==seq)return;
   goal=data;box.querySelector('[data-evidence]').textContent=data.values.evidence+' %';rate.value=data.rate;rate.disabled=save.disabled=!data.token;msg.textContent=data.version?'Meta guardada':'Propuesta inicial sin guardar';
@@ -74,7 +74,7 @@ async function query(){
  const id=++run;latest=null;live.textContent='Consultando el mes…';render();
  try{
   if(!month.value||!month.validity.valid)throw Error();
-  const res=await fetch(url('month'),{cache:'no-store'}),data=await res.json();
+  const res=await (window.marketFetch || fetch)(url('month'),{cache:'no-store'}),data=await res.json();
   if(id!==run)return;
   if(!res.ok||!Array.isArray(data.people))throw Error();
   latest=data;render();

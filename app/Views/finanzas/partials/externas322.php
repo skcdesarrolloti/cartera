@@ -89,7 +89,7 @@ async function load(){
  el('status').textContent='Conciliando '+y+'…'
  try{
  const u=new URL(location.href);u.searchParams.set('externas322',y)
- const res=await fetch(u,{cache:'no-store'}),d=await res.json()
+ const res=await (window.marketFetch || fetch)(u,{cache:'no-store'}),d=await res.json()
  if(!d.valid||d.total==null||d.out.length!==Number(d.total))throw Error()
  for(const r of d.out){for(const i of [7,8,12,16,18,27,29,31])if(r[i]!=null)r[i]=Number(r[i]);data.push(r)}
  }catch{missing.push(y)}
