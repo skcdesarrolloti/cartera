@@ -1,3 +1,46 @@
+<div id="market-loading" role="status" hidden>
+ <span>Consultando el informe…</span>
+ <progress aria-label="Carga de Inteligencia de Mercados"></progress>
+</div>
+<style>
+#market-loading:not([hidden]){position:fixed;inset:0 0 auto;z-index:100000;background:#123955;color:white;display:flex;align-items:center;justify-content:center;gap:14px;padding:9px 12px;box-shadow:0 2px 6px #173a5722;pointer-events:none;font-size:15px}
+#market-loading progress{display:block;width:min(35vw,380px);margin:0;accent-color:#17bba6;height:14px}
+#market-loading progress:indeterminate{appearance:none;border:0;border-radius:8px;background:linear-gradient(90deg,#44657c 25%,#41d7ba 50%,#44657c 75%) 0 0/200% 100%;animation:market-load 1.6s linear infinite}
+#market-loading progress:indeterminate::-webkit-progress-bar{background:transparent}
+@keyframes market-load{to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){#market-loading progress:indeterminate{animation:none}}
+</style>
+<script>
+(()=>{
+ const box=document.getElementById('market-loading'),bar=box.querySelector('progress'),label=box.querySelector('span')
+ const pending=new Map()
+ let nav=false,expiry
+ function sync(){
+  box.hidden=!nav&&!pending.size
+  if(box.hidden)return
+  const [text,done,total]=nav?['Abriendo el informe…']:[...pending.values()].at(-1)
+  label.textContent=text
+  if(total){bar.max=total;bar.value=done}else bar.removeAttribute('value')
+ }
+ document.addEventListener('market-loading',e=>{
+  const {id,text,done,total}=e.detail
+  if(text)pending.set(id,[text,done,total]);else pending.delete(id)
+  sync()
+ })
+ function opening(){
+  nav=true;sync();clearTimeout(expiry)
+  expiry=setTimeout(()=>{nav=false;sync()},90000)
+ }
+ if(window.navigation)window.navigation.addEventListener('navigate',event=>{
+  const dest=new URL(event.destination.url)
+  if(event.hashChange||event.destination.sameDocument||event.downloadRequest!=null||dest.origin!==location.origin)return
+  opening()
+  event.signal.addEventListener('abort',()=>{nav=false;sync()},{once:true})
+ })
+ else window.addEventListener('beforeunload',opening)
+ window.addEventListener('pageshow',()=>{nav=false;sync()})
+})()
+</script>
 <div id="market-progress" role="status" hidden style="padding:6px 0;color:#105570"></div>
 <style>
 .market-wait{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#164765;padding:9px 0}
@@ -17,11 +60,14 @@ document.addEventListener('DOMContentLoaded',()=>{
  const storage='skc.market.status.'+initial.slice(0,2).join('-')
  function notify(s){status.textContent=s;status.hidden=false}
  try{const last=sessionStorage.getItem(storage);if(last){notify(last);sessionStorage.removeItem(storage)}}catch{}
+ const progress=(id,text,done,total)=>document.dispatchEvent(new CustomEvent('market-loading',{detail:{id,text,done,total}}))
  const requests=new Map()
  async function get(k,y,m,force=false,previous=false){
    const url=new URL(location.pathname,location.origin)
    url.search=new URLSearchParams({view:'markets',marketSync:k,year:y,month:m,force:force?1:0})
    if(previous)url.searchParams.set('previous','1')
+   const loadingId=Symbol()
+   if(!force)progress(loadingId,previous?'Comparando con '+(Number(y)-1)+'…':'Consultando '+names[k]+'…')
    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),32000)
    try{
      const r=await fetch(url,{cache:'no-store',signal:controller.signal})
@@ -29,7 +75,7 @@ document.addEventListener('DOMContentLoaded',()=>{
      const v=await r.json()
      if(!v.items)throw Error()
      return v
-   }catch{return {failed:[k],items:{}}}finally{clearTimeout(timer)}
+   }catch{return {failed:[k],items:{}}}finally{clearTimeout(timer);progress(loadingId)}
  }
  function waiting(host,text){
    const box=add(host,'div');box.className='market-wait';box.setAttribute('role','status')
@@ -46,12 +92,14 @@ document.addEventListener('DOMContentLoaded',()=>{
    busy=true;btn.disabled=true
    const y=form.elements.year.value,m=form.elements.periodo.value
    const pending=[],future=[],partial=[]
+   progress('update','Preparando la actualización…')
    notify('Preparando la actualización…')
    waiting(status,'Esperando informes en curso')
    await Promise.allSettled([...requests.values()])
    for(const [i,k] of groups.entries()){
      notify('Actualizando '+(i+1)+' de '+groups.length+' · '+names[k])
      const bar=add(status,'progress');bar.max=groups.length;bar.value=i;bar.setAttribute('aria-label','Bloques consultados')
+     progress('update','Actualizando '+(i+1)+' de '+groups.length+' · '+names[k],i,groups.length)
      const v=await get(k,y,m,true)
      bar.value=i+1
      if(v.future)future.push(k)
@@ -60,6 +108,7 @@ document.addEventListener('DOMContentLoaded',()=>{
    }
    const msg='Consulta '+y+' · '+(m==='0'?'año':form.elements.periodo.selectedOptions[0].text)+' · '+(groups.length-pending.length-future.length)+' de '+groups.length+' bloques consultados.'+
        (pending.length?' Pendientes · '+pending.join(' / ')+'.':'')+(partial.length?' Con datos incompletos · '+partial.join(', ')+'.':'')+(future.length?' Sin período transcurrido · '+future.length+'.':'')
+   progress('update')
    notify(msg)
    try{sessionStorage.setItem('skc.market.status.'+[y,m].join('-'),msg)}catch{}
    HTMLFormElement.prototype.submit.call(form)

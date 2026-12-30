@@ -110,6 +110,7 @@ async function run(e){
      saved.map(rows=>rows.map(r=>({searches:r[4],visited:r[5],events:r[6],fallback:r[7]}))),true);
    return;
  }
+ loading('Comparando resultados de portales…');
  status.textContent=caption+' · Consultando…';
  button.disabled=true;
  const data=[];
@@ -120,8 +121,10 @@ async function run(e){
  button.disabled=false;
  draw(data,ranges,null);
  status.textContent=caption+' · API de Reportes'+(data.some(rows=>rows.length!==3||rows.some(t=>!ok(t.calls)||!ok(t.searches)))?' · Datos parciales. Repita la consulta o revise otro rango.':'');
+ loading('Consultando visitas de los dos períodos…');
  const visits=await Promise.all(ranges.map(p=>read(p,'visits')));
  if(request!==version)return;
+ loading();
  const rows=[];
  names.forEach((name,i)=>ranges.forEach((p,j)=>{
    const v=visits[j]?.[i];
@@ -129,8 +132,9 @@ async function run(e){
  }));
  result.querySelector('.pr-visits').innerHTML=visitsTable(rows);
 }
-form.addEventListener('change',()=>{version++;button.disabled=false;result.innerHTML='';status.textContent='Pulse Comparar en línea para aplicar los filtros.'});
-root.querySelector('#pr-audit').onclick=()=>{start.value='2026-01';end.value='2026-12';mode.value='year';run()};
+function loading(text){document.dispatchEvent(new CustomEvent('market-loading',{detail:{id:'portales',text}}))}
+form.addEventListener('change',()=>{loading();version++;button.disabled=false;result.innerHTML='';status.textContent='Pulse Comparar en línea para aplicar los filtros.'});
+root.querySelector('#pr-audit').onclick=()=>{loading();start.value='2026-01';end.value='2026-12';mode.value='year';run()};
 form.addEventListener('submit',run);run();
 })();
 </script>
