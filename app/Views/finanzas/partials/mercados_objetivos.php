@@ -80,7 +80,9 @@ endif ?>
 <p><b>Ventas.</b> Sume la comisión efectivamente cobrada que corresponde a SKC. Si se vende en $300.000.000 y SKC recibe el 2 % completo, el ingreso es $6.000.000. Si solo ha cobrado la mitad, el período registra $3.000.000.</p>
 <p><b>Control.</b> Cada negocio se cuenta una vez por período y cada recaudo una sola vez. Se descuentan devoluciones y se excluyen impuestos y valores de terceros. Los negocios mensuales pueden repetirse entre meses. El acumulado anual cuenta contratos distintos.</p>
 <p>Las tarifas de ejemplo no son metas. El presupuesto del cliente y la simulación del 2.3.3 no se suman al KPI. Cuando se apruebe la meta, el cumplimiento será ingreso recuperado dividido entre meta positiva, multiplicado por 100.</p>
-</details></details>
+</details>
+<?php if(!empty($manager))require __DIR__.'/recuperacion_cobros.php'; ?>
+</details>
 <details id="control23"><summary>2.3 · Control de cierres y postergaciones · <?= $h($goalPeriod) ?></summary>
 <p>Control mensual compartido con Comercial, separado para Arriendos y Ventas. Mercadeo concilia las excepciones y Comercial completa los registros. Sin peso en Compensación.</p>
 <div class="scroll"><table><thead><tr><th>Indicador</th><th>Meta</th><th>Cálculo × 100</th><th>Arriendos</th><th>Ventas</th></tr></thead><tbody>

@@ -19,7 +19,7 @@ $dcMonth=$m?sprintf('%04d-%02d',$year,$m):min($dcNow,sprintf('%04d-12',$year));
 <?php foreach(DiscardGoals::RULES as $dcKey=>[$dcTitle,$dcDir,$dcUnit,$dcHelp,$dcOwner]): ?>
 <tr><td style="white-space:normal;min-width:210px"><b><?= $h($dcTitle) ?></b><br><small><?= $h($dcHelp) ?></small></td><td style="white-space:normal"><?= $h($dcOwner) ?></td><td><?= $dcDir ?></td>
 <td><input type="number" required disabled data-goal="<?= $dcKey ?>" aria-label="<?= $h($dcTitle) ?>" step="<?= $dcUnit==='%'?'0.01':'1' ?>" min="0" <?= $dcUnit==='%'?'max="100"':'' ?> style="width:84px;padding:6px"> <?= $dcUnit ?></td>
-<td style="white-space:normal;min-width:125px"><?= $dcKey==='rate'?'<span data-actual>Por consultar</span>':'Pendiente de API' ?></td></tr>
+<td style="white-space:normal;min-width:125px"><?= $dcKey==='rate'?'<span data-actual>Por consultar</span>':'<span data-control="'.$dcKey.'">Por consultar</span>' ?></td></tr>
 <?php endforeach ?>
 <tr><td style="white-space:normal"><b>Constancia mensual</b><br><small>Meses que cumplen el límite de descarte ÷ meses con al menos 10 solicitudes × 100.</small></td>
 <td>Consultores y Mercadeo</td><td>Mínimos</td><td>
@@ -29,7 +29,7 @@ $dcMonth=$m?sprintf('%04d-%02d',$year,$m):min($dcNow,sprintf('%04d-12',$year));
 </tbody></table></div>
 <button type="button" data-save hidden disabled>Guardar metas del equipo</button>
 <button type="button" class="btn" data-reload>Volver a consultar</button>
-<p><small>La tasa se consulta en Reportes para el equipo completo. El mes en curso es parcial. Con menos de diez solicitudes se indica base pequeña. Un año de meta distinto al observado sirve de referencia. Las causas, asignaciones al cierre, visitas solicitadas y plazos de corrección requieren datos del ingeniero.</small></p>
+<p><small>La tasa se consulta en Reportes para el equipo completo. El mes en curso es parcial. Con menos de diez solicitudes se indica base pequeña. Un año de meta distinto al observado sirve de referencia. Las causas, asignaciones al cierre, visitas solicitadas y plazos de corrección salen del módulo de descartes de Comercial, que está en prueba. Las llamadas anteriores no tienen estos datos.</small></p>
 <?php require __DIR__.'/matriz_descartes.php'; ?>
 </details>
 <script>
@@ -43,7 +43,19 @@ $dcMonth=$m?sprintf('%04d-%02d',$year,$m):min($dcNow,sprintf('%04d-12',$year));
   const monthly=part==='month';
   return '?'+new URLSearchParams({view:'markets',line:op.value,portal:portal.value,discardReview:part,year:monthly?month.value.slice(0,4):year.value,month:monthly?number:0});
  }
+ function controls(){
+  for(const el of root.querySelectorAll('[data-control]')){
+   const key=el.dataset.control,c=metrics?.controls,v=c?.[key],input=inputs.find(x=>x.dataset.goal===key);
+   if(!metrics){el.textContent='Por consultar';continue}
+   if(!c){el.textContent='Pendiente de API';continue}
+   if(!Number.isFinite(v)){el.textContent=c.registered?'Sin base este mes':'Sin registro: módulo de descartes en prueba';continue}
+   const pct=key==='evidence'||key==='actions',goal=input?.valueAsNumber;
+   const good=pct?v>=goal:v<=goal;
+   el.textContent=(pct?v.toFixed(1).replace('.',',')+' %':v+' casos')+' · '+(Number.isFinite(goal)?(good?'🟢 Cumple':'🔴 Revisar'):'Sin meta')+' · '+c.registered+' con registro';
+  }
+ }
  function paint(){
+  controls();
   if(!metrics||!Number.isFinite(metrics.discard)){actual.textContent='Pendiente de conciliación';return}
   if(!metrics.calls){actual.textContent='Sin base';return}
   const value=100*metrics.discard/metrics.calls;
@@ -63,7 +75,7 @@ $dcMonth=$m?sprintf('%04d-%02d',$year,$m):min($dcNow,sprintf('%04d-12',$year));
   prior=filters.map(e=>e.value);dirty=false;
   const id=++version;current=null;metrics=null;
   save.disabled=true;inputs.forEach(e=>{e.disabled=true;e.value=''});
-  actual.textContent='Por consultar';resetMatrix();
+  actual.textContent='Por consultar';controls();resetMatrix();
   if(filters.some(f=>!f.validity.valid)){status.textContent='Revise el año y el mes del control.';return}
   status.textContent='Consultando metas…';
   void (window.marketFetch || fetch)(url('month'),{cache:'no-store'}).then(r=>r.json()).then(d=>{if(id===version){metrics=d;paint()}}).catch(()=>{if(id===version)actual.textContent='Consulta pendiente'});

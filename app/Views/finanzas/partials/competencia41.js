@@ -813,7 +813,9 @@
    const now=history[0],prev=history[1],paired=prev&&month(now)-month(prev)===1
    const snapshots=history.map(c=>new Map(c.rows.filter(r=>r[1]===line()).map(r=>[key(r),r])))
    const observed=snapshots.slice(0,2).map(m=>new Set(Array.from(m.values(),r=>r[0])))
-   const comparable=r=>paired&&observed.every(s=>s.has(r[0]))
+   // Una muestra parcial o una fuente sin entrega no mide movimientos: 32 controles del cierre mensual.
+   const stopped=(c,r)=>Boolean(c?.blocked?.[r[0]+'|'+r[1]])
+   const comparable=r=>paired&&observed.every(s=>s.has(r[0]))&&!stopped(now,r)&&!stopped(prev,r)
    let skipped=0
    const mode=by44.value,changes=view44.value==='change'
    const groups=new Map()
@@ -838,7 +840,7 @@
      if(comparable(r))b.measured++
      else if(paired)skipped++
      let i=0,note=paired?'Firma sin base en el mes anterior':'Sin historial consecutivo'
-     while(history[i+1]&&month(history[i])-month(history[i+1])===1&&snapshots[i+1].has(id))i++
+     while(history[i+1]&&!stopped(history[i],r)&&!stopped(history[i+1],r)&&month(history[i])-month(history[i+1])===1&&snapshots[i+1].has(id))i++
      if(i){
        const days=(Date.parse(now.date)-Date.parse(history[i].date))/86400000
        b.days.push(days)
@@ -872,7 +874,7 @@
    }
    if(!sorted.length)row(body,['Sin referencias observadas para estos filtros.'])
    el('hint41').textContent=paired?'Comparación con '+date(prev.date)+' · '+fmt(sorted.reduce((a,b)=>a+b.days.length,0))+' referencias con días observados. Los plazos corresponden a publicaciones todavía visibles.':'Sin historial consecutivo · '+(prev?'Falta el mes inmediatamente anterior.':'Este corte es la línea base.')+' Para medir días se requieren dos cortes mensuales consecutivos. El guion indica que aún no se puede medir.'
-   if(skipped)el('hint41').textContent+=' Se excluyen de la comparación '+fmt(skipped)+' fichas de firmas sin muestra en uno de los dos meses.'
+   if(skipped)el('hint41').textContent+=' Se excluyen de la comparación '+fmt(skipped)+' fichas de firmas sin muestra o con cobertura parcial en uno de los dos meses.'
    table.parentElement.scrollTop=0
  }
  const examples45=[
@@ -1448,13 +1450,13 @@
    const body=table.createTBody()
    const months=history.map(c=>{
      const rows=c.rows.filter(filtered)
-     return {date:c.date,month:Number(c.date.slice(0,4))*12+Number(c.date.slice(5,7)),groups:group(rows,0),n:rows.length}
+     return {date:c.date,blocked:c.blocked||{},month:Number(c.date.slice(0,4))*12+Number(c.date.slice(5,7)),groups:group(rows,0),n:rows.length}
    })
    firms.forEach((name,i)=>{
      if(firm.value!==''&&+firm.value!==i)return
      months.forEach((m,j)=>{
        const list=m.groups.get(i)||[],prev=months[j+1],prior=prev?.groups.get(i)?.length
-       const delta=list.length&&prior&&m.month===prev.month+1?(list.length-prior).toLocaleString('es-CO',{signDisplay:'exceptZero'}):'—'
+       const delta=list.length&&prior&&m.month===prev.month+1&&!m.blocked[i+'|'+line()]&&!prev.blocked[i+'|'+line()]?(list.length-prior).toLocaleString('es-CO',{signDisplay:'exceptZero'}):'—'
        const [median,n]=price(list)
        row(body,[name,date(m.date),list.length?fmt(list.length):'Sin observar',delta,list.length?pct(100*list.length/m.n):'—',list.length?new Set(list.map(r=>r[3]).filter(z=>z!=='Ubicación por validar')).size:'—',n,median])
        if(list.length)inventory41(body.rows[body.rows.length-1],list,name+' · '+date(m.date))
@@ -1784,11 +1786,11 @@
      const series=history.map(c=>{
        const all=c.rows.filter(filtered),rows=all.filter(selected)
        const month=Number(c.date.slice(0,4))*12+Number(c.date.slice(5,7))
-       return {month,d:c.date,all,n:all.length,rows,share:rows.length?100*rows.length/all.length:null}
+       return {month,d:c.date,blocked:c.blocked||{},all,n:all.length,rows,share:rows.length?100*rows.length/all.length:null}
      })
-     series.forEach(({month,d,all,n,rows,share},i)=>{
+     series.forEach(({month,d,blocked,all,n,rows,share},i)=>{
        const prev=series[i+1]
-       const comparable=firm.value&&share!==null&&prev&&prev.month===month-1&&prev.share!==null
+       const comparable=firm.value&&share!==null&&prev&&prev.month===month-1&&prev.share!==null&&!blocked[firm.value+'|'+line()]&&!prev.blocked[firm.value+'|'+line()]
        row(body,[date(d),n?fmt(n):'—',rows.length?fmt(rows.length):'Sin observar',firm.value&&share!==null?pct(share):'—',comparable?(share-prev.share).toLocaleString('es-CO',{maximumFractionDigits:2,signDisplay:'exceptZero'})+' pp':'—',...price(rows)])
        const tr=body.rows[body.rows.length-1]
        if(rows.length)inventory41(tr,rows,date(d))

@@ -30,9 +30,52 @@ final class PortalReview
                     ||(int)($rows[0]['total']??-1)!==(int)$n)return [];
             }
         }
+        $control=self::control($d,(int)$n,(int)$t);
+        if($control)return ['calls'=>(int)$n,'tasks'=>(int)$t]+$control;
         $merit=$d['tickets_merecian']??null;
         $discard=is_numeric($merit)&&$merit>=$t&&$merit<=$n?(int)($n-$merit):null;
         return ['calls'=>(int)$n,'tasks'=>(int)$t,'discard'=>$discard,'pending'=>$discard===null?null:$n-$t-$discard];
+    }
+
+    /** Visitas por portal ya contadas en Reportes. Vacío si la ruta no está o no tiene calendario. */
+    public static function visits(array $raw):array
+    {
+        if(($raw['estado']??'')!=='disponible'||!is_array($raw['canales']??null))return [];
+        $out=array_fill(0,count(self::MEDIA),null);
+        foreach($raw['canales'] as $c){
+            foreach(self::MEDIA as $i=>$name){
+                if(self::key((string)($c['canal']??''))!==self::key($name))continue;
+                // null = el calendario no cubre el período; no es cero.
+                if(!is_int($c['realizadas']??null))continue;
+                $out[$i]=['searches'=>(int)$c['busquedas'],'visited'=>(int)$c['busquedas_con_realizada'],'events'=>$c['realizadas'],
+                    'fallback'=>(int)$c['busquedas']-(int)$c['canal_confirmado'],'canceled'=>(int)$c['canceladas'],'open'=>(int)$c['sin_cerrar'],'closed'=>(int)$c['cerraron']];
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * Estados que calcula Reportes desde la API 1.53.0 (control_descartes). Una solicitud pendiente no es un descarte.
+     * Vacío si no viene o no cuadra con las llamadas: se usa el cálculo anterior.
+     */
+    public static function control(array $d,int $calls,int $tasks):array
+    {
+        $c=$d['control_descartes']??null;
+        $n=$c['total']??null;
+        if(!is_array($n))return [];
+        foreach(['recibidas','con_tarea','pendientes','descartes_validados','historicos_sin_causa'] as $k)if(!is_int($n[$k]??null)||$n[$k]<0)return [];
+        if($n['recibidas']!==$calls||$n['con_tarea']!==$tasks||$n['con_tarea']+$n['pendientes']+$n['descartes_validados']+$n['historicos_sin_causa']!==$calls)return [];
+        // Sin ningún descarte registrado con la regla nueva los controles quedan sin base, nunca en cero.
+        $registered=($c['cobertura']['con_registro']??0)>0;
+        $rate=fn(string $k)=>is_numeric($n['tasas'][$k]??null)?(float)$n['tasas'][$k]:null;
+        return ['discard'=>$n['descartes_validados']+$n['historicos_sin_causa'],'pending'=>$n['pendientes'],
+            'validated'=>$n['descartes_validados'],'historic'=>$n['historicos_sin_causa'],
+            'controls'=>['evidence'=>$rate('causa_documentada'),'actions'=>$rate('correcciones_a_tiempo'),
+                'unassigned'=>$registered?($n['pendientes_sin_responsable']??null):null,'visits'=>$registered?($n['visitas_sin_gestion']??null):null,
+                'registered'=>(int)($c['cobertura']['con_registro']??0)],
+            'causes'=>array_values(array_map(fn($x)=>['code'=>$x['causa'],'name'=>$x['nombre']??$x['causa'],'closes'=>!empty($x['cierra']),
+                'validated'=>(int)($x['validados']??0),'pending'=>(int)($x['pendientes']??0)],$c['por_causa']??[])),
+            'cut'=>$c['corte']??null];
     }
 
     public static function monthly(int $year,int $m,bool $sales,int $portal):array
@@ -44,6 +87,13 @@ final class PortalReview
         $raw=AdvisorReview::readSeries(['all'=>$q,'excluded'=>['merece_ticket'=>0]+$q]);
         $summary=self::calls($raw['all']??[],$name,$topic);
         if(!$summary)return [];
+        if(isset($summary['controls'])){
+            $people=array_map(fn($p)=>['name'=>(string)$p['nombre'],'calls'=>(int)$p['recibidas'],'tasks'=>(int)$p['con_tarea'],
+                'discard'=>$p['descartes_validados']+$p['historicos_sin_causa'],'pending'=>(int)$p['pendientes'],'validated'=>(int)$p['descartes_validados']],
+                $raw['all']['data']['control_descartes']['por_funcionario']??[]);
+            $ok=array_sum(array_column($people,'calls'))===$summary['calls'];
+            return $summary+['people'=>$ok?$people:[]];
+        }
         $excluded=self::calls($raw['excluded']??[],$name,$topic);
         $split=isset($summary['discard'])&&($excluded['calls']??null)===$summary['discard']&&$excluded['tasks']===0;
         $people=[];
@@ -79,6 +129,10 @@ final class PortalReview
         $b=(int)substr($to,5);
         $out=[];
         if($part==='visits'){
+            $q=['route'=>'reportes/portales/visitas','rol'=>'gerencia','tema'=>$sales?'Venta':'Arriendo','desde'=>$from,'hasta'=>$to];
+            $visits=self::visits(AdvisorReview::readSeries(['v'=>$q])['v']??[]);
+            if($visits)return $visits;
+            // Reportes anterior a la 1.53.0: se arma con el detalle de tareas.
             $data=MarketDemandProfile::load($year,$a,$b,$sales,true)['search']['behavior']??[];
             foreach(self::MEDIA as $i=>$name){
                 $out[$i]=null;
@@ -95,8 +149,9 @@ final class PortalReview
         $queries=[];
         foreach(self::MEDIA as $i=>$name)$queries['c'.$i]=['route'=>'llamadas/estadisticas','motivo'=>$topic,
             'medio'=>$name,'ligero'=>1,'include_advanced'=>0,'year'=>$year,'month_from'=>$a,'month_to'=>$b];
-        foreach(['origen','resultados'] as $tab)$queries[$tab]=['route'=>'reportes/portales/'.$tab,
-            'rol'=>'gerencia','tema'=>$topic,'desde'=>$from,'hasta'=>$to];
+        $period=['rol'=>'gerencia','tema'=>$topic,'desde'=>$from,'hasta'=>$to];
+        $queries['origen']=['route'=>'reportes/portales/origen']+$period;
+        $queries['resultados']=['route'=>'reportes/portales/resultados']+$period;
         $raw=AdvisorReview::readSeries($queries);
         foreach(['origen','resultados'] as $tab)$reports[$tab]=MarketPortals::report($queries[$tab],$raw[$tab]??[])['data']??[];
         foreach(self::MEDIA as $i=>$name){

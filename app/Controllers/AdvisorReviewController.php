@@ -266,17 +266,87 @@ final class AdvisorReviewController
             echo json_encode(\App\Services\SocialResults454::load($y,$through,$sales),JSON_THROW_ON_ERROR);
             return;
         }
-        if($r->query('competition41')==='1'){
-            if($view!=='markets'||!$mayUpdate||$personalLine||$r->method()!=='GET'){http_response_code(403);return;}
-            $cuts=[];
-            foreach(glob(dirname(__DIR__).'/Data/competencia/????-??-??.json') ?: [] as $file){
-                $date=basename($file,'.json');
-                $cuts[$date]=['date'=>$date,'rows'=>json_decode(file_get_contents($file),true,512,JSON_THROW_ON_ERROR)];
-            }
-            krsort($cuts);
+        if($r->query('recoveryReceipts')==='1'){
             header('Cache-Control: private, no-store');
             header('Content-Type: application/json; charset=utf-8');
-            echo json_encode(array_values($cuts),JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);
+            if($view!=='markets'||!$manager||$personalLine||!in_array($r->method(),['GET','POST'],true)){http_response_code(403);echo '{"message":"Solo Gerencia entrega los cobros."}';return;}
+            $token=$_SESSION['advisor_review_csrf']??=bin2hex(random_bytes(32));
+            try{
+                $fetch=static function():array{
+                    [$raw,$code]=\App\Services\ReportesApi::send('reportes/negocios/recaudos',['rol'=>'gerencia']);
+                    $d=is_string($raw)?json_decode($raw,true):null;
+                    if($code!==200||!\App\Services\ReportesApi::valid($d))throw new \RuntimeException('Reportes no entregó los negocios recuperados. Intente de nuevo.');
+                    return $d;
+                };
+                $log=new \App\Repositories\RecoveryDeliveries($db,$area);
+                $report=$fetch();
+                if($r->method()==='POST'){
+                    if(!$actor||!hash_equals($token,(string)$r->post('csrf',''))){http_response_code(403);echo '{"message":"La sesión cambió. Recargue la página."}';return;}
+                    $f=$r->allFiles()['receipts']??null;$csv='';
+                    if(is_array($f)&&($f['error']??UPLOAD_ERR_NO_FILE)!==UPLOAD_ERR_NO_FILE){
+                        if($f['error']!==UPLOAD_ERR_OK||!is_uploaded_file($f['tmp_name'])||$f['size']>2*1024*1024)throw new \InvalidArgumentException('El archivo no llegó completo o pasa de 2 MB.');
+                        $csv=(string)file_get_contents($f['tmp_name']);
+                    }
+                    $lineTo=(string)$r->post('recoveryLine','');$to=(string)$r->post('to','');
+                    $built=\App\Services\RecoveryReceipts::build($lineTo,(string)$r->post('from',''),$to,$csv,$r->post('none')==='1',
+                        \App\Services\RecoveryReceipts::deals($report,$lineTo,$to),(new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota')))->format('Y-m-d'));
+                    if($r->post('action')!=='enviar'){echo json_encode(['summary'=>$built['summary']],JSON_THROW_ON_ERROR);return;}
+                    // Se envía solo lo que la persona acaba de revisar.
+                    if(!hash_equals($built['summary']['hash'],(string)$r->post('hash','')))throw new \InvalidArgumentException('Los datos cambiaron después de revisarlos. Revise otra vez.');
+                    [$raw,$code]=\App\Services\ReportesApi::sendJson('reportes/negocios/recaudos/registrar',$built['payload']);
+                    $answer=is_string($raw)?json_decode($raw,true):null;
+                    $detail=implode(' ',array_filter(array_map(static fn($v)=>is_scalar($v)?(string)$v:'',[...(array)($answer['errores']??[]),$answer['message']??''])));
+                    $log->add($built['payload'],$built['summary'],$code,$detail,$actor);
+                    if(!in_array($code,[200,201],true)||!\App\Services\ReportesApi::valid($answer))throw new \RuntimeException('Reportes no recibió los cobros. '.($detail?:'Intente de nuevo: repetir el envío no duplica.'));
+                    $report=$fetch();
+                }
+                echo json_encode(['lines'=>$report['lineas']??[],'since'=>$report['registro_de_mercadeo_desde']??null,'sent'=>$log->recent(),'token'=>$actor?$token:null],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
+            }catch(\InvalidArgumentException $e){http_response_code(422);echo json_encode(['message'=>$e->getMessage()],JSON_UNESCAPED_UNICODE);}
+            catch(\mysqli_sql_exception){http_response_code(503);echo '{"message":"Consulta no disponible."}';}
+            catch(\RuntimeException $e){http_response_code(502);echo json_encode(['message'=>$e->getMessage()],JSON_UNESCAPED_UNICODE);}
+            catch(\Throwable){http_response_code(503);echo '{"message":"Consulta no disponible."}';}
+            return;
+        }
+        if($r->query('competitionClose')==='1'){
+            header('Cache-Control: private, no-store');
+            header('Content-Type: application/json; charset=utf-8');
+            if($view!=='markets'||!$mayUpdate||$personalLine||!in_array($r->method(),['GET','POST'],true)){http_response_code(403);return;}
+            $token=$_SESSION['advisor_review_csrf']??=bin2hex(random_bytes(32));
+            try{
+                $store=new \App\Repositories\CompetitionCuts($db,$area);
+                if($r->method()==='POST'){
+                    $do=(string)$r->post('action','');
+                    if(!$actor||!hash_equals($token,(string)$r->post('csrf',''))||($do!=='preparar'&&!$manager)){http_response_code(403);echo '{"message":"Sin permiso para esta acción."}';return;}
+                    if($do==='preparar'){
+                        $read=static function(string $key)use($r):string{
+                            $f=$r->allFiles()[$key]??null;
+                            if(!is_array($f)||($f['error']??UPLOAD_ERR_NO_FILE)===UPLOAD_ERR_NO_FILE)return '';
+                            if($f['error']!==UPLOAD_ERR_OK||!is_uploaded_file($f['tmp_name'])||$f['size']>15*1024*1024)throw new \InvalidArgumentException('El archivo no llegó completo o pasa de 15 MB.');
+                            return (string)file_get_contents($f['tmp_name']);
+                        };
+                        $store->prepare((string)$r->post('day',''),$read('ads'),$read('sources'),$r->post('only')==='1',$actor,
+                            fn(string $month)=>array_values(array_filter(self::competitionCuts($store),fn($c)=>str_starts_with($c['date'],$month)))[0]??null);
+                    }else $store->decide((int)$r->post('id',0),$do,$r->post('partial')==='1',(string)$r->post('why',''),$actor);
+                }
+                $rows=$store->history();
+                $months=array_values(array_unique([...array_column(array_filter($rows,fn($x)=>$x['estado']==='aprobado'),'mes'),
+                    ...array_map(fn($f)=>substr(basename($f),0,7),glob(dirname(__DIR__).'/Data/competencia/????-??-??.json')?:[])]));
+                echo json_encode(['rows'=>$rows,'sources'=>\App\Services\CompetitionClose::SOURCES,'actor'=>$actor,'manager'=>(bool)$manager,'token'=>$actor?$token:null,
+                    'due'=>\App\Services\CompetitionClose::due((new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota')))->format('Y-m-d'),$months)],JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
+            }catch(\InvalidArgumentException $e){http_response_code(422);echo json_encode(['message'=>$e->getMessage()],JSON_UNESCAPED_UNICODE);}
+            catch(\mysqli_sql_exception){http_response_code(503);echo '{"message":"Cierre no disponible."}';}
+            catch(\RuntimeException $e){http_response_code(409);echo json_encode(['message'=>'No se guardó. Vuelva a consultar el cierre.'],JSON_UNESCAPED_UNICODE);}
+            catch(\Throwable){http_response_code(503);echo '{"message":"Cierre no disponible."}';}
+            return;
+        }
+        if($r->query('competition41')==='1'){
+            if($view!=='markets'||!$mayUpdate||$personalLine||$r->method()!=='GET'){http_response_code(403);return;}
+            // Si la tabla no está disponible se conservan los cortes publicados con la aplicación.
+            try{$store=new \App\Repositories\CompetitionCuts($db,$area);}catch(\Throwable){$store=null;}
+            $cuts=self::competitionCuts($store);
+            header('Cache-Control: private, no-store');
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode($cuts,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR);
             return;
         }
         if($r->query('historico322')==='1'){
@@ -1318,5 +1388,14 @@ final class AdvisorReviewController
             $ads=Review::ads($record);
         }
         require dirname(__DIR__).'/Views/finanzas/informe_asesores.php';
+    }
+
+    /** Cortes de competencia que se ven: los aprobados en el cierre mensual y los archivos de los demás meses. */
+    private static function competitionCuts(?\App\Repositories\CompetitionCuts $store):array
+    {
+        $files=[];
+        foreach(glob(dirname(__DIR__).'/Data/competencia/????-??-??.json')?:[] as $file)
+            $files[]=['date'=>basename($file,'.json'),'rows'=>json_decode((string)file_get_contents($file),true,512,JSON_THROW_ON_ERROR),'blocked'=>\App\Services\CompetitionClose::blocked(null)];
+        return \App\Services\CompetitionClose::published($files,$store?$store->approved():[]);
     }
 }

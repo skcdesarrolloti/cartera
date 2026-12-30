@@ -20,7 +20,7 @@ $ppRows=json_decode(file_get_contents(dirname(__DIR__,3).'/Data/proppit-2026-12-
 <div class="history-discard"></div>
 <details><summary>¿Cómo separar problemas del portal y de gestión?</summary>
 <p><b>Portal.</b> Validar contactos inválidos en origen, duplicados con ID original y mensajes ajenos al anuncio. <b>Comercial.</b> Verificar asignación, intentos de respuesta y solicitudes de visita sin seguimiento. <b>Oferta.</b> Revisar disponibilidad, precio y condiciones. Dejar sin clasificar cuando falte evidencia.</p>
-<p>El campo «Motivo» de Llamadas identifica arriendo o venta. La causa del descarte queda pendiente de integración. Los conteos por referencia orientan la revisión y no prueban una pérdida. El responsable registrado puede diferir de quien decidió el descarte.</p>
+<p>El campo «Motivo» de Llamadas identifica arriendo o venta. La causa la registra Comercial desde el módulo de descartes, que está en prueba. Los descartes anteriores quedan sin causa. Los conteos por referencia orientan la revisión y no prueban una pérdida. El responsable registrado puede diferir de quien decidió el descarte.</p>
 </details>
 </details>
 <script>
@@ -39,8 +39,9 @@ function signal(n,d){
 function render(){
  const target=goal?' · referencia '+year.value+' ('+rate.value+' %)':'';
  if(latest){
-   const row=t=>[t.name,t.calls,t.tasks,t.discard,pct(t.calls,t.discard),signal(t.calls,t.discard)];
-   live.innerHTML='<h3>API · '+esc(month.value)+esc(target)+'</h3>'+table(['Responsable','Solicitudes','Con tarea','Descartes','Tasa','Control'],[row({...latest,name:'Total'}),...latest.people.map(row)])+
+   const row=t=>[t.name,t.calls,t.tasks,t.discard,t.validated,t.pending,pct(t.calls,t.discard),signal(t.calls,t.discard)];
+   live.innerHTML='<h3>API · '+esc(month.value)+esc(target)+'</h3>'+table(['Responsable','Solicitudes','Con tarea','Descartes','Con motivo validado','Pendientes','Tasa','Control'],[row({...latest,name:'Total'}),...latest.people.map(row)])+
+   (latest.causes?.length?'<h3>Motivos registrados</h3>'+table(['Motivo','Cierra la búsqueda','Validados','Pendientes'],latest.causes.map(c=>[c.code+' · '+c.name,c.closes?'Sí':'No: es un obstáculo',c.validated,c.pending])):'')+
    (!latest.people.length&&latest.calls?'<p>Desglose por conciliar con el total de Reportes.</p>':'')+'<small>El mes en curso es parcial. Las causas individuales requieren revisión en Llamadas.</small>';
  }
  hist.innerHTML='';

@@ -354,7 +354,9 @@ $ordered454=$views454;sort($ordered454);$median454=($ordered454[2]+$ordered454[3
 <p><b>Permanencia.</b> La mediana y el promedio solo incluyen avisos presentes también el mes anterior. La mediana indica el punto central de esos plazos. Una observación aislada queda sin días. El porcentaje de continuidad divide los avisos repetidos entre los del mes anterior en el grupo. Un aviso que cambió de grupo sigue siendo el mismo si conserva firma, operación y código.</p>
 <p><b>Movimientos.</b> Primera vez significa que nunca vimos el código en cortes anteriores. Reaparece indica que faltó el mes anterior. Ausente significa que dejamos de verlo. Un cambio de precio requiere dos valores positivos consecutivos. Las ausencias se agrupan según la última ficha. Una pausa, un cambio de código o una fuente incompleta pueden simular un retiro. Si falta un mes se interrumpe el conteo.</p>
 <p><b>Uso comercial.</b> Compare productos similares. Si varios anuncios permanecen y bajan de precio, contraste con cierres de SuCasa antes de ajustar un presupuesto. Revise cambios de cobertura antes de interpretar caídas.</p>
-</details></div>
+</details>
+<?php require __DIR__.'/cierre_competencia.php'; ?>
+</div>
 <div class="bar41" id="custom47" hidden>
 <label>Estrato<select name="level"><option value="">Todos</option><?php foreach(range(1,6) as $e47): ?><option><?= $e47 ?></option><?php endforeach ?></select></label>
 <?php foreach(['low'=>'Desde ($)','high'=>'Hasta ($)','minA'=>'Área mín. m²','maxA'=>'Área máx. m²','hab'=>'Habitaciones mín.','bath'=>'Baños mín.','park'=>'Parqueaderos mín.'] as $k47=>$label47): ?>

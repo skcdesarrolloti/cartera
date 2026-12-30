@@ -21,7 +21,7 @@ foreach(['arriendo','venta'] as $line){
  $h=static fn($s)=>htmlspecialchars($s,ENT_QUOTES,'UTF-8');
  $year=2027;$m=0;
  ob_start();require __DIR__.'/../app/Views/finanzas/partials/kpi_descartes.php';$out=ob_get_clean();
- checkGoal(substr_count($out,'data-goal="')===7&&substr_count($out,'Pendiente de API')===4);
+ checkGoal(substr_count($out,'data-goal="')===7&&substr_count($out,'data-control="')===4);
 }
 echo "OK metas, edición parcial, validación, concurrencia y ambas líneas\n";
 

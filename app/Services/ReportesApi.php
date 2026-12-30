@@ -17,6 +17,8 @@ final class ReportesApi
     public const DOCS=self::URL.'?route=api/docs';
     public const RUTAS=[
         'reportes/tickets/control-cierres'=>'GET',
+        'reportes/negocios/recaudos'=>'GET',
+        'reportes/negocios/recaudos/registrar'=>'POST',
         'barrios/poligonos'=>'GET',
         'reportes/negocios/cerrados'=>'GET',
         'reportes/oferta/promocion'=>'GET',
@@ -27,6 +29,7 @@ final class ReportesApi
         'reportes/mercadeo/oportunidades'=>'GET',
         'reportes/portales/cupos'=>'GET',
         'reportes/portales/origen'=>'GET',
+        'reportes/portales/visitas'=>'GET',
         'reportes/portales/resultados'=>'GET',
         'reportes/portales/lectura'=>'GET',
         'reportes/portales/conciliacion'=>'GET',
@@ -69,6 +72,9 @@ final class ReportesApi
     /** Dónde usa cartera cada ruta (para la página de documentación). */
     public const USOS=[
         'reportes/tickets/control-cierres'=>'2.3 · Cierres y retomas',
+        'reportes/negocios/recaudos'=>'2.3.3 · Negocios recuperados por conciliar',
+        'reportes/negocios/recaudos/registrar'=>'2.3.3 · Entrega de cobros conciliados, con confirmación',
+        'reportes/portales/visitas'=>'Mercado y publicidad · visitas por portal',
         'barrios/poligonos'=>'2.4.1 · Mapa oficial',
         'reportes/negocios/cerrados'=>'2.4.2 · Valor contratado',
         'reportes/oferta/promocion'=>'Propietarios · Renovaciones',
@@ -194,6 +200,15 @@ final class ReportesApi
         }
         $ch=self::handle(self::url($route,$data,$write),self::headers(),$connect,$timeout);
         if($write)curl_setopt_array($ch,[CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>http_build_query($data)]);
+        $raw=curl_exec($ch);$status=(int)curl_getinfo($ch,CURLINFO_HTTP_CODE);curl_close($ch);
+        return [$raw,$status];
+    }
+
+    /** Escritura con cuerpo JSON: conserva números y listas vacías, que un formulario pierde. */
+    public static function sendJson(string $route,array $data,int $connect=6,int $timeout=30):array
+    {
+        $ch=self::handle(self::url($route,[],true),[...self::headers(),'Content-Type: application/json'],$connect,$timeout);
+        curl_setopt_array($ch,[CURLOPT_POST=>true,CURLOPT_POSTFIELDS=>json_encode($data,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE)]);
         $raw=curl_exec($ch);$status=(int)curl_getinfo($ch,CURLINFO_HTTP_CODE);curl_close($ch);
         return [$raw,$status];
     }
