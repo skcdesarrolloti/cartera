@@ -422,7 +422,7 @@ final class AdvisorReviewController
             ReportReadSteps::begin($area,true);
             try{
                 $balance47=$mode47==='stock'?\App\Services\MarketBalance47::stock($manager):
-                    \App\Services\MarketBalance47::demand($year,$m,StrategicObjectivesService::closedMonth($year),$sales);
+                    \App\Services\MarketBalance47::demand($year,$m,min(StrategicObjectivesService::closedMonth($year),max(1,(int)$r->query('through14',12))),$sales);
             }catch(\Throwable $e){error_log('Cruce 4.7 '.get_class($e).' en '.$e->getLine());$balance47=null;}
             ReportReadSteps::finish();
             echo json_encode($balance47,JSON_INVALID_UTF8_SUBSTITUTE);

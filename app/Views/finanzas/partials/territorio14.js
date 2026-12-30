@@ -16,12 +16,26 @@ function references14(rows,op){
    return true
  })
 }
+function priorities14(rows,valid){
+ const pool=rows.filter(v=>v.requests>0&&v.gap>0&&v.lead>0)
+ const searches=Math.max(1,...pool.map(v=>v.requests)),deals=Math.max(0,...pool.map(v=>v.deals))
+ const use=Boolean(valid&&deals)
+ for(const v of pool){
+   v.score=(50*v.requests/searches+(use?30*v.deals/deals:0)+20*v.gap/v.target)*100/(use?100:70)
+   v.formula='50 × '+v.requests+'/'+searches+(use?' + 30 × '+v.deals+'/'+deals:'')+' + 20 × '+v.gap+'/'+v.target
+   if(!use)v.formula='('+v.formula+') × 100/70'
+ }
+ pool.sort((a,b)=>b.score-a.score||b.requests-a.requests||b.gap-a.gap||a.z.localeCompare(b.z,'es'))
+ pool.forEach((v,i)=>v.rank=i+1)
+ return use
+}
 function territorio14({firms,aliases,unresolved,norm,openArea}){
  const root=document.getElementById('plan14')
  if(!root)return
- const q=s=>root.querySelector(s),out=q('[data-output]'),status=q('[role=status]'),year=+root.dataset.year,prior=year-1
+ const q=s=>root.querySelector(s),out=q('[data-output]'),status=q('[role=status]'),zone14=q('[data-zone14]'),filter14=q('[data-filter14]')
+ let year=+root.dataset.year,prior=year-1
  let op=new URLSearchParams(location.search).get('line')==='venta'?'venta':'arriendo',mode=0,token=0,report
- const cache=new Map(),money=new Map(),five=['zonanorte','manga','bosque','santalucia','ternera']
+ const cache=new Map(),money=new Map()
  const add=(p,t,v='',css='')=>{const e=document.createElement(t);e.textContent=v;e.className=css;p.append(e);return e}
  const share=(v,n)=>n?(100*v/n).toLocaleString('es-CO',{maximumFractionDigits:1})+' %':'—'
  async function read(params){
@@ -41,11 +55,15 @@ function territorio14({firms,aliases,unresolved,norm,openArea}){
    root.querySelectorAll('[data-op],[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.op===op||Number(b.dataset.mode)===mode)))
  }
  async function load(){
-   const t=++token,ln=op,elapsed=+q('[data-eval14]').value
+   const t=++token,ln=op,month=+q('[data-eval14]').value,elapsed=month%12
+   year=Number(root.dataset.year)+(month===12?1:0);prior=year-1
+   root.querySelector('h3').textContent='Penetración por barrio · SuCasa y las 16 inmobiliarias · Metas mensuales '+year
+   zone14.disabled=true
    if(ln==='total'&&mode>1)mode=0
+   if(ln!=='total'&&filter14.querySelector('[value=five]').disabled&&!zone14.value&&!q('input').value)filter14.value='five'
    root.querySelectorAll('[data-mode]').forEach(b=>b.hidden=ln==='total'&&+b.dataset.mode>1)
-   for(const option of q('select').options)option.disabled=ln==='total'&&['gap','validate','signal'].includes(option.value)
-   if(q('select').selectedOptions[0].disabled)q('select').value=''
+   for(const option of filter14.options)option.disabled=ln==='total'&&['five','gap','validate','signal'].includes(option.value)
+   if(filter14.selectedOptions[0].disabled)filter14.value=''
    const gapSort=q('[data-sort14] option[value=gap]')
    gapSort.disabled=ln==='total'
    if(ln==='total'&&gapSort.selected)q('[data-sort14]').value='leader'
@@ -84,9 +102,10 @@ function territorio14({firms,aliases,unresolved,norm,openArea}){
      report={base,initial,original,elapsed,cut,rates,groups,excluded,loading:ln!=='total'}
      render()
      if(ln==='total')return
-     const [demand,stock,hist]=await Promise.all([read({balance47:'demand',year:prior,line:ln}),read({balance47:'stock'}),read({year:prior,line:ln,focus:'inventory',compare318:1,territory42:1})])
+     const period=elapsed?year:prior
+     const [demand,stock,hist]=await Promise.all([read({balance47:'demand',year:period,through14:elapsed||12,line:ln}),read({balance47:'stock'}),read({year:period,month:elapsed,line:ln,focus:'inventory',compare318:1,territory42:1})])
      if(t!==token)return
-     const closed=hist?.years?.[prior]
+     const closed=hist?.years?.[period]
      for(const p of demand?.rows||[])for(const v of new Set(p.zones.map(at)))if(v)v.requests+=p.count
      for(const [state,l,,z] of stock?.stock||[])if(l.toLowerCase()===ln&&state==='ready'){const v=at(z);if(v)v.ready++}
      for(const r of closed?.rows||[]){const v=at(r[0]);if(v)v.deals++}
@@ -129,20 +148,42 @@ function territorio14({firms,aliases,unresolved,norm,openArea}){
    const salesHold=op==='venta'&&(!closed?.rows?.length||closed?.stats?.pending||closed?.stats?.unsigned)
    const validDeals=closed?.complete&&!salesHold
    if(mode>=4&&!loading&&!report.done&&!report.pending)loadExits(report)
-   const filter=q('select').value,query=norm(q('input').value)
+   const filter=filter14.value,query=norm(q('input').value)
    const combined=op==='total',sort=q('[data-sort14]').value
-   const rows=[...groups.values()].map(v=>combined?{...v,lead:Math.max(...v.counts),external:v.counts.reduce((a,b)=>a+b,0)}:{...v,...projection14(v.base,v.counts,rates,elapsed)})
-    .filter(v=>v.k.includes(query)&&(!filter||(filter==='five'?five.includes(v.k):filter==='gap'?v.gap:filter==='validate'?demand?.rows&&v.gap&&!v.requests:filter==='signal'?demand?.rows&&v.gap&&v.requests:!v.lead)))
-    .sort((a,b)=>(sort==='leader'?b.lead-a.lead:sort==='total'?b.base+b.external-a.base-a.external:sort==='gap'?b.gap-a.gap:0)||a.z.localeCompare(b.z,'es'))
+   const next='Enero Febrero Marzo Abril Mayo Junio Julio Agosto Septiembre Octubre Noviembre Diciembre'.split(' ')[elapsed]+' '+year
+   const universe=[...groups.values()].map(v=>combined?{...v,lead:Math.max(...v.counts),external:v.counts.reduce((a,b)=>a+b,0)}:{...v,...projection14(v.base,v.counts,rates,elapsed)})
+   const use=priorities14(universe,validDeals)
+   const keys=universe.slice().sort((a,b)=>a.z.localeCompare(b.z,'es'))
+   if(report.zoneCount!==keys.length){
+     const old=zone14.value
+     zone14.replaceChildren(new Option('Todos',''),...keys.map(v=>new Option(v.z,v.k)))
+     if(groups.has(old))zone14.value=old
+     else if(old&&loading)zone14.add(new Option(old,old,true,true))
+     report.zoneCount=keys.length
+   }
+   zone14.disabled=false
+   const rows=universe.filter(v=>(!zone14.value||v.k===zone14.value)&&v.k.includes(query)&&(!filter||(filter==='five'?v.rank<=5:filter==='gap'?v.gap:filter==='validate'?demand?.rows&&v.gap&&!v.requests:filter==='signal'?demand?.rows&&v.gap&&v.requests:!v.lead)))
+    .sort((a,b)=>(filter==='five'?a.rank-b.rank:sort==='leader'?b.lead-a.lead:sort==='total'?b.base+b.external-a.base-a.external:sort==='gap'?b.gap-a.gap:0)||a.z.localeCompare(b.z,'es'))
    status.textContent='SuCasa '+base.end+' · Competencia '+cut.date+' · '+rows.length+' barrios · Muestra parcial · '+excluded+' fichas de SuCasa fuera de la matriz por ubicación sin validar. '+(loading?'Consultando demanda, cotizables y cierres…':'')
    out.replaceChildren()
    const sum=k=>rows.reduce((a,v)=>a+v[k],0)
    add(out,'p','Líder / total = fichas de la primera firma externa / todas las fichas observadas del barrio, incluida SuCasa. En empate se muestra la cifra de una firma. Un inmueble anunciado por varias firmas puede repetirse.')
    if(cut.date.slice(0,7)!==base.end.slice(0,7))add(out,'p','Sin corte externo del mes. Se mantiene la última referencia disponible. Valide el liderazgo antes de cambiar la gestión.','warn')
-   if(elapsed&&!combined)add(out,'p',elapsed===12?'Cierre anual. La brecha queda para revisión del siguiente plan.':'Revisión a '+base.end+' · '+(12-elapsed)+' meses por gestionar. Los meses cerrados quedan fuera del reparto. La demanda, salidas y referidos de referencia corresponden a '+prior+'.')
+   if(elapsed&&!combined)add(out,'p','Revisión a '+base.end+' · '+(12-elapsed)+' meses por gestionar. Los meses cerrados quedan fuera del reparto. Las salidas y referidos de referencia corresponden a '+prior+'.')
    if(combined)add(out,'b','Consolidado · SuCasa '+sum('base')+' · Competencia '+sum('external')+' · Total '+(sum('base')+sum('external'))+'. Mixtos una vez por referencia en SuCasa y por código dentro de cada firma. Consulte las metas por operación.')
-   else add(out,'b','Base '+sum('base')+' · Diciembre '+sum('target')+' · Aumento neto propuesto +'+sum('gap')+' · '+rows.filter(v=>!v.lead).length+' barrios sin referencia externa')
-   if(demand?.rows){
+   else if(mode===0){
+     if(filter==='five'&&loading){add(out,'p','Calculando prioridades de '+next+'…');return}
+     const net=rows.reduce((s,v)=>s+v.months[elapsed]-v.base,0)
+     add(out,'b',next+' · '+(filter==='five'?'Prioridades':'Referencia para la selección')+' · Base '+sum('base')+' · Meta '+(sum('base')+net)+' · Aumento neto +'+net)
+     if(Object.keys(cut.blocked||{}).some(k=>k.endsWith('|'+(op==='venta'?'Venta':'Arriendo'))))add(out,'small',' · Propuesta provisional por cobertura parcial de las firmas.')
+     add(out,'p','★ Hasta cinco barrios por operación con búsquedas, líder observado y brecha positiva. La selección se calcula antes de filtrar. '+(loading?'Consultando actividad…':'Actividad de enero a mes '+(demand?.to||'sin dato')+' de '+(elapsed?year:prior)+'. '+(use?'':'Prioridad provisional sin componente de cierres.')))
+     const guide=add(out,'details')
+     add(guide,'summary','Cómo elegimos los cinco barrios y calculamos la meta')
+     add(guide,'p','50 puntos por búsquedas y 30 por volumen de cierres propios, cada uno dividido por el máximo entre candidatos. Los 20 restantes miden la brecha anual dividida por la meta anual. Si faltan cierres conciliados o todos son cero, se reescala el puntaje sobre 70. Desempate por búsquedas, brecha y nombre. El volumen de cierres indica actividad, no rentabilidad.')
+     add(guide,'p','Meta de '+next+' = base + aumento neto. Se divide el faltante de liderazgo entre '+(12-elapsed)+' meses y se redondea hacia arriba. El resto de los barrios sigue visible en Todos los barrios. El puntaje orienta la gestión y no cambia el presupuesto.')
+     if(!loading&&!demand?.rows)add(out,'p','Demanda sin validar. Consulte Todos los barrios para revisar el inventario.','warn')
+   }else add(out,'b','Base '+sum('base')+' · Objetivo anual '+sum('target')+' · Aumento neto anual +'+sum('gap'))
+   if(mode!==0&&demand?.rows){
      const missing=rows.filter(v=>!v.requests).reduce((a,v)=>a+v.gap,0)
      add(out,'p','De las '+sum('gap')+' fichas adicionales, '+(sum('gap')-missing)+' corresponden a barrios con búsquedas y '+missing+' requieren validar demanda. Una búsqueda por sí sola no justifica la cuota.')
    }
@@ -156,24 +197,21 @@ function territorio14({firms,aliases,unresolved,norm,openArea}){
      return capture14({rows,groups,op,year,rates,demand,validDeals,base:initial,elapsed,money,settings:settings14[op],unplaced:report.unplaced,add,out,mode,norm,aliases})
    }
    if(!combined||mode===1)add(out,'p',[
-    'Hasta 30 referencias externas +'+rates.small+' %, de 31 a 100 +'+rates.medium+' %, más de 100 +'+rates.large+' %. La meta cubre todas las firmas observadas. ★ Cinco barrios en seguimiento.',
+    'Hasta 30 referencias externas +'+rates.small+' %, de 31 a 100 +'+rates.medium+' %, más de 100 +'+rates.large+' %. La meta cubre todas las firmas observadas.',
     'Cada celda muestra fichas y participación. Verde identifica a SuCasa y dorado al líder externo, incluidos los empates. Desplace la tabla hacia la derecha.',
     'Inventario objetivo al cierre de cada mes de '+year+'. No sume los meses. La última columna estima cierres propios anuales con la tasa de '+rates.close+' %.',
-    'Búsquedas y cierres de '+prior+' hasta mes '+(demand?.to||'pendiente')+' · '+(validDeals?'Cierres conciliados':'Cierres parciales o pendientes')+' · Cotizables '+(stock?.day||'pendientes')+' · '+(base.matched?'Referidos verificados de 5.3.1':'5.3.1 sin vínculos territoriales confirmados')+'. Simule el aporte por barrio en COP.'
+    'Búsquedas y cierres de '+(elapsed?year:prior)+' hasta mes '+(demand?.to||'pendiente')+' · '+(validDeals?'Cierres conciliados':'Cierres parciales o pendientes')+' · Cotizables '+(stock?.day||'pendientes')+' · '+(initial?.matched?'Referidos verificados de 5.3.1':'5.3.1 sin vínculos territoriales confirmados')+'. Simule el aporte por barrio en COP.'
    ][mode])
    const table=add(add(out,'div','','grid14'),'table'),head=table.createTHead().insertRow(),body=table.createTBody()
-   const labels=[['Líder externo','Líder / total','SuCasa base','Cuota SKC','Meta dic.','Cuota meta','Faltan'],['SuCasa',...firms],['Base',...'Ene Feb Mar Abr May Jun Jul Ago Sep Oct Nov Dic'.split(' '),'Cierres año'],['Búsquedas','Cotizables hoy','Brecha del plan','Referidos','Cierres propios','Meta cierres','Margen proyectado','Gestión sugerida']][mode]
+   const labels=[['Líder externo','Líder / total','SuCasa base','Cuota SKC','Meta '+next,'Cuota meta','Aumento neto','Prioridad / 100'],['SuCasa',...firms],['Base',...'Ene Feb Mar Abr May Jun Jul Ago Sep Oct Nov Dic'.split(' '),'Cierres año'],['Búsquedas','Cotizables hoy','Brecha del plan','Referidos','Cierres propios','Meta cierres','Margen proyectado','Gestión sugerida']][mode]
    if(combined&&mode===0)labels.splice(4)
-   if(elapsed&&mode===0&&!combined){
-     labels[2]='SuCasa al cierre'
-     labels.splice(4,0,'Plan al mes','Dic. inicial')
-     labels[6]='Dic. revisado'
-   }
+   if(elapsed&&mode===0&&!combined)labels[2]='SuCasa al cierre'
+   if(mode===2&&elapsed)labels.push('Plan al mes','Dic. inicial')
    for(const title of ['Barrio',...labels])add(head,'th',title)
    for(const v of rows){
      const row=body.insertRow(),n=v.base+v.external
      const cell=(s,c)=>add(row,'td',s,c)
-     const district=cell((five.includes(v.k)?'★ ':'')+v.z)
+     const district=cell((v.rank<=5?'★ '+v.rank+' · ':'')+v.z)
      if(n&&mode<=1){
        const go=add(district,'button','Ver fichas · 4.2','go42')
        go.type='button'
@@ -184,16 +222,25 @@ function territorio14({firms,aliases,unresolved,norm,openArea}){
        cell(v.lead?firms.filter((_,i)=>v.counts[i]===v.lead).join(' / '):'Sin observar')
        cell((v.lead||'—')+' / '+(n||'—'));cell(v.base,'skc14');cell(v.lead?share(v.base,n):'—')
        if(combined)continue
-       if(elapsed){
-         const ref=original&&projection14(v.start,v.startCounts,rates)
-         cell(ref?.months[elapsed-1]??'—');cell(ref?.target??'—')
-       }
-       cell(v.target);cell(v.lead?share(v.target,v.external+v.target):'—');cell(v.lead?v.gap:'Validar',v.gap?'lead14':'')
+       const goal=v.months[elapsed],increase=goal-v.base
+       cell(v.lead?goal:'—');cell(v.lead?share(goal,v.external+goal):'—');cell(v.lead?increase:'Validar',increase?'lead14':'')
+       const score=cell('')
+       if(v.rank){
+         const info=add(score,'details')
+         add(info,'summary',v.score.toFixed(1).replace('.',',')+' · Ver cálculo')
+         add(info,'p',v.requests+' búsquedas · '+(use?v.deals+' cierres':'cierres sin puntuar'))
+         add(info,'p',v.formula)
+         add(info,'p','Meta del mes = '+v.base+' + redondeo superior de '+v.gap+' / '+(12-elapsed))
+       }else score.textContent=loading?'Consultando…':!v.lead?'Validar líder':!v.gap?'Cubierto':!demand?.rows?'Sin base':'Sin búsquedas'
      }else if(mode===1){
        cell(v.base+(v.lead?' · '+share(v.base,n):''),'skc14')
        v.counts.forEach(x=>cell(x?x+' · '+share(x,n):'—',x&&x===v.lead?'lead14':''))
      }else if(mode===2){
        cell(v.base);v.months.forEach(x=>cell(x??'—'));cell(v.goal,'skc14')
+       if(elapsed){
+         const ref=original&&projection14(v.start,v.startCounts,rates)
+         cell(ref?.months[elapsed-1]??'—');cell(ref?.target??'—')
+       }
      }else{
        cell(demand?.rows?v.requests:'S/D');cell(stock?.stock?v.ready:'S/D');cell(v.lead?v.gap:'Validar')
        cell(v.refs||'S/D');cell(closed?.rows&&(validDeals||v.deals)?v.deals:'S/D');cell(v.goal)
@@ -214,13 +261,16 @@ function territorio14({firms,aliases,unresolved,norm,openArea}){
        add(box,'small','(Ingreso − costo) × meta de cierres − inversión anual');update()
      }
    }
-   if(!rows.length)add(out,'p','Sin barrios para esta selección.')
+   if(!rows.length)add(out,'p',filter==='five'?'Sin prioridades verificables. Seleccione Todos los barrios para revisar la oferta.':'Sin barrios para esta selección.')
  }
  root.addEventListener('show14',()=>{if(!token)load()})
  if(!root.hidden&&!token)load()
  q('[data-eval14]').onchange=load
  q('[data-update]').onclick=()=>{cache.clear();load()}
- q('input').oninput=q('select').onchange=q('[data-sort14]').onchange=render
+ zone14.onchange=()=>{q('input').value='';filter14.value='';render()}
+ q('input').oninput=()=>{zone14.value='';filter14.value='';render()}
+ filter14.onchange=()=>{zone14.value='';q('input').value='';render()}
+ q('[data-sort14]').onchange=()=>{if(filter14.value==='five')filter14.value='';render()}
  root.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>{if(op!==b.dataset.op){op=b.dataset.op;load()}})
  root.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=+b.dataset.mode;render()})
  buttons()
