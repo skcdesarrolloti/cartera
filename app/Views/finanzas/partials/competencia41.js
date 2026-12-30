@@ -1179,6 +1179,7 @@
  const areasMode42=()=>tab===2&&opportunity42
  el('strategy42').onclick=()=>{map41=true;opportunity42=true;resetCache42();render()}
  el('decision42').onchange=render
+ el('lens42').onchange=render
  function resetCache42(){
    for(const [k,v] of cache47)if(v&&!v.rows&&!v.stock)cache47.delete(k)
  }
@@ -1213,6 +1214,10 @@
      const key=district47(z),ids=links.get(key)
      return official.get(key)||(ids?.size===1?official.get([...ids][0]):aliases.get(z)||z)
    }
+   const signal=el('lens42').value==='signal'
+   el('legendSignal42').hidden=!signal
+   el('legendAction42').hidden=signal
+   el('topLabel41').textContent=signal?'Búsquedas del segmento':'Sin opción propia'
    const groups=new Map(),areas=new Map(),kinds=new Map()
    const sum=(a,f)=>a.reduce((n,r)=>n+f(r),0)
    let excluded=0
@@ -1259,18 +1264,19 @@
      }
      const action=!verified?'Validar':!gap?'Atender':recover?'Recuperar':rival?'Competir':!n?'Explorar':'Ajustar perfil'
      if(el('decision42').value&&el('decision42').value!==action)continue
-     list.push({...v,action,total,verified,gap,rival,recover,ready,renew,n,leaders,lead,delta:n&&past.has(id)?(n-past.get(id)).toLocaleString('es-CO',{signDisplay:'exceptZero'}):'—'})
+     const presence=!n?'Sin observar':!ready?'Solo externas':n>=5&&lead/n>=.5?'Líder ≥ 50 %':'Compartida'
+     list.push({...v,presence,signal,action,total,verified,gap,rival,recover,ready,renew,n,leaders,lead,delta:n&&past.has(id)?(n-past.get(id)).toLocaleString('es-CO',{signDisplay:'exceptZero'}):'—'})
    }
-   list.sort((a,b)=>b.gap-a.gap||b.total-a.total||b.n-a.n)
+   list.sort((a,b)=>(signal?0:b.gap-a.gap)||b.total-a.total||b.n-a.n)
    el('summary41').textContent=line()+' · Demanda '+demand.from+'–'+demand.to+' de '+demand.year+' · SuCasa '+date(stock.day)+' · Competencia '+date(current.date)+' · '+list.length+' segmentos · '+excluded+' búsquedas del período sin barrio o tipo utilizable.'
-   el('hint41').textContent='Primero las búsquedas con barrio, tipo y presupuesto directos sin ficha cotizable compatible. Una búsqueda con alternativas puede aparecer en varias filas. No sume filas. En Ver inmuebles se muestra todo el segmento. Confirme el caso concreto en 4.7 antes de actuar.'
+   el('hint41').textContent=(signal?'Primero los segmentos más consultados. ':'Primero las búsquedas con barrio, tipo y presupuesto directos sin ficha cotizable compatible. ')+'Una búsqueda con alternativas puede aparecer en varias filas. No sume filas. En Ver inmuebles se muestra todo el segmento. Confirme el caso concreto en 4.7 antes de actuar.'
    table.replaceChildren()
    row(table.createTHead(),['Barrio y tipo','Búsquedas','Datos directos','Sin opción SKC','SKC cotizables','Por renovar','Externas','Líder externo','Peso SKC','Cambio externo mensual','Gestión'])
    const body=table.createTBody()
    for(const v of list){
-     const badge=text(v.action,v.recover?v.recover+' por revisar':v.rival?v.rival+' con alternativa externa':'')
+     const badge=text(v.action,!v.verified?'Confirmar barrio, tipo y tope':v.recover?v.recover+' por revisar':v.rival?v.rival+' con alternativa externa':'')
      badge.className='light41 '+({Competir:'l1',Explorar:'l4',Recuperar:'l2',Atender:'l3'}[v.action]||'l0')
-     row(body,[text(v.z,v.t),v.total,v.verified,v.verified?v.gap:'—',v.ready,v.renew,v.n||'S/O',v.n?text(v.leaders,pct(100*v.lead/v.n)+' · '+v.lead+' de '+v.n+(v.n<5?' · Base pequeña':'')):'—',v.n?pct(100*v.ready/(v.ready+v.n)):'—',v.delta,badge])
+     row(body,[text(v.z,v.t),v.total,v.verified,v.verified?v.gap:'—',v.ready,v.renew,text(v.n||'S/O',v.presence),v.n?text(v.leaders,pct(100*v.lead/v.n)+' · '+v.lead+' de '+v.n+(v.n<5?' · Base pequeña':'')):'—',v.n?pct(100*v.ready/(v.ready+v.n)):'—',v.delta,badge])
      const items=v.own.map(r=>[...r.slice(0,8),{...r[8],origin47:'SuCasa · '+({ready:'Cotizable',renew:'Renovar',check:'Verificar'})[r[0]]}])
      if(items.length+v.n)inventory41(body.rows[body.rows.length-1],[...items,...v.ext],v.z+' · '+v.t)
    }
@@ -1379,10 +1385,10 @@
      const lead=ranked.filter(x=>x[1].length===n).map(x=>firms[x[0]]).join(' / ')
      let msg=name+' · '+(n?lead+' · '+n+' de '+list.length+' · '+pct(share)+(list.length<5?' · Base pequeña':''):'Sin observar · '+list.length+' en la muestra')
      const plan=decisions.get(norm(name))
-     if(plans)msg=plan?name+' · '+plan.t+' · '+plan.action+' · '+plan.total+' búsquedas · '+plan.ready+' cotizables · '+plan.n+' externas':name+' · Sin segmento en esta selección'
-     if((plans?plan:n)&&!stats.some(v=>v.name===name))stats.push({name,n:plan?plan.gap:n,msg})
+     if(plans)msg=plan?name+' · '+plan.t+' · '+(plan.signal?plan.presence+' · ':'')+plan.action+' · '+amount47(plan.total,'búsqueda','búsquedas')+' · '+amount47(plan.ready,'cotizable','cotizables')+' · '+amount47(plan.n,'externa','externas'):name+' · Sin segmento en esta selección'
+     if((plans?plan:n)&&!stats.some(v=>v.name===name))stats.push({name,n:plan?(plan.signal?plan.total:plan.gap):n,msg})
      const d='M'+pts.map(([x,y])=>Math.round(x*scale)+','+Math.round(-y*scale)).join('L')+'Z'
-     const fill=plans?({Competir:'#a03231',Explorar:'#e7812e',Recuperar:'#d7b324',Atender:'#00786a','Ajustar perfil':'#7460ad'}[plan?.action]||'#dbe4e9'):!n?'#dbe4e9':share<10?'#ccefe6':share<25?'#65cdc0':share<50?'#147b85':'#10385b'
+     const fill=plan?.signal?({'Sin observar':'#e7812e','Solo externas':'#a03231','Líder ≥ 50 %':'#7460ad',Compartida:'#00786a'}[plan.presence]):plans?({Competir:'#a03231',Explorar:'#e7812e',Recuperar:'#d7b324',Atender:'#00786a','Ajustar perfil':'#7460ad'}[plan?.action]||'#dbe4e9'):!n?'#dbe4e9':share<10?'#ccefe6':share<25?'#65cdc0':share<50?'#147b85':'#10385b'
      const path=svg('path',{d,fill,stroke:'white','stroke-width':.65,'vector-effect':'non-scaling-stroke'},chart)
      svg('title',{},path).textContent=msg
      if(plans?plan&&plan.n<5:n&&list.length<5)svg('path',{d,fill:'url(#small41)','pointer-events':'none'},chart)
@@ -1400,7 +1406,7 @@
        path.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();path.onclick()}}
      }
    }
-   caption.textContent=stats.length?(plans?'Prioridad por brecha · ':'Mayor volumen observado · ')+stats.sort((a,b)=>b.n-a.n)[0].msg:'Sin coincidencias ubicables para estos filtros.'
+   caption.textContent=stats.length?(plans?el('lens42').value==='signal'?'Mayor demanda observada · ':'Prioridad por brecha · ':'Mayor volumen observado · ')+stats.sort((a,b)=>b.n-a.n)[0].msg:'Sin coincidencias ubicables para estos filtros.'
    if(plans){
      const without=plans.filter(v=>!names.has(norm(v.z)))
      el('coverage41').textContent=stats.length+' barrios en mapa · '+without.length+' segmentos sin polígono en la tabla · '+(geometry41?.source||'Cartografía pendiente')
@@ -1658,7 +1664,7 @@
    if(el('rows47').value===el('cols47').value)el(field===el('rows47')?'cols47':'rows47').value=field.value==='zone'?'type':'zone'
    render()
  }
- el('clear41').onclick=()=>{el('decision42').value='';reset47();area44.value='';el('queue47').value=tab===15?'all':'week';el('margin47').value='5';zone.value=type.value=firm.value='';autoPriority47=tab===12;priority.value='first';gaps.setAttribute('aria-pressed','false');render()}
+ el('clear41').onclick=()=>{el('decision42').value='';el('lens42').value='signal';reset47();area44.value='';el('queue47').value=tab===15?'all':'week';el('margin47').value='5';zone.value=type.value=firm.value='';autoPriority47=tab===12;priority.value='first';gaps.setAttribute('aria-pressed','false');render()}
  options(firm,firms.map((name,i)=>[i,name]).sort((a,b)=>a[1].localeCompare(b[1],'es')),'Todas')
  const open41=async()=>{
    if(location.hash!=='#competition-scope')return
