@@ -29,7 +29,7 @@
 <?php endforeach ?></select></label>
 <button type="button" class="btn" data-update>Actualizar</button></nav>
 <nav><button type="button" class="btn" data-mode="0">Liderazgo</button><button type="button" class="btn" data-mode="1">Barrios × inmobiliarias</button><button type="button" class="btn" data-mode="2">Enero a diciembre</button><button type="button" class="btn" data-mode="3">Demanda y rentabilidad</button></nav>
-<nav><button type="button" class="btn" data-mode="4">Inversión y reposición</button><button type="button" class="btn" data-mode="5">Captaciones mensuales</button><button type="button" class="btn" data-mode="6">Campañas de referidos</button></nav>
+<nav><button type="button" class="btn" data-mode="4">Inversión y reposición</button><button type="button" class="btn" data-mode="5">Captaciones mensuales</button><button type="button" class="btn" data-mode="6">Campañas de referidos</button><button type="button" class="btn" data-mode="7">Recuperar antes de captar</button></nav>
 <div hidden data-options>
 <p>Mercadeo sigue la cobertura territorial de todas las captaciones. La cuota de los consultores se conserva en el control mensual. Distribuya por origen únicamente dentro de la meta del barrio.</p>
 <label>Escenario <select data-scenario><option>Todo el liderazgo</option><option>Expansión con búsquedas y cierres propios confirmados</option><option>Solo reposición</option><option>Expansión prioritaria · 3 o más cierres y búsquedas suficientes</option></select></label>

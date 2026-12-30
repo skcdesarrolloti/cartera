@@ -11,13 +11,14 @@ function allocate14(plans,rate){
    p.ref.push(Math.round(units*rate/100)-prior)
  }
 }
-function capture14({rows,groups,op,year,rates,demand,validDeals,base,elapsed=0,money,settings,unplaced,add,out,mode,norm,aliases}){
+function capture14({candidates:withdrawals,next,rows,groups,op,year,rates,demand,validDeals,base,elapsed=0,money,settings,unplaced,add,out,mode,norm,aliases}){
  const [scenario,rate,channel]=settings
  if(elapsed===12){add(out,'p','Vigencia cerrada. Revise el siguiente plan.');return}
  const sum=a=>a.reduce((a,b)=>a+b,0)
  const verified=v=>!!(validDeals&&demand?.rows&&v.requests&&v.deals)
  const plan=new Map([...groups.values()].sort((a,b)=>a.k.localeCompare(b.k,'es')).map(v=>[v.k,scenario14({...v,...projection14(v.base,v.counts,rates)},scenario,verified(v),elapsed)]))
  allocate14([...plan.values()],rate)
+ if(mode===7)return recoveryBoard14({candidates:withdrawals,next,rows,plan,elapsed,add,out,op,year,demand,norm,aliases})
  const club=new Map()
  for(const [z,n] of base.club||[]){const k=norm(aliases.get(z)||z);club.set(k,(club.get(k)||0)+n)}
  const map=f=>sum(rows.map(v=>f(v,plan.get(v.k))))
@@ -71,4 +72,65 @@ function capture14({rows,groups,op,year,rates,demand,validDeals,base,elapsed=0,m
    const tr=table.createTHead().insertRow()
    for(const n of ['Total filtrado',...totals.map((x,i)=>i<elapsed?'—':x),sum(totals)])add(tr,'td',n,'skc14')
  }
+}
+
+function recoveryMatches14(candidates,profiles,key,norm){
+ const seen=new Set(),byZone=new Map()
+ for(const [zone,list] of Object.entries(candidates.list||{})){
+   const k=key(zone)
+   if(!byZone.has(k))byZone.set(k,[])
+   for(const [code,type,modal,date,price,tasks] of list){
+     const id=String(code),known=/^\d+$/.test(id)
+     if(known&&seen.has(id))continue
+     if(known)seen.add(id)
+     const same=profiles.filter(p=>p.zones.some(z=>key(z)===k)&&p.types?.some(t=>norm(t)===norm(type)))
+     const hits=same.filter(p=>price>0&&p.high>0&&price>=(p.low||0)&&(p.high==null||price<=p.high)).reduce((a,p)=>a+p.count,0)
+     const related=same.reduce((a,p)=>a+p.count,0)
+     const reason=!known?'Verificar código':!same.length?'Validar demanda por tipo':!price?'Validar valor':!hits?'Revisar presupuesto':'Revisar permiso y disponibilidad'
+     byZone.get(k).push({code,type,modal,date,price,tasks,hits,related,reason,match:known&&hits>0})
+   }
+ }
+ for(const list of byZone.values())list.sort((a,b)=>Number(b.match)-Number(a.match)||b.hits-a.hits||b.related-a.related||b.date.localeCompare(a.date))
+ return byZone
+}
+function recoveryBoard14({candidates,next,rows,plan,elapsed,add,out,op,year,demand,norm,aliases}){
+ const index=recoveryMatches14(candidates,demand.rows,z=>norm(aliases.get(z)||z),norm)
+ const items=rows.map(v=>{
+   const p=plan.get(v.k),need=p.monthly[elapsed],list=index.get(v.k)||[],matched=list.filter(x=>x.match).length
+   return {v,need,list,matched,left:Math.max(0,need-matched),quota:p.ref[elapsed]}
+ })
+ const sum=k=>items.reduce((a,r)=>a+r[k],0)
+ add(out,'h3',next+' · '+(op==='venta'?'Ventas':'Arriendos')+' · Recuperar antes de captar')
+ add(out,'b','Necesidad con reposición '+sum('need')+' · Fichas compatibles para validar '+sum('matched')+' · Faltante si se recuperan '+sum('left'))
+ add(out,'p','Solo desistimientos del año del corte de 1.4.4 sin regreso, veto, ocupación ni cierre conocidos. Se compara código identificado, barrio, tipo y valor de ficha con presupuestos de búsquedas registradas hasta el mes '+(demand.to||'sin confirmar')+'. Verifique vigencia, área, estrato y autorización. Algunos datos se reconstruyen de la gestión histórica. Sin tope de presupuesto se requiere validación. Una búsqueda puede coincidir con varias fichas.')
+ add(out,'p','El faltante descuenta como máximo la necesidad de cada barrio en una simulación. La meta sigue vigente hasta confirmar la recaptación en Comercial. Los referidos forman parte del mismo objetivo. Cambie a Todos los barrios para ampliar el análisis.')
+ if(!items.length){add(out,'p','Sin barrios para este filtro.');return}
+ const table=add(add(out,'div','','grid14'),'table'),head=table.createTHead().insertRow(),body=table.createTBody()
+ for(const h of ['Barrio','Aumento','Reposición','Necesidad','Por revisar','Compatibles','Faltante simulado','Referidos · 5.3.1'])add(head,'th',h)
+ const detail=add(out,'section')
+ function show({v,list}){
+   detail.replaceChildren()
+   add(detail,'h4',v.z+' · Validación interna de '+list.length+' fichas')
+   add(detail,'p','El auxiliar valida ficha y condiciones. Mercadeo comprueba el permiso antes de contactar al propietario. Registre el regreso una sola vez por ciclo y línea. Una ficha mixta requiere una sola gestión con su propietario.')
+   const grid=add(add(detail,'div','','grid14'),'table'),tr=grid.createTHead().insertRow(),b=grid.createTBody()
+   for(const t of ['Código','Tipo','Modalidad','Retiro',op==='venta'?'Precio COP':'Canon COP','Barrio y tipo','También en presupuesto','Siguiente paso'])add(tr,'th',t)
+   for(const x of list){
+     const row=b.insertRow()
+     for(const value of [x.code,x.type,x.modal,x.date,x.price?.toLocaleString('es-CO')||'—',x.related,x.hits,x.reason])add(row,'td',value)
+   }
+ }
+ for(const item of items){
+   const {v,need,list,matched,left,quota}=item,row=body.insertRow(),cell=t=>add(row,'td',t)
+   cell(v.z);cell(need-(v.exits?.[elapsed]||0));cell(v.exits?.[elapsed]||0);cell(need)
+   if(list.length){
+     const btn=add(cell(''),'button','Ver '+list.length+' fichas','go42')
+     btn.type='button';btn.onclick=()=>{show(item);detail.scrollIntoView({block:'center'})}
+   }else cell(0)
+   cell(matched);cell(left)
+   const n=Math.min(quota,left)
+   if(!n||!v.requests){cell(!need?'Sin necesidad':!left?'Validar regresos':!v.requests?'Validar demanda':'Gestión directa');continue}
+   add(cell(''),'a','Preparar '+n).href='?'+new URLSearchParams({view:'markets',focus:'relaciones',rel:9,line:op,year,month:0,zone14:v.z,quota14:n,total14:need,recover14:year+'-'+String(elapsed+1).padStart(2,'0')})+'#relacionamiento'
+ }
+ const first=items.find(r=>r.need&&r.matched)||items.find(r=>r.list.length)
+ if(first)show(first)
 }

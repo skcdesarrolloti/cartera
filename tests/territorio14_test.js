@@ -47,3 +47,14 @@ assert.equal(districts[0].rank,undefined)
 assert.equal(project(46,[49,48,39],cfg).months[0],47)
 assert.equal(project(46,[49,48,39],cfg,11).months[11],57)
 console.log('OK prioridad por actividad, meta siguiente y diciembre')
+
+const recovery=Function(require('node:fs').readFileSync(__dirname+'/../app/Views/finanzas/partials/captaciones14.js','utf8')+';return recoveryMatches14')()
+const norm14=s=>s.toLowerCase()
+const old14=[123,'Casa','mixta','2026-10-01',100,0]
+const offers14=recovery({list:{Manga:[old14,old14,[124,'Casa','venta','2026-01-01',101,1],['Sin código','Casa','venta','2026-01-01',100,1]]}},
+ [{zones:['Manga'],types:['casa'],high:100,count:2},{zones:['Manga'],types:['Casa'],high:null,count:1},{zones:['Otro'],types:['Casa'],high:101,count:2}],norm14,norm14).get('manga')
+assert.equal(offers14.length,3)
+assert.equal(offers14.filter(x=>x.match).length,1)
+assert.equal(offers14[0].hits,2)
+assert.equal(offers14[0].related,3)
+console.log('OK recuperación por barrio, tipo, presupuesto, código y duplicados')

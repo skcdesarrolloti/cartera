@@ -8,6 +8,9 @@
 </div>
 <p><b>Qué hacer.</b> Identifique abajo los barrios donde cayó la oferta disponible. Revise los motivos y las fichas con demanda en 3.2.3 antes de contactar al propietario. Un retiro por cierre puede ser un buen resultado. Para reconocer una recaptación en 1.4.5, confirme autorización y disponibilidad para cotizar.</p>
 <button class="btn" type="button">Actualizar historial de retiros</button>
+<?php if(!empty($mayUpdate)&&empty($personalLine)): ?>
+<p>Plan mensual de 1.4.3 · Usa la evaluación del plan territorial y sus cinco prioridades por línea. <a href="#plan14" data-recover="arriendo">Recuperar antes de captar · Arriendos</a> · <a href="#plan14" data-recover="venta">Ventas</a></p>
+<?php endif ?>
 <p role="status"></p>
 <div class="scroll"></div>
 <script>

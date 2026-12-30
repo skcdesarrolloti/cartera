@@ -124,12 +124,18 @@ if(profile.get('zone14')&&/^[1-9]\d{0,5}$/.test(profile.get('quota14'))){
    planner.prepend(campaign)
    campaign.querySelector('label').hidden=true
    campaign.querySelector('button').hidden=true
-   const checkZone=()=>campaign.hidden=planner.querySelector('select').value!==zone
+   const cleanZone=z=>z.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase()
+   const checkZone=()=>campaign.hidden=cleanZone(planner.querySelector('select').value)!==cleanZone(zone)
    planner.querySelector('select').addEventListener('change',checkZone)
    checkZone()
  }
  const quota=Number(profile.get('quota14')),total=Number(profile.get('total14'))
  campaign.querySelector('b').textContent='Plan 1.4 · '+topic+' · '+zone+' · '+(Number.isSafeInteger(total)&&total>=quota?quota+' de '+total:quota)+' captaciones anuales por referidos · Borrador'
+ const period=profile.get('recover14')
+ if(/^\d{4}-(0[1-9]|1[012])$/.test(period)&&Number.isSafeInteger(total)&&total>=quota){
+   campaign.querySelector('b').textContent='1.4.3 · '+period+' · '+topic+' · '+zone+' · Borrador para '+quota+' de '+total+' captaciones mensuales por cubrir'
+   campaign.querySelector('p').textContent='Antes de difundir, descuente las recuperaciones ya cotizables del objetivo mensual y revise las campañas abiertas. Valide aliados, vínculo territorial y permisos en Comercial. Las fichas retiradas no son destinatarios de esta campaña.'
+ }
  campaign.querySelector('button').onclick=()=>{
    const influence=campaign.querySelector('input').value.trim()||zone
    for(const field of Object.values(fields))field.selectedIndex=0

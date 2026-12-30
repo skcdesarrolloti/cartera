@@ -112,7 +112,7 @@ function territorio14({firms,aliases,unresolved,norm,openArea}){
      Object.assign(report,{loading:false,demand,stock,closed,at})
      render()
    }catch(e){if(t===token){status.textContent=e.message+' Pulse Actualizar para reintentar.';report=null;out.replaceChildren()}}
-   finally{if(t===token)q('progress').hidden=!!(!report||!report.pending)}
+   finally{if(t===token)q('progress').hidden=!!(!report||!report.pending&&!report.checking)}
  }
  const settings14={arriendo:[0,50,0],venta:[0,50,0]}
  const controls=[q('[data-scenario]'),q('[data-percent]'),q('[data-channel]')]
@@ -125,6 +125,7 @@ function territorio14({firms,aliases,unresolved,norm,openArea}){
    const data=await read({focus:'review',returns14:1,line:'arriendo'})
    if(snapshot!==report)return
    const exits=data?.withdrawals?.[op]?.replacement
+   snapshot.history=data
    snapshot.pending=false;snapshot.done=true;q('progress').hidden=true
    if(exits&&data.end===snapshot.initial?.end){
      snapshot.unplaced=0
@@ -137,6 +138,14 @@ function territorio14({firms,aliases,unresolved,norm,openArea}){
      }
      snapshot.ok=true
    }
+   render()
+ }
+ async function recover(snapshot){
+   snapshot.checking=true;q('progress').hidden=false
+   const data=snapshot.elapsed?await read({focus:'review',returns14:1,history14:1,year,month:snapshot.elapsed,line:op}):snapshot.history
+   if(snapshot!==report)return
+   snapshot.candidates=data?.end===snapshot.base.end?data?.withdrawals?.[op]:null
+   snapshot.checked=true;snapshot.checking=false;q('progress').hidden=true
    render()
  }
  function render(){
@@ -183,6 +192,14 @@ function territorio14({firms,aliases,unresolved,norm,openArea}){
      add(guide,'p','Meta de '+next+' = base + aumento neto. Se divide el faltante de liderazgo entre '+(12-elapsed)+' meses y se redondea hacia arriba. El resto de los barrios sigue visible en Todos los barrios. El puntaje orienta la gestión y no cambia el presupuesto.')
      if(!loading&&!demand?.rows)add(out,'p','Demanda sin validar. Consulte Todos los barrios para revisar el inventario.','warn')
    }else add(out,'b','Base '+sum('base')+' · Objetivo anual '+sum('target')+' · Aumento neto anual +'+sum('gap'))
+   if(mode===7&&!loading&&report.ok){
+     if(!report.checked){
+       add(out,'p','Cruzando los desistimientos de SuCasa con la meta del mes…')
+       if(!report.checking)recover(report)
+       return
+     }
+     if(!report.candidates||!demand?.rows){add(out,'p','Falta conciliar los retiros o la demanda al corte. Pulse Actualizar.','warn');return}
+   }
    if(mode!==0&&demand?.rows){
      const missing=rows.filter(v=>!v.requests).reduce((a,v)=>a+v.gap,0)
      add(out,'p','De las '+sum('gap')+' fichas adicionales, '+(sum('gap')-missing)+' corresponden a barrios con búsquedas y '+missing+' requieren validar demanda. Una búsqueda por sí sola no justifica la cuota.')
@@ -194,7 +211,7 @@ function territorio14({firms,aliases,unresolved,norm,openArea}){
    if(mode>=4){
      if(loading||report.pending){add(out,'p','Conciliando demanda, retiros y salidas comerciales por inmueble…');return}
      if(!report.ok){add(out,'p','Reposición pendiente. Pulse Actualizar para reintentar.');return}
-     return capture14({rows,groups,op,year,rates,demand,validDeals,base:initial,elapsed,money,settings:settings14[op],unplaced:report.unplaced,add,out,mode,norm,aliases})
+     return capture14({candidates:report.candidates,next,rows,groups,op,year,rates,demand,validDeals,base:initial,elapsed,money,settings:settings14[op],unplaced:report.unplaced,add,out,mode,norm,aliases})
    }
    if(!combined||mode===1)add(out,'p',[
     'Hasta 30 referencias externas +'+rates.small+' %, de 31 a 100 +'+rates.medium+' %, más de 100 +'+rates.large+' %. La meta cubre todas las firmas observadas.',
@@ -263,6 +280,10 @@ function territorio14({firms,aliases,unresolved,norm,openArea}){
    }
    if(!rows.length)add(out,'p',filter==='five'?'Sin prioridades verificables. Seleccione Todos los barrios para revisar la oferta.':'Sin barrios para esta selección.')
  }
+ document.querySelectorAll('[data-recover]').forEach(a=>a.onclick=()=>{
+   op=a.dataset.recover;mode=7;zone14.value='';q('input').value='';filter14.value='five'
+   cache.clear();load()
+ })
  root.addEventListener('show14',()=>{if(!token)load()})
  if(!root.hidden&&!token)load()
  q('[data-eval14]').onchange=load
