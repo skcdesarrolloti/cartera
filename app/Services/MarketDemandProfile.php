@@ -15,7 +15,7 @@ final class MarketDemandProfile
         ];
     }
 
-    public static function load(int $year,int $from,int $to,bool $sales,bool $volumeOnly=false,bool $audit=false,bool $summaryOnly=false,bool $recurring=false,bool $balance47=false,bool $partialReview=false,bool $follow21=false,bool $byDistrict=false,?DemandYearPages $paired=null,bool $throughToday=false):array
+    public static function load(int $year,int $from,int $to,bool $sales,bool $volumeOnly=false,bool $audit=false,bool $summaryOnly=false,bool $recurring=false,bool $balance47=false,bool $partialReview=false,bool $follow21=false,bool $byDistrict=false,?DemandYearPages $paired=null,bool $throughToday=false,bool $searchOnly=false):array
     {
         $topic=$sales?'Venta':'Arriendo';
         $filter=['year'=>$year,'month_from'=>$from,'month_to'=>$to,'tema'=>$topic];
@@ -26,7 +26,7 @@ final class MarketDemandProfile
         $queries=['summary'=>['route'=>'reportes/tickets']+$filter,'detail'=>$detail,
             'stock'=>['route'=>'reportes/oferta/cobertura','desde'=>$start,'fecha_corte'=>$end,'incluir_inmuebles'=>1]];
         if($summaryOnly)unset($queries['summary']);
-        elseif($volumeOnly)$queries=['detail'=>$detail];
+        elseif($volumeOnly||$searchOnly)$queries=['detail'=>$detail];
         else $queries['zones24']=['route'=>'barrios/listar','detalle'=>1];
         if($balance47&&!$sales)$queries['calls42']=['route'=>'llamadas/estadisticas','motivo'=>'Arriendo','ligero'=>1,'include_advanced'=>0,'year'=>$year,'month_from'=>$from,'month_to'=>$to];
         $index=null;

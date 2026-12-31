@@ -591,8 +591,7 @@ final class AdvisorReviewController
             if(session_status()===PHP_SESSION_ACTIVE)session_write_close();
             try{
                 $payload=$part==='deals'?\App\Services\Expansion243::deals($end,$line):
-                    \App\Services\Expansion243::demand($part==='prior'?sprintf('%04d-%02d',$year-1,$m):$end,$sales);
-                if($part==='prior')unset($payload['units']);
+                    \App\Services\Expansion243::demand($part==='prior'?sprintf('%04d-%02d',$year-1,$m):$end,$sales,$part==='prior');
                 echo json_encode($payload,JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE);
             }catch(\Throwable $e){error_log('Expansión 243 '.$part.' '.get_class($e));http_response_code(503);echo '{}';}
             return;

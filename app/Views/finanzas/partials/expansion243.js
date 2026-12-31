@@ -223,7 +223,10 @@ async function refresh243(){
    requests.push(fetch(location.pathname+'?view=markets&competition41=1',{signal:AbortSignal.timeout(30000)}).then(res=>res.json()))
    const [now,prior,deals,cuts]=await Promise.all(requests.map(p=>p.catch(()=>null).finally(()=>progress.value++)))
    if(!now?.date||now.date.slice(0,7)!==month)throw Error()
-   if(prior?.date)previous=segments243(prior.zones,prior.signals,[],prior.date.slice(0,7),1,3,norm,3).all
+   if(prior?.date){
+     const baseline=segments243(prior.zones,prior.signals,[],prior.date.slice(0,7),1,3,norm,3).all
+     if(baseline.size)previous=baseline
+   }
    if(Array.isArray(deals?.rows)){
      confirmed=true;missing=deals.pending
      for(const d of deals.rows){

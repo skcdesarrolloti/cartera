@@ -18,15 +18,25 @@ final class Expansion243
         return $ranges;
     }
 
-    public static function demand(string $end,bool $sales):array
+    public static function demand(string $end,bool $sales,bool $prior=false):array
     {
         $signals=$zones=[];
         foreach(self::ranges($end,3) as $year=>[$from,$to]){
-            $p=MarketDemandProfile::load($year,$from,$to,$sales,throughToday:true)['potential']??null;
+            $data=MarketDemandProfile::load($year,$from,$to,$sales,throughToday:true,searchOnly:$prior);
+            if($prior){
+                // La oferta de hace un año no es un requisito para comparar búsquedas.
+                $search=$data['search']??null;
+                if(!$search)throw new \RuntimeException();
+                $directory=[];
+                foreach($search['districts'] as $d)$directory[DistrictCoverage::key($d['name'])]=['name'=>$d['name']];
+                $p=MarketPotential::join(['zones'=>$directory],$search);
+                $p['date']=sprintf('%04d-%02d',$year,$to);
+            }else $p=$data['potential']??null;
             if(!$p||substr($p['date'],0,7)!==sprintf('%04d-%02d',$year,$to))throw new \RuntimeException();
             foreach($p['zones'] as $z)$zones[$z['key']]=['key'=>$z['key'],'name'=>$z['name']];
             foreach($p['signals'] as $s)$signals[]=array_intersect_key($s,array_flip(['zones','single','n','source','month','type']));
         }
+        if($prior)return ['zones'=>array_values($zones),'signals'=>$signals,'date'=>$end];
         return ['zones'=>array_values($zones),'signals'=>$signals,'date'=>$p['date'],'partial'=>$p['partial'],
             'units'=>array_map(static fn($u)=>array_intersect_key($u,array_flip(['zone','type','available'])),$p['units'])];
     }
