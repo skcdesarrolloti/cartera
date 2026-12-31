@@ -226,7 +226,8 @@ final class AdvisorReviewController
                     }
                     $current=\App\Services\SupervisionGoals17::measure($list,$repo->read($month,$line),$month,$line,$goals,$now);
                     $months[]=$current;
-                    echo json_encode(['month'=>\App\Services\SupervisionGoals17::combine([$current],$goals),
+                    echo json_encode(['impact'=>[\App\Services\SupervisionGoals17::impact([$current]),\App\Services\SupervisionGoals17::impact($months)],
+                        'month'=>\App\Services\SupervisionGoals17::combine([$current],$goals),
                         'year'=>\App\Services\SupervisionGoals17::combine($months,$goals),
                         'complete'=>count(array_filter($months,fn($v)=>$v['complete'])),
                         'coverage'=>array_column(array_filter($months,fn($v)=>!$v['complete']),'period'),
@@ -243,8 +244,15 @@ final class AdvisorReviewController
                     if(!$case)throw new \InvalidArgumentException('Caso no disponible en este período.');
                     $repo->append($month,$line,$case,$fields,$actor,(string)($auth['nombre']??''),$now);
                 }
+                $history=$repo->read($month,$line);
+                foreach($list['rows'] as $key=>$row){
+                    $outcome=\App\Services\SupervisionGoals17::outcome($row,$history[$key]??[],$now->getTimestamp());
+                    $outcome['deals']=array_keys($outcome['deals']);
+                    $list['rows'][$key]['outcome']=$outcome;
+                    unset($list['rows'][$key]['deals']);
+                }
                 $list['rows']=array_values($list['rows']);
-                echo json_encode($list+['history'=>$repo->read($month,$line),'csrf'=>$token,'today'=>$now->format('Y-m-d')],JSON_THROW_ON_ERROR);
+                echo json_encode($list+['limit'=>$goals['hoursAudit'],'history'=>$history,'csrf'=>$token,'today'=>$now->format('Y-m-d')],JSON_THROW_ON_ERROR);
             }catch(\InvalidArgumentException|\DomainException $e){http_response_code(422);echo json_encode(['error'=>$e->getMessage()]);}
             catch(\Throwable){http_response_code($post?409:503);}
             return;

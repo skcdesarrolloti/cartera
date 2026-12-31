@@ -25,12 +25,59 @@ final class SupervisionGoals17
         return array_slice($rank,0,(int)ceil(count($rank)*$goal/100),true);
     }
 
+    public static function outcome(array $case,array $history,int $cut):array
+    {
+        $tz=new \DateTimeZone('America/Bogota');
+        $stamp=static function($s)use($tz){
+            if(!is_string($s)||!preg_match('/^20\d\d-\d\d-\d\d[ T]\d\d:\d\d/',$s))return null;
+            try{$d=new \DateTimeImmutable($s,$tz);return $d::getLastErrors()===false?$d->getTimestamp():null;}
+            catch(\Throwable){return null;}
+        };
+        $first=null;$tasks=[];$results=[];
+        foreach($history as $h){
+            $at=$stamp($h['fecha']);
+            if(!$at||$at>$cut)continue;
+            $first??=$at;
+            $results[$h['resultado']]=true;
+            if($h['resultado']==='assigned'&&!empty($h['soporte']))$tasks[$h['soporte']]=$at;
+        }
+        $reviewed=!!array_intersect(array_keys($results),['confirmed','resolved','recover','conflict']);
+        $overturned=isset($results['overturned']);
+        $missing=isset($results['assigned'])&&(!$tasks||!isset($case['deals']));
+        $deals=[];
+        foreach($case['deals']??[] as $d){
+            if(!$tasks)break;
+            $task=$d['id_tarea']??null;
+            $id=$d['id_negocio']??null;
+            $at=$stamp($d['fecha_cierre']??null);
+            if(!is_scalar($task)||!isset($tasks[$task])||!is_scalar($id)||!$id||!$at||$at<$tasks[$task]||($d['confirmado']??null)!==true){
+                $missing=true;continue;
+            }
+            if($at<=$cut)$deals[(string)$id]=true;
+        }
+        $hours=CommercialHours::elapsed($stamp($case['discardedAt']??null),$first??$cut);
+        return compact('reviewed','overturned','missing','deals','hours');
+    }
+
+    public static function impact(array $months):array
+    {
+        $n=$d=0;$ids=[];$partial=$missing=false;
+        foreach($months as $m){
+            $partial=$partial||!$m['complete'];
+            foreach($m['outcomes'] as $o){
+                $n+=(int)$o['overturned'];$d+=(int)$o['reviewed'];
+                $ids+=$o['deals'];$missing=$missing||$o['missing'];
+            }
+        }
+        return compact('n','d','partial','missing')+['count'=>count($ids)];
+    }
+
     public static function measure(array $list,array $history,string $month,string $line,array $goals,\DateTimeImmutable $now,?string $asOf=null):array
     {
         $tz=new \DateTimeZone('America/Bogota');
         $cut=min($now->getTimestamp(),(new \DateTimeImmutable(($asOf??$month).'-01',$tz))->modify('+1 month')->getTimestamp()-1);
         $sample=self::sample($list,$month,$line,$goals['sampleAudit']);
-        $stats=array_fill_keys(array_keys(self::RULES),['n'=>0,'d'=>0,'missing'=>0,'max'=>null,'due'=>0]);
+        $outcomes=[];$stats=array_fill_keys(array_keys(self::RULES),['n'=>0,'d'=>0,'missing'=>0,'max'=>null,'due'=>0]);
         foreach($list['rows'] as $case){
             $id=$case['id'];
             $first=null;$flags=[];
@@ -41,9 +88,11 @@ final class SupervisionGoals17
                 $first??=$at;
                 if($result==='conflict')unset($flags['investigated']);
                 if($result==='recover')unset($flags['assigned']);
+                if($result==='overturned')$flags['investigated']=true;
                 $flags[$result]=true;
             }
-            $reviewed=isset($flags['confirmed'])||isset($flags['resolved'])||isset($flags['recover'])||isset($flags['conflict']);
+            $outcomes[$id]=self::outcome($case,$history[$id]??[],$cut);
+            $reviewed=$outcomes[$id]['reviewed'];
             $sets=[
                 'visitAudit'=>[$case['priority']===1,$reviewed],
                 'proofAudit'=>[$case['unsupported']??true,$reviewed],
@@ -57,13 +106,7 @@ final class SupervisionGoals17
                 if($done)$stats[$key]['n']++;
             }
             if($case['priority']===3&&!isset($sample[$id]))continue;
-            $stamp=$case['discardedAt']??'';
-            if(!is_string($stamp)||!preg_match('/^\d{4}-\d\d-\d\d[ T]\d\d:\d\d/',$stamp)){
-                $stats['hoursAudit']['missing']++;continue;
-            }
-            try{$start=(new \DateTimeImmutable($stamp,$tz))->getTimestamp();}
-            catch(\Throwable){$stats['hoursAudit']['missing']++;continue;}
-            $hours=CommercialHours::elapsed($start,$first??$cut);
+            $hours=$outcomes[$id]['hours'];
             if($hours===null){$stats['hoursAudit']['missing']++;continue;}
             if(!$first&&$hours<=$goals['hoursAudit']){$stats['hoursAudit']['due']++;continue;}
             $stats['hoursAudit']['d']++;
@@ -72,7 +115,7 @@ final class SupervisionGoals17
         }
         $complete=$list['complete'];
         foreach($list['rows'] as $r)if(empty($r['classified']))$complete=false;
-        return ['stats'=>$stats,'complete'=>$complete,'period'=>$month];
+        return ['outcomes'=>$outcomes,'stats'=>$stats,'complete'=>$complete,'period'=>$month];
     }
 
     public static function combine(array $months,array $goals):array

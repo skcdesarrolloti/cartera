@@ -8,6 +8,7 @@ final class DiscardAudit17
         'recover'=>'Cliente sigue interesado · Recuperar',
         'conflict'=>'Cliente contradice el descarte · Investigar',
         'investigated'=>'Contradicción investigada · Adjuntar referencia',
+        'overturned'=>'Investigación concluye descarte desvirtuado · Adjuntar evidencia',
         'confirmed'=>'Cliente confirma la causa registrada',
         'resolved'=>'Cliente ya resolvió su necesidad',
         'retry'=>'Sin respuesta · Reintentar',
@@ -54,6 +55,7 @@ final class DiscardAudit17
                 'classified'=>is_bool($r['solicita_visita']??null)&&is_bool($r['con_soporte']??null)&&
                     ($visit||!$cause||!$r['con_soporte']||($r['justificado']??false)===true),
                 'eligible'=>!$visit&&$cause&&!empty($r['con_soporte'])&&($r['justificado']??false)===true,
+                'deals'=>($r['cierres_completos']??false)===true&&is_array($r['cierres_recuperados']??null)?$r['cierres_recuperados']:null,
                 'discardedAt'=>$r['fecha_descarte']??null,
                 'priority'=>$visit?1:(!$cause||empty($r['con_soporte'])?2:3),
                 'allowed'=>is_bool($r['contacto_autorizado']??null)?$r['contacto_autorizado']:null];
@@ -78,7 +80,7 @@ final class DiscardAudit17
         if(!isset(self::RESULTS[$result])||($input['independent']??'')!=='1')throw new \InvalidArgumentException('Confirme la revisión independiente.');
         if(!preg_match('/^[\p{L}\d#_.\/ -]{3,60}$/uD',$ref)||preg_match('/\d{10,}/',$ref))
             throw new \InvalidArgumentException('Indique una referencia interna de soporte, sin datos de contacto.');
-        if($result==='investigated'){
+        if(in_array($result,['investigated','overturned'],true)){
             if($prior!=='conflict')throw new \InvalidArgumentException('Registre primero la contradicción.');
         }elseif($result==='assigned'){
             if(!in_array($prior,['recover'],true)||!preg_match('/^[1-9]\d{0,8}$/D',$ref))

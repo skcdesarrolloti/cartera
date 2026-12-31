@@ -58,6 +58,15 @@
        add(tr,'td',v.hours?'≤ '+v.goal+' h':'≥ '+v.goal+' %');
        draw(tr,v,result.amber);draw(tr,result.year[key],result.amber);
      }
+     if(parent)for(const metric of ['Descartes desvirtuados','Negocios recuperados']){
+       const tr=add(body,'tr','');add(tr,'td',metric);add(tr,'td','Seguimiento');
+       for(const x of result.impact){
+         const ratio=metric.startsWith('Descartes');
+         const text=ratio?(x.d?x.n+' de '+x.d+' · '+format(100*x.n/x.d)+' %':'Sin base'):
+           (x.missing||x.partial)&&!x.count?'Sin confirmar':String(x.count);
+         add(tr,'td',text+(x.partial?' · Parcial':'')+(!ratio&&x.missing?' · Conciliar cierres':''));
+       }
+     }
    }catch{if(run===generation)status.textContent=caption+'No se pudo conciliar el período. Actualice la consulta.'}
  }
  if(parent){
