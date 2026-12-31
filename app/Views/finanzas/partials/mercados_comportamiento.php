@@ -53,6 +53,27 @@ $questions=['history'=>'¿Qué meses crecen o caen frente al año anterior?','ge
  #comportamiento :is(.trend-tabs,.trend-detail){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr))}
  #comportamiento :is(.trend-tabs,.trend-detail) button{white-space:normal;text-align:left}
 }
+/* Las dos filas siguen al encabezado real, incluso si cambian el zoom o los filtros. */
+@media screen {
+ #comportamiento :is(.trend-tabs,.trend-detail){
+   position:sticky;z-index:4;background:white;padding-block:5px;
+   box-shadow:0 3px 0 white,0 -3px 0 white;
+ }
+ #comportamiento .trend-tabs{top:var(--top22,0px);margin-bottom:0}
+ #comportamiento .trend-detail{top:calc(var(--top22,0px) + var(--tabs22,0px));z-index:3}
+ #comportamiento [data-trend-panel] [id]{scroll-margin-top:calc(var(--top22,0px) + var(--tabs22,0px) + var(--detail22,0px) + 10px)}
+}
+@media screen and (min-width:951px) and (min-height:720px){
+ main:has(> #comportamiento:not([hidden])) > .advisor-menu{top:calc(0px - var(--lift22,0px))}
+ #comportamiento{--top22:calc(var(--bar-height,10px) - 10px - var(--lift22,0px))}
+}
+@media screen and (min-width:1201px) and (min-height:600px){
+ #comportamiento :is(.trend-tabs,.trend-detail) button{flex:1 1 0;min-width:0;white-space:normal;line-height:1.3;overflow-wrap:anywhere;padding:6px 4px}
+}
+@media screen and (max-width:1201px),screen and (max-height:599px){
+ #comportamiento :is(.trend-tabs,.trend-detail){display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#8aafc8 transparent}
+ #comportamiento :is(.trend-tabs,.trend-detail) button{flex:none;white-space:nowrap;padding:6px 8px}
+}
 </style>
 <nav aria-label="Consultas del 2.2" class="trend-tabs">
 <?php foreach($panels as $key=>$caption):?>
@@ -137,6 +158,40 @@ $changeLabel=static fn($a,$b)=>$a?($b>$a?'+':'').number_format(100*($b-$a)/$a,1,
 (()=>{
  const root=document.getElementById('comportamiento');
  const buttons=root.querySelectorAll('[data-trend]');
+ const main=root.closest('main'),header=main.querySelector('.advisor-menu')
+ const tabs=root.querySelector('.trend-tabs'),details=[...root.querySelectorAll('.trend-detail')]
+ function positionMenus(){
+   if(!root.getClientRects().length){main.style.removeProperty('--lift22');return}
+   const detail=details.find(nav=>nav.offsetHeight)
+   const height=tabs.offsetHeight,extra=detail?.offsetHeight||0
+   root.style.setProperty('--tabs22',height+'px')
+   root.style.setProperty('--detail22',extra+'px')
+   // Si falta espacio, al bajar salen los filtros y quedan los niveles de navegación.
+   const nav=header?.querySelector('.report-nav')
+   const lift=nav&&header.offsetHeight+height+extra>innerHeight*.43?nav.offsetTop:0
+   main.style.setProperty('--lift22',lift+'px')
+   for(const bar of [tabs,detail]){
+     if(!bar||bar.scrollWidth<=bar.clientWidth)continue
+     const active=bar.querySelector('[aria-pressed=true]')
+     if(!active)continue
+     const left=active.offsetLeft-bar.scrollLeft
+     if(left<0||left+active.offsetWidth>bar.clientWidth)
+       bar.scrollLeft=active.offsetLeft-(bar.clientWidth-active.offsetWidth)/2
+   }
+ }
+ const measure=new ResizeObserver(positionMenus)
+ for(const node of [header,tabs,...details])if(node)measure.observe(node)
+ window.addEventListener('resize',positionMenus)
+ root.addEventListener('click',e=>{
+   if(!e.target.closest('[data-trend],[data-geo222],[data-channel223]'))return
+   positionMenus()
+   const top=parseFloat(getComputedStyle(tabs).top)
+   if(tabs.getBoundingClientRect().top<=top+1){
+     const first=root.querySelector('[data-trend-panel]:not([hidden])')
+     if(first&&first.getBoundingClientRect().top<top+tabs.offsetHeight)
+       window.scrollBy(0,first.getBoundingClientRect().top-top-tabs.offsetHeight)
+   }
+ })
  function select(button){
    root.querySelector('[data-report-market="seguimiento"]').hidden=button.dataset.trend!=='pivot';
    const current=new URL(location.href);
