@@ -41,7 +41,7 @@ $guide22=static function(string $panel,bool $sales) use ($h):void {
     <div style="padding:12px 14px;background:#f1f7fa;border-radius:8px;margin:12px 0">
     <strong>Generalidades · <?= $h($guide[0]) ?></strong>
     <p><b>Objetivo de SKC.</b> <?= $h($guide[1]) ?></p>
-    <details><summary style="cursor:pointer;color:#006d66;font-weight:600">Academia IMM · Cómo interpretarlo y qué verificar</summary>
+    <details><summary style="cursor:pointer;color:#006d66;font-weight:600">Academia AIIM · Cómo interpretarlo y qué verificar</summary>
     <?php foreach([2=>'Definición y alcance',3=>'Cómo interpretar los datos',4=>'Ejemplo ilustrativo',5=>'Utilidad para Mercadeo'] as $i=>$title): ?>
     <p><b><?= $title ?>.</b> <?= $h($guide[$i]) ?></p>
     <?php endforeach ?>

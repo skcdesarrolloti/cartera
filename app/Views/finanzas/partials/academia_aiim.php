@@ -1,11 +1,12 @@
-<button type="button" id="imm-help" aria-haspopup="dialog" aria-controls="imm-guide">?&nbsp; Academia IMM</button>
-<dialog id="imm-guide" aria-labelledby="imm-title">
-<button type="button" autofocus id="imm-close">Cerrar</button>
-<small>Academia IMM · Guía del analista</small>
-<h2 id="imm-title"></h2>
-<p id="imm-question"></p>
-<h3>Cómo leer el resultado</h3><p id="imm-read"></p>
-<h3>Qué verificar y dónde actuar</h3><p id="imm-next"></p>
+<button type="button" id="aiim-help" aria-haspopup="dialog" aria-controls="aiim-guide">?&nbsp; Academia AIIM</button>
+<dialog id="aiim-guide" aria-labelledby="aiim-title">
+<button type="button" autofocus id="aiim-close">Cerrar</button>
+<small>Academia AIIM · Analista de Inteligencia Inmobiliaria y Mercado</small>
+<h2 id="aiim-title"></h2>
+<p id="aiim-scope" hidden></p>
+<p id="aiim-question"></p>
+<h3>Cómo leer el resultado</h3><p id="aiim-read"></p>
+<h3>Qué verificar y dónde actuar</h3><p id="aiim-next"></p>
 <details><summary>Cómo interpretar los semáforos de gestión</summary>
 <p>El mes corresponde al corte indicado. El acumulado abarca desde enero hasta ese corte. Las cantidades se suman y las tasas se calculan sobre las bases de los meses. Una persona puede aparecer en varios meses.</p>
 <p>Compare el resultado con la meta de 1.8. Verde indica cumplimiento, amarillo indica riesgo y rojo pide intervención. Gris exige revisar la base, el corte o la meta. «Sin dato» indica que falta evidencia. Consulte «Cómo se mide» para ver la fórmula y el responsable.</p>
@@ -17,21 +18,24 @@
 </details>
 </dialog>
 <style>
-#imm-help,#imm-close{font-size:14px;background:white;color:#006960;border:1px solid #90c4bd;border-radius:7px;padding:7px 12px;cursor:pointer}
-#imm-help{margin-right:auto;margin-left:8px}
-#imm-guide{width:min(560px,90vw);max-height:85vh;box-sizing:border-box;padding:24px;border:0;border-radius:14px;color:#193c59;line-height:1.55;font-size:15px;overflow:auto;overscroll-behavior:contain}
-#imm-guide::backdrop{background:#102f4966}
-#imm-guide h2{font-size:1.25rem;margin:12px 0 4px}
-#imm-guide h3,#imm-guide summary{font-size:1rem;color:#006860;font-weight:700}
-#imm-guide h3{margin:16px 0 3px}
-#imm-guide p{margin:4px 0 12px}
-#imm-guide details{background:#f1f7fa;margin:8px 0;padding:10px 12px;border-radius:7px}
-#imm-guide summary{cursor:pointer}
-#imm-close{float:right}
+#aiim-help,#aiim-close{font-size:14px;background:white;color:#006960;border:1px solid #90c4bd;border-radius:7px;padding:7px 12px;cursor:pointer}
+#aiim-help{margin-right:auto;margin-left:8px}
+#aiim-guide{width:min(560px,90vw);max-height:85vh;box-sizing:border-box;padding:24px;border:0;border-radius:14px;color:#193c59;line-height:1.55;font-size:15px;overflow:auto;overscroll-behavior:contain}
+#aiim-guide::backdrop{background:#102f4966}
+#aiim-guide h2{font-size:1.25rem;margin:12px 0 4px}
+#aiim-guide h3,#aiim-guide summary{font-size:1rem;color:#006860;font-weight:700}
+#aiim-guide h3{margin:16px 0 3px}
+#aiim-guide p{margin:4px 0 12px}
+#aiim-guide details{background:#f1f7fa;margin:8px 0;padding:10px 12px;border-radius:7px}
+#aiim-guide summary{cursor:pointer}
+#aiim-close{float:right}
+main .aiim-icon{display:inline-flex;vertical-align:middle;align-items:center;justify-content:center;flex:none;width:20px;height:20px;margin-inline-start:6px;border-radius:50%;border:1px solid #82b8b5;background:white;color:#00685f;font:bold 13px/1 Arial;cursor:help;box-sizing:border-box}
+main .aiim-icon::before{content:"?"}
+main .aiim-icon:hover{background:#103d5a;color:white}
 </style>
 <script>
 (()=>{
- const modal=document.getElementById('imm-guide')
+ const modal=document.getElementById('aiim-guide')
  const lessons={
  '1':['¿Cumplimos las metas comerciales?','Compare ejecución mensual y acumulada con el presupuesto de la misma línea.','Localice el indicador con mayor brecha y valide su fuente antes de ajustar el plan.'],
  '1.1':['¿Cuánto debemos crecer?','Distinga la base histórica, la proyección y el objetivo aprobado.','Compruebe si las búsquedas y la conversión previstas alcanzan para los negocios esperados.'],
@@ -82,23 +86,177 @@
  'Acciones de Mercadeo':['¿Qué vamos a ejecutar?','Parta de una brecha documentada, su causa probable y un resultado verificable.','Defina tarea, responsable, vencimiento y evidencia. Busque primero si existe una acción en curso.'],
  'Plan y seguimiento':['¿Qué sigue pendiente?','Revise fecha acordada, avance, responsable y evidencia de aceptación.','Resuelva bloqueos en la reunión de seguimiento y cierre solo después de comprobar el resultado.']
  }
- const visible=e=>e.getClientRects().length>0
- const selected=selector=>[...document.querySelectorAll(selector)].filter(visible).map(e=>e.textContent.trim())
- document.getElementById('imm-help').onclick=()=>{
-   const top=selected('.advisor-menu .report-nav:not([data-group]) a[aria-current]')[0]||''
-   const numeric=s=>s.match(/^\d+(?:\.\d+)*/)?.[0]
-   const base=numeric(top)||top
-   const titles=[top,...selected('.advisor-menu [data-group] a[aria-current],main>section nav [aria-current],main>section nav [aria-pressed=true],#panel41 .bar41 button[aria-pressed=true]')]
-   const chosen=titles.filter(t=>numeric(t)?.split('.')[0]===base).sort((a,b)=>numeric(b).length-numeric(a).length)[0]||top
+ const tips={
+ '1.6.2.1':'En Facebook identifique qué publicaciones generan solicitudes de disponibilidad o referidos de propietarios.',
+ '1.6.2.2':'En Instagram compare los contactos de propietarios obtenidos por recorridos e historias.',
+ '1.6.2.3':'En YouTube compruebe qué recorridos generan solicitudes de visita a través de sus enlaces.',
+ '1.6.2.4':'En TikTok mida consultas calificadas después de cada video y revise su avance comercial.',
+ '1.6.2.5':'En LinkedIn vincule los estudios publicados con consultas empresariales y reuniones con inversionistas.',
+ '1.6.2.6':'En Club PPH distinga aliados registrados de quienes realmente aportan oportunidades.',
+ '1.6.2.7':'Compare canales con el mismo período y evite contar dos veces una oportunidad compartida.',
+ '1.4.1':'Reste la ejecución del presupuesto al corte para conocer las unidades pendientes. Compare por línea.',
+ '1.4.2':'Compare los mismos meses de ambos años y separe el crecimiento de los cambios de cobertura.',
+ '1.4.5':'Verifique el retiro y el nuevo ingreso de la misma ficha antes de atribuir una recaptación.',
+ '1.4.6':'Compare los negocios de cada canal con las oportunidades que generó y revise los casos sin origen.',
+ '1.4.7':'Distinga propietarios únicos de inmuebles aportados. Un propietario puede aportar varias fichas.',
+ '1.4.8':'Compruebe qué fecha, fuente y unidad de conteo utiliza cada indicador antes de conciliar cifras.',
+ '1.5.1':'Revise el último mes junto al acumulado. Un promedio favorable puede ocultar una caída reciente.',
+ '1.5.2':'Cuente en cuántos meses evaluables se cumplió la meta y ubique las fallas consecutivas.',
+ '1.5.3':'Compruebe si las solicitudes completas avanzan a visita y a cierre.',
+ '1.5.4':'Revise la cobertura del piloto antes de aplicar sus resultados a toda la empresa.',
+ '1.6.1':'Verifique solicitud del propietario, instalación, ruta y fecha del próximo retoque.',
+ '1.6.2':'Relacione cada publicación o referido con contactos identificables, captaciones y negocios atribuibles.',
+ '1.6.3':'Separe oferta vigente, vencida y recuperada. Valide disponibilidad con el propietario.',
+ '1.6.4':'Distinga necesidades documentadas de oportunidades nuevas atribuibles a campañas.',
+ '1.6.5':'Compruebe el cierre efectivo antes de contar ingreso recuperado. Revise la fecha de retoma de los postergados.',
+ '1.8.1':'Contraste el presupuesto con la capacidad comercial y la estacionalidad de la línea.',
+ '1.8.2':'Use la conversión histórica del programa para estimar cuántos contactos necesita.',
+ '1.8.3':'Verifique si se exige un mínimo o un máximo y pruebe qué ocurre justo en el límite.',
+ '1.8.4':'Revise cuánto aporta cada criterio y qué ocurre cuando falta evidencia.',
+ '1.8.5':'Identifique el valor vigente al cierre del período antes de interpretar una variación.',
+ '2.1.1':'Distinga lo solicitado por el cliente de las características del inmueble consultado.',
+ '2.1.2':'Revise la cantidad de solicitudes con barrio, tipo y presupuesto confirmados.',
+ '2.1.3':'Compruebe si la calidad del registro se mantuvo entre los meses comparados.',
+ '2.1.4':'Cruce barrio y tipo con presupuesto. Mantenga visibles los casos sin información.',
+ '2.2.2.1':'Compruebe si se conoce un barrio único o si el cliente acepta varias zonas.',
+ '2.2.2.2':'Compare el peso de cada barrio sobre las búsquedas ubicables en cada período.',
+ '2.2.2.3':'Revise el cambio en cantidad y participación. Una zona puede crecer menos que el total.',
+ '2.2.2.4':'Consulte el nombre y las búsquedas de la zona. Una zona sin coincidencia requiere validar la ubicación.',
+ '2.2.2.5':'Verifique si un solo anuncio concentra las consultas antes de generalizar al barrio.',
+ '2.3.1':'Separe pérdidas documentadas de casos abiertos y compruebe la evidencia de cada cierre.',
+ '2.3.2':'Agrupe los motivos y revise cuál pudo evitarse con oferta o seguimiento oportuno.',
+ '2.3.3':'Distinga valor potencial de ingreso cobrado. Revise los supuestos antes de priorizar.',
+ '2.3.4':'Cruce el motivo de pérdida con barrio y línea y revise los casos detrás del total.',
+ '2.4.1':'Busque zonas con señales externas de actividad y pocas consultas propias. Verifique la cobertura.',
+ '2.4.2':'Compare negocios observados y participación propia en segmentos con información comparable.',
+ '3.1.3':'Verifique disponibilidad, fecha de validación y vigencia antes de cotizar.',
+ '3.1.4':'Compare días en oferta y precio por metro cuadrado con inmuebles similares.',
+ '3.1.5':'Revise el último contacto, la respuesta y los acuerdos pendientes con el propietario.',
+ '3.1.6':'Examine las evidencias de disponibilidad, precio, ficha, demanda y promoción al ingreso.',
+ '3.1.7':'Compruebe en 1.8 la meta vigente para la línea y el período.',
+ '3.1.8':'Cruce tipo y barrio con estado para localizar oferta sin validar.',
+ '3.2.2':'Anticipe vencimientos antes de contar las fichas como faltantes.',
+ '3.2.3':'Confirme cuáles fichas se pueden reactivar con autorización.',
+ '3.2.4':'Separe las captaciones que compensan salidas de las que aumentan la oferta.',
+ '3.2.5':'Priorice segmentos con demanda demostrada y capacidad de colocación.',
+ '3.2.6':'Detalle barrio, tipo y presupuesto de la necesidad antes de buscar opciones.',
+ '3.2.7':'Descuente las opciones recuperables verificadas al calcular la brecha pendiente.',
+ '3.2.8':'Cruce barrio y tipo para ubicar faltantes que el consolidado oculta.',
+ '3.3.1':'Establezca qué segmentos justifican dedicar tiempo a la captación.',
+ '3.3.2':'Compare cuántas captaciones y colocaciones aporta cada fuente.',
+ '3.3.3':'Compare el ingreso efectivo con el costo de captar y mantener la oferta.',
+ '4.5.1':'Compruebe si el anuncio permite decidir con precio, área, ubicación y fotos.',
+ '4.5.2':'Compare prácticas de firmas con cobertura similar e identifique ejemplos verificables.',
+ '4.5.3':'Elija una mejora y mida contactos antes y después en anuncios similares.',
+ '4.5.4':'Separe visibilidad pública de contactos y negocios que SuCasa puede atribuir.',
+ '4.5.4.1':'Defina público, beneficio y respuesta esperada por red.',
+ '4.5.4.2':'Compare seguidores y crecimiento entre cortes equivalentes.',
+ '4.5.4.3':'Relacione frecuencia y formato con las interacciones por publicación.',
+ '4.5.4.4':'Cuente contactos únicos con origen verificable en la red.',
+ '4.5.4.5':'Siga los contactos hasta visita, captación o negocio y revise dónde se detienen.',
+ '4.5.4.6':'Compare inversión con ingresos atribuibles y revise costos compartidos.',
+ '4.5.4.7':'Revise publicaciones sin identificador y contactos sin seguimiento.',
+ '4.7.1':'Revise las reglas de coincidencia y el respaldo del puntaje.',
+ '4.7.2':'Compruebe las fichas que sustentan la prioridad semanal antes de buscar.',
+ '4.7.3':'Valide presupuesto y zona con el cliente antes de agregar necesidades.',
+ '4.7.4':'Confirme qué fichas siguen disponibles y cuáles requieren renovación.',
+ '4.7.5':'Revise la oferta externa compatible y descarte duplicados antes de priorizar captación.',
+ '4.7.6':'Modifique un filtro a la vez para identificar qué condición limita la oferta.',
+ '4.7.7':'Revise cómo influyen las ponderaciones y los cupos de cada línea.',
+ '4.7.8':'Cruce tipo, barrio y presupuesto para detectar necesidades repetidas.',
+ '5.1.1':'Identifique qué beneficio útil puede recibir la persona antes de pedir un referido.',
+ '5.1.2':'Revise el vínculo del actor con SuCasa y su zona de influencia.',
+ '5.1.3':'Compruebe datos vigentes y permiso para el canal y la finalidad previstos.',
+ '5.1.4':'Depure duplicados y exclusiones antes de enviar el segmento a difusión.',
+ '5.2.1':'Compruebe vigencia y condiciones del beneficio antes de ofrecerlo.',
+ '5.2.2':'Adapte el acompañamiento a la etapa de la relación y al último contacto.',
+ '5.2.3':'Revise el evento de inicio y cuándo detener los mensajes automáticos.',
+ '5.2.4':'Compruebe que el informe corresponde al destinatario y a su inmueble.',
+ '5.3.2':'Revise la tasa de respuesta y los motivos de insatisfacción.',
+ '5.3.3':'Separe relaciones que continúan de las que se recuperaron tras una pausa.',
+ '5.3.4':'Vincule cada resultado con su campaña y descarte atribuciones repetidas.'
+ }
+ const numeric=s=>s.match(/^[1-5](?:\.\d+)*(?=\.?\s|$)/)?.[0]
+ function showGuide(chosen,scope=''){
+   let topic=numeric(chosen)||''
+   while(topic&&!tips[topic]&&!lessons[topic])topic=topic.split('.').slice(0,-1).join('.')
+   const note=document.getElementById('aiim-scope')
+   note.textContent=scope||tips[topic]||''
+   note.hidden=!note.textContent
    let key=numeric(chosen)||chosen
    while(!lessons[key]&&key.includes('.'))key=key.slice(0,key.lastIndexOf('.'))
    const lesson=lessons[key]||['¿Qué decisión necesita tomar?','Seleccione la operación y el período. Revise la fuente y el número de casos disponibles.','Compruebe la información antes de asignar una acción.']
-   document.getElementById('imm-title').textContent=chosen||'Inteligencia de Mercados'
-   ;['question','read','next'].forEach((id,i)=>document.getElementById('imm-'+id).textContent=lesson[i])
+   document.getElementById('aiim-title').textContent=chosen||'Inteligencia de Mercados'
+   ;['question','read','next'].forEach((id,i)=>document.getElementById('aiim-'+id).textContent=lesson[i])
    modal.querySelectorAll('details').forEach(d=>d.open=false)
    modal.showModal()
    modal.scrollTop=0
  }
- document.getElementById('imm-close').onclick=()=>modal.close()
+ const controls='a,button,[role=tab],[role=button]'
+ const label=e=>e.textContent.trim()
+ const root=document.querySelector('main')||document.body
+ function decorate(el){
+   if(el.matches('.scope41,#aiim-help')||modal.contains(el))return
+   const title=label(el)
+   const code=numeric(title)
+   const scope=el.closest('.module41')?.querySelector('.scope41')
+   let icon=scope||el.querySelector('.aiim-icon')
+   if(!(code&&/[a-záéíóúñ]/i.test(title)&&(code.includes('.')||/^[1-5]\.\s/.test(title)))&&!(isNaN(Number(title))&&Object.hasOwn(lessons,title))){
+     if(!scope&&icon)icon.remove()
+     return
+   }
+   if(scope){
+     scope.setAttribute('aria-controls',modal.id)
+     scope.setAttribute('aria-haspopup','dialog')
+     scope.removeAttribute('aria-expanded')
+     scope.setAttribute('aria-label','Academia AIIM · '+title)
+   }else if(!icon){
+     icon=document.createElement('span')
+     icon.className='aiim-icon'
+     icon.setAttribute('aria-hidden','true')
+     el.append(icon)
+   }
+   icon.title='Academia AIIM · '+title
+   el.setAttribute('aria-keyshortcuts','F1')
+   el.setAttribute('aria-description','F1 para consultar Academia AIIM')
+ }
+ function scan(node){
+   if(node.nodeType!==1||node.matches('.aiim-icon'))return
+   if(node.matches(controls))decorate(node)
+   node.querySelectorAll(controls).forEach(decorate)
+ }
+ function start(){
+   scan(root)
+   new MutationObserver(records=>{
+     for(const change of records){
+       if(change.target.nodeType===1&&change.target.matches(controls))decorate(change.target)
+       change.addedNodes.forEach(scan)
+     }
+   }).observe(root,{childList:true,subtree:true})
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start)
+ else start()
+ function help(event){
+   if(event.type==='keydown'&&event.key!=='F1')return
+   const icon=event.type==='keydown'
+     ?event.target.closest(controls)?.querySelector('.aiim-icon')||event.target.closest('.module41')?.querySelector('.scope41')
+     :event.target.closest('.aiim-icon,.scope41')
+   if(!icon)return
+   const control=icon.matches('.scope41')?icon.previousElementSibling:icon.closest(controls)
+   event.preventDefault()
+   event.stopImmediatePropagation()
+   control.focus({preventScroll:true})
+   showGuide(label(control),icon.dataset.scope)
+ }
+ root.addEventListener('click',help,true)
+ root.addEventListener('keydown',help,true)
+ document.getElementById('aiim-help').onclick=()=>{
+   const active=[...root.querySelectorAll('[aria-current]:not([aria-current=false]),[aria-pressed=true]')].filter(e=>e.getClientRects().length&&e.hasAttribute('aria-keyshortcuts'))
+   const top=active.find(e=>e.closest('.advisor-menu .report-nav:not([data-group])'))
+   const section=top?numeric(label(top)):''
+   const selected=active.filter(e=>section&&numeric(label(e))?.split('.')[0]===section).sort((a,b)=>numeric(label(b)).length-numeric(label(a)).length)[0]||top
+   showGuide(selected?label(selected):'')
+ }
+ document.getElementById('aiim-close').onclick=()=>modal.close()
 })()
 </script>

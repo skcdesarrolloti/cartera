@@ -23,7 +23,7 @@ foreach($modules as $key=>$label){
 <?php else:?><a href="<?= $h($base.\App\Controllers\StrategicObjectivesController::PATH) ?>?presupuesto_anio=<?= $year ?>">← Objetivos estratégicos</a><?php endif ?>
 <br><?php endif ?><small>Inteligencia inmobiliaria · <?= $workArea==='markets'?'Mercadeo':($sales?'Ventas':'Arriendos') ?></small>
 <h1><?= $workLabels[$workArea] ?></h1></div>
-<?php if($view==='markets')require __DIR__.'/academia_imm.php'; ?>
+<?php if($view==='markets')require __DIR__.'/academia_aiim.php'; ?>
 <form method="get" id="advisor-year">
 <?php if(isset($qualityKpi)): ?><input type="hidden" name="kpiInfo" value="1"><?php endif ?>
 <?php if(isset($listingQuality)||isset($qualityKpi)): ?><input type="hidden" name="qualityInfo" value="1"><?php endif ?>
