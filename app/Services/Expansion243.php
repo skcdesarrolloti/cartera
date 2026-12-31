@@ -72,4 +72,11 @@ final class Expansion243
         }
         return compact('rows','pending');
     }
+    public static function cuts(?\App\Repositories\CompetitionCuts $store):array
+    {
+        $files=[];
+        foreach(glob(dirname(__DIR__).'/Data/competencia/????-??-??.json')?:[] as $file)
+            $files[]=['date'=>basename($file,'.json'),'rows'=>json_decode((string)file_get_contents($file),true,512,JSON_THROW_ON_ERROR),'blocked'=>\App\Services\CompetitionClose::blocked(null)];
+        return \App\Services\CompetitionClose::published($files,$store?$store->approved():[]);
+    }
 }

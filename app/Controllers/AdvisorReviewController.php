@@ -580,6 +580,43 @@ final class AdvisorReviewController
             catch(\Throwable){http_response_code(503);echo '{"message":"Cierre no disponible."}';}
             return;
         }
+        if($r->query('campaigns243')==='1'){
+            header('Cache-Control: private, no-store');
+            header('Content-Type: application/json; charset=utf-8');
+            $token=$_SESSION['advisor_review_csrf']??=bin2hex(random_bytes(32));
+            if($view!=='markets'||!$mayUpdate||$personalLine||!$actor||$r->method()!=='POST'
+                ||!hash_equals($token,(string)$r->post('csrf',''))){http_response_code(403);return;}
+            $month=(string)$r->post('period');
+            if(!preg_match('/^20\d\d-(0[1-9]|1[0-2])$/D',$month)){http_response_code(400);return;}
+            $today=(new \DateTimeImmutable('today',new \DateTimeZone('America/Bogota')))->format('Y-m-d');
+            if(session_status()===PHP_SESSION_ACTIVE)session_write_close();
+            try{
+                $tasks=new \App\Repositories\MarketCommitments($db,$area);
+                if($r->post('assign')!==null){
+                    if(!$manager){http_response_code(403);return;}
+                    $owner=trim((string)$r->post('owner'));
+                    $due=(string)$r->post('due');
+                    if(substr($due,0,7)!==$month)throw new \InvalidArgumentException();
+                    (new \App\Repositories\PromotionBoard($db,$area))->assign243($month,$line,(string)$r->post('assign'),
+                        static function($row)use($tasks,$db,$month,$sales,$actor,$owner,$due){
+                            $action='[2.4 · '.($sales?'Ventas':'Arriendos').' · '.$month.'] 2.4.3.6 '.$row['name'].' · '.$row['type'].' · '.$row['action'];
+                            $tasks->save(compact('owner','due','action'),(int)str_replace('-','',$month),0,$actor,true);
+                            return (int)$db->insert_id;
+                        });
+                }
+                $batch=\App\Services\Campaigns243::run($db,$area,$line,$month,$today);
+                if($batch){
+                    $items=array_column($tasks->rows((int)$month,(int)substr($month,5)),null,'id');
+                    foreach($batch['rows'] as &$row)if(isset($row['task'])){
+                        $t=$items[$row['task']]??[];
+                        $row['status']=$t?implode(' · ',[$t['estado'],$t['responsable'],$t['plazo']]):'Ver Plan y seguimiento';
+                    }
+                    unset($row);
+                }
+                echo json_encode($batch,JSON_THROW_ON_ERROR);
+            }catch(\Throwable $e){error_log('Campañas 243 '.$line.' '.get_class($e).' '.$e->getLine());http_response_code(503);echo '{}';}
+            return;
+        }
         if($r->query('window243')!==null){
             if($view!=='markets'||!$mayUpdate||$personalLine||$r->method()!=='GET'){http_response_code(403);return;}
             $end=sprintf('%04d-%02d',$year,$m);
@@ -1905,9 +1942,6 @@ final class AdvisorReviewController
     /** Cortes de competencia que se ven: los aprobados en el cierre mensual y los archivos de los demás meses. */
     private static function competitionCuts(?\App\Repositories\CompetitionCuts $store):array
     {
-        $files=[];
-        foreach(glob(dirname(__DIR__).'/Data/competencia/????-??-??.json')?:[] as $file)
-            $files[]=['date'=>basename($file,'.json'),'rows'=>json_decode((string)file_get_contents($file),true,512,JSON_THROW_ON_ERROR),'blocked'=>\App\Services\CompetitionClose::blocked(null)];
-        return \App\Services\CompetitionClose::published($files,$store?$store->approved():[]);
+        return \App\Services\Expansion243::cuts($store);
     }
 }

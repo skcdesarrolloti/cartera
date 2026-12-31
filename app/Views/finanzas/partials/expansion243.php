@@ -80,14 +80,14 @@ $nav243=['intro'=>'Generalidades','capture'=>'Captación prioritaria','demand'=>
 </div>
 <div class="scroll243"><table><thead id="heads243"></thead><tbody id="rows243"></tbody></table></div>
 
-<small>Las búsquedas del trimestre se comparan con la oferta puntual como señal de presión. La tendencia compara los mismos tres meses del año anterior y sirve de contexto. Si el último mes sigue abierto, el comparativo es parcial frente a meses completos. Los días y los cierres cubren doce meses. Sin ingresos y costos conciliados por segmento, el margen queda pendiente. Las simulaciones duran esta consulta. Las notas y los anuncios son indicios. El diagnóstico no crea campañas ni modifica metas.</small>
+<small>Las búsquedas del trimestre se comparan con la oferta puntual como señal de presión. La tendencia compara los mismos tres meses del año anterior y sirve de contexto. Si el último mes sigue abierto, el comparativo es parcial frente a meses completos. Los días y los cierres cubren doce meses. Sin ingresos y costos conciliados por segmento, el margen queda pendiente. Las simulaciones duran esta consulta. Las notas y los anuncios son indicios. Al cierre se trasladan hasta cinco prioridades por línea a Acciones de Mercadeo con los pesos del 1.8.4 y los límites base de 1 inmueble y 3 búsquedas mensuales. Se excluyen las simulaciones.</small>
 </div>
 <?php endif ?>
 <nav aria-label="Validar oportunidades">
 <a href="?view=markets&amp;focus=review&amp;panel16=1&amp;config18=1&amp;block18=weights&amp;line=<?= $line ?>&amp;year=<?= max(2027,$plan243) ?>&amp;month=<?= $next243 ?>#config18">Ponderaciones en 1.8.4</a> ·
 <a href="#invisible24">Ver presencia</a> · <a href="#demostrado24">Ver cierres</a> ·
 <a href="?view=markets&amp;focus=review&amp;config18=1&amp;block18=program&amp;line=<?= $line ?>&amp;year=<?= max(2027,$plan243) ?>&amp;month=<?= $next243 ?>#config18">Metas en 1.8.2</a> ·
-<a href="?view=markets&amp;focus=demand&amp;trend=1&amp;line=<?= $line ?>&amp;year=<?= (int)$year ?>&amp;month=<?= (int)$m ?>#acciones-mercadeo">Acciones de Mercadeo</a>
+<a href="?view=markets&amp;focus=demand&amp;actions=expansion&amp;line=<?= $line ?>&amp;year=<?= $plan243 ?>&amp;month=<?= $next243 ?>#acciones-mercadeo">Campañas en Acciones de Mercadeo</a>
 </nav>
 <script>
 (()=>{

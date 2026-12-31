@@ -35,6 +35,32 @@ final class PromotionBoard
             $this->db->commit();
         }catch(\Throwable $e){$this->db->rollback();throw $e;}
     }
+    public function store243(string $month,string $line,array $batch):array
+    {
+        $this->change(static function($data)use($month,$line,&$batch){
+            $old=$data['campaigns243'][$month][$line]??null;
+            if($old&&(!$old['preview']||$batch['preview']))$batch=$old;
+            elseif(($data['lead243'][(int)$month][$line]['values']??\App\Services\Goals18::LEAD243)!==$batch['weights'])
+                throw new \RuntimeException('Revisar ponderaciones');
+            $data['campaigns243'][$month][$line]=$batch;
+            return $data;
+        });
+        return $batch;
+    }
+
+    public function assign243(string $month,string $line,string $key,callable $create):void
+    {
+        $this->change(static function($data)use($month,$line,$key,$create){
+            $batch=&$data['campaigns243'][$month][$line];
+            if($batch&&!$batch['preview'])foreach($batch['rows'] as &$row){
+                if($row['key']!==$key)continue;
+                $row['task']??=$create($row);
+                return $data;
+            }
+            throw new \DomainException();
+        });
+    }
+
     public function recovery234(string $line,string $op,array $selected,array $source,int $actor,string $period,?callable $create):int
     {
         if(!in_array($line,['arriendo','venta'],true))throw new \InvalidArgumentException();
