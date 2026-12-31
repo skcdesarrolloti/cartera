@@ -99,7 +99,11 @@ $geoPending=!$closed?'El período aún no tiene cierre.':(($search['count']??nul
 <script>
 (()=>{
  const root=document.getElementById('trend-geo'),buttons=root.querySelectorAll('[data-geo222]')
- root.querySelector('#geoActions222').addEventListener('click',()=>document.getElementById('action-strategy')?.click())
+ root.querySelector('#geoActions222').addEventListener('click',()=>{
+   const url=new URL(location.href)
+   url.searchParams.delete('actions')
+   history.replaceState(history.state,'',url)
+ })
  function choose(b,save){
    for(const btn of buttons)btn.setAttribute('aria-pressed',String(btn===b))
    for(const pane of root.querySelectorAll('[data-panel222]'))pane.hidden=pane.id!==b.getAttribute('aria-controls')

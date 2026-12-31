@@ -29,11 +29,21 @@ const cache=new Map(),drafts=new Map()
 let active='',competition=initial,serial=0,context='',key='',origin='',line=initial,month=selected||cut||1
 const put=(p,tag,text,cls='')=>{const a=document.createElement(tag);a.textContent=text;a.className=cls;p.append(a);return a}
 function prepare(text,owner=''){
+ if(active==='comportamiento'&&document.getElementById('geoActions222')){
+   const label=document.querySelector('#comportamiento [data-trend][aria-pressed=true]')?.textContent||'2.2'
+   const target=['acciones-mercadeo',initial,month,year].join('/')
+   if(!drafts.has(target)&&line===initial)drafts.set(target,[label+' · '+text,owner,''])
+   document.getElementById('geoActions222').click()
+   return
+ }
  form.hidden=false
  if(!field('action').value||field('action').value===field('action').dataset.suggested){field('action').value=text;field('action').dataset.suggested=text;field('owner').value=owner}
  field('action').focus()
 }
-q('[data-gr-add]').onclick=()=>prepare(panels[active][2])
+q('[data-gr-add]').onclick=()=>{
+ if(active==='comportamiento'&&document.getElementById('geoActions222'))document.getElementById('geoActions222').click()
+ else prepare(panels[active][2])
+}
 q('[data-gr-close]').onclick=()=>{form.reset();field('origin').value=origin;form.hidden=true;drafts.delete(key)}
 q('[data-gr-copy]')?.addEventListener('click',()=>{
  if(!form.reportValidity())return
@@ -71,7 +81,7 @@ function draw(api,d,ids,pending=0){
   const c=put(row,'div',''),text=pending?'Verificando la ejecución…':risk>1?action:risk?'Verificar la base, la meta y el cierre del período.':'Mantener seguimiento.'
   put(c,'small',d.rows[id]?.[month]?.action||text)
   if(pending)continue
-  const b=put(c,'button',d.rows[id]?.[month]?.action?'Consultar gestión': 'Preparar acción','btn')
+  const b=put(c,'button',d.rows[id]?.[month]?.action?'Consultar gestión':active==='comportamiento'?'Revisar en Acciones':'Preparar acción','btn')
   b.type='button'
   b.onclick=()=>{if(d.rows[id]?.[month]?.action)location.assign('?'+new URLSearchParams({view:'markets',focus:'review',panel16:1,year,month,line})+'#programas-metas')
     else prepare(name+'. '+gap+text,d.rows[id]?.[month]?.owner||owner)}
@@ -104,6 +114,7 @@ async function refresh(){
  const turn=++serial
  key=next;root.hidden=!choice
  if(!choice)return
+ q('[data-gr-add]').textContent=id==='comportamiento'?'Ir a Acciones de Mercadeo':'Preparar acción'
  active=id;line=ln;month=n;origin=choice[0]
  op.value=line;op.disabled=['competition-scope','kpi-descartes','gestion-metas','relacionamiento','mercado-canales','acciones-mercadeo'].includes(id)
  const date=String(month).padStart(2,'0')+'/'+y
