@@ -186,6 +186,30 @@ final class AdvisorReviewController
         }
         $m=(int)$r->query('month',$r->query('periodo',0));
         if($r->query('month')===null&&$r->query('periodo')===null&&in_array($view,['month','markets'],true))$m=StrategicObjectivesService::closedMonth($year);
+        if($r->query('review17')==='1'){
+            header('Cache-Control: private, no-store');
+            header('Content-Type: application/json; charset=utf-8');
+            if(!$manager||!$mayUpdate||$personalLine||$view!=='markets'||$r->method()!=='GET'){
+                http_response_code(403);return;
+            }
+            $month=sprintf('%04d-%02d',$year,$m);
+            $today=new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota'));
+            $targetYear=(int)$r->query('goalYear',$year);
+            if($year<2024||$targetYear<2024||$targetYear>2100||$m<1||$m>12||$month>$today->format('Y-m')||$r->query('line')!==$line){
+                http_response_code(422);return;
+            }
+            try{
+                if(session_status()===PHP_SESSION_ACTIVE)session_write_close();
+                $config=\App\Services\Goals18::lights((new \App\Repositories\PromotionBoard($db,$area))->read(),$targetYear,$line);
+                $audit=json_decode(file_get_contents(__DIR__.'/../Data/auditoria_descartes17.json'),true)[$month][$line]??[];
+                try{$result=\App\Services\PortalReview::monthly($year,$m,$sales,null);}
+                catch(\Throwable){$result=[];}
+                echo json_encode(['min'=>$config['justified17'],'max'=>$config['unreviewed17'],
+                    'partial'=>$month===$today->format('Y-m'),'audit'=>$audit,
+                    'people'=>$result['people']??[],'total'=>$result['discard']??null],JSON_THROW_ON_ERROR);
+            }catch(\Throwable){http_response_code(503);}
+            return;
+        }
         if($r->query('follow21')==='1'){
             header('Cache-Control: private, no-store');
             header('Content-Type: application/json; charset=utf-8');

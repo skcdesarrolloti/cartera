@@ -55,7 +55,7 @@ $sections18=['lights'=>'Semáforos de cumplimiento','alerts'=>'Alertas y plazos'
 <p data-note18="program">Compare los once programas con la meta mensual. Los objetivos anuales de redes se distribuyen en 1.6. Los controles conjuntos se cuentan una sola vez. Para campañas de arriendo use el mínimo como hito inicial y el objetivo como referencia de cierre.</p>
 <p data-note18="limits">La visita se gestiona desde la primera cotización. El umbral de alerta compartido es <?= (int)($pilotBoard['rules']['quoteLimit']??1) ?>. El hito de Proppit del 85 % mide avance inicial y no da cumplimiento al límite anual. Verifique que aumenten las visitas realizadas.</p>
 <p data-note18="weights">La selección mensual de barrios del 1.4.3 es independiente de los perfiles semanales del 4.7. Cuando falte evidencia, compruebe el peso disponible antes de decidir.</p>
-<button class="btn" type="button" data-note18="limits" data-show18="lights">Semáforos y metas de contacto 2.1.5</button>
+<button class="btn" type="button" data-note18="limits" data-show18="lights">Semáforos, descartes y contacto · 1.7 y 2.1.5</button>
 <button class="btn" type="button" data-note18="limits" data-show18="alerts">Editar alertas y plazos</button>
 <button class="btn" type="button" data-note18="weights" data-show18="weekly">Editar cupos y pesos del 4.7</button>
 </div>
@@ -131,6 +131,10 @@ if($keyLog18==='programs16'){[$idLog18,$moLog18]=explode(' ',$pathLog18);$pathLo
 <input type="hidden" name="fields18[version]" value="<?= (int)$light18['version'] ?>">
 <label>Amarillo desde este porcentaje de cumplimiento<input id="amber18" type="number" name="fields18[amber]" required min="1" max="99" value="<?= (int)$light18['amber'] ?>"></label>
 <p class="light18" id="hint18"></p>
+<h4>1.7 y 2.1.5 · Descartes por consultor · Todos los medios</h4>
+<label>Descartes justificados · Mínimo mensual (%)<input name="fields18[justified17]" type="number" min="1" max="100" required value="<?= (int)$light18['justified17'] ?>"></label>
+<label>Solicitudes de visita descartadas sin revisión de Supervisión · Máximo mensual (%)<input name="fields18[unreviewed17]" type="number" min="0" max="100" required value="<?= (int)$light18['unreviewed17'] ?>"></label>
+<p>Exija causa y soporte en cada descarte y revisión documentada antes de descartar una visita. Los porcentajes se calculan sobre los descartes evaluables y sobre las visitas descartadas, respectivamente. Sin visitas descartadas se muestra «Sin base». Estos controles de todos los medios se distinguen del desglose por portal.</p>
 <label>2.1.5 · Gestión de solicitudes pendientes de confirmación · Mínimo mensual (%)
 <input type="number" required name="fields18[follow21]" min="1" max="100" value="<?= (int)$light18['follow21'] ?>"></label>
 <label>2.1.5 · Conversaciones efectivas sobre intentos (%)

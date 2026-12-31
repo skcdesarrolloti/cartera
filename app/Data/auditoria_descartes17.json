@@ -1,0 +1,42 @@
+{
+  "2026-11": {
+    "arriendo": [
+      {
+        "name": "Kellys Roqueme Camacho",
+        "discard": 40,
+        "visits": [
+          "28190 · Inmueble 7705"
+        ]
+      },
+      {
+        "name": "Mónica Acuña Barrios",
+        "discard": 30,
+        "visits": [
+          "27947 · Inmueble 62732"
+        ]
+      },
+      {
+        "name": "Jocabeth Cantillo Devoz",
+        "discard": 24,
+        "visits": []
+      }
+    ],
+    "venta": [
+      {
+        "name": "Roberto Fernández Torres",
+        "discard": 26,
+        "visits": []
+      },
+      {
+        "name": "Nancy Pizarro Escobar",
+        "discard": 8,
+        "visits": []
+      },
+      {
+        "name": "Kathy Paulina Torres Rodriguez",
+        "discard": 1,
+        "visits": []
+      }
+    ]
+  }
+}

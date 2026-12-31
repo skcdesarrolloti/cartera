@@ -108,5 +108,6 @@ $super21=!empty($supervision);
  <?php endif ?>
 })();
 </script>
+<?php if(!$super21)require __DIR__.'/control17.php'; ?>
 <?php endif ?>
 </div>

@@ -26,6 +26,7 @@ final class PortalReview
         if($n>0){
             foreach(['por_medio'=>$name,'por_motivo'=>$topic] as $field=>$expected){
                 $rows=$d[$field]??[];
+                if($field==='por_medio'&&$name==='')continue;
                 if(count($rows)!==1||self::key($rows[0]['categoria']??$rows[0]['medio']??'')!==self::key($expected)
                     ||(int)($rows[0]['total']??-1)!==(int)$n)return [];
             }
@@ -78,20 +79,42 @@ final class PortalReview
             'cut'=>$c['corte']??null];
     }
 
-    public static function monthly(int $year,int $m,bool $sales,int $portal):array
+    public static function review17(array $row):array
+    {
+        $base=$row['descartes_validados']??null;
+        $rate=$row['tasas']['causa_documentada']??null;
+        $just=$row['descartes_justificados']??null;
+        $visits=$row['visitas_descartadas']??null;
+        $missing=$row['visitas_descartadas_sin_revision']??null;
+        $valid=static fn($n,$max)=>is_int($n)&&is_int($max)&&$n>=0&&$n<=$max;
+        $pct=null;
+        if(is_int($base)&&$base>0){
+            if($valid($just,$base))$pct=100*$just/$base;
+            elseif($just===null&&is_numeric($rate)&&$rate>=0&&$rate<=100)$pct=(float)$rate;
+        }
+        if(!$valid($visits,$base))$visits=null;
+        if(!$valid($missing,$visits))$missing=null;
+        return ['percent'=>$pct,'visits'=>$visits,'missing'=>$missing];
+    }
+
+    public static function monthly(int $year,int $m,bool $sales,?int $portal):array
     {
         $topic=$sales?'Venta':'Arriendo';
-        $name=self::MEDIA[$portal];
+        $name=$portal===null?'':self::MEDIA[$portal];
         $q=['route'=>'llamadas/estadisticas','motivo'=>$topic,'medio'=>$name,'ligero'=>1,'include_advanced'=>0,
             'year'=>$year,'month_from'=>$m,'month_to'=>$m];
+        if($portal===null)unset($q['medio']);
         $raw=AdvisorReview::readSeries(['all'=>$q,'excluded'=>['merece_ticket'=>0]+$q]);
         $summary=self::calls($raw['all']??[],$name,$topic);
         if(!$summary)return [];
         if(isset($summary['controls'])){
             $people=array_map(fn($p)=>['name'=>(string)$p['nombre'],'calls'=>(int)$p['recibidas'],'tasks'=>(int)$p['con_tarea'],
-                'discard'=>$p['descartes_validados']+$p['historicos_sin_causa'],'pending'=>(int)$p['pendientes'],'validated'=>(int)$p['descartes_validados']],
+                'discard'=>$p['descartes_validados']+$p['historicos_sin_causa'],'pending'=>(int)$p['pendientes'],'validated'=>(int)$p['descartes_validados']]+($portal===null?self::review17($p):[]),
                 $raw['all']['data']['control_descartes']['por_funcionario']??[]);
             $ok=array_sum(array_column($people,'calls'))===$summary['calls'];
+            if($portal===null){
+                foreach(['tasks','discard','validated','pending'] as $key)if(array_sum(array_column($people,$key))!==$summary[$key])$ok=false;
+            }
             return $summary+['people'=>$ok?$people:[]];
         }
         $excluded=self::calls($raw['excluded']??[],$name,$topic);

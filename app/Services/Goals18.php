@@ -10,7 +10,7 @@ final class Goals18
     public static function stamp(array $rules):string{return hash('sha256',json_encode(PromotionWatch::rules($rules)));}
     public static function lights(array $data,int $year,string $line):array
     {
-        return ($data['lights18'][$year][$line]??['amber'=>80,'version'=>0])+['follow21'=>100,'talk21'=>70,'budget21'=>90];
+        return ($data['lights18'][$year][$line]??['amber'=>80,'version'=>0])+['follow21'=>100,'talk21'=>70,'budget21'=>90,'justified17'=>100,'unreviewed17'=>0];
     }
     public static function revise(array $data,int $year,string $line,array $fields,int $actor):array
     {
@@ -19,9 +19,9 @@ final class Goals18
         $amber=filter_var($fields['amber']??null,FILTER_VALIDATE_INT);
         $goal=filter_var($fields['follow21']??$record['follow21'],FILTER_VALIDATE_INT);
         $stages=[];
-        foreach(['talk21','budget21'] as $field){
+        foreach(['talk21','budget21','justified17','unreviewed17'] as $field){
             $value=filter_var($fields[$field]??$record[$field],FILTER_VALIDATE_INT);
-            if($value<1||$value>100)throw new \InvalidArgumentException();
+            if($value===false||$value<($field==='unreviewed17'?0:1)||$value>100)throw new \InvalidArgumentException();
             $stages[$field]=$value;
         }
         if($goal<1||$goal>100)throw new \InvalidArgumentException();
@@ -37,6 +37,8 @@ final class Goals18
         };
         $state=static fn($r)=>empty($r['version'])?'Propuesta':'Guardada';
         $l=self::lights($d,$y,$op);
+        $add('1.7 y 2.1.5 · Todos los medios','Descartes justificados','≥',$l['justified17'],'%','lights',$state($l),'','','Descartes con causa, soporte y aprobación exigible sobre descartes evaluables.');
+        $add('1.7 y 2.1.5 · Todos los medios','Solicitudes de visita descartadas sin revisión de Supervisión','≤',$l['unreviewed17'],'%','lights',$state($l),'','','Visitas descartadas sin revisión documentada sobre solicitudes de visita descartadas.');
         $add('2.1.5 Calidad de la información','Gestión de solicitudes pendientes de confirmación','≥',$l['follow21'],'%','lights',$state($l),'','','Solicitudes por confirmar con intento humano documentado en el mes ÷ solicitudes por confirmar del mes × 100.');
         $add('2.1.5 Calidad de la información','Conversaciones efectivas sobre intentos','≥',$l['talk21'],'%','lights',$state($l),'','','Solicitudes con respuesta efectiva tras intentar contacto ÷ solicitudes con intento × 100.');
         $add('2.1.5 Calidad de la información','Presupuestos confirmados sobre conversaciones','≥',$l['budget21'],'%','lights',$state($l),'','','Conversaciones con presupuesto válido y conciliado ÷ conversaciones efectivas × 100.');
