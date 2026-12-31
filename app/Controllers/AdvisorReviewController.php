@@ -580,6 +580,23 @@ final class AdvisorReviewController
             catch(\Throwable){http_response_code(503);echo '{"message":"Cierre no disponible."}';}
             return;
         }
+        if($r->query('window243')!==null){
+            if($view!=='markets'||!$mayUpdate||$personalLine||$r->method()!=='GET'){http_response_code(403);return;}
+            $end=sprintf('%04d-%02d',$year,$m);
+            $today=new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota'));
+            $part=$r->query('window243');
+            if($year<2026||$m<1||$m>12||$end>$today->format('Y-m')||!in_array($part,['current','prior','deals'],true)){http_response_code(400);return;}
+            header('Cache-Control: private, no-store');
+            header('Content-Type: application/json; charset=utf-8');
+            if(session_status()===PHP_SESSION_ACTIVE)session_write_close();
+            try{
+                $payload=$part==='deals'?\App\Services\Expansion243::deals($end,$line):
+                    \App\Services\Expansion243::demand($part==='prior'?sprintf('%04d-%02d',$year-1,$m):$end,$sales);
+                if($part==='prior')unset($payload['units']);
+                echo json_encode($payload,JSON_THROW_ON_ERROR|JSON_INVALID_UTF8_SUBSTITUTE);
+            }catch(\Throwable $e){error_log('Expansión 243 '.$part.' '.get_class($e));http_response_code(503);echo '{}';}
+            return;
+        }
         if($r->query('competition41')==='1'){
             if($view!=='markets'||!$mayUpdate||$personalLine||$r->method()!=='GET'){http_response_code(403);return;}
             // Si la tabla no está disponible se conservan los cortes publicados con la aplicación.

@@ -93,7 +93,7 @@ main .aiim-icon:hover{background:#103d5a;color:white}
  '2.4.3.2':'Confirme barrio, tipo y presupuesto. Antes de captar revise vencidos, retiros recuperables y referidos. Una búsqueda no equivale a una unidad faltante.',
  '2.4.3.3':'Revise precio, disponibilidad y exposición de los inmuebles antes de pagar por más contactos. Compare visitas y negocios posteriores.',
  '2.4.3.4':'Una señal débil justifica una prueba de interés. Compare con otra zona similar y descarte publicaciones ficticias.',
- '2.4.3.5':'Seleccione Simular en la fila del barrio. Confirme los ingresos propios y los costos, aplique el escenario y revise su posición en 2.4.3.6. Los puntos disponibles indican qué parte se pudo evaluar. Los supuestos se descartan al recargar.',
+ '2.4.3.5':'Compare el trimestre móvil con el mismo período del año anterior. Revise la fecha de competencia y los cierres de doce meses. Seleccione Simular en la fila del barrio y elija proyección o importes históricos. Confirme los ingresos propios y los costos, aplique el escenario y revise su posición en 2.4.3.6. Los puntos disponibles indican qué parte se pudo evaluar. Los supuestos se descartan al recargar.',
  '2.4.3.6':'Lea el motivo de cada posición. Compruebe los indicios de notas y anuncios con Comercial. Las acciones se gestionan en Mercadeo y las metas en 1.8.',
  '2.3.4.4':'Filtre por gestión y antigüedad. Abra el historial del segmento y contraste la necesidad, las visitas y el motivo de pérdida en Comercial. Valide vigencia y permiso antes de pasar a Acciones de Mercadeo.',
  '2.3.2.4':'Cada búsqueda sin causa clara se asigna al responsable de la última tarea. Revise primero cotizaciones sin visita y confirme vigencia en casos con visita. La revisión no determina culpabilidad.',

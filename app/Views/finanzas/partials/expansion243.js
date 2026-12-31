@@ -1,4 +1,9 @@
-function segments243(zones,signals,units,month,cap,few,norm){
+function offset243(month,n){
+ const [y,m]=month.split('-').map(Number)
+ return new Date(Date.UTC(y,m-1-n,1)).toISOString().slice(0,7)
+}
+function segments243(zones,signals,units,month,cap,few,norm,width=1){
+ const start=offset243(month,width-1)
  const names=new Map(zones.map(z=>[z.key,z.name])),all=new Map()
  function segment(zone,type){
    const name=names.get(zone)
@@ -8,7 +13,7 @@ function segments243(zones,signals,units,month,cap,few,norm){
    return all.get(key)
  }
  for(const s of signals){
-   if(s.month!==month)continue
+   if(!s.month||s.month<start||s.month>month)continue
    const seen=new Set()
    for(const zone of s.zones)for(const type of s.type){
      const r=segment(zone,type)
@@ -26,9 +31,9 @@ function segments243(zones,signals,units,month,cap,few,norm){
  const groups={capture:[],demand:[],test:[],pending:[]}
  for(const r of all.values()){
    if(r.available<=cap&&r.available+r.uncertain>cap){groups.pending.push(r);continue}
-   if(r.available>cap&&r.n>few)r.kind='defend'
-   if(r.available<=cap&&r.n>few)groups.capture.push(r)
-   else if(r.available>cap&&r.n<=few)groups.demand.push(r)
+   if(r.available>cap&&r.n>few*width)r.kind='defend'
+   if(r.available<=cap&&r.n>few*width)groups.capture.push(r)
+   else if(r.available>cap&&r.n<=few*width)groups.demand.push(r)
    else if(r.available<=cap&&r.n>0)groups.test.push(r)
  }
  const score={capture:r=>r.n/Math.max(1,r.available),demand:r=>r.available/Math.max(1,r.n),test:r=>r.n}
@@ -40,6 +45,11 @@ function segments243(zones,signals,units,month,cap,few,norm){
  return {...groups,all}
 }
 function estimate243(s,sale){
+ if(s?.basis==='history'){
+   const revenue=+s.income,margin=revenue-s.expense
+   if(!(revenue>0)||!String(s.expense??'').trim()||!(s.expense>=0)||!Number.isFinite(margin))return null
+   return {revenue,margin,profit:Math.max(0,margin/revenue)}
+ }
  const fields=sale?['qty','fee','cost','spend']:['qty','canon','rate','months','cost','spend']
  if(!s||!fields.every(k=>s[k]!=null&&String(s[k]).trim()!==''&&Number.isFinite(+s[k])&&+s[k]>=0)
     ||!Number.isInteger(+s.qty)||+s.qty<1||(!sale&&(+s.rate>100||+s.months>12||!Number.isInteger(+s.months))))return null
@@ -79,8 +89,15 @@ const root243=document.getElementById('expansion243')
 if(!root243?.querySelector('#result243'))return
 const q243=id=>root243.querySelector('#'+id+'243')
 const {month,line}=root243.dataset
-const proof=q243('proof'),details=new Map(),leaders=new Map()
-let confirmed=false,external='',requested=false,missing=false
+const norm=v=>v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim()
+function median(values){
+ if(!values.length)return null
+ const v=[...values].sort((a,b)=>a-b),i=Math.floor(v.length/2)
+ return (v[i]+v[v.length-1-i])/2
+}
+let current=null,previous=null,loading=false
+const details=new Map(),leaders=new Map()
+let confirmed=false,external='',missing=false
 const task={defend:'Defender',capture:'Captar',demand:'Promover',test:'Explorar'}
 const fmt=n=>n==null?'—':n.toLocaleString('es-CO',{maximumFractionDigits:1})
 const keyOf=(area,type)=>norm(String(area))+'|'+norm(String(type))
@@ -94,12 +111,22 @@ function preview(){
  form.querySelector('output').textContent=x?'Ingreso propio '+cash(x.revenue)+' · Contribución '+cash(x.margin)+(x.margin<=0?' · Revisar costos':''):'Complete todos los campos para calcular el margen.'
  return x
 }
+function setBasis(){
+ const history=q243('basis').value==='history'
+ for(const id of ['plan','history']){
+   const box=q243(id)
+   box.hidden=(id==='history')!==history
+   for(const el of box.querySelectorAll('input'))el.disabled=box.hidden
+ }
+ preview()
+}
+q243('basis').onchange=setBasis
 function simulate(r){
  currentKey=r.key
- const initial=scenarios.get(r.key)||{qty:1,canon:median((details.get(r.key)||[]).map(d=>d[3]).filter(n=>Number.isFinite(n)&&n>0))}
+ const initial=scenarios.get(r.key)||{qty:details.get(r.key)?.length||1,canon:median((details.get(r.key)||[]).map(d=>d[3]).filter(n=>Number.isFinite(n)&&n>0))}
  for(const el of form.querySelectorAll('input'))el.value=initial[el.name]??''
- q243('title').textContent='Simulación anual · '+r.name+' · '+r.type+' · Solo en esta consulta'
- form.hidden=false;preview();form.scrollIntoView({block:'center'})
+ q243('title').textContent='Evaluación · '+r.name+' · '+r.type+' · Solo en esta consulta'
+ form.hidden=false;q243('basis').value=initial.basis||'plan';setBasis();form.scrollIntoView({block:'center'})
 }
 form.oninput=preview
 form.onsubmit=e=>{
@@ -112,8 +139,8 @@ q243('close').onclick=()=>{form.hidden=true}
 function paint(){
  const mode=root243.dataset.mode
  if(mode==='intro'||root243.hidden)return
- const cap=Math.max(0,Math.floor(+get('#low24').value)),few=Math.max(0,Math.floor(+get('#few24').value))
- const groups=segments243(zones,signals,units,month,cap,few,norm)
+ const cap=Math.max(0,Math.floor(document.querySelector('#low24')?.value??1)),few=Math.max(0,Math.floor(document.querySelector('#few24')?.value??3))
+ const groups=segments243(current.zones,current.signals,current.units,month,cap,few,norm,3)
  const leadership=mode==='leader',ranked=leadership||mode==='top'
  const matrix=rank243(groups,weights,details,leaders,scenarios,sale,median)
  const items=leadership?matrix:groups[mode]
@@ -132,11 +159,11 @@ function paint(){
  q243('status').textContent=ranked?groups.top.length+' de 5 prioridades del próximo mes · '+groups.pending.length+' por verificar · '+external+
    (scenarios.size?' Escenario local aplicado.':' Sin simulaciones aplicadas.')+
    (leadership?' Simule ingresos y costos por segmento.':' Revise los supuestos en 2.4.3.5.')+' Una prioridad provisional requiere validación antes de invertir.':
-   status[mode]+' Límites del 2.4.1.2 · hasta '+cap+' disponible(s) y '+few+' búsquedas.'
+   status[mode]+' Límites del 2.4.1.2 · hasta '+cap+' disponible(s) y '+few+' búsquedas al mes.'
  const head=q243('heads'),body=q243('rows')
  head.replaceChildren();body.replaceChildren()
  const tr=head.insertRow()
- for(const title of ['Barrio · tipo',...(ranked?['Puntos / evaluables','Decisión']:[]),'Búsquedas','Barrio declarado','Disponibles','Cierres propios',...(leadership?['Líder / externas','COP/m² mediano','Días en vitrina (n)','Contribución COP']:[]),...(ranked?[]:['Qué revisar'])]){
+ for(const title of ['Barrio · tipo',...(ranked?['Puntos / evaluables','Decisión']:[]),'Búsquedas 3 meses','Año anterior · variación','Barrio declarado','Disponibles','Cierres 12 meses',...(leadership?['Líder / externas','COP/m² mediano','Días en vitrina (n)','Contribución COP']:[]),...(ranked?[]:['Qué revisar'])]){
    const th=document.createElement('th');th.textContent=title;tr.append(th)
  }
  if(!items.length){
@@ -160,7 +187,8 @@ function paint(){
        decision.append(document.createElement('br'),button)
      }
    }
-   cell(r.n);cell(r.direct);cell(r.available+(r.uncertain?' (+'+r.uncertain+' inciertos)':''))
+   const prior=previous?.get(r.key)?.n??0
+   cell(r.n);cell(!previous?'—':prior+' · '+(r.n>prior?'+':'')+(r.n-prior));cell(r.direct);cell(r.available+(r.uncertain?' (+'+r.uncertain+' inciertos)':''))
    cell(confirmed?(deals.length||(missing?'—':0)):'—')
    if(leadership){
      cell(leader?leader.names+' · '+leader.peak+' / '+leader.total:'—')
@@ -170,14 +198,43 @@ function paint(){
    if(!ranked)cell(task[r.kind]+' · '+(r.kind==='demand'?'Revisar visibilidad':r.direct?'Confirmar condiciones':'Validar barrio con el cliente'))
  }
 }
-async function loadLeader(){
- if(requested)return
- requested=true;external='Consultando competencia…'
+function cut243(cuts,date,line){
+ return cuts.filter(c=>c.date<=date&&c.rows?.some(r=>r[1]?.toLowerCase()===line))
+   .sort((a,b)=>b.date.localeCompare(a.date))[0]
+}
+async function fetch243(part){
+ const url=new URL(location.href);url.hash=''
+ url.search=new URLSearchParams({view:'markets',line,year:month.slice(0,4),month:month.slice(-2),window243:part})
+ const res=await fetch(url,{signal:AbortSignal.timeout(65000)})
+ if(!res.ok)throw Error()
+ return res.json()
+}
+async function refresh243(){
+ if(root243.hidden||root243.dataset.mode==='intro')return
+ if(current){paint();return}
+ if(loading)return
+ loading=true
+ const status=q243('status')
+ status.textContent='Consultando demanda, inventario, competencia y cierres…'
+ const progress=document.createElement('progress')
+ progress.max=4;progress.value=0;status.append(' ',progress)
  try{
-   const res=await fetch(location.pathname+'?view=markets&competition41=1',{signal:AbortSignal.timeout(20000)})
-   if(!res.ok)throw Error()
-   const cut=(await res.json()).filter(c=>c.date.slice(0,7)===month).sort((a,b)=>b.date.localeCompare(a.date))[0]
-   external=cut?'Muestra parcial del '+cut.date+'.':'Sin corte de competencia del mes.'
+   const requests=['current','prior','deals'].map(fetch243)
+   requests.push(fetch(location.pathname+'?view=markets&competition41=1',{signal:AbortSignal.timeout(30000)}).then(res=>res.json()))
+   const [now,prior,deals,cuts]=await Promise.all(requests.map(p=>p.catch(()=>null).finally(()=>progress.value++)))
+   if(!now?.date||now.date.slice(0,7)!==month)throw Error()
+   if(prior?.date)previous=segments243(prior.zones,prior.signals,[],prior.date.slice(0,7),1,3,norm,3).all
+   if(Array.isArray(deals?.rows)){
+     confirmed=true;missing=deals.pending
+     for(const d of deals.rows){
+       const key=keyOf(d[0],d[1])
+       if(!details.has(key))details.set(key,[])
+       details.get(key).push(d)
+     }
+   }
+   const cut=cut243(Array.isArray(cuts)?cuts:[],now.date,line)
+   const age=cut?Math.round((Date.parse(now.date)-Date.parse(cut.date))/86400000):0
+   external=cut?'Competencia del '+cut.date+' · '+age+' días de antigüedad · muestra parcial.':'Sin corte externo válido hasta esta fecha.'
    const counts=new Map()
    for(const [firm,op,,district,type] of cut?.rows||[]){
      if(op.toLowerCase()!==line)continue
@@ -191,29 +248,18 @@ async function loadLeader(){
      const names=[...group].filter(([,n])=>n===peak).map(([id])=>firms[id]||'Firma '+id).join(', ')
      leaders.set(key,{peak,names,total:[...group.values()].reduce((a,b)=>a+b,0)})
    }
- }catch{requested=false;external='Competencia pendiente. Vuelva a abrir la pestaña para reintentar.'}
- paint()
+   q243('dates').textContent='Demanda desde '+offset243(month,2)+' · Oferta al '+now.date+(now.partial?' (parcial)':'')+
+    ' · Cierres desde '+offset243(month,11)+' · '+(confirmed?deals.rows.length+' propios confirmados'+(missing?' · Conciliación pendiente':''):'Sin cierres conciliados')+
+    (previous?'':' · Comparativo interanual pendiente')
+   current=now
+   paint()
+ }catch{
+   current=null
+   status.textContent='No se pudo conciliar el trimestre y la oferta al corte. '
+   const retry=document.createElement('button')
+   retry.type='button';retry.textContent='Reintentar';retry.onclick=refresh243;status.append(retry)
+ }finally{loading=false}
 }
-function refresh243(){
- if(root243.hidden)return
- if(['leader','top'].includes(root243.dataset.mode))loadLeader()
- paint()
-}
-proof.addEventListener('deals242',e=>{
- const detail=e.detail.item?.detail
- confirmed=!!detail?.complete
- missing=!!detail?.unconfirmed||!!detail?.reconciliation?.pendientes
- details.clear()
- let total=0
- if(confirmed)for(const d of detail.rows){
-   if(+d[6]!==Number(month.slice(-2)))continue
-   const key=keyOf(d[0],d[1])
-   if(!details.has(key))details.set(key,[])
-   details.get(key).push(d);total++
- }
- proof.textContent=confirmed?total+' cierres propios confirmados del mes en la línea · 2.4.2.'+(missing?' Conciliación pendiente. El guion indica evidencia insuficiente.':''):'Sin cierres conciliados. Verifique el 2.4.2.'
- paint()
-})
 window.addEventListener('market-panel',refresh243)
 root243.addEventListener('change243',refresh243)
 refresh243()

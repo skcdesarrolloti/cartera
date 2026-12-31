@@ -15,14 +15,14 @@ final class MarketDemandProfile
         ];
     }
 
-    public static function load(int $year,int $from,int $to,bool $sales,bool $volumeOnly=false,bool $audit=false,bool $summaryOnly=false,bool $recurring=false,bool $balance47=false,bool $partialReview=false,bool $follow21=false,bool $byDistrict=false,?DemandYearPages $paired=null):array
+    public static function load(int $year,int $from,int $to,bool $sales,bool $volumeOnly=false,bool $audit=false,bool $summaryOnly=false,bool $recurring=false,bool $balance47=false,bool $partialReview=false,bool $follow21=false,bool $byDistrict=false,?DemandYearPages $paired=null,bool $throughToday=false):array
     {
         $topic=$sales?'Venta':'Arriendo';
         $filter=['year'=>$year,'month_from'=>$from,'month_to'=>$to,'tema'=>$topic];
         $detail=['route'=>'reportes/tickets/conversion/detalle','rol'=>'gerencia','compradores'=>1,'limit'=>500]+$filter;
         $start=sprintf('%04d-%02d-01',$year,$from);
         $end=(new \DateTimeImmutable(sprintf('%04d-%02d-01',$year,$to)))->format('Y-m-t');
-        if($summaryOnly)$end=min($end,(new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota')))->format('Y-m-d'));
+        if($summaryOnly||$throughToday)$end=min($end,(new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota')))->format('Y-m-d'));
         $queries=['summary'=>['route'=>'reportes/tickets']+$filter,'detail'=>$detail,
             'stock'=>['route'=>'reportes/oferta/cobertura','desde'=>$start,'fecha_corte'=>$end,'incluir_inmuebles'=>1]];
         if($summaryOnly)unset($queries['summary']);
