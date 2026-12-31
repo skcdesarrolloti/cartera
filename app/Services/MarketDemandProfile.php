@@ -15,7 +15,7 @@ final class MarketDemandProfile
         ];
     }
 
-    public static function load(int $year,int $from,int $to,bool $sales,bool $volumeOnly=false,bool $audit=false,bool $summaryOnly=false,bool $recurring=false,bool $balance47=false,bool $partialReview=false,bool $follow21=false,bool $byDistrict=false,?DemandYearPages $paired=null,bool $throughToday=false,bool $searchOnly=false):array
+    public static function load(int $year,int $from,int $to,bool $sales,bool $volumeOnly=false,bool $audit=false,bool $summaryOnly=false,bool $recurring=false,bool $balance47=false,bool $partialReview=false,bool $follow21=false,bool $byDistrict=false,?DemandYearPages $paired=null,bool $throughToday=false,bool $searchOnly=false,?int $sliceFrom=null):array
     {
         $topic=$sales?'Venta':'Arriendo';
         $filter=['year'=>$year,'month_from'=>$from,'month_to'=>$to,'tema'=>$topic];
@@ -103,6 +103,13 @@ final class MarketDemandProfile
             $queries=['detail'=>['cursor'=>$cursor]+$detail];
         }while(true);
         unset($page);
+        if($searchOnly&&$sliceFrom!==null){
+            if($sliceFrom<$from||$sliceFrom>$to)throw new \InvalidArgumentException();
+            $full=self::comparisonVolume($rows,$sales);
+            if(!$full||($unique!==null&&$full['count']!==(int)$unique))return [];
+            $rows=array_filter($rows,static fn($r)=>(int)substr($r['creada'],5,2)>=$sliceFrom);
+            $unique=null;
+        }
         $profile=$volumeOnly?self::comparisonVolume($rows,$sales,$byDistrict?sprintf('%04d-%02d',$year,$to):null):self::profile($rows,$sales,sprintf('%04d-%02d',$year,$to),$index,($audit||$recurring)?$supply:null,$balance47,$partialReview,$follow21);
         if($profile && ($unique===null || $profile['count']===(int)$unique)){
             if($recurring)$result['recurring']=MarketRecurring::detail($rows,$index??[],$sales);

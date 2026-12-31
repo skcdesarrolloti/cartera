@@ -22,7 +22,15 @@ final class Expansion243
     {
         $signals=$zones=[];$count=0;
         foreach(self::ranges($end,3) as $year=>[$from,$to]){
-            $data=MarketDemandProfile::load($year,$from,$to,$sales,throughToday:true,searchOnly:$prior);
+            try{
+                $data=MarketDemandProfile::load($year,$from,$to,$sales,throughToday:true,searchOnly:$prior);
+            }catch(\Throwable $error){
+                if(!$prior||$from===1)throw $error;
+                $data=[];
+            }
+            if($prior&&empty($data['search'])&&$from>1){
+                $data=MarketDemandProfile::load($year,1,$to,$sales,searchOnly:true,sliceFrom:$from);
+            }
             $count+=$data['search']['count']??0;
             if($prior){
                 // La oferta de hace un año no es un requisito para comparar búsquedas.
