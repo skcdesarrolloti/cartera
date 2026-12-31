@@ -34,6 +34,26 @@ El semáforo de fichas completas evalúa la calidad del registro por separado.</
 <?php else: ?>Contraste la cobertura y amplíe el período antes de concluir que los clientes no regresan.<?php endif ?>
 La frecuencia por sí sola no demuestra fidelidad, pérdida ni cierre.</p>
 <?php if(isset($profile['recurring'])&&\App\Services\MarketRecurring::allowed($_SESSION['cartera_auth']??[])): ?>
+<div id="memory224">
+<h3>Historial de <?= $sales?'ventas':'arriendos' ?> · <?= $h($range) ?> <?= (int)$year ?> · Solo Gerencia</h3>
+<p>Busque una tarea de Comercial para reconstruir la atención. Cada caso reúne búsquedas distintas de la misma persona en esta línea y período. El código del caso cambia entre consultas. Para ver retornos de otros meses seleccione todo el año.</p>
+<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:end">
+<label>Buscar por tarea<input type="search" inputmode="numeric" placeholder="Número exacto" style="display:block;padding:10px;border:1px solid #b5cadb;border-radius:7px;font:inherit"></label>
+<label style="flex:1 1 300px;min-width:0">Caso y tareas<select></select></label>
+<?php $allowLive224=!$m&&(int)$year===(int)(new DateTimeImmutable('now',new DateTimeZone('America/Bogota')))->format('Y'); ?>
+<label <?= $allowLive224?'':'style="display:none"' ?>>Corte<select data-source224><option value="closed">Meses cerrados</option><option value="live" disabled>Con mes en curso</option></select></label>
+</div>
+<p role="status" data-result224></p>
+<small>El motivo de cierre corresponde a esa búsqueda. Confirme con el cliente por qué volvió. La ausencia de referencias no demuestra que nadie le ofreciera opciones. El perfil corresponde a la última tarea de cada búsqueda.</small>
+<?php if($allowLive224): ?><p><small>Para ver el mes actual, consulte primero �Incluir el mes en curso� en 2.2.4.3 y cambie el corte aqu�.</small></p><?php endif ?>
+<div data-cards224></div>
+<style>
+#memory224 article{padding:14px;border:1px solid #d4e1ea;border-radius:9px;margin:12px 0;overflow-wrap:anywhere}
+#memory224 h4{margin:0 0 8px;color:#00665f}
+#memory224 article p{margin:5px 0}
+#memory224 .card{margin-top:12px}
+</style>
+</div>
 <details id="recurrentes-gerencia"><summary>Solo Gerencia · Revisar <?= count($profile['recurring']) ?> búsquedas recurrentes</summary>
 <p>El número de caso solo agrupa búsquedas de este corte. El código identifica el anuncio consultado. Una cotización adicional no acredita que el cliente haya pedido ese inmueble. El resultado de la búsqueda puede diferir del estado de su última tarea.</p>
 <p>La ficha refleja la última tarea. Las cotizaciones incluyen el anuncio solicitado si también se cotizó. Las visitas son registros de tareas. El motivo de cierre orienta la revisión y por sí solo no explica el regreso.</p>
@@ -41,7 +61,7 @@ La frecuencia por sí sola no demuestra fidelidad, pérdida ni cierre.</p>
 <?php foreach($profile['recurring'] as $caseRow): ?><tr><?php foreach($caseRow as $cell): ?><td><?= $h((string)$cell) ?></td><?php endforeach ?></tr><?php endforeach ?>
 </tbody></table></div>
 <p>Contrastar el número de tarea en Llamadas para verificar la marca de comisionista. La recurrencia por sí sola no demuestra intermediación.</p>
-<?php if(!$m&&(int)$year===(int)(new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota')))->format('Y')): ?>
+<?php if($allowLive224): ?>
 <button type="button" id="live224">Incluir el mes en curso · Vista provisional</button>
 <p id="notice224" role="status"></p><div class="scroll" id="current224"></div>
 <script>
@@ -58,7 +78,7 @@ La frecuencia por sí sola no demuestra fidelidad, pérdida ni cierre.</p>
       const data=await response.json()
       if(data.step)continue
       const t=data.totals
-      note.textContent='Provisional al '+data.date+' · '+t.repeated+' recurrentes de '+t.people+' personas · '+t.identified+' de '+data.count+' búsquedas identificadas · '+data.rows.length+' búsquedas del grupo. Compare por tarea. Esta vista incluye el corte anterior y no se suma.'
+      note.textContent='Provisional al '+data.date+' · '+t.repeated+' recurrentes de '+t.people+' personas · '+t.identified+' de '+data.count+' búsquedas identificadas · '+data.rows.length+' búsquedas del grupo. Consulte Historial por cliente y elija Con mes en curso. Esta vista incluye el corte anterior y no se suma.'
       const table=document.createElement('table')
       table.append(document.querySelector('#recurrentes-gerencia thead').cloneNode(true))
       const body=table.createTBody()

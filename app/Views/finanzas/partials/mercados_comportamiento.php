@@ -158,6 +158,7 @@ $changeLabel=static fn($a,$b)=>$a?($b>$a?'+':'').number_format(100*($b-$a)/$a,1,
 (()=>{
  const root=document.getElementById('comportamiento');
  const buttons=root.querySelectorAll('[data-trend]');
+ <?php readfile(__DIR__.'/mercados_consultas22.js'); ?>
  const main=root.closest('main'),header=main.querySelector('.advisor-menu')
  const tabs=root.querySelector('.trend-tabs'),details=[...root.querySelectorAll('.trend-detail')]
  function positionMenus(){
@@ -183,7 +184,7 @@ $changeLabel=static fn($a,$b)=>$a?($b>$a?'+':'').number_format(100*($b-$a)/$a,1,
  for(const node of [header,tabs,...details])if(node)measure.observe(node)
  window.addEventListener('resize',positionMenus)
  root.addEventListener('click',e=>{
-   if(!e.target.closest('[data-trend],[data-geo222],[data-channel223]'))return
+   if(!e.target.closest('[data-trend],.trend-detail button'))return
    positionMenus()
    const top=parseFloat(getComputedStyle(tabs).top)
    if(tabs.getBoundingClientRect().top<=top+1){

@@ -87,6 +87,15 @@ main .aiim-icon:hover{background:#103d5a;color:white}
  'Plan y seguimiento':['¿Qué sigue pendiente?','Revise fecha acordada, avance, responsable y evidencia de aceptación.','Resuelva bloqueos en la reunión de seguimiento y cierre solo después de comprobar el resultado.']
  }
  const tips={
+ '2.2.1.1':'Compare búsquedas y negocios ejecutados en los mismos meses de ambos años. Pueden proceder de búsquedas de meses diferentes.',
+ '2.2.1.2':'Revise los cierres ligados a las mismas búsquedas y contraste las señales de pérdida con la evidencia de Comercial.',
+ '2.2.1.3':'Identifique meses que superan el promedio en ambos años. Valide la tendencia antes de anticipar campañas.',
+ '2.2.1.4':'Varíe el porcentaje de recuperación y observe cuántos negocios adicionales resultarían. La simulación conserva las metas oficiales.',
+ '2.2.1.5':'Identifique oferta y referidos necesarios para la fecha elegida. Los horizontes de 30, 60 y 90 días se superponen.',
+ '2.2.1.6':'Contraste los registros con precio positivo y los cierres del período sin sumarlos dos veces.',
+ '2.2.4.1':'Compare personas con búsquedas. Una persona con tres búsquedas cuenta una sola vez como recurrente.',
+ '2.2.4.2':'Localice el caso por tarea y compare las necesidades, cotizaciones, visitas y motivos registrados. Confirme si la necesidad sigue vigente antes de remitirla a Acciones de Mercadeo.',
+ '2.2.4.3':'Cruce las tareas con Llamadas. Una cotización adicional es otra referencia ofrecida. Verifique la fuente del motivo antes de atribuirlo al cliente.',
  '1.6.2.1':'En Facebook identifique qué publicaciones generan solicitudes de disponibilidad o referidos de propietarios.',
  '1.6.2.2':'En Instagram compare los contactos de propietarios obtenidos por recorridos e historias.',
  '1.6.2.3':'En YouTube compruebe qué recorridos generan solicitudes de visita a través de sus enlaces.',

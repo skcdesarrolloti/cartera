@@ -59,16 +59,16 @@ foreach($dealRows as $monthIndex=>$pair){
 $deltaDemand=$dealTotals[$year][0]-$dealTotals[$year-1][0];
 $deltaBusiness=$dealTotals[$year][1]-$dealTotals[$year-1][1];
 ?>
-<p><strong>Balance interanual</strong> · <?= sprintf('%+d',$deltaDemand) ?> búsquedas · <?= $sales?'Ventas':'Entregas' ?> <?= sprintf('%+d',$deltaBusiness) ?>. Los totales por mes no identifican la causa del cambio.</p>
+<p class="card" data-balance221><strong>Balance interanual</strong> · <?= sprintf('%+d',$deltaDemand) ?> búsquedas · <?= $sales?'Ventas':'Entregas' ?> <?= sprintf('%+d',$deltaBusiness) ?>. Los totales por mes no identifican la causa del cambio.</p>
 <?php endif ?>
 <?php if($sales):?>
-<details><summary>Contraste con Valores de negocios</summary>
+<details data-values221><summary>Contraste con Valores de negocios</summary>
 <p>Registros únicos con precio positivo que suman el valor ejecutado del mes. No se agregan a la columna de ventas. El guion indica falta de conciliación.</p>
 <div class="scroll"><table data-guide="valuesAudit"><thead><tr><th>Mes</th><th><?= $year-1 ?></th><th><?= $year ?></th></tr></thead><tbody>
 <?php foreach($saleAudit as $i=>$audit):?><tr><td><?= $months[$i] ?></td><?php foreach($audit as $qty):?><td><?= $qty??'—' ?></td><?php endforeach ?></tr><?php endforeach ?>
 </tbody></table></div></details>
 <?php endif ?>
-<details><summary>Conversión de las mismas búsquedas y señales de pérdida</summary>
+<details data-conversion221><summary>Conversión de las mismas búsquedas y señales de pérdida</summary>
 <p>Se cuenta una vez cada búsqueda con <?= $sales?'estado Vendido':'estado Entregado o entrega vinculada' ?> en cualquiera de sus tareas del período. El resultado es el registrado a la fecha de consulta. Los casos recientes han tenido menos tiempo para cerrar.</p>
 <div class="scroll"><table data-guide="linked"><thead><tr><th>Mes de búsqueda</th>
 <?php foreach($dealYears as $y):?><th>Con cierre <?= $y ?></th><th>Conversión <?= $y ?></th><?php endforeach ?></tr></thead><tbody>
@@ -83,4 +83,4 @@ $noLink=!$dealTotals[$y][2]&&$dealTotals[$y][1]!==0;?>
 <?php foreach(['stock'=>'Falta de oferta o disponibilidad','price'=>'Precio o presupuesto','service'=>'Atención o seguimiento','silent'=>'Sin respuesta del cliente','unknown'=>'Otros motivos o sin determinar'] as $key=>$caption):?>
 <tr><td><?= $caption ?></td><?php foreach($dealYears as $y):?><td><?= $number($outcomeTotals[$y][$key]??0) ?></td><?php endforeach ?></tr>
 <?php endforeach ?></tbody></table></div></details>
-<details><summary>Comparación de demanda y patrones mensuales</summary>
+<details data-pattern221><summary>Comparación de demanda y patrones mensuales</summary>
