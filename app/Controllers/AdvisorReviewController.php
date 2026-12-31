@@ -1084,6 +1084,46 @@ final class AdvisorReviewController
         }
         $growthOnly=$view==='markets'&&$r->method()==='GET'&&in_array($r->query('focus'),['growth','review'],true)&&$r->query('portalPdf')===null;
         $inventoryOnly=$view==='markets'&&$r->method()==='GET'&&$r->query('focus')==='inventory'&&$r->query('portalPdf')===null;
+        $canCampaign234=$view==='markets'&&$r->query('focus')==='demand'&&$manager&&$mayUpdate&&!$personalLine&&$actor>0&&\App\Services\MarketRecurring::allowed($auth);
+        $scope234=implode('/',[$area,$actor,$line,$year,$m]);
+        if($r->method()==='POST'&&$r->post('op234')!==null){
+            if(!$canCampaign234||!hash_equals($csrf,(string)$r->post('csrf',''))||$r->post('line234')!==$line){
+                http_response_code(403);return;
+            }
+            $op234=$r->post('op234');
+            try{
+                $selected234=\App\Services\Recovery234::selection((string)$r->post('selected234'));
+                $source234=[];$create234=null;
+                if($op234==='transfer'){
+                    $snap=$_SESSION['source234'][$r->post('snapshot234')]??[];
+                    if(($snap['scope']??null)!==$scope234||$snap['expires']<time())throw new \DomainException();
+                    $source234=json_decode(gzuncompress($snap['rows']),true,16,JSON_THROW_ON_ERROR);
+                }elseif($op234==='campaign'){
+                    $due234=(string)$r->post('due234');
+                    $owner234=trim((string)$r->post('owner234'));
+                    $name234=trim((string)$r->post('name234'));
+                    if(!$name234||mb_strlen($name234)>120||!in_array((int)substr($due234,0,4),$marketYears,true))throw new \InvalidArgumentException();
+                    $tasks234=new \App\Repositories\MarketCommitments($db,$area);
+                    $create234=static function($n)use($tasks234,$db,$owner234,$due234,$actor,$sales,$name234){
+                        $period=(int)str_replace('-','',substr($due234,0,7));
+                        $action='[2.3 · '.($sales?'Ventas':'Arriendos').' · '.substr($due234,0,7).'] 2.3.4.4 Recuperación · '.$name234.' · '.$n.' caso(s). Verificar vigencia, permisos y cierres en Comercial antes del contacto.';
+                        $tasks234->save(['owner'=>$owner234,'due'=>$due234,'action'=>$action],$period,0,$actor,true);
+                        return (int)$db->insert_id;
+                    };
+                }
+                $count234=$pilotRepo->recovery234($line,$op234,$selected234,$source234,$actor,$year.($m?sprintf('-%02d',$m):''),$create234);
+                $msg234=match($op234){
+                    'transfer'=>"Agregados al borrador · $count234. Ya incluidos · ".(count($selected234)-$count234).'.',
+                    'remove'=>"Retirados del borrador · $count234.",
+                    'campaign'=>"Campaña registrada con $count234 caso(s) y una tarea en Plan y seguimiento."
+                };
+            }catch(\Throwable){
+                $msg234='No se guardó el cambio. Actualice el listado y verifique la selección, el responsable y la fecha.';
+            }
+            $_SESSION['notice234'][$line]=$msg234;
+            header('Location: '.$url.'?'.http_build_query(['view'=>'markets','focus'=>'demand','trend'=>1,'actions'=>'recovery','year'=>$year,'month'=>$m,'line'=>$line]).'#acciones-mercadeo',true,303);
+            return;
+        }
         $taskOrigins=['1.1','1.2','1.3','1.4','1.5','1.6','1.7','2.1','2.2','2.3','2.4','3.1','3.2','3.3','3.4','4','5','Publicidad','Acciones','Plan'];
         if($view==='markets'&&$r->method()==='POST'&&$r->post('marketTask')!==null){
             if(!$manager||!$mayUpdate||!$actor||!hash_equals($csrf,(string)$r->post('csrf',''))){http_response_code(403);return;}
@@ -1208,7 +1248,7 @@ final class AdvisorReviewController
             $canRoutes241=$mayUpdate&&!$personalLine&&\App\Services\MarketPortals::allowed('fachadas',\App\Services\MarketPortals::canInspect($auth));
             $withRoutes241=$canRoutes241&&$r->query('routes241')==='1';
             $annual22=$cut&&!$m&&!$withRoutes241&&isset($previousTrend)&&$r->method()==='GET';
-            $key22=ReportReadSteps::annualKey([232,$area,$year,$cut,$line,$sales,$mayUpdate,$personalLine,$manager]);
+            $key22=ReportReadSteps::annualKey([234,$area,$year,$cut,$line,$sales,$mayUpdate,$personalLine,$manager]);
             $recent22=$annual22?ReportReadSteps::annualRead($key22,$r->query('consulta')!==null):null;
             if($recent22){
                 [$profile,$previousTrend,$previousBehavior,$trendDeals,$readAt22]=$recent22;
@@ -1247,6 +1287,22 @@ final class AdvisorReviewController
                 ReportReadSteps::finish();
                 if($annual22&&!empty($profile['search']['coverage'])&&!empty($previousTrend['series'])&&!empty($trendDeals)){
                     ReportReadSteps::annualSave($key22,[$profile,$previousTrend,$previousBehavior??[],$trendDeals,time()]);
+                }
+            }
+            if($canCampaign234&&isset($pilotBoard)&&session_status()===PHP_SESSION_ACTIVE){
+                $campaign234=$pilotBoard['campaign234'][$line]??[];
+                if(!empty($campaign234['campaigns'])){
+                    try{$campaignTasks234=$board->recoveryTasks($line);}
+                    catch(\Throwable){$campaignTasks234=[];}
+                }
+                $notice234=$_SESSION['notice234'][$line]??'';
+                unset($_SESSION['notice234'][$line]);
+                $map234=\App\Services\Recovery234::snapshot($profile['search']['unmet']['review232']??[]);
+                if($map234&&count($map234)===array_sum($profile['search']['unmet']['months']['pendiente']??[])){
+                    $snapshot234=bin2hex(random_bytes(16));
+                    $_SESSION['source234']=array_slice($_SESSION['source234']??[],-5,null,true);
+                    $_SESSION['source234'][$snapshot234]=['scope'=>$scope234,'expires'=>time()+3600,
+                        'rows'=>gzcompress(json_encode($map234,JSON_INVALID_UTF8_SUBSTITUTE|JSON_THROW_ON_ERROR),1)];
                 }
             }
             require dirname(__DIR__).'/Views/finanzas/informe_asesores.php';

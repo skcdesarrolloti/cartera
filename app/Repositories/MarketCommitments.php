@@ -23,6 +23,14 @@ final class MarketCommitments
         return $q->get_result()->fetch_all(MYSQLI_ASSOC);
     }
 
+    public function recoveryTasks(string $line):array
+    {
+        $prefix='[2.3 · '.($line==='venta'?'Ventas':'Arriendos').' · %] 2.3.4.4 Recuperación · %';
+        $q=$this->db->prepare('SELECT id,accion,estado,responsable,plazo FROM finanzas_mercadeo_acuerdos WHERE area_id=? AND accion LIKE ?');
+        $q->execute([$this->area,$prefix]);
+        return array_column($q->get_result()->fetch_all(MYSQLI_ASSOC),null,'id');
+    }
+
     public function save(array $input,int $period,int $advisor,int $actor,bool $manager):void
     {
         $id=(int)($input['id']??0);$v=(int)($input['version']??0);

@@ -88,7 +88,7 @@ final class MarketUnmet
             };
             $stats['review232'][]=[trim($row['responsable']['nombre']??'')?:'Sin asignar',$group,
                 substr($row['creada'],0,10),array_map('intval',array_column($chain,'id')),
-                $cross['medium'][0],$cross['area'][0],$cross['type'][0],$source];
+                $cross['medium'][0],$cross['area'][0],$cross['type'][0],$source,Recovery234::key(trim((string)($row['id_busqueda']??'')))];
         }
         $stats['months'][$cause][$month]=($stats['months'][$cause][$month]??0)+1;
         $stats['sources'][$source]=($stats['sources'][$source]??0)+1;

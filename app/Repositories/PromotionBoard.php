@@ -35,6 +35,19 @@ final class PromotionBoard
             $this->db->commit();
         }catch(\Throwable $e){$this->db->rollback();throw $e;}
     }
+    public function recovery234(string $line,string $op,array $selected,array $source,int $actor,string $period,?callable $create):int
+    {
+        if(!in_array($line,['arriendo','venta'],true))throw new \InvalidArgumentException();
+        $count=0;
+        $this->change(static function($data)use($line,$op,$selected,$source,$actor,$period,$create,&$count){
+            $board=$data['campaign234'][$line]??[];
+            $count=\App\Services\Recovery234::update($board,$op,$selected,$source,$actor,$period,$create);
+            $data['campaign234'][$line]=$board;
+            return $data;
+        });
+        return $count;
+    }
+
     public function save16(int $year,string $line,array $input,int $actor,string $today):void
     {
         $this->change(static fn($data)=>\App\Services\Programs16::save($data,$year,$line,$input,$actor,$today));

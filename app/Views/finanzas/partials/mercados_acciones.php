@@ -7,11 +7,13 @@
 <h2 class="market-heading-only">Acciones de Mercadeo</h2>
 <nav class="owner-tabs" aria-label="Apartados de Acciones de Mercadeo">
 <button type="button" id="action-strategy" aria-pressed="true">Estrategias y tareas</button>
+<?php if(isset($campaign234)): ?><button type="button" id="action-recovery" aria-pressed="false" aria-controls="recovery-plan">Campañas de recuperación · <?= count($campaign234['pending']??[]) ?> pendientes</button><?php endif ?>
 <button type="button" id="action-channels" aria-pressed="false" aria-controls="channel-plan">Portales y canales digitales</button>
 <button type="button" id="action-content" aria-pressed="false" aria-controls="content-plan">Redes sociales · Plan 2027</button>
 <a href="?view=markets&amp;focus=promotion&amp;year=<?= $year ?>&amp;month=<?= $m ?>&amp;line=<?= $line ?>">Revisión diaria</a>
 <button type="button" id="action-club" aria-pressed="false" aria-controls="club-plan">Club PPH · Actualización de datos</button>
 </nav>
+<?php if(isset($campaign234))require __DIR__.'/campanas234.php'; ?>
 <div id="channel-plan" hidden><?php require __DIR__.'/mercados_canales_acciones.php'; ?></div>
 <div id="content-plan" hidden><?php require __DIR__.'/contenidos454.php'; ?></div>
 <div id="club-plan" hidden><?php require __DIR__.'/mercados_club.php'; ?></div>
@@ -30,15 +32,19 @@
    url.searchParams.set('contentLine',b.dataset.content454)
    history.replaceState(history.state,'',url)
  }
+ const keys=['strategy','club','content','channels']
+ const recovery=document.getElementById('recovery-plan')
+ if(recovery)keys.push('recovery')
  const select=id=>{
+   if(recovery)recovery.hidden=id!=='recovery'
    const club=id==='club'
    document.getElementById('channel-plan').hidden=id!=='channels'
    document.getElementById('club-plan').hidden=!club
    document.getElementById('content-operation454').disabled=id!=='content'
    content.hidden=id!=='content'
    document.getElementById('action-strategies').hidden=id!=='strategy'
-   document.getElementById('reports-action454').hidden=id==='content'||id==='channels'
-   for(const key of ['strategy','club','content','channels'])document.getElementById('action-'+key).setAttribute('aria-pressed',String(id===key))
+   document.getElementById('reports-action454').hidden=id==='content'||id==='channels'||id==='recovery'
+   for(const key of keys)document.getElementById('action-'+key).setAttribute('aria-pressed',String(id===key))
    const field=document.getElementById('club-action')
    field.disabled=id==='strategy';field.value=id
  }
@@ -59,9 +65,9 @@
      document.getElementById('scripts454').open=true
      requestAnimationFrame(()=>title.scrollIntoView({block:'start'}))
    }
-   select(['club','content','channels'].includes(id)&&['','#acciones-mercadeo'].includes(url.hash)?id:'strategy')
+   select(keys.includes(id)&&['','#acciones-mercadeo'].includes(url.hash)?id:'strategy')
  }
- for(const key of ['strategy','club','content','channels'])document.getElementById('action-'+key).onclick=()=>{
+ for(const key of keys)document.getElementById('action-'+key).onclick=()=>{
    const url=new URL(location.href)
    if(key!=='strategy')url.searchParams.set('actions',key);else url.searchParams.delete('actions')
    url.hash='acciones-mercadeo';history.replaceState(history.state,'',url);select(key)

@@ -48,11 +48,11 @@ uasort($by232,static fn($a,$b)=>$b['quote']<=>$a['quote']?:array_sum($b)<=>array
  },{once:true})
  function render(){
    body.replaceChildren()
-   for(const [name,key,date,ids,...details] of data){
+   for(const [name,key,date,ids,medium,area,type,source] of data){
      if(owner.value&&owner.value!==name||group.value&&group.value!==key||month.value&&+month.value!==+date.slice(5,7))continue
      const row=body.insertRow(),tasks=row.insertCell()
      historyLinks(tasks,ids)
-     for(const value of [date,name,labels[key],...details])row.insertCell().textContent=value
+     for(const value of [date,name,labels[key],medium,area,type,source])row.insertCell().textContent=value
    }
    count.textContent=body.rows.length+' de '+data.length+' búsquedas · De más reciente a más antigua'
  }
