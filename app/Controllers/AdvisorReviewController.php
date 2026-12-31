@@ -1195,14 +1195,15 @@ final class AdvisorReviewController
                 [$profile,$previousTrend,$previousBehavior,$trendDeals,$readAt22]=$recent22;
             }elseif($cut && $m<=$cut){
                 ReportReadSteps::begin($area,false,!$m&&($withRoutes241||$r->query('trend')==='1'));
+                $paired22=$annual22&&!$sales?new \App\Services\DemandYearPages($year):null;
                 try{$profile=\App\Services\MarketDemandProfile::load($year,$m?:1,$m?:$cut,$sales,false,$r->query('trend')==='1',false,
-                    $mayUpdate&&!$personalLine&&\App\Services\MarketRecurring::allowed($auth),partialReview:$mayUpdate&&!$personalLine&&$manager);}
+                    $mayUpdate&&!$personalLine&&\App\Services\MarketRecurring::allowed($auth),partialReview:$mayUpdate&&!$personalLine&&$manager,paired:$paired22);}
                 catch(\Throwable){error_log('Caracterización de demanda pendiente');}
                 if($r->query('trend')==='1' && !empty($profile['search']['count'])){
                     try{$trendDeals=\App\Services\MarketDemandTrend::deals($year,$sales);}
                     catch(\Throwable){$trendDeals=[];}
                     try{
-                        $prior=\App\Services\MarketDemandProfile::load($year-1,$m?:1,$m?:$cut,$sales,true,byDistrict:true);
+                        $prior=\App\Services\MarketDemandProfile::load($year-1,$m?:1,$m?:$cut,$sales,true,byDistrict:true,paired:$paired22);
                         $previousBehavior=$prior['search']['behavior']??[];
                         $previousTrend=\App\Services\MarketDemandTrend::summarize($prior['search']??[],$year-1,$m?:1,$m?:$cut);
                     }catch(\Throwable){error_log('Comparación interanual de demanda pendiente');}

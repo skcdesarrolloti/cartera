@@ -15,7 +15,7 @@ final class MarketDemandProfile
         ];
     }
 
-    public static function load(int $year,int $from,int $to,bool $sales,bool $volumeOnly=false,bool $audit=false,bool $summaryOnly=false,bool $recurring=false,bool $balance47=false,bool $partialReview=false,bool $follow21=false,bool $byDistrict=false):array
+    public static function load(int $year,int $from,int $to,bool $sales,bool $volumeOnly=false,bool $audit=false,bool $summaryOnly=false,bool $recurring=false,bool $balance47=false,bool $partialReview=false,bool $follow21=false,bool $byDistrict=false,?DemandYearPages $paired=null):array
     {
         $topic=$sales?'Venta':'Arriendo';
         $filter=['year'=>$year,'month_from'=>$from,'month_to'=>$to,'tema'=>$topic];
@@ -35,7 +35,7 @@ final class MarketDemandProfile
         $total=$unique=null;
         do{
             if($follow21||($audit&&!$sales))$queries['history']=['route'=>'reportes/tickets/conversion/eventos','incluir_llamadas_sin_tarea'=>0]+$queries['detail'];
-            $batch=ReportesApi::many($queries,5,25);
+            $batch=$paired ? $paired->read($queries,static fn($q)=>ReportesApi::many($q,5,25)) : ReportesApi::many($queries,5,25);
             if(isset($queries['calls42'])){
                 $calls=self::decode($batch['calls42']??[])['data']??[];
                 if(array_column($calls['por_motivo']??[],'categoria')===['Arriendo']&&is_numeric($calls['total_llamadas']??null)&&is_numeric($calls['tickets_creados']??null)){
