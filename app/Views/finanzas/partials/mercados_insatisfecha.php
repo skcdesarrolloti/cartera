@@ -121,9 +121,10 @@ $confirmed23=($loss['sources']['Cliente']??0)+($loss['sources']['Aseguradora']??
 </div>
 <div data-section23="tabla" hidden>
 <nav aria-label="Detalle de tabla dinámica">
-<?php foreach(['guia'=>'2.3.4.1 Generalidades','cruces'=>'2.3.4.2 Cruces de pérdidas','lectura'=>'2.3.4.3 Guía de interpretación'] as $code234=>$name234): ?>
+<?php foreach(['guia'=>'2.3.4.1 Generalidades','cruces'=>'2.3.4.2 Cruces de pérdidas','lectura'=>'2.3.4.3 Guía de interpretación','recuperacion'=>'2.3.4.4 Potencial de recuperación'] as $code234=>$name234): ?>
 <button type="button" data-pivot23="<?= $code234 ?>" aria-controls="pivot23-<?= $code234 ?>" aria-pressed="<?= $code234==='cruces'?'true':'false' ?>"><?= $name234 ?></button>
 <?php endforeach ?></nav>
+<?php require __DIR__.'/potencial234.php'; ?>
 <div id="pivot23-guia" hidden>
 <h3>¿Dónde se repiten las pérdidas de <?= $sales?'ventas':'arriendos' ?>?</h3>
 <p><b>Definición.</b> La tabla dinámica agrupa las búsquedas perdidas según dos características elegidas. Su objetivo es localizar patrones que Mercadeo y Comercial puedan verificar antes de intervenir.</p>

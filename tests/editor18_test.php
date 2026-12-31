@@ -53,6 +53,16 @@ foreach(['arriendo','venta'] as $line){
         catch(DomainException){}
     }
 }
+foreach(['arriendo'=>[100,30,60,7],'venta'=>[100,40,60,1]] as $line=>$expected){
+    $rows=Goals18::catalog($repo->read(),2027,$line,1,true);
+    $pilot=array_values(array_filter($rows,static fn($row)=>$row[7]==='recovery234'));
+    if(array_column($pilot,3)!=$expected||array_column($pilot,6)!==['Guardada','Propuesta','Propuesta','Propuesta'])throw new RuntimeException('Metas del primer ciclo');
+    $ids=array_keys(GoalEditor18::groups($repo->read(),2027,$line,1,$rows)['recovery234']['items']);
+    foreach([1=>'101',3=>'1.5'] as $k=>$invalid){
+        try{GoalEditor18::save($repo,2027,$line,1,1,['set'=>'recovery234','version'=>'1','items'=>[$ids[$k]=>$invalid]]);throw new RuntimeException('Meta fuera de rango');}
+        catch(InvalidArgumentException){}
+    }
+}
 $data=$repo->read();
 if(isset($data['goals313'][2027]['venta']['values']['ready']))throw new RuntimeException('Escala perdida');
 if(Programs16::report($data,2027,'venta')['monthly'][12]['ready']!==80)throw new RuntimeException();

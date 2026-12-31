@@ -32,6 +32,7 @@ subnav23('[data-summary23]','summary23')
 subnav23('[data-cause23]','cause23')
 subnav23('[data-impact23]','impact23')
 subnav23('[data-pivot23]','pivot23')
+if(root.querySelector('#filters234'))document.dispatchEvent(new Event('initRecovery234'))
 const scenario=root.querySelector('#impact23-simular')
 if(scenario){
   const field233=id=>scenario.querySelector('#'+id+'233')

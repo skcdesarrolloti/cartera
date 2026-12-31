@@ -40,6 +40,7 @@ final class GoalEditor18
         [$type,$id]=explode('.',$set,2)+[1=>null];
         $fields=[];
         foreach($group['items'] as $index=>[$path,$value]){
+            if($type==='recovery234'&&!array_key_exists($index,$posted))continue;
             $v=$posted[$index]??(string)$value;
             if(!is_string($v)||(!is_numeric($v)&&$v!==''))throw new \InvalidArgumentException();
             $keys=explode('.',$path);
@@ -59,6 +60,7 @@ final class GoalEditor18
             &&!in_array('ready',array_map(static fn($item)=>$item[0],array_intersect_key($group['items'],$posted)),true);
         match($type){
             'discard'=>$repo->discardGoal($year,$line,(int)$id,(float)$fields['rate'],$actor,$version,$fields),
+            'recovery234'=>$repo->recoveryGoals234($year,$line,$fields,$actor,$version),
             'pilot24'=>$repo->pilotGoals($year,$line,$fields,$actor,$version),
             'social454'=>$repo->socialGoals($year,$line,$fields,$actor,$version),
             'goals313'=>$repo->availabilityGoals($year,$line,$fields,$actor,$version,$keepScale),
@@ -77,6 +79,7 @@ final class GoalEditor18
         [$origin,$title,$sign,$value,$unit,$target,$state,$set,$field,$help]=$row;
         $type=explode('.',$set)[0];
         $why=match($type){
+            'recovery234'=>'Ajuste el primer ciclo de la línea según el volumen revisable y la capacidad de visitas. La antigüedad por sí sola no confirma interés.',
             'program'=>'Use el volumen que el responsable puede atender en el mes. Deje el valor vacío para volver a la referencia del programa. La ejecución y los soportes siguen en 1.6.',
             'goals313'=>match($field){
                 'restore'=>'La referencia del 70 % supone recuperar 7 de cada 10 vencidos. Revise cuántos seguían disponibles en los tres últimos meses antes de aumentarla.',

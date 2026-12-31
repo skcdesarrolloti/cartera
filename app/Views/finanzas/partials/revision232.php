@@ -32,19 +32,26 @@ uasort($by232,static fn($a,$b)=>$b['quote']<=>$a['quote']?:array_sum($b)<=>array
 (()=>{
  const data=<?= json_encode($records232,JSON_HEX_TAG|JSON_INVALID_UTF8_SUBSTITUTE) ?>,labels=<?= json_encode($groups232) ?>;
  const [owner,group,month,body,count]=['owner','group','month','cases','count'].map(k=>document.getElementById(k+'232'))
+ function historyLinks(tasks,ids){
+   for(const id of ids){
+     if(!Number.isSafeInteger(id)||id<=0)continue
+     const a=document.createElement('a')
+     a.href='https://sucasainmobiliaria.com.co/dashboard-comercial/public/index.php?tab=todas&ticket_id='+id+'&abrir_tarea='+id
+     a.textContent='#'+id
+     a.target='_blank';a.rel='noopener'
+     tasks.append(a,' ')
+   }
+   if(!tasks.childElementCount)tasks.textContent='Sin tarea vinculada'
+ }
+ document.addEventListener('initRecovery234',()=>{
+ <?php require __DIR__.'/potencial234.js'; ?>
+ },{once:true})
  function render(){
    body.replaceChildren()
    for(const [name,key,date,ids,...details] of data){
      if(owner.value&&owner.value!==name||group.value&&group.value!==key||month.value&&+month.value!==+date.slice(5,7))continue
      const row=body.insertRow(),tasks=row.insertCell()
-     for(const id of ids){
-       if(id<=0)continue
-       const a=document.createElement('a')
-       a.href='https://sucasainmobiliaria.com.co/dashboard-comercial/public/index.php?tab=todas&ticket_id='+id+'&abrir_tarea='+id
-       a.textContent='#'+id
-       a.target='_blank';a.rel='noopener'
-       tasks.append(a,' ')
-     }
+     historyLinks(tasks,ids)
      for(const value of [date,name,labels[key],...details])row.insertCell().textContent=value
    }
    count.textContent=body.rows.length+' de '+data.length+' búsquedas · De más reciente a más antigua'

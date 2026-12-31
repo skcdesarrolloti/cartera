@@ -205,6 +205,22 @@ final class PromotionBoard
         });
     }
 
+    public function recoveryGoals234(int $year,string $line,array $input,int $actor,int $version):void
+    {
+        $rules=\App\Services\Goals18::recoveryRules($line);
+        if(!$input||array_diff_key($input,$rules))throw new \InvalidArgumentException();
+        foreach($input as $key=>$v){
+            if(!is_numeric($v)||!is_finite((float)$v)||$v<0||($key==='wins'?filter_var($v,FILTER_VALIDATE_INT)===false:$v>100))throw new \InvalidArgumentException();
+            $input[$key]=$key==='wins'?(int)$v:(float)$v;
+        }
+        $this->change(function($data)use($year,$line,$input,$actor,$version){
+            $prior=$data['recovery234'][$year][$line]??[];
+            if(($prior['version']??0)!==$version)throw new \RuntimeException();
+            $data['recovery234'][$year][$line]=['values'=>$input+($prior['values']??[]),'version'=>$version+1,'actor'=>$actor,'updated'=>date('c')];
+            return $data;
+        });
+    }
+
     public function approve18(int $year,string $line,int $month,int $actor,string $hash):void
     {
         $this->change(static fn($d)=>\App\Services\Registry18::approve($d,$year,$line,$month,$actor,$hash));

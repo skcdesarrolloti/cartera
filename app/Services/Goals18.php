@@ -8,6 +8,16 @@ final class Goals18
     public const WEIGHTS=['demand'=>'Demanda registrada','gap'=>'Insuficiencia de oferta','loss'=>'Pérdidas por falta de oferta','competition'=>'Competencia','value'=>'Valor por m²','speed'=>'Velocidad de colocación','strategy'=>'Interés estratégico'];
     public const SIGNS=['quick'=>'<','many'=>'≥','high'=>'≥','review'=>'≥','agree'=>'≥','quiet'=>'≥','quoteLimit'=>'≥','notice'=>'≤','sla'=>'≤'];
     public static function stamp(array $rules):string{return hash('sha256',json_encode(PromotionWatch::rules($rules)));}
+    public static function recoveryRules(string $line):array
+    {
+        return [
+            'review'=>['Casos revisados',100,'%','Búsquedas revisadas con evidencia sobre las seleccionadas para el ciclo.'],
+            'need'=>['Necesidad reconfirmada',$line==='venta'?40:30,'%','Necesidades vigentes confirmadas por el cliente sobre búsquedas revisadas.'],
+            'visit'=>['Visitas realizadas sobre necesidades vigentes',60,'%','Búsquedas con visita realizada tras la reactivación sobre necesidades reconfirmadas. Excluya citas canceladas y programadas.'],
+            'wins'=>['Negocios recuperados',$line==='venta'?1:7,'unid.','Cierres propios únicos vinculados a la recuperación del primer ciclo. No multiplique por doce. El ingreso recaudado se mide aparte en 1.6.']
+        ];
+    }
+
     public static function lights(array $data,int $year,string $line):array
     {
         return ($data['lights18'][$year][$line]??['amber'=>80,'version'=>0])+['auditWeight'=>5,'follow21'=>100,'talk21'=>70,'budget21'=>90,'justified17'=>100,'unreviewed17'=>0]+array_map(static fn($rule)=>$rule[0],SupervisionGoals17::RULES);
@@ -114,6 +124,12 @@ final class Goals18
         foreach(self::WEIGHTS as $k=>$label)$add('4.7 Prioridades',$label,'Peso',$cfg['weights'][$k],'%','weekly',$state($cfg));
         foreach(PromotionWatch::RULES as $k=>[$label,$default])
             $add('Alertas compartidas',$label,self::SIGNS[$k]??'Plazo',$d['rules'][$k]??$default,in_array($k,['many','high','quoteLimit'])?'casos':'días','alerts','Vigente');
+        if($y>=2027){
+            $pilot=$d['recovery234'][$y][$op]??[];
+            foreach(self::recoveryRules($op) as $key=>[$title,$default,$unit,$help]){
+                $add('2.3.4.4 Recuperación · primer ciclo',$title,'≥',$pilot['values'][$key]??$default,$unit,'program',isset($pilot['values'][$key])?'Guardada':'Propuesta','recovery234',$key,$help);
+            }
+        }
         Registry18::extend($add,$y,$op);
         return $out;
     }
