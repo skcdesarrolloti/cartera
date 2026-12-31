@@ -241,6 +241,7 @@ final class SalesReview
             if($r['evidencia']!=='')$text('Avance compartido · '.$r['evidencia']);
         }
         $pages[]=$page;
+        if(!empty($report['preventive']))$pages[]=AdvisorMonthlyPdf::supportPage($report['preventive'],'Ventas · '.$report['caption'],$report['team'][$id]['name']);
         return AdvisorMonthlyPdf::encode($pages);
     }
 

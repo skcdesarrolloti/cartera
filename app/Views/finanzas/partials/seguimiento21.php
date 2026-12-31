@@ -3,6 +3,7 @@ $now21=new DateTimeImmutable('now',new DateTimeZone('America/Bogota'));
 $last21=$year==(int)$now21->format('Y')?(int)$now21->format('n'):12;
 $super21=!empty($supervision);
 ?>
+<?php if($super21)require __DIR__.'/preventive.php'; ?>
 <?php if($super21)require __DIR__.'/auditar17.php'; ?>
 <div class="follow21" style="border:1px solid #cadde8;padding:14px;border-radius:9px;margin:12px 0">
 <h3>2.1.5 · Contacto y confirmación de presupuesto · <?= $super21?'Alertas de Supervisión':'Gestión por consultor' ?></h3>

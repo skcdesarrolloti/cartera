@@ -5,7 +5,36 @@ final class AdvisorMonthlyPdf
 {
     public static function render(array $data,bool $guide=false):string
     {
-        return self::encode(self::pages($data,$guide));
+        $pages=self::pages($data,$guide);
+        if(!empty($data['preventive']))$pages[]=self::supportPage($data['preventive'],'Arriendos · '.$data['period'],$data['name']);
+        return self::encode($pages);
+    }
+
+    public static function supportPage(array $lines,string $period,string $name):string
+    {
+        $page="0.05 0.19 0.3 rg 0 730 595 112 re f\n";
+        $y=800;
+        $write=static function(string $value,int $size,bool $bold,string $color)use(&$page,&$y){
+            $safe=iconv('UTF-8','Windows-1252//TRANSLIT//IGNORE',preg_replace('/[\x00-\x1F]/u',' ',$value));
+            $page.="$color rg BT /".($bold?'F2':'F1')." $size Tf 36 $y Td (".strtr($safe,['\\'=>'\\\\','('=>'\\(',')'=>'\\)']).") Tj ET\n";
+            $y-=18;
+        };
+        $write('SKC SuCasa  /  '.mb_strimwidth($period,0,56),11,true,'1 1 1');
+        $y-=13;
+        $write('Diagnóstico y apoyo comercial',20,true,'1 1 1');
+        $write(mb_strimwidth($name,0,65),10,false,'1 1 1');
+        $y=695;
+        foreach($lines as $heading=>$value){
+            $write($heading,12,true,'0 0.41 0.39');
+            $row='';
+            foreach(preg_split('/\s+/u',$value) as $word){
+                if(mb_strlen($row.' '.$word)>83){$write($row,10,false,'0.08 0.21 0.31');$row='';}
+                $row=trim($row.' '.$word);
+            }
+            $write($row,10,false,'0.08 0.21 0.31');
+            $y-=20;
+        }
+        return $page;
     }
 
     private static function pages(array $data,bool $guide=false,int $offset=0):array

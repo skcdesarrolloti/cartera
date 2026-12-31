@@ -64,6 +64,13 @@ $intelModule=!empty($supervision)?'supervision':$view;
 require __DIR__.'/partials/intelligence_sidebar.php'; ?>
 <main>
 <?php require __DIR__.'/partials/asesor_menu.php'; ?>
+<?php if($view==='month'&&$id&&$m&&($manager||$personalLine)&&!isset($qualityKpi)&&!isset($listingQuality)):
+$diagnosis=$sales?($salesReport['preventive']??[]):($data['preventive']??[]); if($diagnosis):?>
+<section style="padding:14px;border-left:4px solid #007269;background:#f1f8f9">
+<h3>Diagnóstico y apoyo · <?= $sales?'Ventas':'Arriendos' ?> · <?= $h(sprintf('%02d/%04d',$m,$year)) ?></h3>
+<?php foreach($diagnosis as $title=>$message):?><p><strong><?= $h($title) ?></strong> · <?= $h($message) ?></p><?php endforeach ?>
+</section>
+<?php endif;endif ?>
 <?php if($view==='month'&&!$supervision&&(!empty($personalLine)||!empty($manager))&&!isset($qualityKpi)&&!isset($listingQuality))require __DIR__.'/partials/respuestas17.php'; ?>
 <?php if(isset($qualityKpi)):require __DIR__.'/partials/asesor_kpi_calidad.php'; elseif(isset($listingQuality)):require __DIR__.'/partials/asesor_calidad.php'; elseif(!empty($teamTiming)):?>
 <section id="tiempos-equipo">

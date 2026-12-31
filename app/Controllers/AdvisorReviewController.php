@@ -227,6 +227,20 @@ final class AdvisorReviewController
             catch(\Throwable){http_response_code(409);echo json_encode(['error'=>'Actualice antes de volver a intentar.']);}
             return;
         }
+        if($r->query('preventive')==='1'){
+            header('Cache-Control: private, no-store');
+            header('Content-Type: application/json; charset=utf-8');
+            $today=new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota'));
+            if(!$supervision||!$manager||$personalLine||$actor<1||$r->method()!=='GET'||
+                $line!==$r->query('line')||$year<2024||$m<1||$m>12||sprintf('%04d-%02d',$year,$m)>$today->format('Y-m')){
+                http_response_code(403);return;
+            }
+            session_write_close();
+            try{
+                echo json_encode(\App\Services\PreventiveReview::read($year,$m,$line),JSON_THROW_ON_ERROR);
+            }catch(\Throwable){http_response_code(503);echo '{}';}
+            return;
+        }
         if($r->query('audit17')==='1'){
             header('Cache-Control: private, no-store');
             header('Content-Type: application/json; charset=utf-8');
@@ -1356,6 +1370,9 @@ final class AdvisorReviewController
             catch(\Throwable){$requestError='No se pudo confirmar el seguimiento. Actualiza antes de reintentar.';}
         }
         if($sales&&!$isMarket){
+            if($id>0&&$m>0&&$m<=12&&isset($salesReport['team'][$id])&&($personalLine||$manager)){
+                $salesReport['preventive']=\App\Services\PreventiveReview::monthly($db,$area,$year,$m,$line,$id);
+            }
             if($r->query('salesPdf')==='1'){
                 if(!$id||$supervision){http_response_code(403);return;}
                 $this->pdf(SalesReview::pdf($salesReport,$id,$requests),"Ventas-$year-$m-$id");return;
@@ -1647,6 +1664,9 @@ final class AdvisorReviewController
                     foreach($latest['measured']??[] as $i=>$n)
                         if(isset($data['development']['carry'][$i])&&($latest['measuredFor'][$i]??null)===hash('sha256',json_encode($previous['goals'][$i])))
                             $data['development']['carry'][$i]['result']=$n;
+                }
+                if($id>0&&$m>0&&$m<=12&&($personalLine||$manager)){
+                    $data['preventive']=\App\Services\PreventiveReview::monthly($db,$area,$year,$m,$line,$id);
                 }
                 if($id&&isset($requests)){
                     foreach($requests as $req){
