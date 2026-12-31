@@ -136,6 +136,12 @@ form.onsubmit=e=>{
 }
 q243('reset').onclick=()=>{scenarios.delete(currentKey);form.hidden=true;paint()}
 q243('close').onclick=()=>{form.hidden=true}
+const changes243=new Map()
+function delta243(r){
+ if(!previous)return '—'
+ const prior=previous.get(r.key)?.n??0
+ return prior+' · '+(r.n>prior?'+':'')+(r.n-prior)
+}
 function paint(){
  const mode=root243.dataset.mode
  if(mode==='intro'||root243.hidden)return
@@ -161,7 +167,7 @@ function paint(){
    (leadership?' Simule ingresos y costos por segmento.':' Revise los supuestos en 2.4.3.5.')+' Una prioridad provisional requiere validación antes de invertir.':
    status[mode]+' Límites del 2.4.1.2 · hasta '+cap+' disponible(s) y '+few+' búsquedas al mes.'
  const head=q243('heads'),body=q243('rows')
- head.replaceChildren();body.replaceChildren()
+ head.replaceChildren();body.replaceChildren();changes243.clear()
  const tr=head.insertRow()
  for(const title of ['Barrio · tipo',...(ranked?['Puntos / evaluables','Decisión']:[]),'Búsquedas 3 meses','Año anterior · variación','Barrio declarado','Disponibles','Cierres 12 meses',...(leadership?['Líder / externas','COP/m² mediano','Días en vitrina (n)','Contribución COP']:[]),...(ranked?[]:['Qué revisar'])]){
    const th=document.createElement('th');th.textContent=title;tr.append(th)
@@ -187,8 +193,7 @@ function paint(){
        decision.append(document.createElement('br'),button)
      }
    }
-   const prior=previous?.get(r.key)?.n??0
-   cell(r.n);cell(!previous?'—':prior+' · '+(r.n>prior?'+':'')+(r.n-prior));cell(r.direct);cell(r.available+(r.uncertain?' (+'+r.uncertain+' inciertos)':''))
+   cell(r.n);changes243.set(r,cell(delta243(r)));cell(r.direct);cell(r.available+(r.uncertain?' (+'+r.uncertain+' inciertos)':''))
    cell(confirmed?(deals.length||(missing?'—':0)):'—')
    if(leadership){
      cell(leader?leader.names+' · '+leader.peak+' / '+leader.total:'—')
@@ -205,7 +210,7 @@ function cut243(cuts,date,line){
 async function fetch243(part){
  const url=new URL(location.href);url.hash=''
  url.search=new URLSearchParams({view:'markets',line,year:month.slice(0,4),month:month.slice(-2),window243:part})
- const res=await fetch(url,{signal:AbortSignal.timeout(65000)})
+ const res=await fetch(url,{signal:AbortSignal.timeout(part==='prior'?125000:65000)})
  if(!res.ok)throw Error()
  return res.json()
 }
@@ -217,16 +222,13 @@ async function refresh243(){
  const status=q243('status')
  status.textContent='Consultando demanda, inventario, competencia y cierres…'
  const progress=document.createElement('progress')
- progress.max=4;progress.value=0;status.append(' ',progress)
+ progress.max=3;progress.value=0;status.append(' ',progress)
  try{
-   const requests=['current','prior','deals'].map(fetch243)
+   const requests=['current','deals'].map(fetch243)
+   const historyRequest=fetch243('prior').catch(()=>null)
    requests.push(fetch(location.pathname+'?view=markets&competition41=1',{signal:AbortSignal.timeout(30000)}).then(res=>res.json()))
-   const [now,prior,deals,cuts]=await Promise.all(requests.map(p=>p.catch(()=>null).finally(()=>progress.value++)))
+   const [now,deals,cuts]=await Promise.all(requests.map(p=>p.catch(()=>null).finally(()=>progress.value++)))
    if(!now?.date||now.date.slice(0,7)!==month)throw Error()
-   if(prior?.date){
-     const baseline=segments243(prior.zones,prior.signals,[],prior.date.slice(0,7),1,3,norm,3).all
-     if(baseline.size)previous=baseline
-   }
    if(Array.isArray(deals?.rows)){
      confirmed=true;missing=deals.pending
      for(const d of deals.rows){
@@ -253,9 +255,21 @@ async function refresh243(){
    }
    q243('dates').textContent='Demanda desde '+offset243(month,2)+' · Oferta al '+now.date+(now.partial?' (parcial)':'')+
     ' · Cierres desde '+offset243(month,11)+' · '+(confirmed?deals.rows.length+' propios confirmados'+(missing?' · Conciliación pendiente':''):'Sin cierres conciliados')+
-    ' · Búsquedas de la línea '+now.count+(prior?.date?' frente a '+prior.count+' un año antes'+(previous?'':' · Sin desglose comparable de barrio y tipo'):' · Comparativo pendiente de respuesta')
+    ' · Búsquedas de la línea '+now.count
    current=now
    paint()
+   // La tendencia solo aporta contexto. Conservar el orden, el foco y las simulaciones.
+   const comparison=document.createElement('span')
+   comparison.setAttribute('role','status')
+   comparison.append(' · Comparando con el año anterior… ',document.createElement('progress'))
+   q243('dates').append(comparison)
+   const prior=await historyRequest
+   if(prior?.date){
+     const baseline=segments243(prior.zones,prior.signals,[],prior.date.slice(0,7),1,3,norm,3).all
+     if(baseline.size)previous=baseline
+   }
+   comparison.textContent=prior?.date?' frente a '+prior.count+' un año antes'+(previous?'':' · Sin desglose comparable de barrio y tipo'):' · Comparativo pendiente de respuesta'
+   for(const [r,td] of changes243)td.textContent=delta243(r)
  }catch{
    current=null
    status.textContent='No se pudo conciliar el trimestre y la oferta al corte. '
