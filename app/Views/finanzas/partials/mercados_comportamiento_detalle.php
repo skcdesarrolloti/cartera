@@ -45,7 +45,7 @@ La frecuencia por sí sola no demuestra fidelidad, pérdida ni cierre.</p>
 </div>
 <p role="status" data-result224></p>
 <small>El motivo de cierre corresponde a esa búsqueda. Confirme con el cliente por qué volvió. La ausencia de referencias no demuestra que nadie le ofreciera opciones. El perfil corresponde a la última tarea de cada búsqueda.</small>
-<?php if($allowLive224): ?><p><small>Para ver el mes actual, consulte primero �Incluir el mes en curso� en 2.2.4.3 y cambie el corte aqu�.</small></p><?php endif ?>
+<?php if($allowLive224): ?><p><small>Para ver el mes actual, consulte primero «Incluir el mes en curso» en 2.2.4.3 y cambie el corte aquí.</small></p><?php endif ?>
 <div data-cards224></div>
 <style>
 #memory224 article{padding:14px;border:1px solid #d4e1ea;border-radius:9px;margin:12px 0;overflow-wrap:anywhere}
