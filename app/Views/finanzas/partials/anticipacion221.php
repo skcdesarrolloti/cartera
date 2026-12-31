@@ -46,6 +46,7 @@ $start221=$year===2027&&$m?sprintf('2027-%02d-01',$m):max('2027-01-01',min('2027
    if(!data||!form.checkValidity())return;
    const stock=data.inventory;
    const rows=planAhead221(form.elements[0].value,history,data.plans,form.elements[1].valueAsNumber,stock?.ready);
+   root.dispatchEvent(new CustomEvent('forecast',{detail:{rows,data,start:form.elements[0].value}}));
    if(rows.every(r=>r.outside)){status.textContent='Quedan menos de 30 días del plan. Elija una fecha anterior.';return}
    status.textContent=stock?'Oferta al '+date(stock.date)+' · '+fmt(stock.ready)+' cotizables · '+fmt(stock.renew)+' por renovar · '+fmt(stock.check)+' por verificar.':'Oferta pendiente de consulta.';
    add(out,'p','Inmuebles con referido verificado en 2026 · '+(data.referred??'Cruce pendiente en 5.3.1'));
@@ -74,17 +75,22 @@ $start221=$year===2027&&$m?sprintf('2027-%02d-01',$m):max('2027-01-01',min('2027
    }
  }
  form.addEventListener('input',()=>{out.replaceChildren();status.textContent='';if(data)draw()});
+ root.addEventListener('requestForecast',()=>{
+   if(data&&form.checkValidity())draw();
+   else if(!form.querySelector('button').disabled&&form.checkValidity())form.requestSubmit();
+ });
  form.onsubmit=async event=>{
-   event.preventDefault();out.replaceChildren();data=null;bar.hidden=false;form.querySelector('button').disabled=true;
+   event.preventDefault();root.dispatchEvent(new Event('forecastLoading'));out.replaceChildren();data=null;bar.hidden=false;form.querySelector('button').disabled=true;
    status.textContent='Consultando inventario, referidos y presupuesto…';
    try{
      data=await fetchPart('resources');
+     root.dispatchEvent(new CustomEvent('stockReady',{detail:{data}}));
      if(!history[2025]||!history[2026]){
        status.textContent='Consultando las búsquedas únicas de 2025 y 2026…';
        try{history={...history,...await fetchPart('history')}}catch{}
      }
      draw();
-   }catch{status.textContent='Consulta incompleta. Vuelva a calcular para reintentar.'}
+   }catch{root.dispatchEvent(new Event('forecastFailed'));status.textContent='Consulta incompleta. Vuelva a calcular para reintentar.'}
    finally{bar.hidden=true;form.querySelector('button').disabled=false}
  };
 })();

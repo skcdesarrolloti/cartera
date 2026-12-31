@@ -49,6 +49,13 @@ final class Anticipation221
             $stock=MarketInventory::inventory($source);
             if(($stock['date']??null)===$day&&!empty($stock['units'])){
                 $units=MarketBalance47::units($stock,$source,false);
+                $result['zones']=[];
+                foreach($units as $unit){
+                    [$state,$operation,,$zone,$type]=$unit;
+                    if($operation!==ucfirst($line))continue;
+                    $key=DistrictCoverage::key((string)$zone).'|'.DistrictCoverage::key((string)$type);
+                    $result['zones'][$key][$state]=($result['zones'][$key][$state]??0)+1;
+                }
                 $result['inventory']=self::counts($units,ucfirst($line))+['date'=>$day];
             }
             $links=MarketRefresh::project('origenes','Captacion',$raw['links']??[],0,2026)['links59']??null;

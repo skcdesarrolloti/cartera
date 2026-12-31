@@ -1,6 +1,6 @@
 <?php
 $geoData=$closed&&!empty($search['count'])?$search:[];
-$areas=$map222=$types222=[];
+$areas=$map222=$types222=$monthly222=$segments222=[];
 $alt222=$unknown222=0;
 foreach($geoData['crosses']??[] as $item){
     [$zone,$origin]=$item['area'];
@@ -9,13 +9,22 @@ foreach($geoData['crosses']??[] as $item){
     $kind=$item['type'][0]??'Sin dato';
     $types222[$zone][$kind]=($types222[$zone][$kind]??0)+$item['count'];
     $keys=$item['districts']??[];
+    $month222=substr($item['month'][0]??'',0,7);
+    if(preg_match('/^\d{4}-\d{2}$/D',$month222)){
+        $monthly222[$zone][$month222]=($monthly222[$zone][$month222]??0)+$item['count'];
+        if(count($keys)===1&&$keys[0]!=='*'&&($item['type'][1]??'missing')!=='missing'){
+            $key222=\App\Services\DistrictCoverage::key($zone).'|'.\App\Services\DistrictCoverage::key($kind);
+            $segments222[$key222]??=['zone'=>$zone,'type'=>$kind,'months'=>[]];
+            $segments222[$key222]['months'][$month222]=($segments222[$key222]['months'][$month222]??0)+$item['count'];
+        }
+    }
     if(count($keys)>1)$alt222+=$item['count'];
     elseif(!$keys||$keys[0]==='*')$unknown222+=$item['count'];
     else $map222[$keys[0]]=($map222[$keys[0]]??0)+$item['count'];
 }
 uasort($areas,static fn($a,$b)=>array_sum($b)<=>array_sum($a));
 $geoUnits=$geoData['behavior']['concentration']??[];
-$geoTabs=['context'=>'Generalidades','zones'=>'Concentración geográfica','map'=>'Mapa de demanda','units'=>'Concentración por inmueble'];
+$geoTabs=['context'=>'Generalidades','zones'=>'Concentración histórica','change'=>'Evolución territorial','map'=>'Mapa de demanda','units'=>'Concentración por inmueble','stock'=>'Demanda e inventario','ahead'=>'Anticipación territorial'];
 $geoPending=!$closed?'El período aún no tiene cierre.':(($search['count']??null)===0?'Sin búsquedas en este período.':'Falta conciliar las búsquedas de la API.');
 ?>
 <style>
@@ -30,8 +39,8 @@ $geoPending=!$closed?'El período aún no tiene cierre.':(($search['count']??nul
 </style>
 <h3>2.2.2 · Concentración geográfica · <?= $h($label) ?> · <?= $h($range) ?> <?= $year ?></h3>
 <nav aria-label="Detalle del 2.2.2" style="flex-wrap:wrap;gap:6px">
-<?php foreach($geoTabs as $code222=>$caption222): ?>
-<button type="button" data-geo222="<?= $code222 ?>" aria-controls="geo222-<?= $code222 ?>" aria-pressed="<?= $code222==='context'?'true':'false' ?>"><?= $caption222 ?></button>
+<?php $index222=0;foreach($geoTabs as $code222=>$caption222): ?>
+<button type="button" data-geo222="<?= $code222 ?>" aria-controls="geo222-<?= $code222 ?>" aria-pressed="<?= $code222==='context'?'true':'false' ?>">2.2.2.<?= ++$index222 ?> <?= $caption222 ?></button>
 <?php endforeach ?>
 </nav>
 <?php if(!$geoData && $closed): ?><p class="warn"><?= $geoPending ?></p><?php endif ?>
@@ -56,8 +65,17 @@ $geoPending=!$closed?'El período aún no tiene cierre.':(($search['count']??nul
 <?php endforeach ?></tbody></table></div>
 <?php endif ?>
 </div>
+<div id="geo222-change" data-panel222 hidden>
+<p>Compara búsquedas por mes de la última tarea. El cambio corresponde al último mes frente al anterior. Para comparar varios meses selecciona «Todo el año».</p>
+<?php if($monthly222): $timeline222=[];for($i222=$m?:1;$i222<=($m?:$cut);$i222++)$timeline222[]=sprintf('%04d-%02d',$year,$i222); ?>
+<div class="scroll"><table><thead><tr><th>Barrio o alternativas</th><?php foreach($timeline222 as $date222): ?><th><?= $date222 ?></th><?php endforeach ?><th>Cambio</th></tr></thead><tbody>
+<?php foreach($areas as $zone=>$_counts222): $values222=array_replace(array_fill_keys($timeline222,0),$monthly222[$zone]??[]); $last222=end($values222); ?>
+<tr><td><?= $h((string)$zone) ?></td><?php foreach($values222 as $qty222): ?><td><?= $qty222 ?></td><?php endforeach ?><td><?= count($values222)>1?sprintf('%+d',$last222-prev($values222)):'—' ?></td></tr>
+<?php endforeach ?></tbody></table></div>
+<?php endif ?>
+</div>
 <div id="geo222-map" data-panel222 hidden>
-<p>El mapa usa únicamente búsquedas con una zona. Las alternativas se conservan en Concentración geográfica. Selecciona un rango para filtrar el mapa. Sin coincidencia muestra las zonas que faltan por ubicar.</p>
+<p>El mapa usa únicamente búsquedas con una zona. Las alternativas se conservan en Concentración histórica. Selecciona un rango para filtrar el mapa. Sin coincidencia muestra las zonas que faltan por ubicar.</p>
 <p><a id="coverage222" class="btn" target="_blank" rel="noopener noreferrer" href="https://sucasainmobiliaria.com.co/dashboard-comercial/public/index.php?<?= $h(http_build_query(['tab'=>'mapa_barrios','line'=>$line,'year'=>(int)$year,'month'=>(int)$m,'month_to'=>(int)($m?:$cut)])) ?>">Abrir Mapa de cobertura en Comercial ↗</a></p>
 <p><small>Acceso temporal en otra pestaña. Aquí se conservan la operación, el período y el rango de demanda. Comercial muestra el inventario actual con sus propios filtros.</small></p>
 <?php if($map222): ?>
@@ -76,12 +94,16 @@ $geoPending=!$closed?'El período aún no tiene cierre.':(($search['count']??nul
 </tbody></table></div>
 <?php elseif($geoData): ?><p>Sin referencias conciliadas con barrio para calcular la concentración.</p><?php endif ?>
 </div>
+<?php require __DIR__.'/territorial222.php'; ?>
+<p>El diagnóstico se consulta aquí. Registra responsables, fechas y tareas en <a id="geoActions222" href="#acciones-mercadeo">Acciones de Mercadeo · Estrategias y tareas</a>.</p>
 <script>
 (()=>{
  const root=document.getElementById('trend-geo'),buttons=root.querySelectorAll('[data-geo222]')
+ root.querySelector('#geoActions222').addEventListener('click',()=>document.getElementById('action-strategy')?.click())
  function choose(b,save){
    for(const btn of buttons)btn.setAttribute('aria-pressed',String(btn===b))
    for(const pane of root.querySelectorAll('[data-panel222]'))pane.hidden=pane.id!==b.getAttribute('aria-controls')
+   root.dispatchEvent(new CustomEvent('geoSelection',{detail:b.dataset.geo222}))
    const urls=[...document.querySelectorAll('#comportamiento nav a[href*="trend=1"]')]
    if(save)urls.push(null)
    for(const a of urls){

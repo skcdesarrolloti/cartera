@@ -165,10 +165,14 @@ foreach(['arriendo'=>$trendHtml,'venta'=>$report] as $operation=>$rendered){
         checkDemand(count($tabs[1])===$totalTabs);
         foreach($tabs[1] as $pos=>$labelTab)checkDemand(str_starts_with($labelTab,$prefix.($pos+1).' '));
     }
+    foreach(['context','zones','change','map','units','stock','ahead'] as $position=>$tab222){
+        checkDemand(substr_count($rendered,'id="geo222-'.$tab222.'"')===1);
+        checkDemand(str_contains($rendered,'aria-controls="geo222-'.$tab222.'" aria-pressed="'.($position?'false':'true').'">2.2.2.'.($position+1).' '));
+    }
     checkDemand(substr_count($rendered,'id="coverage222"')===1);
     checkDemand(str_contains(html_entity_decode($rendered),'?tab=mapa_barrios&line='.$operation.'&year=2026&month=0&month_to=3'));
     checkDemand(str_contains($rendered,'id="geo222-map"'));
-    checkDemand(substr_count($rendered,'<button type="button" data-geo222=')===4);
+    checkDemand(substr_count($rendered,'<button type="button" data-geo222=')===7);
     checkDemand(substr_count($rendered,'<strong>Replicar inmuebles atractivos</strong>')===1);
 }
 checkDemand(str_contains($report,'Contraste con Valores de negocios') && !str_contains(explode('id="acciones-mercadeo"',$report)[0],'Preparar la demanda de'));

@@ -21,6 +21,32 @@ final class ReportReadSteps
         return hash('sha256',serialize($auth));
     }
 
+    // Solo resultados completos del informe anual, aislados por usuario, permisos y filtros.
+    public static function annualKey(array $filters):string
+    {
+        return hash('sha256',serialize([self::identity(),$filters]));
+    }
+
+    public static function annualRead(string $key,bool $refresh):?array
+    {
+        $entry=$_SESSION['annual22'][$key]??null;
+        if($refresh||!$entry||$entry['until']<=time()){
+            unset($_SESSION['annual22'][$key]);
+            return null;
+        }
+        return unserialize(gzuncompress($entry['data']),['allowed_classes'=>false]);
+    }
+
+    public static function annualSave(string $key,array $result):void
+    {
+        if(session_status()!==PHP_SESSION_ACTIVE)return;
+        $data=gzcompress(serialize($result),1);
+        if(!$data||strlen($data)>3000000)return;
+        $recent=array_filter($_SESSION['annual22']??[],static fn($v)=>$v['until']>time());
+        $recent[$key]=['until'=>time()+300,'data'=>$data];
+        $_SESSION['annual22']=array_slice($recent,-2,null,true);
+    }
+
     public static function begin(int $area,bool $json=false,bool $showProgress=false):void
     {
         self::$json=$json;

@@ -1188,7 +1188,12 @@ final class AdvisorReviewController
             header('Cache-Control: private, no-store');
             $canRoutes241=$mayUpdate&&!$personalLine&&\App\Services\MarketPortals::allowed('fachadas',\App\Services\MarketPortals::canInspect($auth));
             $withRoutes241=$canRoutes241&&$r->query('routes241')==='1';
-            if($cut && $m<=$cut){
+            $annual22=$cut&&!$m&&!$withRoutes241&&isset($previousTrend)&&$r->method()==='GET';
+            $key22=ReportReadSteps::annualKey([$area,$year,$cut,$line,$sales,$mayUpdate,$personalLine,$manager]);
+            $recent22=$annual22?ReportReadSteps::annualRead($key22,$r->query('consulta')!==null):null;
+            if($recent22){
+                [$profile,$previousTrend,$previousBehavior,$trendDeals,$readAt22]=$recent22;
+            }elseif($cut && $m<=$cut){
                 ReportReadSteps::begin($area,false,!$m&&($withRoutes241||$r->query('trend')==='1'));
                 try{$profile=\App\Services\MarketDemandProfile::load($year,$m?:1,$m?:$cut,$sales,false,$r->query('trend')==='1',false,
                     $mayUpdate&&!$personalLine&&\App\Services\MarketRecurring::allowed($auth),partialReview:$mayUpdate&&!$personalLine&&$manager);}
@@ -1220,6 +1225,9 @@ final class AdvisorReviewController
                     }catch(\Throwable){error_log('Cruce de rutas pendiente');}
                 }
                 ReportReadSteps::finish();
+                if($annual22&&!empty($profile['search']['coverage'])&&!empty($previousTrend['series'])&&!empty($trendDeals)){
+                    ReportReadSteps::annualSave($key22,[$profile,$previousTrend,$previousBehavior??[],$trendDeals,time()]);
+                }
             }
             require dirname(__DIR__).'/Views/finanzas/informe_asesores.php';
             return;

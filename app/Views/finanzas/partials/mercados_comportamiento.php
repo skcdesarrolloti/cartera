@@ -15,6 +15,7 @@ $annualUrl='?'.http_build_query(['view'=>'markets','focus'=>'demand','trend'=>1,
 </nav>
 <h2>2.2 Comportamiento de la demanda · <?= $label ?> · <?= $h($range) ?> <?= $year ?></h2>
 
+<?php if(isset($readAt22)): ?><p>Consulta reutilizada de esta sesión · hace <?= max(0,time()-$readAt22) ?> segundos. «Actualizar todo» consulta las fuentes de nuevo.</p><?php endif ?>
 <?php if(!$closed): ?>
 <nav class="warn">Sin cierre para <?= $h($range) ?> de <?= $year ?>. Para planear, consulta el histórico de <?= $label ?>. El botón cambia el año y conserva la consulta.
 <a class="btn" href="?<?= $h(http_build_query($refQuery+['trend'=>1])) ?>#comportamiento">Ver <?= $h($refLabel) ?> <?= $refYear ?></a></nav>
