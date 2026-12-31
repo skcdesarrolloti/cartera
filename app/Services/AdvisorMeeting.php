@@ -72,7 +72,7 @@ final class AdvisorMeeting
         return compact('extra','values','questions','carry');
     }
 
-    public static function save(array $report,array $form):array
+    public static function save(array $report,array $form,bool $hasPair=false):array
     {
         $text=static function($input){
             if(!is_string($input)||mb_strlen($input)>400)throw new \InvalidArgumentException('Usa hasta 400 caracteres por campo de la guía.');
@@ -103,7 +103,7 @@ final class AdvisorMeeting
                 throw new \InvalidArgumentException('Completa cada compromiso con indicador disponible, base, meta, acción, responsable y fecha.');
             $record['goals'][]=compact('key','base','target','action','owner','date');
         }
-        if(!$record['goals']||!$record['discussion']||!$record['checked'])throw new \InvalidArgumentException('Registra los temas conversados, una síntesis privada y al menos un compromiso medible.');
+        if((!$hasPair&&!$record['goals'])||!$record['discussion']||!$record['checked'])throw new \InvalidArgumentException('Registra los temas conversados, una síntesis privada y al menos un compromiso medible.');
         return $record;
     }
 

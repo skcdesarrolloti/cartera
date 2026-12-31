@@ -1349,6 +1349,45 @@ final class AdvisorReviewController
             require dirname(__DIR__).'/Views/finanzas/informe_asesores.php';
             return;
         }
+        $pairPost=$r->method()==='POST'&&$r->post('pair')!==null;
+        $pairEnabled=$view==='month'&&$id>0&&$m>0&&$m<=12&&($manager||$personalLine)&&isset($team[$id]);
+        $pairEdit=$pairEnabled&&$supervision&&$manager&&!$personalLine&&$actor>0&&$actor!==$id;
+        $pairScope="$area-$year-$m-$line-$id";
+        if($pairPost&&(!$pairEdit||$r->post('scope')!==$pairScope||!hash_equals($csrf,(string)$r->post('csrf','')))){
+            http_response_code(403);return;
+        }
+        if($pairEnabled){
+            $pairDate=new \DateTimeImmutable(sprintf('%04d-%02d-01',$year,$m));
+            $pairMonth=$pairDate->format('Y-m');
+            $pairPrev=$pairDate->modify('-1 month')->format('Y-m');
+            $pairNext=$pairDate->modify('+1 month');
+            $pairName=$team[$id]['name'];
+            try{
+                $pairs=new \App\Repositories\MonthlyCommitments($db,$area,$line,$id);
+                $pairCurrent=$pairs->read($pairMonth);
+                $pairPrior=$pairs->read($pairPrev);
+                if($pairPost){
+                    $checkPrior=$r->post('pair')==='review';
+                    $sourcePair=$checkPrior?$pairPrior:$pairCurrent;
+                    if((string)$sourcePair['version']!==$r->post('version'))throw new \DomainException('El acuerdo cambió. Actualiza antes de guardar.');
+                    $pairKey=$checkPrior?$pairPrev:$pairMonth;
+                    $payload=$pairs::build($pairKey,$pairName,$sourcePair,(array)$r->post('items'),$checkPrior);
+                    $pairs->save($pairKey,$sourcePair['version'],$actor,$payload);
+                    header('Location: '.$url.'?'.http_build_query(['view'=>'supervision','year'=>$year,'month'=>$m,'advisor'=>$id,'line'=>$line,'pairSaved'=>$checkPrior?'review':'plan']).'#compromisos-mes',true,303);
+                    return;
+                }
+                $pairLines=$pairs::lines($pairCurrent,$pairPrior);
+            }catch(\Throwable $e){
+                if($pairPost){
+                    http_response_code(409);
+                    header('Content-Type: text/plain; charset=utf-8');
+                    echo $e instanceof \DomainException?$e->getMessage():'No se guardó. Verifica la versión y vuelve a consultar el informe.';
+                    return;
+                }
+                $pairError=true;
+                $pairLines=['Compromisos del mes'=>'No se pudo consultar el registro. Verifica los acuerdos con Supervisión.'];
+            }
+        }
         $showRequests=$view==='markets'||($view==='month'&&($manager||($id&&$actor===$id))&&($id||$supervision));
         $canRequest=$id&&($manager||$actor===$id);
         if($showRequests){
@@ -1371,6 +1410,7 @@ final class AdvisorReviewController
         }
         if($sales&&!$isMarket){
             if($id>0&&$m>0&&$m<=12&&isset($salesReport['team'][$id])&&($personalLine||$manager)){
+                if(isset($pairLines))$salesReport['pairLines']=$pairLines;
                 $salesReport['preventive']=\App\Services\PreventiveReview::monthly($db,$area,$year,$m,$line,$id);
             }
             if($r->query('salesPdf')==='1'){
@@ -1666,6 +1706,7 @@ final class AdvisorReviewController
                             $data['development']['carry'][$i]['result']=$n;
                 }
                 if($id>0&&$m>0&&$m<=12&&($personalLine||$manager)){
+                    if(isset($pairLines))$data['pairLines']=$pairLines;
                     $data['preventive']=\App\Services\PreventiveReview::monthly($db,$area,$year,$m,$line,$id);
                 }
                 if($id&&isset($requests)){
@@ -1691,7 +1732,7 @@ final class AdvisorReviewController
                 else{
                     if($approve){
                         try{
-                            $data['meeting']=AdvisorMeeting::save($data['development'],$formMeeting);
+                            $data['meeting']=AdvisorMeeting::save($data['development'],$formMeeting,!empty($pairCurrent['items'])&&($data['pairLines']??null)===($pairLines??[]));
                             foreach($data['meeting']['measured']??[] as $i=>$n){
                                 $g=$data['development']['carry'][$i];
                                 unset($g['result']);

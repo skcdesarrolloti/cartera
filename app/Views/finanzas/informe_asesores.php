@@ -71,6 +71,7 @@ $diagnosis=$sales?($salesReport['preventive']??[]):($data['preventive']??[]); if
 <?php foreach($diagnosis as $title=>$message):?><p><strong><?= $h($title) ?></strong> · <?= $h($message) ?></p><?php endforeach ?>
 </section>
 <?php endif;endif ?>
+<?php if(!empty($pairEnabled))require __DIR__.'/partials/compromisos_mes.php'; ?>
 <?php if($view==='month'&&!$supervision&&(!empty($personalLine)||!empty($manager))&&!isset($qualityKpi)&&!isset($listingQuality))require __DIR__.'/partials/respuestas17.php'; ?>
 <?php if(isset($qualityKpi)):require __DIR__.'/partials/asesor_kpi_calidad.php'; elseif(isset($listingQuality)):require __DIR__.'/partials/asesor_calidad.php'; elseif(!empty($teamTiming)):?>
 <section id="tiempos-equipo">

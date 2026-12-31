@@ -127,6 +127,7 @@ if($workArea==='month'){
     if(!empty($mayUpdate))$tabs['Seguimiento a Mercadeo']=$to('markets','#necesidades');
     if(!empty($canDiagnose)&&!empty($mayUpdate))$tabs['Portales']=$to('markets').'&focus=portals#mercado-canales';
 }
+if(!empty($pairEnabled))$tabs['Compromisos del mes']='#compromisos-mes';
 if(!empty($teamTiming))foreach($tabs as $key=>$target){
     if($target!=='#tiempos-equipo'&&str_starts_with($target,'#'))$tabs[$key]=$to('month',$target);
 }
@@ -258,6 +259,7 @@ main>.advisor-menu{overflow:visible}
    if(<?= json_encode($supervision&&!$sales) ?>){
      const meeting=panel==='reunion'||panel==='solicitudes';
      for(const section of document.querySelectorAll('main > section[id]')){
+       if(section.id==='compromisos-mes'){section.hidden=panel!=='compromisos-mes';continue;}
        section.hidden=section.id==='equipo'?panel!=='equipo':section.id==='desarrollo'?panel!=='desarrollo'&&panel!=='reunion':!meeting;
      }
      const form=document.getElementById('reunion');

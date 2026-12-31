@@ -242,6 +242,7 @@ final class SalesReview
         }
         $pages[]=$page;
         if(!empty($report['preventive']))$pages[]=AdvisorMonthlyPdf::supportPage($report['preventive'],'Ventas · '.$report['caption'],$report['team'][$id]['name']);
+        if(!empty($report['pairLines']))$pages[]=AdvisorMonthlyPdf::supportPage($report['pairLines'],'Ventas · '.$report['caption'],$report['team'][$id]['name'],'Compromisos y seguimiento');
         return AdvisorMonthlyPdf::encode($pages);
     }
 
