@@ -33,3 +33,11 @@ foreach([true,false] as $sales){
     expect23(str_contains($html,'Cliente · 1</small>')&&str_contains($html,'Registrada por el equipo · 1</small>'));
 }
 echo "2.3 dos líneas, deduplicación, estados, causas, topes y vista OK\n";
+foreach([true,false] as $sale232){
+    $base232=['id_busqueda'=>'A','creada'=>'2026-01-02','resultado_busqueda'=>['estado'=>'perdida'],'responsable'=>['nombre'=>'Ejemplo']];
+    foreach(['visit'=>[1,1],'quote'=>[0,1],'none'=>[0,0],'check'=>[null,0]] as $group232=>[$v232,$q232]){
+        $row232=['id'=>7,'counts232'=>['visitas'=>$v232,'cotizaciones'=>$q232]]+$base232;
+        $result232=Profile::profile([$row232,['id'=>8,'creada'=>'2026-01-04','counts232'=>['visitas'=>0,'cotizaciones'=>0]]+$base232],$sale232);
+        expect23(count($result232['unmet']['review232'])===1&&$result232['unmet']['review232'][0][1]===$group232);
+    }
+}

@@ -14,11 +14,15 @@ $guide232=[
  'pendiente'=>['La pérdida está registrada y la evidencia no permite asignarle un motivo específico.', 'Medir los vacíos de información por canal y solicitar a Comercial que contraste el cierre con el historial.', 'Primero verificar el motivo y la vigencia de la necesidad. La falta de datos impide estimar la recuperación.']
 ];
 ?>
+<?php $can232=isset($loss['review232'])&&\App\Services\MarketRecurring::allowed($_SESSION['cartera_auth']??[]); ?>
 <nav aria-label="Detalle de causas de pérdida">
+
 <?php foreach(['guia'=>'2.3.2.1 Generalidades','datos'=>'2.3.2.2 Resultados por causa','revision'=>'2.3.2.3 Prevención y recuperación'] as $sub23=>$title23): ?>
 <button type="button" data-cause23="<?= $sub23 ?>" aria-controls="cause23-<?= $sub23 ?>" aria-pressed="<?= $sub23==='datos'?'true':'false' ?>"><?= $title23 ?></button>
 <?php endforeach ?>
+<?php if($can232): ?><button type="button" data-cause23="audit" aria-controls="cause23-audit" aria-pressed="false">2.3.2.4 Revisión por consultor</button><?php endif ?>
 </nav>
+<?php if($can232)require __DIR__.'/revision232.php'; ?>
 <div id="cause23-guia" hidden>
 <h3>¿Qué impidió concretar <?= $sales?'la venta':'el arriendo' ?>?</h3>
 <p><b>Objetivo de SKC.</b> Distinguir problemas de oferta, atención y competencia de las decisiones del cliente. Así Mercadeo puede identificar qué conviene prevenir y Comercial puede verificar si aún hay una oportunidad.</p>

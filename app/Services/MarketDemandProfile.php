@@ -84,6 +84,7 @@ final class MarketDemandProfile
                 if($volumeOnly&&$byDistrict){
                     $rows[$id]['demanda']=array_intersect_key($row['demanda']??[],array_flip(['barrios_aceptados','barrios_pedidos','preferencia_barrio','barrio_inmueble_consultado','extraidos_de_texto']));
                 }
+                if($recurring&&!$summaryOnly)$rows[$id]['counts232']=array_intersect_key($row['conteos']??[],array_flip(['visitas','cotizaciones','inmuebles_cotizados']));
                 if($recurring)$rows[$id]['visits224']=$row['conteos']['visitas']??null;
                 if($audit||$recurring)$rows[$id]+=array_intersect_key($row,array_flip(['id','id_cliente_anonimo','medio_primer_contacto']));
                 if(!$volumeOnly){
@@ -396,7 +397,7 @@ final class MarketDemandProfile
             if(isset($row['facadeCounts'])&&is_string($medium)&&mb_strtolower(trim($medium))==='aviso'){
                 FacadeReport::track($journey,$chains[$id],$lossRow,$result,$district,$typeLabel,$band,$origin);
             }
-            MarketUnmet::record($unmet,$lossRow,$result,$cross,$price);
+            MarketUnmet::record($unmet,$lossRow,$result,$cross,$price,isset($row['counts232'])?$chains[$id]:[]);
             if($supply!==null){
                 $labels225[$id]=MarketBehavior::searchLabel($lossRow,$result);
                 $cross['outcome']=[MarketSearchAudit::RESULTS[$result],'task'];

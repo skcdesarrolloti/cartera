@@ -87,6 +87,7 @@ main .aiim-icon:hover{background:#103d5a;color:white}
  'Plan y seguimiento':['¿Qué sigue pendiente?','Revise fecha acordada, avance, responsable y evidencia de aceptación.','Resuelva bloqueos en la reunión de seguimiento y cierre solo después de comprobar el resultado.']
  }
  const tips={
+ '2.3.2.4':'Cada búsqueda sin causa clara se asigna al responsable de la última tarea. Revise primero cotizaciones sin visita y confirme vigencia en casos con visita. La revisión no determina culpabilidad.',
  '2.2.1.1':'Compare búsquedas y negocios ejecutados en los mismos meses de ambos años. Pueden proceder de búsquedas de meses diferentes.',
  '2.2.1.2':'Revise los cierres ligados a las mismas búsquedas y contraste las señales de pérdida con la evidencia de Comercial.',
  '2.2.1.3':'Identifique meses que superan el promedio en ambos años. Valide la tendencia antes de anticipar campañas.',

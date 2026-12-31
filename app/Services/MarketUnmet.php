@@ -62,7 +62,7 @@ final class MarketUnmet
     }
 
     // MarketDemandProfile llama una sola vez por id_busqueda, después de reunir sus tareas.
-    public static function record(array &$stats,array $row,string $outcome,array $cross,?float $price):void
+    public static function record(array &$stats,array $row,string $outcome,array $cross,?float $price,array $chain=[]):void
     {
         [$state,$cause,$source]=self::classification($row,$outcome);
         if(!empty($row['resultado_busqueda']['estado']))$stats['resolved']=($stats['resolved']??0)+1;
@@ -70,6 +70,26 @@ final class MarketUnmet
         if($state!=='lost')return;
         if($cause==='silent')[$cause,$source]=['pendiente','Sin confirmar'];
         $month=(int)substr($row['creada'],5,2);
+        if($cause==='pendiente'&&$chain){
+            $visits=$quotes=false;
+            $knownVisits=$knownQuotes=true;
+            foreach($chain as $task){
+                $counts=$task['counts232']??[];
+                $visits=$visits||($counts['visitas']??0)>0;
+                $quotes=$quotes||($counts['cotizaciones']??0)>0||($counts['inmuebles_cotizados']??0)>0;
+                $knownVisits=$knownVisits&&is_numeric($counts['visitas']??null)&&$counts['visitas']>=0;
+                $knownQuotes=$knownQuotes&&is_numeric($counts['cotizaciones']??null)&&$counts['cotizaciones']>=0;
+                foreach($task['demanda']['anuncios_relacionados']??[] as $ad){
+                    if(($ad['relacion']??'')==='cotizado')$quotes=true;
+                }
+            }
+            $group=match(true){
+                $visits=>'visit',!$knownVisits=>'check',$quotes=>'quote',!$knownQuotes=>'check',default=>'none'
+            };
+            $stats['review232'][]=[trim($row['responsable']['nombre']??'')?:'Sin asignar',$group,
+                substr($row['creada'],0,10),array_map('intval',array_column($chain,'id')),
+                $cross['medium'][0],$cross['area'][0],$cross['type'][0],$source];
+        }
         $stats['months'][$cause][$month]=($stats['months'][$cause][$month]??0)+1;
         $stats['sources'][$source]=($stats['sources'][$source]??0)+1;
         if($price!==null&&$cross['budget'][1]==='direct'){
