@@ -3,7 +3,7 @@ use App\Services\MarketLeaseBaseline as Base24;
 $base24 = !$sales && $year===Base24::YEAR && $m<=Base24::THROUGH && $closed;
 ?>
 <section id="demostrado24" hidden>
-<nav aria-label="Operación de demanda potencial">
+<nav class="market-operation" aria-label="Operación de demanda potencial">
 <?php foreach(['arriendo'=>'Arriendos','venta'=>'Ventas'] as $op24=>$label24): ?>
 <a class="btn <?= $line===$op24?'active':'' ?>" href="?<?= $h(http_build_query(['view'=>'markets','focus'=>'demand','line'=>$op24,'year'=>$year,'month'=>$m])) ?>#demostrado24"><?= $label24 ?></a>
 <?php endforeach ?>

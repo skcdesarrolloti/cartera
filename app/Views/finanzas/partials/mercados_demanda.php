@@ -28,12 +28,13 @@ if(!$closed){
 #caracterizacion .demand-nav button[aria-pressed=true]{background:#006d66;color:white}
 #caracterizacion [hidden]{display:none!important}
 </style>
-<nav aria-label="Tipo de negocio"><strong>Tipo de negocio</strong>
+<nav class="market-operation" aria-label="Tipo de negocio">
 <?php foreach(['arriendo'=>'Arriendos','venta'=>'Ventas'] as $key=>$name):?>
 <a class="btn <?= $line===$key?'active':'' ?>" <?= $line===$key?'aria-current="page"':'' ?> href="?<?= $h(http_build_query(['view'=>'markets','focus'=>'demand','line'=>$key,'year'=>$year,'month'=>$m,'advisor'=>$selectedAdvisor])) ?>#caracterizacion"><?= $name ?></a>
 <?php endforeach ?>
+<strong><?= $h($range) ?> <?= $year ?></strong>
 </nav>
-<h2>2.1 Caracterización de la demanda · <?= $label ?> · <?= $h($range) ?> <?= $year ?></h2>
+<h2 class="market-heading-only">2.1 Caracterización de la demanda</h2>
 <?php $panels=['contexto'=>'2.1.1 Generalidades','resumen'=>'2.1.2 Resumen','historico'=>'2.1.3 Histórico y evolución','cruce'=>'2.1.4 Tabla dinámica','calidad'=>'2.1.5 Calidad de la información']; ?>
 <p>El perfil describe lo que busca el cliente. <a href="?view=markets&amp;focus=inventory&amp;line=<?= $line ?>&amp;year=<?= $year ?>&amp;month=<?= $m ?>#inventario">3.1 Consultar la composición del inventario</a></p>
 <nav class="demand-nav" aria-label="Componentes de la demanda">

@@ -24,7 +24,7 @@ require __DIR__.'/oferta_objetivo.php';
 <?php require __DIR__.'/mercados_origenes.php'; if($insight):require __DIR__.'/mercados_inventario.php'; else: ?>
 <section id="inventario"><p class="warn">Inventario pendiente para este período.</p></section>
 <?php endif ?>
-<section id="mercado-canales"><h2>Mercado y publicidad · <?= $h($periodLabel) ?></h2>
+<section id="mercado-canales"><h2 class="market-period"><span class="market-heading-only">Mercado y publicidad</span><?= $h($periodLabel) ?></h2>
 <p><?= !empty($canDiagnose)?'Revisa las conversiones y los cupos antes de aumentar la pauta.':'El diagnóstico de portales requiere permisos de Mercadeo o Supervisión.' ?></p>
 <?php if($year===2027):?><a class="btn" href="<?= $h($to('marketing')) ?>">Ver publicidad presupuestada</a><?php endif ?></section>
 <?php if(!empty($canDiagnose)):?>
@@ -62,7 +62,7 @@ require __DIR__.'/oferta_objetivo.php';
 <?php if($insight)require __DIR__.'/mercados_cupos.php'; ?>
 <?php endif ?>
 <?php require __DIR__.'/mercados_automatizaciones.php'; ?>
-<section id="seguimiento"><h2>Plan y seguimiento · <?= $h($periodLabel) ?></h2>
+<section id="seguimiento"><h2 class="market-period"><span class="market-heading-only">Plan y seguimiento</span><?= $h($periodLabel) ?></h2>
 <?php if(empty($marketError)&&!empty($mayUpdate)):
 $dueMonth=$m?:($cut?:1);
 $duePeriod=$year*100+$dueMonth;

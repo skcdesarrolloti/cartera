@@ -15,7 +15,7 @@ $minimum=$year===2026?1750905:null;
 $periodName=$m?$months[$m].' '.$year:(string)$year;
 ?>
 <section id="inventario">
-<h2>3.1 Caracterización y gestión del inventario · <?= $h($periodName) ?></h2>
+<h2 class="market-period"><span class="market-heading-only">3.1 Caracterización y gestión del inventario</span><?= $h($periodName) ?></h2>
 <?php require __DIR__.'/inventario_guia31.php'; ?>
 <style>
 #stock-tabs{align-items:stretch;margin:14px 0}
@@ -139,7 +139,7 @@ $periodName=$m?$months[$m].' '.$year:(string)$year;
 <?php require __DIR__.'/inventario_composicion.php'; ?>
 </section>
 <section id="valor-oferta" hidden>
-<h2>3.4 Valoración y preparación del inmueble</h2>
+<h2 class="market-heading-only">3.4 Valoración y preparación del inmueble</h2>
 <?php require __DIR__.'/valoracion34.php'; ?>
 <?php if($live):?>
 <p><b>Corte operativo del <?= $h($live['date']) ?> · Todas las modalidades.</b> Independiente de la selección histórica de <?= $h($periodName) ?>.</p>

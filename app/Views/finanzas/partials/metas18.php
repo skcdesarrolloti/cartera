@@ -28,7 +28,7 @@ $block18=(string)$r->query('block18','');
 #config18 .tools18{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 #config18 [hidden]{display:none!important}
 </style>
-<h2>1.8 Configuración de metas · <?= (int)$year ?></h2>
+<h2 class="market-period"><span class="market-heading-only">1.8 Configuración de metas</span><?= (int)$year ?></h2>
 <nav class="goal-nav" aria-label="Operación de metas"><?php foreach(['arriendo'=>'Arriendos','venta'=>'Ventas'] as $op18=>$label18): ?>
 <a href="<?= $h($path18($op18)) ?>" <?= $op18===$line?'aria-current="page"':'' ?>><?= $label18 ?></a>
 <?php endforeach ?></nav>

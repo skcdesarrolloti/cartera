@@ -39,7 +39,7 @@ if($portalTab==='red'){require __DIR__.'/mercados_relaciones.php';return;}
 #mercado-canales th{position:sticky;top:0}
 #mercado-canales h3{margin-top:16px}
 </style>
-<h2>Mercado y publicidad · <?= $byLine?$opTitle:'Empresa' ?></h2>
+<h2 class="market-period"><span class="market-heading-only">Mercado y publicidad</span><?= $byLine?$opTitle:'Empresa' ?></h2>
 <nav aria-label="Operación de portales">
 <?php foreach(['arriendo'=>'Arriendos','venta'=>'Ventas'] as $op=>$name): ?>
 <a class="btn <?= $op===$line?'active':'' ?>" href="<?= $h($portalUrl($portalTab,$op,0,$portalErrors)) ?>"><?= $name ?></a>

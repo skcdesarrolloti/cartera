@@ -20,12 +20,13 @@ if(empty($manager)||!empty($personalLine))foreach($potential24['units']??[] as $
 :is(#invisible24,#oferta-segmentos) .help241{max-width:min(430px,90vw);border:1px solid #abc8de;border-radius:10px;padding:16px;color:#173858}
 :is(#invisible24,#oferta-segmentos) .help241 button{display:block;padding:5px 12px;margin-top:10px}
 </style>
-<nav aria-label="Operación de demanda invisible">
+<nav class="market-operation" aria-label="Operación de demanda invisible">
 <?php foreach(['arriendo'=>'Arriendos','venta'=>'Ventas'] as $op24=>$label24): ?>
 <a class="btn <?= $line===$op24?'active':'' ?>" href="?<?= $h(http_build_query(['view'=>'markets','focus'=>'demand','line'=>$op24,'year'=>$year,'month'=>$m,'routes241'=>!empty($withRoutes241)?1:0])) ?>#invisible24"><?= $label24 ?></a>
 <?php endforeach ?>
+<strong><?= $h($range) ?> <?= $year ?></strong>
 </nav>
-<h2>2.4.1 Demanda invisible · <?= $sales?'Ventas':'Arriendos' ?> · <?= $h($range) ?> <?= $year ?></h2>
+<h2 class="market-heading-only">2.4.1 Demanda invisible</h2>
 <p><b>¿Dónde podría haber interés que SKC aún no alcanza a observar?</b> Esta consulta localiza zonas para investigar. Las búsquedas y los inmuebles son registros de SKC. La demanda que queda fuera de esos registros sigue sin cuantificar.</p>
 <nav aria-label="Apartados de demanda invisible">
 <?php foreach(['guide'=>'2.4.1.1 Generalidades','map'=>'2.4.1.2 Presencia por barrio','coverage'=>'2.4.1.3 Cobertura y fuentes','strategy'=>'2.4.1.4 Mercados de interés estratégico'] as $v241=>$t241): ?>

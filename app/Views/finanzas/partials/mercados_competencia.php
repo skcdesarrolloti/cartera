@@ -6,7 +6,7 @@
 #competition-scope th{background:#eef6fa}
 </style>
 <section hidden id="competition-scope" aria-labelledby="competition-title">
-<h2 id="competition-title">4. Competencia</h2>
+<h2 id="competition-title" class="market-heading-only">4. Competencia</h2>
 <?php require __DIR__.'/competencia41.php'; ?>
 <div id="legacy41" hidden>
 <h3>3.2 · Referencias de contraste por perfil</h3>

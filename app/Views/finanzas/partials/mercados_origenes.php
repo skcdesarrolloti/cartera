@@ -1,5 +1,5 @@
 <section id="origenes">
-<h2>3.3 Estrategia de captación y crecimiento del inventario</h2>
+<h2 class="market-heading-only">3.3 Estrategia de captación y crecimiento del inventario</h2>
 
 <style>
 #origenes [hidden]{display:none!important}

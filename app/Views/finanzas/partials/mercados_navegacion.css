@@ -1,0 +1,37 @@
+/* Dentro de Inteligencia de Mercados. Los controles de formularios conservan su tamaño. */
+main:has(> .advisor-menu #market-loading) {
+  .market-heading-only {
+    position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); margin:0;
+  }
+  .market-period {font-size:14px; color:#365670; margin:6px 0 14px}
+  .market-operation {align-items:center; gap:6px; margin:0 0 14px}
+  .market-operation strong {margin-inline:8px; font-size:14px}
+  > section:not(#comportamiento) nav[aria-label]:not([hidden]) {gap:6px; align-items:center; margin-block:10px 14px}
+  > section:not(#comportamiento) nav[aria-label] > :is(button,a.btn,a[aria-pressed],a[aria-current],a[data-route]),
+  .goal-nav > a, .owner-tabs > a, #market-links .btn,
+  #panel41 .bar41:is(#op41,#tabs41,#tabs45,#tabs47,#tabs454) button:not(.row-guide) {
+    font-size:14px; padding:7px 10px; line-height:1.35; white-space:normal;
+  }
+  :is(.goal-nav[aria-label="Temas de Objetivos de Mercadeo"],.relNav[aria-label="Etapas de relacionamiento"],#acciones-mercadeo > .owner-tabs,.portal-nav) > :is(a,button),
+  #panel41 #modules47 .module41 button:not(.scope41) {font-size:15px; padding:8px 11px; font-weight:600}
+  :is(nav[aria-label^="Detalle"],nav[data-tabs33],.subnav32,#stock-nav319,#stock-nav317,#stock-nav318,
+      nav[aria-label="Análisis de negocios concretados"],nav[aria-label="Apartados de demanda invisible"],
+      nav[aria-label="Análisis de mercados estratégicos"],#tabs454,[data-panel14] nav,[data-panel16] nav) > :is(button,a.btn):not(.row-guide) {
+    font-size:13px; padding:7px 6px; color:#385571; background:white; border:0;
+    border-radius:0; border-bottom:3px solid transparent;
+    &:is([aria-pressed=true],[aria-current],.active,:hover) {color:#00665f; border-bottom-color:#007b71; font-weight:700}
+  }
+  nav :is(a,button):focus-visible {outline:2px solid #145b91; outline-offset:-2px}
+  .gr-compact {margin:0 0 14px; padding:0; border:0; background:transparent; font-size:14px}
+  .gr-compact > summary {cursor:pointer; color:#24506b; padding:7px 10px; background:#f3f8fa; border-radius:6px; font-weight:600}
+  .gr-compact .gr-pill {margin:2px 0 2px 6px}
+  .gr-compact[open] > summary [data-quality-status] {display:none}
+  #gestion-resultados .gr-head label:has(select:disabled) {display:none}
+  #gestion-resultados .gr-head .btn {padding:6px 10px; font-size:14px}
+  @media(max-width:760px) {
+    :is(.goal-nav,.demand-nav,.nav31,.nav32,.portal-nav,.relNav,.owner-tabs,#modules47):not([hidden]) > :is(button,a,.module41) {
+      flex:1 1 145px; min-width:0; overflow-wrap:anywhere; white-space:normal;
+    }
+    #gestion-resultados .gr-item {grid-template-columns:1fr}
+  }
+}

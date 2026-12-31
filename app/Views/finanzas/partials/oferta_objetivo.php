@@ -47,7 +47,7 @@ foreach($targets as $row)$groups[$row['op']][\App\Services\DistrictCoverage::key
 #objetivo-oferta h3{margin:18px 0 8px}
 #objetivo-oferta .projection-scroll{max-width:100%}
 </style>
-<h2>3.2 Necesidades de captación · ¿Cuántos inmuebles captar? <span id="forecast-line"></span> · <?= $m?$h($months[$m]):'Todo el año' ?> <?= (int)$year ?></h2>
+<h2 class="market-period"><span class="market-heading-only">3.2 Necesidades de captación</span>¿Cuántos inmuebles captar? <span id="forecast-line"></span> · <?= $m?$h($months[$m]):'Todo el año' ?> <?= (int)$year ?></h2>
 <?php if($reference):?>
 <p>Histórico de <?= $m?$h($months[$m]):'enero a '.mb_strtolower($months[$reference]) ?> de <?= $insight['baseYear'] ?> · Oferta al <?= $h($insight['current']['date']??'corte pendiente') ?>.</p>
 <?php endif ?>

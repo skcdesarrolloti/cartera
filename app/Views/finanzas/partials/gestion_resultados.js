@@ -1,5 +1,12 @@
 const root=document.getElementById('gestion-resultados'),q=s=>root.querySelector(s)
 const form=q('form'),field=k=>form.elements.namedItem('marketTask['+k+']'),out=q('[data-gr-out]'),op=q('[data-gr-line]')
+const compact=document.createElement('details')
+compact.className='gr-compact'
+const summary=document.createElement('summary')
+const caption=document.createElement('span'),badges=document.createElement('span')
+badges.dataset.qualityStatus=''
+summary.append(caption,badges)
+compact.append(summary)
 const fmt=(n,u)=>n==null?'—':(u==='COP'?'$ ':'')+n.toLocaleString('es-CO',{maximumFractionDigits:2})+(u==='%'?' %':'')
 const panels={
  'objetivos-mercadeo':['1.1','','Compare el plan con la ejecución de 1.4.1. Las proyecciones no son resultados.'],
@@ -59,21 +66,23 @@ function draw(api,d,ids,pending=0){
   const risk=Math.max(...pair.map(v=>({bad16:3,warn16:2,ok16:0}[v.color]??1)))
   return {id,name,u,owner,desc,action,pair,risk}
  }).sort((a,b)=>b.risk-a.risk)
- if(active==='comportamiento'){
+ if(root.parentElement.matches('details')){
    const status=root.parentElement.querySelector('[data-quality-status]')
    if(status){
      status.replaceChildren()
+     if(active!=='comportamiento')status.append(' · '+rows[0].name)
      rows[0].pair.forEach((v,i)=>{
        const waiting=pending&&(i||pending>=month)
        put(status,'span',(i?'Acumulado':'Mes')+' · '+(waiting?'Consultando…':v.label+' '+fmt(v.actual,rows[0].u)),'gr-pill '+(waiting?'':v.color))
      })
+     if(rows.length>1)status.append(' · Ver los '+rows.length+' indicadores')
    }
  }
  const empty=rows.filter(r=>r.pair.every(v=>!v.color&&v.actual==null))
  let detail
  for(const {id,name,u,owner,desc,action,pair,risk} of rows){
-  const compact=!pending&&empty.length>1&&pair.every(v=>!v.color&&v.actual==null)
-  if(compact)continue
+  const omitEmpty=!pending&&empty.length>1&&pair.every(v=>!v.color&&v.actual==null)
+  if(omitEmpty)continue
   const row=put(out,'div','','gr-item'),title=put(row,'div','')
   put(title,'strong',name)
   put(title,'small',d.rows[id]?.[month]?.owner||owner)
@@ -117,7 +126,8 @@ async function refresh(){
  const dc=id==='kpi-descartes'?holder.querySelector('[data-month]')?.value:null
  const y=dc?+dc.slice(0,4):year
  const n=dc?+dc.slice(5):id==='gestion-metas'?+holder.querySelector('#month15')?.value||1:selected||cut||1
- const ln=['comportamiento','gestion-metas','relacionamiento','mercado-canales','acciones-mercadeo'].includes(id)?initial:id==='competition-scope'?competition:id==='kpi-descartes'?holder.querySelector('[data-op]')?.value||initial:op.value
+ const fixed=['caracterizacion','insatisfecha','invisible24','demostrado24','comportamiento','gestion-metas','relacionamiento','mercado-canales','acciones-mercadeo'].includes(id)
+ const ln=fixed?initial:id==='competition-scope'?competition:id==='kpi-descartes'?holder.querySelector('[data-op]')?.value||initial:op.value
  const next=[id,ln,n,y].join('/')
  if(next===key&&holder?.contains(root))return
  if(key&&!form.hidden)drafts.set(key,['action','owner','due'].map(k=>field(k).value))
@@ -126,7 +136,7 @@ async function refresh(){
  if(!choice)return
  q('[data-gr-add]').textContent=id==='comportamiento'?'Ir a Acciones de Mercadeo':'Preparar acción'
  active=id;line=ln;month=n;origin=choice[0]
- op.value=line;op.disabled=['comportamiento','competition-scope','kpi-descartes','gestion-metas','relacionamiento','mercado-canales','acciones-mercadeo'].includes(id)
+ op.value=line;op.disabled=fixed||id==='competition-scope'||id==='kpi-descartes'
  const date=String(month).padStart(2,'0')+'/'+y
  context=origin+' · '+op.selectedOptions[0]?.text+' · '+date
  form.reset();form.hidden=!drafts.has(key)
@@ -135,13 +145,18 @@ async function refresh(){
  form.action=location.pathname+'?'+new URLSearchParams({view:'markets',focus:'demand',year:y<2026?year:y,month,line})
  q('[data-gr-context]').textContent=context+' · Se registra en el mes de vencimiento.'
  q('[data-gr-info]').textContent=choice[2]+' '+(choice[1]?'Indicadores relacionados de SuCasa · '+date+' · línea independiente de los filtros de detalle.':'Acción para '+date+'.')
- const quality=id==='comportamiento'&&holder.querySelector('#trend-quality')
+ const quality=id==='comportamiento'?holder.querySelector('#trend-quality'):compact
+ if(quality===compact){
+   if(compact.parentElement!==holder)compact.open=!form.hidden
+   caption.textContent=(choice[1]?'Indicadores':'Preparar acción')+' · '+op.selectedOptions[0].text+' · '+date
+   holder.prepend(compact)
+ }else compact.remove()
  const status=quality&&quality.querySelector('[data-quality-status]')
  if(quality){
    quality.hidden=false
    quality.append(root)
-   status.textContent=' · Consultando…'
-   q('[data-gr-info]').textContent=choice[2]+' '+date+' · '+op.selectedOptions[0].text
+   status.textContent=choice[1]?' · Consultando…':''
+   if(op.disabled)q('[data-gr-info]').textContent=choice[2]+' '+date+' · '+op.selectedOptions[0].text
  }else holder.prepend(root)
  out.replaceChildren()
  if(!choice[1])return
@@ -158,15 +173,26 @@ async function refresh(){
   const count=ids.some(k=>['quality','close','income'].includes(k))?Math.min(month,cut):0
   draw(api,d,ids,count)
   if(count){
-   let msg=put(out,'small','Consultando cierres mensuales…')
+   let msg=put(out,'small','Consultando resultados mensuales…')
    let failed=false
-   for(let i=Math.min(cut,month);i>=1;i--){
+   const readMonth=async i=>{
     const code=scope+i
     if(!seen.has(code))seen.set(code,api.sources(i,false,scope))
-    if(await seen.get(code)){seen.delete(code);failed=true}
+    const task=seen.get(code)
+    if(await task){
+     if(seen.get(code)===task)seen.delete(code)
+     failed=true
+    }
+   }
+   // Priorizar el mes seleccionado. Verificar el resto de dos en dos.
+   for(let i=count;i>0;){
+    const batch=[readMonth(i)]
+    if(i<count&&i>1)batch.push(readMonth(i-1))
+    await Promise.all(batch)
     if(turn!==serial)return
     if(i===count&&i>1){draw(api,d,ids,i-1);msg=put(out,'small','')}
-    msg.textContent='Verificando meses pendientes · '+(i-1)
+    i-=batch.length
+    msg.textContent='Verificando meses pendientes · '+i
    }
    draw(api,d,ids)
    if(failed&&status)status.append(' · Consulta parcial')

@@ -4,7 +4,7 @@
 #acciones-mercadeo .owner-tabs :is(button,a){background:#eaf2f8;color:#17456a;border:none;border-radius:7px;padding:10px 15px;font:inherit;cursor:pointer;text-decoration:none}
 #acciones-mercadeo .owner-tabs [aria-pressed=true]{background:#00746a;color:white}
 </style>
-<h2>Acciones de Mercadeo</h2>
+<h2 class="market-heading-only">Acciones de Mercadeo</h2>
 <nav class="owner-tabs" aria-label="Apartados de Acciones de Mercadeo">
 <button type="button" id="action-strategy" aria-pressed="true">Estrategias y tareas</button>
 <button type="button" id="action-channels" aria-pressed="false" aria-controls="channel-plan">Portales y canales digitales</button>

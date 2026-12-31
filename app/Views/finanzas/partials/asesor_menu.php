@@ -166,6 +166,7 @@ main>.advisor-menu{overflow:visible}
 <?php endif ?>
 <?php if($view==='markets'):?>
 <style>
+<?php readfile(__DIR__.'/mercados_navegacion.css'); ?>
 .advisor-menu #market-loading:not(.busy){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0;padding:0}
 .advisor-menu .report-nav:not([data-group]){gap:2px 14px;margin-top:12px}
 .advisor-menu .report-nav:not([data-group]) a{font-size:16px;font-weight:700;color:#274866}

@@ -12,7 +12,7 @@ $relPath=static fn($options,$hash)=>'?'.http_build_query($options+['view'=>'mark
 #relacionamiento .pending{color:#874400}
 #relacionamiento .scroll{max-height:55vh}
 </style>
-<h2>5. Relacionamiento y fidelización</h2>
+<h2 class="market-heading-only">5. Relacionamiento y fidelización</h2>
 <strong>Construimos confianza, protegemos su patrimonio</strong>
 <nav class="relNav" aria-label="Línea de relacionamiento">
 <?php foreach(['arriendo'=>'Arriendos','venta'=>'Ventas'] as $key5=>$name5): ?>

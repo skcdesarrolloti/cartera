@@ -16,7 +16,7 @@ $ref242=(int)$last242->format('Y')-(int)($m>(int)$last242->format('n'));
 #demostrado24 caption{text-align:left;padding:10px 0;font-weight:bold}
 #demostrado24 [data-count]{background:#e5f6f1;border-left:4px solid #00766b;padding:12px}
 </style>
-<h2>2.4.2 Potencial comercial demostrado · <?= $sales?'Ventas':'Arriendos' ?> · <?= $h($m?$range:($year===(int)$today242->format('Y')?'Al '.$today242->format('d/m'):'Todo el año')) ?> <?= $year ?></h2>
+<h2 class="market-period"><span class="market-heading-only">2.4.2 Potencial comercial demostrado</span><?= $h($m?$range:($year===(int)$today242->format('Y')?'Al '.$today242->format('d/m'):'Todo el año')) ?> <?= $year ?></h2>
 <nav aria-label="Análisis de negocios concretados">
 <?php foreach(['intro'=>'2.4.2.1 Generalidades','mix'=>'2.4.2.2 Negocios y participación','zones'=>'2.4.2.3 Barrios y segmentos','rates'=>'2.4.2.4 Valor y rotación','pivot'=>'2.4.2.5 Tabla dinámica','quality'=>'2.4.2.6 Cobertura y fuentes'] as $id242=>$title242): ?>
 <button type="button" data-view242="<?= $id242 ?>" aria-pressed="<?= $id242==='intro'?'true':'false' ?>"><?= $title242 ?></button>

@@ -38,12 +38,13 @@ $stateHelp23=[
 #insatisfecha td:not(:first-child){text-align:right}
 #insatisfecha progress{accent-color:#00756b;width:75px}
 </style>
-<nav aria-label="Operación de demanda insatisfecha">
+<nav class="market-operation" aria-label="Operación de demanda insatisfecha">
 <?php foreach(['arriendo'=>'Arriendos','venta'=>'Ventas'] as $op23=>$title23): ?>
 <a class="btn <?= $line===$op23?'active':'' ?>" href="?<?= $h(http_build_query(['view'=>'markets','focus'=>'demand','line'=>$op23,'year'=>$year,'month'=>$m])) ?>#insatisfecha"><?= $title23 ?></a>
 <?php endforeach ?>
+<strong><?= $h($range) ?> <?= $year ?></strong>
 </nav>
-<h2>2.3 Demanda insatisfecha · <?= $sales?'Ventas':'Arriendos' ?> · <?= $h($range) ?> <?= $year ?></h2>
+<h2 class="market-heading-only">2.3 Demanda insatisfecha</h2>
 <div data-report-market="cierres"></div>
 <p><b>Objetivo</b> · Identificar qué búsquedas se perdieron, cuáles pueden retomarse y qué evidencia hay para revisar la oferta, el precio o la atención.</p>
 <nav aria-label="Apartados de demanda insatisfecha">

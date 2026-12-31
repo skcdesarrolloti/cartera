@@ -41,7 +41,7 @@ $fmtGoal=static fn($n)=>$n===null?'—':number_format($n,0,',','.');
     ?>
 </div>
 <div data-goal-panel="origen-metas" id="origen-metas" hidden>
-<h2>1.2 Origen de oportunidades · <?= $h($goalPeriod) ?></h2>
+<h2 class="market-period"><span class="market-heading-only">1.2 Origen de oportunidades</span><?= $h($goalPeriod) ?></h2>
 <p>Seleccione el perfil del cliente al iniciar la consulta. Los resultados muestran captaciones, entregas o ventas según el perfil.</p>
 <?php if(!empty($manager)&&!empty($mayUpdate)): ?>
 <?php if(isset($_GET['task'])): ?><p role="status"><?= match($_GET['task']){'saved'=>'Tarea guardada en Acciones de Mercadeo.','existing'=>'Ya existe una tarea abierta con esta acción.',default=>'No se pudo guardar la tarea. Revise los datos.'} ?></p><?php endif ?>
@@ -73,7 +73,7 @@ endif ?>
 </div>
 <?php endif ?>
 <div data-goal-panel="programas-metas" id="programas-metas" hidden>
-<h2>1.6 Indicadores por programa · <?= $h($goalPeriod) ?></h2>
+<h2 class="market-period"><span class="market-heading-only">1.6 Indicadores por programa</span><?= $h($goalPeriod) ?></h2>
 <p>Revise qué programa necesita intervención y acuerde una acción con su responsable. Los resultados de programa no añaden puntos a la valoración del cargo.</p>
 <nav class="goal-nav" aria-label="Programas de Mercadeo">
 <a data-sub16 href="#todos16">Los 11 programas</a>
@@ -158,7 +158,7 @@ if(isset($db,$area)&&$year>=2027){
 <?php endif ?>
 <?php if(!empty($programOnly)){echo "</section>";return;} ?>
 <div data-goal-panel="gestion-metas" id="gestion-metas" hidden>
-<h2>1.5 Valoración de Mercadeo</h2>
+<h2 class="market-heading-only">1.5 Valoración de Mercadeo</h2>
 <?php
 $board=\App\Services\MarketGrowth::dashboard($growth,$owners??[],$ownerActual??[],$model??[],$actualChannels??[],$m,$cut);
 ?>
@@ -181,7 +181,7 @@ require __DIR__.'/valoracion15.php';
 </div></div>
 <?php if(!empty($scoreOnly)){echo "</section>";return;} ?>
 <div data-goal-panel="revision-mercadeo">
-<h2>1.4 Resultados de empresa · <?= $h($goalPeriod) ?></h2>
+<h2 class="market-period"><span class="market-heading-only">1.4 Resultados de empresa</span><?= $h($goalPeriod) ?></h2>
 <?php
 $areas14=['control14'=>'1.4.1 Presupuesto y ejecución','comparativo14'=>'1.4.2 Comparativo anual','plan14'=>'1.4.3 Penetración por barrio','returns14'=>'1.4.4 Retiros y regresos','recuperar14'=>'1.4.5 Recaptaciones','canales14'=>'1.4.6 Canales','propietarios14'=>'1.4.7 Propietarios y metas','growth-method'=>'1.4.8 Metodología'];
 if(empty($mayUpdate)||!empty($personalLine))unset($areas14['plan14']);
