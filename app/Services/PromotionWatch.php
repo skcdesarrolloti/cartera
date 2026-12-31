@@ -22,7 +22,7 @@ final class PromotionWatch
         };
         $quotes=$value('cotizaciones');$visits=$value('visitas');$leads=$value('leads');
         if($visits!==0)return $result;
-        if($quotes>=($p['quoteLimit']??5))$result['quotes']=true;
+        if($quotes>=($p['quoteLimit']??1))$result['quotes']=true;
         elseif($quotes===0&&$leads>0)$result['interest']=true;
         elseif($age>=$p['quiet']&&$quotes===0&&$leads===0)$result['silent']=true;
         return $result;
@@ -53,7 +53,7 @@ final class PromotionWatch
         'review'=>['Días en vitrina para revisar estrategia',60],
         'agree'=>['Días en vitrina para acordar un plan',90],
         'quiet'=>['Días sin consultas vinculadas',15],
-        'quoteLimit'=>['Cotizaciones enviadas sin visita registrada',5],
+        'quoteLimit'=>['Cotizaciones enviadas sin visita registrada',1],
         'notice'=>['Días de preaviso',10],
         'arriendo'=>['Vigencia estimada de arriendo · días',90],
         'mixta'=>['Vigencia estimada de mixtos · días',110],

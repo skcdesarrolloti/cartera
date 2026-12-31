@@ -22,6 +22,12 @@ final class InventoryAvailability
         'fullCheck'=>['Evaluación completa conjunta','', 'Fichas con los cinco criterios evaluados al ingreso ÷ nuevas captaciones válidas.']
     ];
 
+    public static function period(string $line,int $year,int $month):array
+    {
+        $goals=self::goals($line);
+        if($line==='venta'&&$year===2027&&$month>=1&&$month<=12)$goals['ready']=65+5*intdiv($month-1,3);
+        return $goals;
+    }
     public static function goals(string $line,?array $input=null):array
     {
         if(!in_array($line,['arriendo','venta'],true))throw new \InvalidArgumentException();

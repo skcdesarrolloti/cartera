@@ -298,7 +298,7 @@ final class AdvisorReviewController
                     $board->discardGoal($year,$line,$portal,(float)$r->post('rate'),$actor,(int)$r->post('version',-1),$controls);
                 }
                 $goal=$board->read()['discardGoal'][$year][$line][$portal]??[];
-                echo json_encode(\App\Services\DiscardGoals::get($goal,$line)+['token'=>$edit?$token:null],JSON_THROW_ON_ERROR);
+                echo json_encode(\App\Services\DiscardGoals::get($goal,$line,$year,$portal)+['token'=>$edit?$token:null],JSON_THROW_ON_ERROR);
             }catch(\InvalidArgumentException){http_response_code(422);}
             catch(\Throwable){http_response_code($r->method()==='POST'?409:503);}
             return;
@@ -677,11 +677,12 @@ final class AdvisorReviewController
         if($show18&&$r->method()==='POST'&&$r->post('block18')!==null){
             if(!$manager||!$actor||!hash_equals($csrf,(string)$r->post('csrf',''))){http_response_code(403);return;}
             $block=(string)$r->post('block18');
-            if(!in_array($block,['alerts','weekly','lights'],true)){http_response_code(422);return;}
+            if(!in_array($block,['alerts','weekly','lights','approve'],true)){http_response_code(422);return;}
             try{
                 $repo18=new \App\Repositories\PromotionBoard($db,$area);
                 $input18=(array)$r->post('fields18',[]);
-                if($block==='weekly')$repo18->priorities47($line,$input18,$actor);
+                if($block==='approve')$repo18->approve18($year,$line,$m,$actor,(string)$r->post('stamp18',''));
+                elseif($block==='weekly')$repo18->priorities47($line,$input18,$actor);
                 elseif($block==='alerts')$repo18->configure($input18,$actor,(string)$r->post('stamp18',''));
                 else $repo18->lights18($year,$line,$input18,$actor);
                 $result18='saved';
@@ -942,6 +943,7 @@ final class AdvisorReviewController
             }
             if($portalTab==='evaluacion'){
                 try{
+                    $portalLimits[2027]=\App\Services\DiscardGoals::FINAL_RATE[$line];
                     $discardRecords=(new \App\Repositories\PromotionBoard($db,$area))->read()['discardGoal']??[];
                     foreach($discardRecords as $goalYear=>$byLine){
                         foreach($byLine[$line]??[] as $mediaId=>$record)$portalLimits[$goalYear][$mediaId]=(float)$record['rate'];

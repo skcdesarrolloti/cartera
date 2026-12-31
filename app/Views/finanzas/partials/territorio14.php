@@ -1,4 +1,4 @@
-<div data-panel14 hidden id="plan14" data-year="<?= max(2027,(int)$year) ?>">
+<div data-panel14 hidden id="plan14" data-weights="<?= implode(',',\App\Services\Registry18::LOCATION) ?>" data-year="<?= max(2027,(int)$year) ?>">
 <h3>Penetración por barrio · SuCasa y las 16 inmobiliarias · Metas mensuales <?= max(2027,(int)$year) ?></h3>
 <style>
 #plan14 .go42{display:block;padding:3px 6px;color:#105987;background:#eef6fa;border:1px solid #bfd8e6;border-radius:5px;cursor:pointer;font:inherit;font-size:.86em}

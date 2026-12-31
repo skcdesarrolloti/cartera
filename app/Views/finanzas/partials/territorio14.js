@@ -16,14 +16,14 @@ function references14(rows,op){
    return true
  })
 }
-function priorities14(rows,valid){
+function priorities14(rows,valid,[d,c,g]=[50,30,20]){
  const pool=rows.filter(v=>v.requests>0&&v.gap>0&&v.lead>0)
  const searches=Math.max(1,...pool.map(v=>v.requests)),deals=Math.max(0,...pool.map(v=>v.deals))
  const use=Boolean(valid&&deals)
  for(const v of pool){
-   v.score=(50*v.requests/searches+(use?30*v.deals/deals:0)+20*v.gap/v.target)*100/(use?100:70)
-   v.formula='50 × '+v.requests+'/'+searches+(use?' + 30 × '+v.deals+'/'+deals:'')+' + 20 × '+v.gap+'/'+v.target
-   if(!use)v.formula='('+v.formula+') × 100/70'
+   v.score=(d*v.requests/searches+(use?c*v.deals/deals:0)+g*v.gap/v.target)*100/(use?100:d+g)
+   v.formula=d+' × '+v.requests+'/'+searches+(use?' + '+c+' × '+v.deals+'/'+deals:'')+' + '+g+' × '+v.gap+'/'+v.target
+   if(!use)v.formula='('+v.formula+') × 100/'+(d+g)
  }
  pool.sort((a,b)=>b.score-a.score||b.requests-a.requests||b.gap-a.gap||a.z.localeCompare(b.z,'es'))
  pool.forEach((v,i)=>v.rank=i+1)
@@ -129,7 +129,7 @@ function territorio14({firms,aliases,unresolved,norm,openArea}){
    const combined=op==='total',sort=q('[data-sort14]').value
    const next='Enero Febrero Marzo Abril Mayo Junio Julio Agosto Septiembre Octubre Noviembre Diciembre'.split(' ')[elapsed]+' '+year
    const universe=[...groups.values()].map(v=>combined?{...v,lead:Math.max(...v.counts),external:v.counts.reduce((a,b)=>a+b,0)}:{...v,...projection14(v.base,v.counts,rates,elapsed)})
-   const use=priorities14(universe,validDeals)
+   const use=priorities14(universe,validDeals,root.dataset.weights?.split(',').map(Number))
    const keys=universe.slice().sort((a,b)=>a.z.localeCompare(b.z,'es'))
    if(report.zoneCount!==keys.length){
      const old=zone14.value

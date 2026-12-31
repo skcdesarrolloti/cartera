@@ -4,6 +4,8 @@ namespace App\Services;
 
 final class DiscardGoals
 {
+    public const FIRST=['arriendo'=>[70,60,85],'venta'=>[70,72,85]];
+    public const FINAL_RATE=['arriendo'=>[65,55,70],'venta'=>[65,65,75]];
     public const RULES=[
         'rate'=>['Descarte bruto','Máximo','%','Descartes ÷ solicitudes recibidas × 100. Revisar las causas junto con las visitas y los cierres.','Coordinación comercial'],
         'evidence'=>['Descartes con motivo y soporte','Mínimo','%','Descartes nuevos con causa, evidencia y aprobación exigible ÷ descartes nuevos × 100. Excluir históricos sin clasificar.','Coordinación comercial'],
@@ -12,9 +14,9 @@ final class DiscardGoals
         'actions'=>['Correcciones a tiempo','Mínimo','%','Acciones cumplidas a tiempo ÷ acciones cuyo plazo venció en el período × 100. Incluir en la base las que siguen abiertas.','Mercadeo y jefe del área responsable']
     ];
 
-    public static function get(array $record,string $line):array
+    public static function get(array $record,string $line,int $year=0,int $portal=-1):array
     {
-        $rate=$record['rate']??($line==='venta'?75:70);
+        $rate=$record['rate']??($year===2027?(self::FINAL_RATE[$line][$portal]??null):null)??($line==='venta'?75:70);
         return ['rate'=>$rate,'values'=>['rate'=>$rate]+($record['controls']??[])+[
             'evidence'=>100,'unassigned'=>0,'visits'=>0,'actions'=>95,'green'=>80,'amber'=>60
         ],'version'=>$record['version']??0,'complete'=>isset($record['controls'])];

@@ -11,11 +11,12 @@ final class InventoryMix
         'stratum'=>['1','2','3','4','5','6','Otras clasificaciones']
     ];
 
-    public static function proposal(string $line):array
+    public static function proposal(string $line,int $month=12):array
     {
         // Estratos de vivienda al 27/12/26, redondeados con un residual en otras.
+        $apt=$month>=1&&$month<=12?[40,43,45,47][intdiv($month-1,3)]:47;
         return match($line){
-            'arriendo'=>['type'=>[47,12,18,12,4,4,1,2],'use'=>[55,40,5],'stratum'=>[0,1.1,14.7,19.8,35.6,26,2.8]],
+            'arriendo'=>['type'=>[$apt,12,18,59-$apt,4,4,1,2],'use'=>[55,40,5],'stratum'=>[0,1.1,14.7,19.8,35.6,26,2.8]],
             'venta'=>['type'=>[48,29,6,4,2,3,5,3],'use'=>[65,22,13],'stratum'=>[0.5,8.3,28.1,19,27.9,12.2,4]],
             default=>throw new \InvalidArgumentException()
         };

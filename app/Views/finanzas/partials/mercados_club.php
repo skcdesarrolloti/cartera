@@ -1,7 +1,7 @@
 <?php
-$clubAreas=['Parque Heredia'=>[26,21],'Manga'=>[196,176],'Castillogrande'=>[24,24]];
+$clubAreas=\App\Services\Registry18::AREAS;
 $clubBase=array_sum(array_column($clubAreas,1));
-$clubDays=20;
+$clubDays=\App\Services\Registry18::DAYS;
 $clubRate=(int)ceil($clubBase/$clubDays);
 $clubMetrics=[
  ['Eficacia','Fichas revisadas con evidencia ÷ '.$clubBase.' fichas iniciales. Cada ficha cuenta una vez.',['80 % · '.ceil($clubBase*.8),'95 % · '.ceil($clubBase*.95),'100 % · '.$clubBase]],

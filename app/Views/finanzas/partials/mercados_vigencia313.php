@@ -3,7 +3,7 @@ use App\Services\InventoryAvailability as Availability313;
 $score313=!empty($reviewOnly);
 $year313=max(2027,$year);
 $record313=$pilotBoard['goals313'][$year313][$line]??[];
-$goals313=($record313['values']??[])+Availability313::goals($line);
+$goals313=($record313['values']??[])+Availability313::period($line,$year313,(int)$m);
 $link313=static fn($focus,$op,$target)=>'?'.http_build_query(['view'=>'markets','focus'=>$focus,'year'=>$year313,'month'=>$m,'line'=>$op,'scope'=>$op,'trend'=>$focus==='demand'?1:null]).'#'.$target;
 ?>
 <details id="<?= $score313?'kpi313':'acciones313' ?>" style="scroll-margin-top:var(--bar-height,180px)">
@@ -53,15 +53,16 @@ $stats322=\App\Services\PromotionWatch::results322($pilotBoard['cases']??[],$yea
 <td><?= $base322?$ok322.'/'.$base322.' · '.number_format(100*$ok322/$base322,1,',','.').' % · '.($ok322*100>=$base322*$goals313[$k322]?'Cumple':'Revisar'):'Sin base' ?></td><td><?= $waiting322 ?></td></tr>
 <?php endforeach ?></tbody></table></div>
 <p>Desde enero de 2027. Último corte de revisión diaria · <?= $h(($pilotBoard['day']??'')?:'pendiente') ?>. Los indicadores pueden coincidir en una ficha. Los informes, respuestas y renovaciones conservan sus metas anteriores. <a href="<?= $h($link313('demand',$line,'acciones322')) ?>">Consultar controles y calendario</a></p>
-<?php if($edit313): ?><button type="submit">Guardar metas de calidad, disponibilidad, comunicación y prevención</button></form><?php endif ?>
+<?php if($edit313): ?><?php if($year313===2027&&$line==='venta'): ?><p>Al guardar, la meta de cotizables reemplaza la escala trimestral para toda la vigencia. Use 1.6 para excepciones mensuales del programa.</p><?php endif ?><button type="submit">Guardar metas de calidad, disponibilidad, comunicación y prevención</button></form><?php endif ?>
 <p>Informes, respuestas y diagnósticos revisados quedan pendientes de confirmación por Comercial. Preparar un PDF no acredita envío ni respuesta. El diagnóstico automático no acredita revisión. Cada propietario cuenta una vez por línea y mes. No sume las líneas.</p>
 <a href="<?= $h($link313('demand',$line,'acciones315')) ?>">Ver calendario de comunicación</a>
 <p>Revisión diaria registra los cortes desde 2027. Cada vencido cuenta una vez al mes y cada alerta una vez por ficha y plazo. Solo se reconoce la renovación si Comercial confirma la nueva fecha y la habilitación antes del vencimiento. Retirar una ficha no cuenta como recuperación.</p>
 <?php $periods313=array_filter($pilotBoard['ledger313']??[],static fn($row,$key)=>str_starts_with($key,$m?sprintf('%04d-%02d',$year,$m):$year.'-')&&isset($row[$line]['ready']),ARRAY_FILTER_USE_BOTH);ksort($periods313); ?>
 <?php if(!$periods313): ?><p>Sin corte registrado para el período. El primer corte abre el seguimiento, sin imputar resultados de 2026.</p><?php else: ?>
 <div class="scroll"><table><thead><tr><th>Último corte del mes</th><th>Recuperación</th><th>Prevención</th><th>Cotizables</th><th>Validación vigente</th></tr></thead><tbody>
-<?php foreach($periods313 as $period313): ?><tr><td><?= $h($period313[$line]['ready'][2]) ?></td>
-<?php foreach(Availability313::results($period313[$line])+['valid'=>$period313[$line]['valid']??[0,0]] as $k313=>[$num313,$den313]): ?><td><?= $den313?$num313.'/'.$den313.' · '.number_format(100*$num313/$den313,1,',','.').' % · '.($num313*100>=$den313*$goals313[$k313]?'Cumple':'Revisar'):'Sin base' ?></td><?php endforeach ?></tr><?php endforeach ?>
+<?php foreach($periods313 as $date313=>$period313):
+$threshold313=($record313['values']??[])+Availability313::period($line,$year313,(int)substr($date313,5,2)); ?><tr><td><?= $h($period313[$line]['ready'][2]) ?></td>
+<?php foreach(Availability313::results($period313[$line])+['valid'=>$period313[$line]['valid']??[0,0]] as $k313=>[$num313,$den313]): ?><td><?= $den313?$num313.'/'.$den313.' · '.number_format(100*$num313/$den313,1,',','.').' % · '.($num313*100>=$den313*$threshold313[$k313]?'Cumple':'Revisar'):'Sin base' ?></td><?php endforeach ?></tr><?php endforeach ?>
 </tbody></table></div><?php endif ?>
 <a href="<?= $h($link313('demand',$line,'acciones313')) ?>">Ver acciones de Mercadeo</a>
 <?php endif ?>

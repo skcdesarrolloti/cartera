@@ -7,7 +7,7 @@ final class MarketPilot
     public const YEAR=2027;
     // Indicador, mínimo, objetivo, superior, límite de validación.
     public const LEASE_TARGETS=[
-        'share'=>['Participación de estratos 5 y 6 (%)',20,25,30,100],
+        'share'=>['Participación de estratos 5 y 6 (%)',18,25,30,100],
         'rate'=>['Canon mediano por m² (COP)',22000,24000,26000,1000000000],
         'rent'=>['Canon mensual mediano (COP)',1500000,1700000,2000000,1000000000],
         'daysAll'=>['Máximo de días en vitrina (mediana)',60,50,40,3650],

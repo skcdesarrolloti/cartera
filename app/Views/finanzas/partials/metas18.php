@@ -1,5 +1,6 @@
 <?php
 use App\Services\Goals18;
+use App\Services\Registry18;
 use App\Services\PromotionWatch;
 use App\Services\CompetitionNeeds;
 $month18=$m?:max(1,$cut);
@@ -31,17 +32,29 @@ $rows18=Goals18::catalog($pilotBoard,$year,$line,$month18);
 $weekly18=CompetitionNeeds::settings($pilotBoard,$line);
 $light18=Goals18::lights($pilotBoard,$year,$line);
 $can18=!empty($manager)&&!empty($actor);
-$sections18=['list'=>'Buscar metas','lights'=>'Semáforos del 1.6','alerts'=>'Alertas y plazos','weekly'=>'Cupos y pesos del 4.7'];
+$tabs18=['commercial'=>'1.8.1 Metas comerciales y de Mercadeo','program'=>'1.8.2 Metas por programa y canal','limits'=>'1.8.3 Límites, tolerancias y semáforos','weights'=>'1.8.4 Ponderaciones y criterios de priorización','history'=>'1.8.5 Historial de modificaciones y aprobaciones'];
+$sections18=['lights'=>'Semáforos del 1.6','alerts'=>'Alertas y plazos','weekly'=>'Cupos y pesos del 4.7'];
 ?>
-<nav class="goal-nav" aria-label="Configuraciones"><?php foreach($sections18 as $key18=>$name18): ?>
+<nav class="goal-nav" aria-label="Configuraciones"><?php foreach($tabs18 as $key18=>$name18): ?>
 <button type="button" data-show18="<?= $key18 ?>"><?= $name18 ?></button>
 <?php endforeach ?></nav>
 <?php if($r->query('status18')==='saved'): ?><p role="status">Configuración guardada. Vuelva a consultar el informe para ver el cambio.</p>
 <?php elseif($r->query('status18')==='failed'): ?><p role="alert">No se guardaron los cambios. Revise los límites, la suma de los pesos y la versión vigente.</p><?php endif ?>
 <section data-box18="list">
+<div class="light18">
+<b><?= $sales?'Ventas':'Arriendos' ?> · <?= sprintf('%02d/%04d',$month18,$year) ?></b> · Se respeta la meta guardada. Los valores de referencia se consultan en su fuente.
+<p data-note18="commercial">Revise el inventario antes de captar. <?php if($year===2027): ?><?= $sales?'Disponibilidad trimestral de referencia del 65, 70, 75 y 80 %. Locales en venta, 6 % del inventario.':'Disponibilidad del 97 %. Apartamentos por trimestre, 40, 43, 45 y 47 %. La participación de oficinas se ajusta para conservar el 100 %.' ?><?php endif ?></p>
+<p data-note18="program">Compare los once programas con la meta mensual. Los objetivos anuales de redes se distribuyen en 1.6. Los controles conjuntos se cuentan una sola vez. Para campañas de arriendo use el mínimo como hito inicial y el objetivo como referencia de cierre.</p>
+<p data-note18="limits">La gestión de visita se exige desde la primera cotización. El umbral de alerta compartido es <?= (int)($pilotBoard['rules']['quoteLimit']??1) ?>. El hito de Proppit del 85 % mide avance inicial y no da cumplimiento al límite anual. Verifique que aumenten las visitas realizadas.</p>
+<p data-note18="weights">La selección mensual de barrios del 1.4.3 es independiente de los perfiles semanales del 4.7. Cuando falte evidencia, compruebe el peso disponible antes de decidir.</p>
+<button class="btn" type="button" data-note18="limits" data-show18="lights">Editar semáforo de programas</button>
+<button class="btn" type="button" data-note18="limits" data-show18="alerts">Editar alertas y plazos</button>
+<button class="btn" type="button" data-note18="weights" data-show18="weekly">Editar cupos y pesos del 4.7</button>
+</div>
+<p>Elija el mes en el encabezado. Al consultar todo el año, el catálogo usa el último mes cerrado o enero si todavía no hay cierre. Buscar o filtrar incluye las cuatro secciones de esta operación.</p>
 <p class="light18"><b>≥ Mínimo</b> · Cumple si iguala o supera la meta. &nbsp; <b>≤ Máximo</b> · Cumple si no excede el límite. &nbsp; <b>Objetivo</b> · Se mide la distancia frente al valor deseado. En alertas el signo indica cuándo intervenir.</p>
 <div class="fields18">
-<label>Buscar indicador o cifra<input id="search18" type="search" placeholder="Ej. 6 %, visitas, vigencia"></label>
+<label>Buscar en todo el 1.8<input autocomplete="off" id="search18" type="search" placeholder="Ej. 6 %, visitas, vigencia"></label>
 <label>Tema<select id="group18"><option value="">Todos los temas</option>
 <?php foreach(array_unique(array_column($rows18,0)) as $group18): ?><option><?= $h($group18) ?></option><?php endforeach ?></select></label>
 <label>Criterio<select id="sign18"><option value="">Todos</option>
@@ -53,8 +66,9 @@ $sections18=['list'=>'Buscar metas','lights'=>'Semáforos del 1.6','alerts'=>'Al
 <?php foreach($rows18 as [$group18,$title18,$sign18,$val18,$unit18,$to18,$state18]):
 $display18=$val18===null?'Por definir':rtrim(rtrim(number_format((float)$val18,2,',','.'),'0'),',').' '.$unit18;
 ?>
-<tr data-number="<?= $h((string)$val18) ?>" data-unit="<?= $h($unit18) ?>" data-sign="<?= $h($sign18) ?>"><td><?= $h($group18) ?></td><td><?= $h($title18) ?></td><td><b><?= $h($sign18.' '.$display18) ?></b></td><td><?= $h($state18) ?></td>
-<td><?php if(isset($sections18[$to18])): ?><button type="button" class="btn" data-show18="<?= $to18 ?>">Abrir</button>
+<tr data-category="<?= Registry18::section([$group18,$title18,$sign18,$val18,$unit18,$to18]) ?>" data-number="<?= $h((string)$val18) ?>" data-unit="<?= $h($unit18) ?>" data-sign="<?= $h($sign18) ?>"><td><?= $h($group18) ?></td><td><?= $h($title18) ?></td><td><b><?= $h($sign18.' '.$display18) ?></b></td><td><?= $h($state18) ?></td>
+<td><?php if(in_array($to18,['annual','method','program','limits'],true)): ?><?php if($to18==='annual'||$to18==='method'): ?><a href="<?= $h($to18==='method'?$path18($line,'plan14',['panel16'=>0]):$path18($line,str_starts_with($group18,'1.3')?'presupuesto-portales':'objetivos-mercadeo',['focus'=>'growth','panel16'=>0])) ?>">Ver origen</a><?php else: ?><?= $state18==='Propuesta'?'Plan de referencia':'Consulta' ?><?php endif ?>
+<?php elseif(isset($sections18[$to18])): ?><button type="button" class="btn" data-show18="<?= $to18 ?>">Abrir</button>
 <?php else:
 $href18=match($to18){
  'kpi-descartes'=>$path18($line,$to18,['panel16'=>0]),
@@ -68,8 +82,36 @@ $href18=match($to18){
 <details><summary>Presupuesto, cumplimiento y valoración del cargo</summary>
 <p>El presupuesto mensual se consulta en <a href="<?= $h($path18($line,'control14',['panel16'=>0])) ?>">1.4.1 Presupuesto y ejecución</a>. La <a href="<?= $h($path18($line,'gestion-metas',['panel16'=>0,'panel15'=>1])) ?>">valoración del 1.5</a> utiliza los umbrales del perfil de Compensación. Esas fuentes conservan su propia aprobación. Las simulaciones de costos y los escenarios temporales no son metas aprobadas.</p></details>
 </section>
+<section data-box18="history" hidden>
+<?php $stampReview18=Registry18::stamp($rows18);
+$review18=$pilotBoard['approval18'][$year][$line][$month18]??[];
+$done18=($review18['hash']??'')===$stampReview18;
+$events18=array_filter(array_reverse($pilotBoard['history18']??[]),static fn($event)=>in_array($event['line'],[$line,'ambas'],true)&&(!$event['year']||$event['year']==$year));
+?>
+<h3>Revisión de <?= $sales?'ventas':'arriendos' ?> · <?= sprintf('%02d/%04d',$month18,$year) ?></h3>
+<p class="light18"><?= $done18?'Revisión aprobada · versión '.(int)$review18['version'].' · usuario '.(int)$review18['actor'].' · '.$h($review18['updated']):($review18?'Cambió la configuración. Se requiere otra revisión.':'Pendiente de revisión por Gerencia.') ?></p>
+<p>La aprobación deja constancia de la revisión del mes y la operación. No modifica Presupuesto, Compensaciones, metas pendientes ni permisos de envío. Los cambios compartidos se muestran en ambas operaciones.</p>
+<?php if($can18&&!$done18): ?><form method="post" action="<?= $h($path18($line)) ?>">
+<input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="stamp18" value="<?= $stampReview18 ?>">
+<button type="submit" class="btn" name="block18" value="approve">Aprobar revisión del mes</button></form><?php endif ?>
+<h3>Cambios a partir de la activación del historial</h3>
+<?php if(!$events18): ?><p>No hay cambios registrados para esta operación y año. Se conservan los valores anteriores sin reconstruir aprobaciones.</p>
+<?php else: ?><div class="scroll"><table style="width:100%"><thead><tr><th>Fecha</th><th>Configuración</th><th>Usuario</th><th>Versión</th><th>Cambio</th></tr></thead><tbody>
+<?php foreach($events18 as $e18):
+$keyLog18=$e18['key'];$pathLog18=$e18['path'];
+if($keyLog18==='discardGoal')$pathLog18=\App\Services\PortalReview::MEDIA[(int)$pathLog18]??$pathLog18;
+if($keyLog18==='approval18')$pathLog18='mes '.$pathLog18;
+if($keyLog18==='programs16'){[$idLog18,$moLog18]=explode(' ',$pathLog18);$pathLog18=(\App\Services\Programs16::LIST[$idLog18][1]??$idLog18).' · mes '.$moLog18;}
+?>
+<tr><td><?= $h($e18['at']) ?></td><td><?= $h(Registry18::SOURCES[$keyLog18].' '.$pathLog18.' · '.$e18['line']) ?></td><td><?= (int)$e18['actor'] ?></td><td><?= (int)$e18['version']?:'—' ?></td>
+<td style="overflow-wrap:anywhere"><?php if($keyLog18==='approval18'): ?>Aprobación de revisión<?php else: ?>
+<details><summary>Antes y después</summary><?php foreach(['from'=>'Anterior','to'=>'Nuevo'] as $side18=>$labelLog18): ?><b><?= $labelLog18 ?></b>
+<p><?= $e18[$side18]?$h(json_encode($e18[$side18],JSON_UNESCAPED_UNICODE)):'Sin ajuste guardado' ?></p><?php endforeach ?></details><?php endif ?></td></tr>
+<?php endforeach ?></tbody></table></div><?php endif ?>
+</section>
 <?php foreach(['lights','alerts','weekly'] as $type18): ?>
 <section data-box18="<?= $type18 ?>" hidden>
+<button type="button" class="btn" data-show18="<?= $type18==='weekly'?'weights':'limits' ?>">Volver al listado</button>
 <form method="post" action="<?= $h($path18($line)) ?>">
 <input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="block18" value="<?= $type18 ?>">
 <fieldset style="border:0;padding:0" <?= $can18?'':'disabled' ?>>
@@ -103,12 +145,18 @@ $href18=match($to18){
 <script>
 (()=>{
 const root=document.getElementById('config18'),id=k=>root.querySelector('#'+k)
+let category='commercial'
 function show(k){
- root.querySelectorAll('[data-box18]').forEach(x=>x.hidden=x.dataset.box18!==k)
- root.querySelectorAll('nav [data-show18]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.show18===k)))
+ category=({weekly:'weights',alerts:'limits',lights:'limits',approve:'history'})[k]||k
+ const box=['weekly','alerts','lights'].includes(k)?k:category==='history'?'history':'list'
+ root.querySelectorAll('[data-box18]').forEach(x=>x.hidden=x.dataset.box18!==box)
+ root.querySelectorAll('[data-note18]').forEach(x=>x.hidden=x.dataset.note18!==category)
+ root.querySelectorAll('nav [data-show18]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.show18===category)))
+ root.querySelectorAll('nav a').forEach(x=>{let u=new URL(x.href);u.searchParams.set('block18',category);x.href=u})
+ q.value=group.value=sign.value='';filter()
 }
 root.querySelectorAll('[data-show18]').forEach(b=>b.onclick=()=>{show(b.dataset.show18);root.scrollIntoView()})
-show(<?= json_encode(isset($sections18[$block18])?$block18:'list') ?>)
+
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()
 const q=id('search18'),group=id('group18'),sign=id('sign18')
 function filter(){
@@ -116,14 +164,14 @@ function filter(){
  let n=0
  for(const tr of id('body18').rows){
   const d=tr.dataset,found=num?d.number!==''&&Number(d.number)===Number(num[1].replace(',','.'))&&(!num[2]||d.unit.includes('%')||tr.cells[1].textContent.includes('(%)')):norm(tr.textContent).includes(term)
-  tr.hidden=!found||!!group.value&&group.value!==tr.cells[0].textContent||!!sign.value&&sign.value!==d.sign
+  tr.hidden=(!term&&!group.value&&!sign.value&&d.category!==category)||!found||!!group.value&&group.value!==tr.cells[0].textContent||!!sign.value&&sign.value!==d.sign
   if(!tr.hidden)n++
  }
- id('count18').textContent=n+(n===1?' indicador visible · ':' indicadores visibles · ')+id('body18').rows.length+' en esta operación'
+ id('count18').textContent=(term||group.value||sign.value?'Todas las secciones · ':'Esta sección · ')+n+(n===1?' indicador visible · ':' indicadores visibles · ')+id('body18').rows.length+' en esta operación'
 }
 q.oninput=group.onchange=sign.onchange=filter
 id('clear18').onclick=()=>{q.value=group.value=sign.value='';filter()}
-filter()
+show(<?= json_encode(array_key_exists($block18,$tabs18+$sections18+['approve'=>''])?$block18:'commercial') ?>)
 function refresh(){
  const a=id('amber18').value
  id('hint18').textContent='Rojo por debajo de '+a+' % · Amarillo desde '+a+' % y por debajo del 100 % · Verde desde el 100 % · Gris sin base evaluable.'

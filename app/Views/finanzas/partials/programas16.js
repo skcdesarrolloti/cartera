@@ -19,7 +19,7 @@ const period=m=>year+'-'+String(m).padStart(2,'0')
 const record=(id,m)=>d.rows[id]?.[m]||{}
 function point(id,m){
  const r=record(id,m),auto=external[id]?.[m]||d.auto[id]?.[m]
- const goal=r.goal??(id==='social'?d.social[m]||null:d.defaults[id]??null)
+ const goal=r.goal??(id==='social'?d.social[m]||null:d.monthly?.[m]?.[id]??d.defaults[id]??null)
  const future=period(m)>d.today.slice(0,7)
  return {goal,reference:r.goal==null,actual:future?null:auto?auto[0]:r.actual??null,base:auto?auto[1]:r.base??null,source:auto?.[2]||(r.actual!=null?'Con soporte':'Pendiente'),future,partial:!future&&m>cut,auto}
 }

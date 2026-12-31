@@ -193,7 +193,7 @@ window.inventoryMixed35=op=>{
 }
 window.inventoryReview35=op=>{
  const saved=<?= json_encode(isset($mixRecords)?array_map(static fn($r)=>array_intersect_key($r,['version'=>true,'values'=>true]),$mixRecords):null,JSON_HEX_TAG) ?>;
- const proposals=<?= json_encode(['arriendo'=>\App\Services\InventoryMix::proposal('arriendo'),'venta'=>\App\Services\InventoryMix::proposal('venta')],JSON_HEX_TAG) ?>;
+ const proposals=<?= json_encode(['arriendo'=>\App\Services\InventoryMix::proposal('arriendo',(int)($m??0)),'venta'=>\App\Services\InventoryMix::proposal('venta',(int)($m??0))],JSON_HEX_TAG) ?>;
  const date=<?= json_encode($live['date']??null) ?>;
  const pool=inventoryLine(planningStock,op)
  if(!date||!pool.length||saved===null)return null

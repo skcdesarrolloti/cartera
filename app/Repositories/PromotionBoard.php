@@ -28,7 +28,8 @@ final class PromotionBoard
     {
         $this->db->begin_transaction();
         try{
-            $data=$fn($this->read(true));
+            $prior=$this->read(true);
+            $data=\App\Services\Registry18::audit($prior,$fn($prior));
             $this->query("UPDATE finanzas_promocion_control SET contenido=? WHERE area_id=?",
                 [json_encode($data,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),$this->area]);
             $this->db->commit();
@@ -203,6 +204,10 @@ final class PromotionBoard
         });
     }
 
+    public function approve18(int $year,string $line,int $month,int $actor,string $hash):void
+    {
+        $this->change(static fn($d)=>\App\Services\Registry18::approve($d,$year,$line,$month,$actor,$hash));
+    }
     public function lights18(int $year,string $line,array $fields,int $actor):void
     {
         $this->change(static fn($data)=>\App\Services\Goals18::revise($data,$year,$line,$fields,$actor));

@@ -53,7 +53,7 @@ final class Programs16
     public static function report(array $data,int $year,string $line):array
     {
         $goals=($data['goals313'][$year][$line]['values']??[])+InventoryAvailability::goals($line);
-        $defaults=['quality'=>MarketQuality21::LEVELS['Objetivo'],'sign'=>90,'close'=>100,'alerts'=>100];
+        $defaults=['quality'=>MarketQuality21::LEVELS['Objetivo'],'sign'=>$year===2027?98:90,'close'=>100,'alerts'=>100];
         if($year>=2027){
             foreach(['reports','ready'] as $key)$defaults[$key]=$goals[$key];
             $net=$data['social454'][$year][$line]['values']??SocialGoals454::values($year,$line);
@@ -62,7 +62,9 @@ final class Programs16
         $rows=$data['programs16'][$year][$line]??[];
         foreach($rows as &$series)foreach($series as &$item)unset($item['actor']);
         unset($series,$item);
-        $auto=[];
+        $auto=[];$monthly=[];
+        if($year===2027&&!isset($data['goals313'][$year][$line]['values']['ready']))
+            for($i=1;$i<=12;$i++)$monthly[$i]['ready']=InventoryAvailability::period($line,$year,$i)['ready'];
         $cases=array_filter($data['cases']??[],static fn($c)=>in_array($c['item']['mode']??'',[$line,'mixta'],true));
         for($m=1;$m<=12;$m++){
             $key=sprintf('%04d-%02d',$year,$m);
@@ -72,6 +74,6 @@ final class Programs16
             if($n)$auto['alerts'][$m]=[$ok,$n,'Alertas de Comercial'];
             if(!empty($annual))$social[$m]=(int)round($annual*$m/12)-(int)round($annual*($m-1)/12);
         }
-        return ['amber'=>Goals18::lights($data,$year,$line)['amber'],'rows'=>$rows,'auto'=>$auto,'defaults'=>$defaults,'social'=>$social??[]];
+        return ['monthly'=>$monthly,'amber'=>Goals18::lights($data,$year,$line)['amber'],'rows'=>$rows,'auto'=>$auto,'defaults'=>$defaults,'social'=>$social??[]];
     }
 }
