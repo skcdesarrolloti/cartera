@@ -4,6 +4,7 @@ namespace App\Services;
 
 final class Territory14
 {
+    public const REFERRAL_SCENARIO=50;
     public static function read(int $year,int $month=0):array
     {
         $today=(new \DateTimeImmutable('today',new \DateTimeZone('America/Bogota')))->format('Y-m-d');

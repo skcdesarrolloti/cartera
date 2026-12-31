@@ -1,3 +1,4 @@
+<?php if(in_array($year,[2026,2027],true))require __DIR__.'/anticipacion221.php'; ?>
 <div style="padding:12px 14px;background:#f1f7fa;border-radius:8px;margin:12px 0">
 <strong>Generalidades · ¿Para qué estudiamos el calendario de la demanda?</strong>
 <p><b>Objetivo de SKC.</b> Queremos tener inmuebles disponibles y consultores preparados antes de que aumenten las búsquedas de <?= $sales?'compradores':'arrendatarios' ?>. El analista debe distinguir los meses que suelen concentrar interés de los repuntes que todavía necesitan validación.</p>

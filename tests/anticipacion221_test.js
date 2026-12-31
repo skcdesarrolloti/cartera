@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),vm=require('node:vm');
+const ctx={};vm.runInNewContext(fs.readFileSync('app/Views/finanzas/partials/anticipacion221.js','utf8'),ctx);
+const f=ctx.planAhead221;
+const h={2025:{1:149,2:112,3:178},2026:{1:161,2:147,3:159}};
+const p={1:{need:170,deal:20,capture:60},2:{need:210,deal:26,capture:100},3:{need:150,deal:20,capture:80}};
+const [a,b,c]=f('2027-01-01',h,p,50,412);
+assert.equal(a.until,'2027-01-30');assert.equal(b.until,'2027-03-01');assert.equal(c.until,'2027-03-31');
+assert.equal(a.search,150);assert.equal(c.search,453);assert.equal(c.capture,240);assert.equal(c.deal,66);
+assert.equal(c.referrals+c.direct,c.capture);assert.equal(c.inventory,586);assert.equal(c.gap,77);
+assert.equal(f('2027-01-01',{},p,0,null)[0].gap,null);assert.equal(f('2027-01-01',h,{},50,0)[0].inventory,null);
+assert.equal(f('2027-12-02',h,p,100,0)[1].outside,true);
+assert.equal(f('2027-01-01',{2026:h[2026]},p,100,0)[0].single,true);
+console.log('OK horizontes 30/60/90, prorrateo, cruce anual y faltantes');

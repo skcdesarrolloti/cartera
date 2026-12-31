@@ -33,7 +33,7 @@
 <div hidden data-options>
 <p>Mercadeo sigue la cobertura territorial de todas las captaciones. La cuota de los consultores se conserva en el control mensual. Distribuya por origen únicamente dentro de la meta del barrio.</p>
 <label>Escenario <select data-scenario><option>Todo el liderazgo</option><option>Expansión con búsquedas y cierres propios confirmados</option><option>Solo reposición</option><option>Expansión prioritaria · 3 o más cierres y búsquedas suficientes</option></select></label>
-<label>Captaciones por referidos (%) <input data-percent type="number" min="0" max="100" step="1" value="50" style="width:5em"></label>
+<label>Captaciones por referidos (%) <input data-percent type="number" min="0" max="100" step="1" value="<?= \App\Services\Territory14::REFERRAL_SCENARIO ?>" style="width:5em"></label>
 <label>Mostrar <select data-channel><option>Total</option><option>Referidos</option><option>Gestión directa</option></select></label>
 <small>Simulación por línea, sin guardar. El 50 % es un supuesto editable. El consultor gestiona también las oportunidades referidas.</small>
 </div>

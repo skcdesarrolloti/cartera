@@ -642,6 +642,18 @@ final class AdvisorReviewController
             echo json_encode($score15,JSON_INVALID_UTF8_SUBSTITUTE);
             return;
         }
+        if($view==='markets'&&$r->query('ahead221')!==null){
+            $part221=$r->query('ahead221');
+            if(!$mayUpdate||$personalLine||$r->method()!=='GET'||!in_array($part221,['history','resources'],true)||$r->query('line')!==$line){
+                http_response_code(403);return;
+            }
+            header('Cache-Control: private, no-store');
+            header('Content-Type: application/json; charset=utf-8');
+            ReportReadSteps::begin($area,true);
+            $payload221=$part221==='history'?\App\Services\Anticipation221::history($sales):\App\Services\Anticipation221::resources($sales,$team);
+            ReportReadSteps::finish();
+            echo json_encode($payload221);return;
+        }
         if($view==='markets'&&$r->query('territory14')==='1'){
             if(!$mayUpdate||$personalLine||$r->method()!=='GET'){http_response_code(403);return;}
             header('Cache-Control: private, no-store');
