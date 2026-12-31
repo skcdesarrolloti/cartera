@@ -28,7 +28,7 @@ function detail(group,button){
  }
  el('list').hidden=true
  el('history').hidden=false
- el('close').focus()
+ el('close').focus({preventScroll:true})
 }
 el('close').onclick=()=>{
  el('history').hidden=true
@@ -59,7 +59,7 @@ function refresh(){
    card.append(title,n)
    el('cards').append(card)
  }
- el('status').textContent=total+' de '+cases.length+' búsquedas · '+recent+' en los últimos 3 meses · '+groups.size+' cruces'
+ el('status').textContent=total+' de '+cases.length+' búsquedas · '+recent+' en los últimos 3 meses · '+groups.size+(groups.size===1?' cruce':' cruces')
  const order=Object.keys(stages)
  const list=[...groups.values()].sort(([a],[b])=>order.indexOf(a.stage)-order.indexOf(b.stage)||a.age-b.age||b.date.localeCompare(a.date))
  el('cross').replaceChildren()

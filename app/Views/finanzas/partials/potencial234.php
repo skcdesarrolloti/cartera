@@ -20,7 +20,7 @@
 </div>
 <div class="axes23"><span id="status234" role="status"></span>
 <a href="?view=markets&amp;focus=review&amp;config18=1&amp;block18=program&amp;year=<?= max(2027,(int)$year) ?>&amp;month=1&amp;line=<?= $line ?>#config18">Metas en 1.8.2</a>
-<a href="?view=markets&amp;focus=demand&amp;line=<?= $line ?>&amp;year=<?= (int)$year ?>&amp;month=<?= (int)$m ?>#acciones-mercadeo">Ir a Acciones de Mercadeo</a></div>
+<a href="?view=markets&amp;focus=demand&amp;trend=1&amp;line=<?= $line ?>&amp;year=<?= (int)$year ?>&amp;month=<?= (int)$m ?>#acciones-mercadeo">Ir a Acciones de Mercadeo</a></div>
 <div id="history234" hidden>
 <button type="button" class="btn" id="close234">Volver a los cruces</button>
 <h4 id="title234"></h4>
