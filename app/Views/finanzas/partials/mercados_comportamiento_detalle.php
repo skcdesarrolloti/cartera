@@ -9,14 +9,30 @@ $behavior=$search['behavior']??[];
 </div>
 <div id="trend-clients" data-trend-panel hidden>
 <?php $guide22('clients',$sales); ?>
-<p>¿Cuántas personas registraron dos o más búsquedas distintas en esta línea y período?
-<button class="deal-question" type="button" popovertarget="return-info" aria-label="Explicar cliente recurrente">?</button></p>
-<div class="deal-note" id="return-info" popover>Una persona con dos búsquedas distintas cuenta como recurrente. Varias tareas, barrios o inmuebles de una sola búsqueda cuentan una vez. Para medirlo hace falta una clave anónima estable por cliente.<p><button type="button" popovertarget="return-info" popovertargetaction="hide">Cerrar</button></p></div>
-<?php if(!empty($behavior['identified'])):?>
-<p><strong><?= $number($behavior['repeated']) ?> de <?= $number($behavior['people']) ?> clientes identificables son recurrentes</strong> · <?= $shareOf($behavior['repeated'],$behavior['people']) ?>. Cobertura de identificación · <?= $number($behavior['identified']) ?> de <?= $number($search['count']) ?> búsquedas. Los casos sin identificación quedan fuera.</p>
+<?php if(!empty($behavior['identified'])):
+$people224=(int)$behavior['people'];
+$back224=(int)$behavior['repeated'];
+$known224=(int)$behavior['identified'];
+$extra224=$known224-$people224;
+$unlinked224=(int)$search['count']-$known224;
+?>
+<p><strong><?= $number($back224) ?> de <?= $number($people224) ?> clientes identificables son recurrentes (<?= $shareOf($back224,$people224) ?>).</strong>
+<button class="deal-question" type="button" popovertarget="return-info" aria-label="Explicar cliente recurrente">?</button>
+Se cuenta una vez a cada persona con dos o más búsquedas distintas de <?= $sales?'compra':'arriendo' ?> en el período seleccionado.</p>
+<div class="deal-note" id="return-info" popover>La tasa se calcula sobre personas. <?= $number($back224) ?> personas con búsquedas repetidas ÷ <?= $number($people224) ?> personas identificadas × 100 = <?= $shareOf($back224,$people224) ?>. Varias tareas, barrios o inmuebles dentro de una búsqueda cuentan una sola vez.<p><button type="button" popovertarget="return-info" popovertargetaction="hide">Cerrar</button></p></div>
+<p><b>¿Por qué hay <?= $number($known224) ?> búsquedas identificadas?</b>
+<?= $number($people224) ?> corresponden a la primera búsqueda de cada persona en este período y <?= $number($extra224) ?> son adicionales.
+<?php if($back224): ?>El grupo recurrente reúne <?= $number($back224+$extra224) ?> búsquedas en total, incluidas las primeras.<?php endif ?></p>
+<p><small>Se pudieron asociar <?= $number($known224) ?> de <?= $number($search['count']) ?> búsquedas a una persona.
+<?php if($unlinked224): ?>Quedan fuera del cálculo <?= $number($unlinked224) ?> sin identificación única.<?php endif ?>
+El semáforo de fichas completas evalúa la calidad del registro por separado.</small></p>
 <table data-guide="clients"><thead><tr><th>Frecuencia</th><th>Clientes</th><th>Búsquedas</th></tr></thead><tbody>
 <?php foreach($behavior['clients'] as $group=>[$persons,$qty]):?><tr><td><?= $group ?></td><td><?= $number($persons) ?></td><td><?= $number($qty) ?></td></tr><?php endforeach ?>
-</tbody></table>
+</tbody><tfoot><tr><th scope="row">Total identificado</th><td><?= $number($people224) ?></td><td><?= $number($known224) ?></td></tr></tfoot></table>
+<p><b>Qué debe hacer el analista.</b>
+<?php if($back224): ?>Solicite a Supervisión revisar el resultado de la primera búsqueda y el motivo de la siguiente. Si la necesidad sigue vigente, compruebe <?= $sales?'precio máximo y forma de pago':'canon máximo y fecha de mudanza' ?>, barrio y disponibilidad antes de proponer seguimiento en Acciones de Mercadeo. Si se duplicó el registro, solicite su corrección.
+<?php else: ?>Contraste la cobertura y amplíe el período antes de concluir que los clientes no regresan.<?php endif ?>
+La frecuencia por sí sola no demuestra fidelidad, pérdida ni cierre.</p>
 <?php if(!empty($profile['recurring'])&&!$sales&&\App\Services\MarketRecurring::allowed($_SESSION['cartera_auth']??[])): ?>
 <details id="recurrentes-gerencia"><summary>Solo Gerencia · Revisar <?= count($profile['recurring']) ?> búsquedas recurrentes</summary>
 <p>El número de caso solo agrupa búsquedas de este corte. El código identifica el anuncio consultado. Una cotización adicional no acredita que el cliente haya pedido ese inmueble. El resultado de la búsqueda puede diferir del estado de su última tarea.</p>

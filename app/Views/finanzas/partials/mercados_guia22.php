@@ -11,8 +11,8 @@ $guide22=static function(string $panel,bool $sales) use ($h):void {
             'Para decidir dónde invertir, contraste estas cifras con el costo de cada medio y el tiempo que han tenido los clientes para cerrar. El semáforo indica cambios de volumen. La tabla dinámica usa el medio de la última tarea, que puede ser distinto del origen.'
         ],
         'clients'=>[
-            '¿Cuántas personas vuelven a buscar en SKC?',
-            'Distinguir cuántos clientes diferentes atendemos y cuántos vuelven con otra búsqueda. Así se puede valorar si el crecimiento refleja mayor alcance o más necesidades de las mismas personas.',
+            '¿Cuántos clientes hicieron más de una búsqueda?',
+            'Separe las personas atendidas de las solicitudes recibidas. Una persona puede abrir varias búsquedas. Revise si quedó una necesidad pendiente, si cambiaron los requisitos o si se duplicó el registro.',
             'Un cliente es recurrente cuando registra dos o más búsquedas distintas en la misma línea y período. Para agruparlas se necesita un identificador estable. Consultar varios inmuebles o barrios dentro de una misma búsqueda cuenta una vez.',
             'Divida los clientes recurrentes entre los clientes identificables. La cobertura indica cuántas búsquedas se pudieron asociar a una persona. Si la cobertura cambia, compare los porcentajes con cautela.',
             'Una persona que consulta tres anuncios para una misma necesidad aporta un cliente y una búsqueda. Si luego inicia otra búsqueda en esa línea durante el período, aporta un cliente recurrente y dos búsquedas en total.',
@@ -41,7 +41,7 @@ $guide22=static function(string $panel,bool $sales) use ($h):void {
     <div style="padding:12px 14px;background:#f1f7fa;border-radius:8px;margin:12px 0">
     <strong>Generalidades · <?= $h($guide[0]) ?></strong>
     <p><b>Objetivo de SKC.</b> <?= $h($guide[1]) ?></p>
-    <details><summary style="cursor:pointer;color:#006d66;font-weight:600">Definición, alcance y guía de lectura</summary>
+    <details><summary style="cursor:pointer;color:#006d66;font-weight:600">Academia IMM · Cómo interpretarlo y qué verificar</summary>
     <?php foreach([2=>'Definición y alcance',3=>'Cómo interpretar los datos',4=>'Ejemplo ilustrativo',5=>'Utilidad para Mercadeo'] as $i=>$title): ?>
     <p><b><?= $title ?>.</b> <?= $h($guide[$i]) ?></p>
     <?php endforeach ?>

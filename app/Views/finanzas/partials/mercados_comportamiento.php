@@ -17,7 +17,8 @@ $annualUrl='?'.http_build_query(['view'=>'markets','focus'=>'demand','trend'=>1,
 <?php if($m):?><a href="<?= $h($annualUrl) ?>">Ver todo el año</a><?php endif ?>
 </nav>
 <details id="trend-quality" hidden>
-<summary>Calidad de la demanda <span data-quality-status></span></summary>
+<summary>Fichas completas · 2.1.5 <span data-quality-status></span></summary>
+<p>Este semáforo mide qué porcentaje de búsquedas tiene la información requerida. Es común a las consultas del 2.2. Un 0 % con base evaluada indica que ninguna ficha cumplió todos los requisitos. Revise los campos faltantes en 2.1.5 y contraste el registro con la fuente antes de atribuir una causa.</p>
 </details>
 </div>
 <?php if(!$closed): ?>

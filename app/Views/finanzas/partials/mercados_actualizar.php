@@ -30,11 +30,25 @@
   if(total){bar.max=total;bar.value=done}else bar.removeAttribute('value')
  }
  // Los paneles secundarios también consultan datos sin recargar la página.
+ // Dejar capacidad para la navegación del analista cuando varios paneles cargan a la vez.
+ let reading=0
+ const readQueue=[]
  window.marketFetch=async(input,options)=>{
   const id=Symbol()
   pending.set(id,['Consultando datos…']);sync()
+  const read=(options?.method||input?.method||'GET').toUpperCase()==='GET'
+  if(read){
+    if(reading>=2)await new Promise(resolve=>readQueue.push(resolve))
+    else reading++
+  }
   try{return await fetch(input,options)}
-  finally{pending.delete(id);sync()}
+  finally{
+    if(read){
+      if(readQueue.length)readQueue.shift()()
+      else reading--
+    }
+    pending.delete(id);sync()
+  }
  }
  document.addEventListener('market-loading',e=>{
   const {id,text,done,total}=e.detail

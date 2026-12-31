@@ -70,10 +70,12 @@ function draw(api,d,ids,pending=0){
    const status=root.parentElement.querySelector('[data-quality-status]')
    if(status){
      status.replaceChildren()
-     if(active!=='comportamiento')status.append(' · '+rows[0].name)
+     if(active!=='comportamiento')status.append(' · '+rows[0].name+' ')
      rows[0].pair.forEach((v,i)=>{
        const waiting=pending&&(i||pending>=month)
-       put(status,'span',(i?'Acumulado':'Mes')+' · '+(waiting?'Consultando…':v.label+' '+fmt(v.actual,rows[0].u)),'gr-pill '+(waiting?'':v.color))
+       const period=i?'Acumulado':new Intl.DateTimeFormat('es-CO',{month:'short'}).format(new Date(year,month-1,1))
+       const result=v.actual==null?v.label:fmt(v.actual,rows[0].u)+(v.goal!=null?' / meta '+fmt(v.goal,rows[0].u):'')+' · '+v.label
+       put(status,'span',period+' · '+(waiting?'Consultando…':result),'gr-pill '+(waiting?'':v.color))
      })
      if(rows.length>1)status.append(' · Ver los '+rows.length+' indicadores')
    }

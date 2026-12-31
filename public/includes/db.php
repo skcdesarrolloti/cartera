@@ -307,6 +307,20 @@ if (!$mysqli instanceof mysqli) {
         }
         exit;
     }
+    if (($_GET['view'] ?? '') === 'markets' && ($_SERVER['REQUEST_METHOD'] ?? '') === 'GET') {
+        http_response_code(503);
+        header('Cache-Control: no-store');
+        header('Retry-After: 10');
+        if (($_SERVER['HTTP_SEC_FETCH_DEST'] ?? '') === 'document' ||
+            str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'text/html')) {
+            header('Content-Type: text/html; charset=utf-8');
+            require __DIR__ . '/mercados_no_disponible.php';
+        } else {
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(['success'=>false,'message'=>'Conexión temporalmente no disponible. Intente de nuevo en unos segundos.']);
+        }
+        exit;
+    }
     http_response_code(500);
     exit('Error de conexion a base de datos.');
 }
