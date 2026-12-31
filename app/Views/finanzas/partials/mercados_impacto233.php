@@ -23,19 +23,25 @@
 
 <div id="impact23-simular" hidden>
 <h3>Escenario para <?= $year+1 ?> · <?= $sales?'Ventas':'Arriendos' ?></h3>
+<?php $pending233=$counts['pendiente']; $reported233=$money23['pendiente']['n']??0; ?>
+<p class="card"><strong>Sin causa clara · <?= $number($pending233) ?> búsquedas</strong> · <?= $number($reported233) ?> con tope declarado y <?= $number($pending233-$reported233) ?> sin valorar. Un presupuesto expresa la necesidad del cliente. Para valorar un cierre use el ingreso propio de SuCasa.</p>
 <p>Si en un período equivalente a <?= $h($range) ?> de <?= $year ?> se repitiera el volumen de pérdidas, ¿qué ocurriría si evitáramos una parte? Esta simulación supone negocios adicionales. No acredita que los clientes anteriores sigan buscando.</p>
 <div class="axes23">
 <label>Causa de referencia<select id="scope233">
+<?php if($pending233): ?><option value="<?= $pending233 ?>">Sin causa clara (<?= $number($pending233) ?>)</option><?php endif ?>
 <option value="<?= $lost-$counts['pendiente'] ?>">Todas las causas identificadas (<?= $number($lost-$counts['pendiente']) ?>)</option>
 <?php foreach($counts as $code23=>$qty23): if($code23==='pendiente'||!$qty23)continue; ?>
 <option value="<?= $qty23 ?>"><?= $h($causes[$code23]) ?> (<?= $number($qty23) ?>)</option>
 <?php endforeach ?>
 </select></label>
-<label>Pérdidas evitadas (%) <input id="rate233" type="number" min="0" max="100" step="any" placeholder="Ingrese un supuesto"></label>
+<label>Calcular por<select id="mode233"><option value="rate">Porcentaje de recuperación</option><option value="units">Número de negocios</option></select></label>
+<label id="rateLabel233">Pérdidas evitadas (%) <input id="rate233" type="number" min="0" max="100" step="any" placeholder="Ingrese un supuesto"></label>
+<label id="unitsLabel233" hidden>Negocios recuperados<input id="units233" type="number" min="0" step="1"></label>
 <label>Ingreso de SKC por <?= $sales?'venta (COP)':'contrato al mes (COP)' ?> <input id="fee233" type="number" min="0" step="any" placeholder="Según Financiera"></label>
-<?php if(!$sales): ?><label>Meses cobrados en <?= $year+1 ?> por contrato <input id="months233" type="number" min="1" max="12" step="1" placeholder="1 a 12"></label><?php endif ?>
+<?php if(!$sales): ?><label>Meses cobrados en <?= $year+1 ?> por contrato <input id="months233" type="number" min="1" max="12" step="1" placeholder="1 a 12"></label>
+<label>Derechos por contrato (COP, una vez)<input id="rights233" type="number" min="0" step="any" value="0"></label><?php endif ?>
 </div>
-<p id="estimate233" role="status"></p>
-<p><b>Método.</b> Pérdidas con causa identificada × porcentaje supuesto = negocios adicionales esperados. El resultado admite fracciones como promedio estadístico. Multiplique por <?= $sales?'la comisión efectiva de SKC por venta.':'el honorario mensual de SKC y los meses efectivamente cobrados en el año.' ?> Ingrese ingresos brutos de SKC antes de gastos. Los valores se usan solo en esta vista.</p>
-<p>Se excluyen <?= $number($counts['pendiente']) ?> pérdidas sin causa clara. Las causas identificadas incluyen indicios que requieren validación. Seleccione cada causa para ensayar tasas distintas.</p>
+<p class="card" id="estimate233" role="status"></p>
+<p><b>Método.</b> Pérdidas del grupo seleccionado × porcentaje supuesto = negocios esperados. Para una meta entera elija número de negocios. Multiplique los negocios por <?= $sales?'la comisión efectiva de SKC por venta.':'el honorario mensual de SKC y los meses efectivamente cobrados en el año. Sume los derechos una sola vez por contrato si aplican.' ?> Ingrese ingresos brutos de SKC antes de gastos. Los valores se usan solo en esta vista.</p>
+<p>Los grupos con y sin causa identificada son independientes. En 2.3.2.4 verifique vigencia, duplicados y cierres posteriores antes de retomar una búsqueda. Cuente cada negocio una vez y concilie el recaudo con Financiera. Evite sumar recuperaciones ya incluidas en el presupuesto.</p>
 </div>

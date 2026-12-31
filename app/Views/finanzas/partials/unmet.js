@@ -34,18 +34,27 @@ subnav23('[data-impact23]','impact23')
 subnav23('[data-pivot23]','pivot23')
 const scenario=root.querySelector('#impact23-simular')
 if(scenario){
-  const [scope,rate,fee,months]=scenario.querySelectorAll('select,input')
-  const result=scenario.querySelector('#estimate233')
+  const field233=id=>scenario.querySelector('#'+id+'233')
+  const scope=field233('scope'),rate=field233('rate'),fee=field233('fee'),months=field233('months')
+  const mode=field233('mode'),units=field233('units'),rights=field233('rights'),result=field233('estimate')
+  const fmt233=n=>n.toLocaleString('es-CO',{maximumFractionDigits:3})
   function estimate(){
-    const base=Number(scope.value)
-    if(!base){result.textContent='Sin pérdidas clasificadas para simular.';return}
-    if(!rate.value||!rate.validity.valid){result.textContent='Ingrese una tasa entre 0 y 100 para simular.';return}
-    const expected=base*Number(rate.value)/100
-    const text=expected.toLocaleString('es-CO',{maximumFractionDigits:3})+' negocios adicionales esperados sobre '+base+' pérdidas. '
-    if(!fee.value||!fee.validity.valid||(months&&(!months.value||!months.validity.valid))){
-      result.textContent=text+'Ingreso pendiente de completar los supuestos válidos.';return
+    const base=Number(scope.value),byCount=mode.value==='units'
+    field233('rateLabel').hidden=byCount
+    field233('unitsLabel').hidden=!byCount
+    units.max=String(base)
+    if(!base){result.textContent='Sin pérdidas en este grupo para simular.';return}
+    const value=byCount?units:rate
+    if(!value.value||!value.validity.valid){
+      result.textContent=byCount?'Ingrese negocios enteros entre 0 y '+base+'.':'Ingrese una tasa entre 0 y 100 para simular.'
+      return
     }
-    const amount=expected*Number(fee.value)*(months?Number(months.value):1)
+    const expected=byCount?Number(units.value):base*Number(rate.value)/100
+    const text=fmt233(expected)+' negocios sobre '+base+' pérdidas · '+fmt233(100*expected/base)+' % de recuperación. '
+    if([fee,months,rights].some(f=>f&&(!f.value||!f.validity.valid))){
+      result.textContent=text+'Complete los supuestos de ingreso.';return
+    }
+    const amount=expected*(Number(fee.value)*(months?Number(months.value):1)+Number(rights?.value||0))
     result.textContent=text+'Ingreso bruto estimado de SKC en COP · $ '+amount.toLocaleString('es-CO',{maximumFractionDigits:0})
   }
   scenario.addEventListener('input',estimate)

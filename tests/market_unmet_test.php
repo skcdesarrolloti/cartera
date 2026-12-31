@@ -26,6 +26,7 @@ foreach([true,false] as $sales){
     ob_start();require __DIR__.'/../app/Views/finanzas/partials/mercados_insatisfecha.php';$html=ob_get_clean();
     expect23(substr_count($html,'data-impact23="')===3 && str_contains($html,'Escenario para 2027'));
     expect23(str_contains($html,'id="months233"')===!$sales && str_contains($html,'1 de 3 pérdidas con tope registrado'));
+    expect23(str_contains($html,'Sin causa clara (1)')&&str_contains($html,'id="units233"')&&str_contains($html,'id="rights233"')===!$sales);
     expect23(substr_count($html,'data-reason232="')===count(\App\Services\MarketUnmet::CAUSES));
     expect23(substr_count($html,'data-cause23="')===3 && str_contains($html,$sales?'el valor de venta':'el canon más administración'));
     expect23(substr_count($html,'data-section23="')===4 && str_contains($html,'1 de 3 pérdidas'));
