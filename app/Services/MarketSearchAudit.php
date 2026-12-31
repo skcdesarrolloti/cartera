@@ -23,7 +23,7 @@ final class MarketSearchAudit
         return ['dates'=>$dates,'full'=>($stock['cobertura_historica']['completa']??false)===true];
     }
 
-    public static function events(array $history,array $page):?array
+    public static function events(array $history,array $page,bool $responses=false):?array
     {
         if(!is_array($history['eventos']??null))return null;
         foreach(['total','siguiente_cursor'] as $field){
@@ -36,7 +36,7 @@ final class MarketSearchAudit
             if(!$id)continue;
             if(!isset($ids[$id]))return null;
             if(!empty($event['automatico'])||($event['tipo_hora']??null)!=='real'||($event['precision']??null)==='dia')continue;
-            if(!in_array($event['tipo']??'', ['intento_humano','llamada_saliente'],true))continue;
+            if(!in_array($event['tipo']??'', $responses?['respuesta_efectiva']:['intento_humano','llamada_saliente'],true))continue;
             if($time=self::time($event['fecha']??''))$events[$id][$time]=$time;
         }
         return $events;
@@ -56,20 +56,36 @@ final class MarketSearchAudit
         return self::time($row['hitos'][$field]??null);
     }
 
-    public static function contact21(array $row,?array $events,string $month):?string
+    public static function contact21(array $row,?array $events,string $month,bool $response=false,?int &$first=null,?int $after=null):?string
     {
         $start=self::time($row['creada']??null);
         if(!$start)return null;
         $times=array_values($events??[]);
-        if($hit=self::hit($row,'primer_intento_humano'))$times[]=$hit;
+        $first=null;
+        $field=$response?'primera_respuesta_efectiva':'primer_intento_humano';
+        if(empty($row['hitos_evidencia'][$field]['automatico'])&&($hit=self::hit($row,$field)))$times[]=$hit;
         sort($times);
         $zone=new \DateTimeZone('America/Bogota');
         foreach($times as $time){
-            if($time<$start||$time>time())continue;
+            if($time<max($start,$after??0)||$time>time())continue;
             $date=(new \DateTimeImmutable('@'.$time))->setTimezone($zone);
-            if($date->format('Y-m')===$month)return $date->format('d/m H:i');
+            if($date->format('Y-m')===$month){$first=$time;return $date->format('d/m H:i');}
         }
         return $events===null?null:'';
+    }
+
+    public static function stages21(array $row,?array $events,?array $responses,string $month,bool $sales):array
+    {
+        $contact=self::contact21($row,$events,$month,false,$first);
+        $talk=self::contact21($row,$responses,$month,true,$reply,$first);
+        if($talk===''&&!array_key_exists('primera_respuesta_efectiva',$row['hitos']??[])&&!$responses)$talk=null;
+        $d=$row['demanda']??[];
+        $discarded=!$sales&&!empty($d['canon_tope_descartado']);
+        $trace=MarketBalance47::registration($d,$sales,$discarded?'invalid':'direct');
+        $budget=$trace===null?'unknown':(!$trace[1]?'invalid':(MarketBalance47::answer($d['tiene_presupuesto'])?'yes':'no'));
+        $amount=$d[$sales?'precio_compra_maximo':'canon_tope']??null;
+        $direct=!$discarded&&is_numeric($amount)&&$amount>0;
+        return compact('contact','talk','budget','direct');
     }
 
     private static function listed(array $cross,array $supply,string $date):string

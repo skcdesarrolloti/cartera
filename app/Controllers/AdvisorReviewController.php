@@ -202,9 +202,9 @@ final class AdvisorReviewController
                 $board21=(new \App\Repositories\PromotionBoard($db,$area))->read();
                 $config21=\App\Services\Goals18::lights($board21,$year,$line);
                 $report21=\App\Services\MarketDemandProfile::load($year,$m,$m,$sales,summaryOnly:true,follow21:true);
-                $groups=$report21['search']['pending21']??null;
+                $groups=$report21['search']['all21']??null;
                 if(!is_array($groups)){http_response_code(503);return;}
-                echo json_encode(['groups'=>$groups,'goal'=>$config21['follow21'],'amber'=>$config21['amber'],
+                echo json_encode(['groups'=>$groups,'goals'=>[$config21['follow21'],$config21['talk21'],$config21['budget21']],'amber'=>$config21['amber'],
                     'open'=>$month===$today->format('Y-m'),'cut'=>$today->format('d/m/Y H:i')],JSON_THROW_ON_ERROR);
             }catch(\Throwable $e){http_response_code(503);}
             return;

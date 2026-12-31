@@ -22,4 +22,22 @@ foreach([true,false] as $sales){
  $groups=MarketDemandProfile::profile($rows,$sales,follow21:true)['pending21'];
  verify21(count($groups)===1&&$groups[0]['name']==='B'&&count($groups[0]['tasks'])===1&&$groups[0]['tasks'][0]['contact']===null);
 }
+$settings=Goals18::revise($record,2027,'venta',['version'=>'1','amber'=>'80','talk21'=>'65','budget21'=>'88'],1);
+verify21(Goals18::lights($settings,2027,'venta')['talk21']===65&&Goals18::lights($settings,2027,'arriendo')['talk21']===70);
+$reply=['tipo'=>'respuesta_efectiva','fecha'=>'2024-11-03 10:20:00']+$e;
+$answers=MarketSearchAudit::events(['eventos'=>[$e,['automatico'=>true]+$reply,$reply]],['filas'=>[$a]],true);
+verify21(count($answers[7])===1);
+foreach([false,true] as $sales){
+ $d=['tiene_presupuesto'=>true,'moneda'=>'COP','canon_incluye_administracion'=>false,
+     ($sales?'precio_compra_maximo':'canon_tope')=>1000000];
+ $test=static fn($details,$r)=>MarketSearchAudit::stages21(['demanda'=>$details]+$a,$ev[7],$r,'2024-11',$sales);
+ verify21($test($d,$answers[7])['budget']==='unknown');
+ $d['registro_presupuesto']=['conciliado'=>true,'id_empleado'=>1];
+ $stage=$test($d,$answers[7]);
+ verify21($stage['talk']==='03/11 10:20'&&$stage['budget']==='yes');
+ verify21(!$test($d,[min($ev[7])-60])['talk']);
+ verify21($test(['moneda'=>'USD']+$d,null)['budget']==='invalid');
+ unset($d['canon_incluye_administracion']);
+ verify21($test($d,null)['budget']===($sales?'yes':'invalid'));
+}
 echo "OK seguimiento 2.1.5\n";
