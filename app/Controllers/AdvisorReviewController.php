@@ -186,6 +186,44 @@ final class AdvisorReviewController
         }
         $m=(int)$r->query('month',$r->query('periodo',0));
         if($r->query('month')===null&&$r->query('periodo')===null&&in_array($view,['month','markets'],true))$m=StrategicObjectivesService::closedMonth($year);
+        if($r->query('audit17')==='1'){
+            header('Cache-Control: private, no-store');
+            header('Content-Type: application/json; charset=utf-8');
+            $month=sprintf('%04d-%02d',$year,$m);
+            $now=new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota'));
+            if(!$supervision||!$manager||$personalLine||$actor<1||!in_array($r->method(),['GET','POST'],true)||
+                $line!==$r->query('line')||$year<2024||$m<1||$m>12||$month>$now->format('Y-m')){
+                http_response_code(403);return;
+            }
+            $token=$_SESSION['advisor_review_csrf']??=bin2hex(random_bytes(32));
+            $post=$r->method()==='POST';
+            if($post&&(!is_string($r->post('csrf'))||!hash_equals($token,$r->post('csrf')))){
+                http_response_code(403);return;
+            }
+            session_write_close();
+            try{
+                $query=['route'=>'llamadas/estadisticas','motivo'=>ucfirst($line),'year'=>$year,'month_from'=>$m,'month_to'=>$m,
+                    'ligero'=>1,'include_advanced'=>0];
+                try{$raw=\App\Services\AdvisorReview::readSeries(['audit'=>$query])['audit']['data']??[];}
+                catch(\Throwable){$raw=[];}
+                $list=\App\Services\DiscardAudit17::cases($month,$line,$raw);
+                $repo=new \App\Repositories\DiscardReviews($db,$area);
+                if($post){
+                    $fields=[];
+                    foreach(['id','version','result','ref','next','authorized','independent'] as $field){
+                        $fields[$field]=$r->post($field,'');
+                        if(!is_string($fields[$field]))throw new \InvalidArgumentException('Datos inválidos.');
+                    }
+                    $case=$list['rows'][$fields['id']]??null;
+                    if(!$case)throw new \InvalidArgumentException('Caso no disponible en este período.');
+                    $repo->append($month,$line,$case,$fields,$actor,(string)($auth['nombre']??''),$now);
+                }
+                $list['rows']=array_values($list['rows']);
+                echo json_encode($list+['history'=>$repo->read($month,$line),'csrf'=>$token,'today'=>$now->format('Y-m-d')],JSON_THROW_ON_ERROR);
+            }catch(\InvalidArgumentException|\DomainException $e){http_response_code(422);echo json_encode(['error'=>$e->getMessage()]);}
+            catch(\Throwable){http_response_code($post?409:503);}
+            return;
+        }
         if($r->query('review17')==='1'){
             header('Cache-Control: private, no-store');
             header('Content-Type: application/json; charset=utf-8');
@@ -201,7 +239,7 @@ final class AdvisorReviewController
             try{
                 if(session_status()===PHP_SESSION_ACTIVE)session_write_close();
                 $config=\App\Services\Goals18::lights((new \App\Repositories\PromotionBoard($db,$area))->read(),$targetYear,$line);
-                $audit=json_decode(file_get_contents(__DIR__.'/../Data/auditoria_descartes17.json'),true)[$month][$line]??[];
+                $audit=\App\Services\DiscardAudit17::summary($month,$line);
                 try{$result=\App\Services\PortalReview::monthly($year,$m,$sales,null);}
                 catch(\Throwable){$result=[];}
                 echo json_encode(['min'=>$config['justified17'],'max'=>$config['unreviewed17'],

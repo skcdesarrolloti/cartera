@@ -15,6 +15,9 @@
  function draw(d,title){
    box.replaceChildren();
    el(box,'b',title+(d.partial?' · Mes parcial':'')+' · Justificados ≥ '+d.min+' % · Visitas descartadas sin revisión ≤ '+d.max+' %');
+   const jump=el(box,'a','Auditar descartes en Supervisión');
+   const y=portal?month.value.slice(0,4):'<?= (int)$year ?>',m=portal?month.value.slice(5):month.value;
+   jump.href='?'+new URLSearchParams({view:'supervision',year:y,month:m,line:'arriendo',advisor:0,auditLine:op?.value||'<?= $line==='venta'?'venta':'arriendo' ?>'})+'#equipo';
    const tableOf=labels=>{
      const w=el(box,'div','');w.style.overflowX='auto';
      const table=el(w,'table',''),head=el(el(table,'thead',''),'tr','');
