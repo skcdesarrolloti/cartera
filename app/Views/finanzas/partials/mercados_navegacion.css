@@ -6,17 +6,17 @@ main:has(> .advisor-menu #market-loading) {
   .market-period {font-size:14px; color:#365670; margin:6px 0 14px}
   .market-operation {align-items:center; gap:6px; margin:0 0 14px}
   .market-operation strong {margin-inline:8px; font-size:14px}
-  > section:not(#comportamiento) nav[aria-label]:not([hidden]) {gap:6px; align-items:center; margin-block:10px 14px}
-  > section:not(#comportamiento) nav[aria-label] > :is(button,a.btn,a[aria-pressed],a[aria-current],a[data-route]),
+  > section:where(:not(#comportamiento)) nav[aria-label]:not([hidden]) {gap:6px; align-items:center; margin-block:10px 14px}
+  > section:where(:not(#comportamiento)) nav[aria-label] > :is(button,a.btn,a[aria-pressed],a[aria-current],a[data-route]),
   .goal-nav > a, .owner-tabs > a, #market-links .btn,
-  #panel41 .bar41:is(#op41,#tabs41,#tabs45,#tabs47,#tabs454) button:not(.row-guide) {
+  #panel41 .bar41:is(#op41,#tabs41,#tabs45,#tabs47) button:not(.row-guide) {
     font-size:14px; padding:7px 10px; line-height:1.35; white-space:normal;
   }
   :is(.goal-nav[aria-label="Temas de Objetivos de Mercadeo"],.relNav[aria-label="Etapas de relacionamiento"],#acciones-mercadeo > .owner-tabs,.portal-nav) > :is(a,button),
   #panel41 #modules47 .module41 button:not(.scope41) {font-size:15px; padding:8px 11px; font-weight:600}
-  :is(nav[aria-label^="Detalle"],nav[data-tabs33],.subnav32,#stock-nav319,#stock-nav317,#stock-nav318,
+  :is(nav[aria-label^="Detalle"]:not(.trend-detail),nav[data-tabs33],.subnav32,#stock-nav319,#stock-nav317,#stock-nav318,
       nav[aria-label="Análisis de negocios concretados"],nav[aria-label="Apartados de demanda invisible"],
-      nav[aria-label="Análisis de mercados estratégicos"],#tabs454,[data-panel14] nav,[data-panel16] nav) > :is(button,a.btn):not(.row-guide) {
+      nav[aria-label="Análisis de mercados estratégicos"],#panel41 #tabs454,[data-panel14] nav,[data-panel16] nav) > :is(button,a.btn):not(.row-guide) {
     font-size:13px; padding:7px 6px; color:#385571; background:white; border:0;
     border-radius:0; border-bottom:3px solid transparent;
     &:is([aria-pressed=true],[aria-current],.active,:hover) {color:#00665f; border-bottom-color:#007b71; font-weight:700}

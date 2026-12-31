@@ -148,7 +148,13 @@ $changeLabel=static fn($a,$b)=>$a?($b>$a?'+':'').number_format(100*($b-$a)/$a,1,
    for(const p of root.querySelectorAll('[data-trend-panel]'))p.hidden=p.id!==button.getAttribute('aria-controls');
  }
  for(const button of buttons)button.addEventListener('click',()=>select(button));
- const initial=new URL(location.href).searchParams.get('tab22');
+ // El identificador de actualización solo corresponde al envío que ya terminó.
+ const loaded=new URL(location.href);
+ if(loaded.searchParams.has('consulta')){
+   loaded.searchParams.delete('consulta');
+   history.replaceState(history.state,'',loaded);
+ }
+ const initial=loaded.searchParams.get('tab22');
  if(initial)for(const button of buttons)if(button.dataset.trend===initial)select(button);
 })();
 </script>

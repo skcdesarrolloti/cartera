@@ -5,6 +5,11 @@
 <main role="status"><small>SKC · Inteligencia inmobiliaria</small>
 <h1>Preparando el informe · Etapa <?= (int)$step ?></h1>
 <progress aria-label="Consultando Reportes"></progress>
+<?php if(isset($queries['detail']['year'])&&($queries['detail']['route']??'')==='reportes/tickets/conversion/detalle'): ?>
+<p>Consultando solicitudes de <?= (int)$queries['detail']['year'] ?><?= isset($queries['prior22'])?' y '.(int)$queries['prior22']['year']:'' ?>.</p>
+<?php elseif(isset($queries)&&in_array('ejecucion/mensual',array_column($queries,'route'),true)): ?>
+<p>Verificando los negocios del período y del año anterior.</p>
+<?php endif ?>
 <p>Conservamos los filtros y los datos recibidos. La consulta continuará automáticamente.</p>
 <noscript><a href="">Continuar consulta</a></noscript></main>
-<script>setTimeout(()=>location.reload(),450)</script></html>
+<script>setTimeout(()=>location.reload(),80)</script></html>
