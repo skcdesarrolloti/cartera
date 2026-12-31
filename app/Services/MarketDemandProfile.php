@@ -15,7 +15,7 @@ final class MarketDemandProfile
         ];
     }
 
-    public static function load(int $year,int $from,int $to,bool $sales,bool $volumeOnly=false,bool $audit=false,bool $summaryOnly=false,bool $recurring=false,bool $balance47=false):array
+    public static function load(int $year,int $from,int $to,bool $sales,bool $volumeOnly=false,bool $audit=false,bool $summaryOnly=false,bool $recurring=false,bool $balance47=false,bool $partialReview=false):array
     {
         $topic=$sales?'Venta':'Arriendo';
         $filter=['year'=>$year,'month_from'=>$from,'month_to'=>$to,'tema'=>$topic];
@@ -93,7 +93,7 @@ final class MarketDemandProfile
             $queries=['detail'=>['cursor'=>$cursor]+$detail];
         }while(true);
         unset($page);
-        $profile=$volumeOnly?self::comparisonVolume($rows,$sales):self::profile($rows,$sales,sprintf('%04d-%02d',$year,$to),$index,$audit?$supply:null,$balance47);
+        $profile=$volumeOnly?self::comparisonVolume($rows,$sales):self::profile($rows,$sales,sprintf('%04d-%02d',$year,$to),$index,$audit?$supply:null,$balance47,$partialReview);
         if($profile && ($unique===null || $profile['count']===(int)$unique)){
             if($audit&&$recurring&&!$sales)$result['recurring']=MarketRecurring::detail($rows,$index??[]);
             if($balance47&&!$sales)$profile['audit42']=['tasks'=>count($rows),'calls'=>$result['calls42']??null,'fields'=>$profile['fields42']];
@@ -198,11 +198,11 @@ final class MarketDemandProfile
         return $cop($low).' o más';
     }
 
-    public static function profile(array $rows,bool $sales,?string $through=null,?array $index=null,?array $supply=null,bool $balance47=false):array
+    public static function profile(array $rows,bool $sales,?string $through=null,?array $index=null,?array $supply=null,bool $balance47=false,bool $partialReview=false):array
     {
         $audit47=array_fill_keys(['direct','empty','absent','invalid','note','conflict','previous','generic','yes','no','yesMissing'],0);
         $fields42=array_fill_keys(['typeAbsent','areaAbsent','typePrior','areaPrior','noPreference','recover','noteOnly','full','struct'],0);
-        $journey=$registration47=$requests47=$facade=$labels225=$unmet=$latest=$chains=[];
+        $review21=$journey=$registration47=$requests47=$facade=$labels225=$unmet=$latest=$chains=[];
         foreach($rows as $row){
             if(($row['estado']['grupo']??'')==='excluida')continue;
             $key=trim((string)($row['id_busqueda']??''));
@@ -377,6 +377,17 @@ final class MarketDemandProfile
                 }
             }
             $levels[$cross['level']]++;
+            if($partialReview && $cross['level']==='partial'){
+                [$state21,$cause21,$source21]=MarketUnmet::classification($lossRow,$result);
+                $owner21=trim((string)($row['responsable']['nombre']??''))?:'Sin asignar';
+                $review21[$owner21][]=[
+                    'task'=>(int)($row['id']??0),'date'=>substr($row['creada'],0,10),
+                    'state'=>$state21,'area'=>$cross['area'][0],'type'=>$cross['type'][0],
+                    'reason'=>$state21==='lost'?(MarketUnmet::CAUSES[$cause21]??'Por verificar').' · '.$source21:'—',
+                    'answer'=>MarketBalance47::answer($d['tiene_presupuesto']??null),
+                    'conflict'=>count($prices)>1
+                ];
+            }
             if($cross['level']==='complete' && $cross['direct'])$directProfiles++;
             MarketQuality21::record($quality21,$cross,$d,$sales,$type!=='' && ($areas||$free) && $price!==null);
             $signature=serialize($cross);
@@ -426,7 +437,7 @@ final class MarketDemandProfile
         }
         unset($district);
         usort($districts,static fn($a,$b)=>($b['direct']+$b['note'])<=>($a['direct']+$a['note']) ?: $order($a,$b) ?: strcasecmp($a['name'],$b['name']));
-        return ($balance47?['fields42'=>$fields42,'requests47'=>array_values($requests47),'budget47'=>$audit47,'registration47'=>$registration47]:[])+['facadeJourney'=>$journey,'facade'=>$facade,'quality21'=>MarketQuality21::result($quality21),'unmet'=>$unmet,'behavior'=>$supply===null?[]:MarketBehavior::summarize($chains,$index??[],$sales,$labels225),'count'=>count($latest),'coverage'=>$index!==null,'scenario'=>DemandTimeScenario::calculate($simulationRows)]+compact('typed','located','open','priced','complete','segments','zones','sources','conflicts','districts','attributes','crosses','types','budgets','levels','directProfiles','outcomes','timingGroups');
+        return ($partialReview?['review21'=>$review21]:[])+($balance47?['fields42'=>$fields42,'requests47'=>array_values($requests47),'budget47'=>$audit47,'registration47'=>$registration47]:[])+['facadeJourney'=>$journey,'facade'=>$facade,'quality21'=>MarketQuality21::result($quality21),'unmet'=>$unmet,'behavior'=>$supply===null?[]:MarketBehavior::summarize($chains,$index??[],$sales,$labels225),'count'=>count($latest),'coverage'=>$index!==null,'scenario'=>DemandTimeScenario::calculate($simulationRows)]+compact('typed','located','open','priced','complete','segments','zones','sources','conflicts','districts','attributes','crosses','types','budgets','levels','directProfiles','outcomes','timingGroups');
     }
 
     private static function cross(array $attrs,array $values,array $origin,array $segment,string $band,bool $sales):array

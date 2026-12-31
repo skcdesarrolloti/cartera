@@ -1006,7 +1006,7 @@ final class AdvisorReviewController
             if($cut && $m<=$cut){
                 ReportReadSteps::begin($area,false,!$m&&($withRoutes241||$r->query('trend')==='1'));
                 try{$profile=\App\Services\MarketDemandProfile::load($year,$m?:1,$m?:$cut,$sales,false,$r->query('trend')==='1',false,
-                    $mayUpdate&&!$personalLine&&\App\Services\MarketRecurring::allowed($auth));}
+                    $mayUpdate&&!$personalLine&&\App\Services\MarketRecurring::allowed($auth),partialReview:$mayUpdate&&!$personalLine&&$manager);}
                 catch(\Throwable){error_log('Caracterización de demanda pendiente');}
                 if($r->query('trend')==='1' && !empty($profile['search']['count'])){
                     try{$trendDeals=\App\Services\MarketDemandTrend::deals($year,$sales);}

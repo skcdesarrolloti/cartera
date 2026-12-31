@@ -69,6 +69,7 @@ $labels=['direct'=>'Declarado','note'=>'Inferido','ad'=>'Observado','missing'=>'
 <tr><td><strong><?= $name ?></strong></td><td class="wrap"><?= $description ?></td><td><?= $number($levels[$code]) ?></td><td><?= number_format(100*$levels[$code]/$total,1,',','.') ?> %</td></tr>
 <?php endforeach ?>
 </tbody><tfoot><tr><th colspan="2">Búsquedas únicas</th><th><?= $number($total) ?></th><th>100 %</th></tr></tfoot></table></div>
+<?php if(!empty($manager)&&!empty($search['review21']))require __DIR__.'/parciales21.php'; ?>
 <p>De los <?= $number($levels['complete']) ?> perfiles completos, <?= $number($search['directProfiles']) ?> tienen los seis datos en la ficha. Los demás incluyen notas o anuncios. Puedes filtrar cada grupo en <strong>Tabla dinámica</strong>.</p>
 <?php if(!$search['coverage']):?><p class="warn">Cobertura de anuncios pendiente. Estos niveles pueden cambiar al recuperar las fichas.</p><?php endif ?>
 <h3>Origen de los datos · ficha, notas y anuncios</h3><div class="scroll"><table data-guide="sources">
