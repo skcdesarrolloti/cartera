@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict')
-const s=require('fs').readFileSync(__dirname+'/../app/Views/finanzas/partials/programas16.js','utf8')
+const s=require('fs').readFileSync(__dirname+'/../app/Views/finanzas/partials/resultados_core.js','utf8')+require('fs').readFileSync(__dirname+'/../app/Views/finanzas/partials/programas16.js','utf8')
 new Function(s)
-const roll=Function(s.split('const by=')[0]+';return roll16')()
+const roll=Function(s.split('const period=')[0]+';return roll16')()
 const a={goal:85,actual:1,base:2}, b={goal:95,actual:8,base:8}
 assert.equal(roll([a,b],true).actual,90)
 assert.equal(roll([a,b],true).goal,93)

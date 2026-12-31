@@ -31,6 +31,7 @@ final class Goals18
         $l=self::lights($d,$y,$op);
         $add('1.6 Programas','Inicio del amarillo · cumplimiento','≥',$l['amber'],'%','lights',$state($l));
         $add('1.6 Programas','Inicio del verde · cumplimiento','≥',100,'%','lights','Regla');
+        $add('Plan y seguimiento','Compromisos vencidos de empresa','≤',0,'tareas','lights','Regla','','','Tareas abiertas después del plazo. Las que siguen dentro del plazo se muestran en seguimiento.');
         $p=Programs16::report($d,$y,$op);
         foreach(Programs16::LIST as $id=>[$g,$title,$unit]){
             $v=$p['rows'][$id][$month]['goal']??null;

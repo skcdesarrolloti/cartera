@@ -1655,6 +1655,7 @@
  }
 
  function render(){
+   if(typeof window!=='undefined'&&typeof CustomEvent!=='undefined')window.dispatchEvent(new CustomEvent('market-competition',{detail:line().toLowerCase()}))
    el('territory41').hidden=tab!==2||!map41||!cuts.length
    el('areas41').hidden=tab!==2
    el('info42').hidden=!areasMode42()

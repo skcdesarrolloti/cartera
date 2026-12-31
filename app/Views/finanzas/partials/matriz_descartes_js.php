@@ -45,8 +45,13 @@ foreach($dcRows as $dcLine=>$unusedDC)$dcRows[$dcLine][]=$dcPP[$dcLine];
   function heading(row,text,scope){
    const th=document.createElement('th');th.scope=scope;th.textContent=text;row.append(th);
   }
-  const indices=labels.map((_,i)=>i).filter(i=>partial.checked||i!==partialIndex);
-  for(const title of ['Responsable','Constancia','Acumulado',...indices.map(i=>labels[i]+(i===partialIndex?'*':''))])heading(head,title,'col');
+  const end=Number(month.value.slice(5))-1;
+  const indices=labels.map((_,i)=>i).filter(i=>i<=end&&(partial.checked||i!==partialIndex));
+  const gap=(d,n)=>{
+   const delta=100*d/n-rate.valueAsNumber;
+   return '\n'+(Math.abs(delta)<1e-8?'En límite':(delta>0?'Exceso ':'Margen ')+Math.abs(delta).toFixed(2).replace('.',',')+' pp');
+  };
+  for(const title of ['Responsable','Constancia','Acum. a '+(labels[indices.filter(i=>i!==partialIndex).at(-1)]||'corte'),...indices.map(i=>labels[i]+(i===partialIndex?'*':''))])heading(head,title,'col');
   const detail=(d,n)=>n?d+'/'+n+'\n'+percent(100*d/n):'—';
   for(const name of [null,...person.value?[person.value]:names]){
    const row=body.insertRow();heading(row,name??'Total portal','row');
@@ -59,15 +64,23 @@ foreach($dcRows as $dcLine=>$unusedDC)$dcRows[$dcLine][]=$dcPP[$dcLine];
     if(name!==null&&m.calls&&!m.people?.length)continue;
     const value=name===null?m:m.people?.find(p=>p.name===name)??{calls:0,discard:0};
     if(!Number.isFinite(value.discard))continue;
-    known++;n+=value.calls;d+=value.discard;
+    if(i!==partialIndex){known++;n+=value.calls;d+=value.discard;}
     cell.textContent=detail(value.discard,value.calls);
+    if(i===partialIndex){cell.textContent+=' · parcial';continue;}
     if(value.calls<10)continue;
+    cell.textContent+=gap(value.discard,value.calls);
     eligible++;
     const ok=value.discard*10000<=value.calls*Math.round(rate.valueAsNumber*100);
     if(ok)passed++;
     cell.dataset.tone=ok?'g':'r';cell.textContent=(ok?'✓ ':'↑ ')+cell.textContent;
    }
-   sum.textContent=known?detail(d,n)+(known<indices.length?'\n'+known+' meses':''):'S/D';
+   const complete=known===indices.filter(i=>i!==partialIndex).length;
+   sum.textContent=known?detail(d,n)+(!complete?'\nParcial · '+known+' meses':''):'S/D';
+   if(complete&&n>=10&&Number.isFinite(rate.valueAsNumber)){
+    const pass=d*10000<=n*Math.round(rate.valueAsNumber*100);
+    sum.dataset.tone=pass?'g':'r';
+    sum.textContent+=(pass?'\nCumple':'\nRevisar')+gap(d,n);
+   }
    score.textContent='Sin base';
    if(eligible){
     const result=100*passed/eligible;

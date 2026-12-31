@@ -19,6 +19,7 @@ function cell162(row,[,value,target,unit]){
  if(target||value==null){
   const ratio=value==null?null:value/target
   add(c,'span',ratio==null?'Sin dato':ratio>=1?'Cumple':ratio>=light162?'En riesgo':'Intervenir','flag16 '+(ratio==null?'':ratio>=1?'ok16':ratio>=light162?'warn16':'bad16'))
+  if(ratio!=null)add(c,'small',distance1(value,target,unit))
  }
 }
 async function show162(){

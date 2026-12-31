@@ -35,6 +35,7 @@ for($i15=1;$i15<=12;$i15++){
 </div>
 <script>
 (()=>{
+const amber15=<?= (int)\App\Services\Goals18::lights($pilotBoard??[],$year,$line??'arriendo')['amber'] ?>;
 const rows=<?= json_encode($rows15,JSON_UNESCAPED_UNICODE|JSON_HEX_TAG|JSON_INVALID_UTF8_SUBSTITUTE) ?>,
 months=<?= json_encode($months15) ?>,year=<?= (int)$year ?>,cut=<?= (int)$cut ?>,allowed=<?= json_encode(!empty($mayUpdate)&&empty($personalLine)) ?>;
 <?php readfile(__DIR__.'/valoracion15.js'); ?>

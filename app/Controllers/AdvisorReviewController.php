@@ -899,12 +899,13 @@ final class AdvisorReviewController
         }
         $growthOnly=$view==='markets'&&$r->method()==='GET'&&in_array($r->query('focus'),['growth','review'],true)&&$r->query('portalPdf')===null;
         $inventoryOnly=$view==='markets'&&$r->method()==='GET'&&$r->query('focus')==='inventory'&&$r->query('portalPdf')===null;
+        $taskOrigins=['1.1','1.2','1.3','1.4','1.5','1.6','1.7','2.1','2.2','2.3','2.4','3.1','3.2','3.3','3.4','4','5','Publicidad','Acciones','Plan'];
         if($view==='markets'&&$r->method()==='POST'&&$r->post('marketTask')!==null){
             if(!$manager||!$mayUpdate||!$actor||!hash_equals($csrf,(string)$r->post('csrf',''))){http_response_code(403);return;}
             $task=(array)$r->post('marketTask');
             $due=(string)($task['due']??'');
             $action=trim((string)($task['action']??''));
-            $taskOrigin=($task['origin']??'')==='1.2'?'1.2':'2.1';
+            $taskOrigin=in_array($task['origin']??'', $taskOrigins,true)?$task['origin']:'2.1';
             $prefix='['.$taskOrigin.' · '.($sales?'Ventas':'Arriendos').' · '.$year.($m?sprintf('-%02d',$m):'').'] ';
             $period=(int)str_replace('-','',substr($due,0,7));
             $target=['view'=>'markets','focus'=>'demand','year'=>$year,'month'=>$m,'line'=>$line];
@@ -920,11 +921,12 @@ final class AdvisorReviewController
                     $_SESSION['advisor_review_csrf']=bin2hex(random_bytes(32));
                 }
             }catch(\Throwable){$target['task']='error';}
-            if($taskOrigin==='1.2'){
+            if($taskOrigin==='1.2'&&empty($task['review'])){
                 $target['focus']='growth';
                 header('Location: '.$url.'?'.http_build_query($target).'#origen-metas',true,303);
                 return;
             }
+            if(!empty($task['review'])){$target['trend']=1;if($target['task']!=='error'){$target['year']=intdiv($period,100);$target['month']=$period%100;}}
             header('Location: '.$url.'?'.http_build_query($target).'#acciones-mercadeo',true,303);
             return;
         }
@@ -993,7 +995,7 @@ final class AdvisorReviewController
             try{
                 $board=new \App\Repositories\MarketCommitments($db,$area);
                 foreach($board->rows($year,$m) as $entry){
-                    foreach(['1.2','2.1'] as $origin)if(str_starts_with($entry['accion'],'['.$origin.' · '.($sales?'Ventas':'Arriendos').' · '))$actionRows[]=$entry;
+                    foreach($taskOrigins as $origin)if(str_starts_with($entry['accion'],'['.$origin.' · '.($sales?'Ventas':'Arriendos').' · '))$actionRows[]=$entry;
                 }
             }catch(\Throwable){$taskStatus='unavailable';}
             $cut=StrategicObjectivesService::closedMonth($year);
@@ -1216,6 +1218,7 @@ final class AdvisorReviewController
                     header('Location: '.$url.'?'.http_build_query(['view'=>$requested,'line'=>$line,'year'=>$year,'month'=>$m,'advisor'=>$selectedAdvisor]).'#acuerdos',true,303);return;
                 }
                 if($mayUpdate)$marketRows=$board->rows($year,$m);
+                if($mayUpdate&&$view==='markets'&&$m)$annualTasks=$board->rows($year,0);
             }catch(\InvalidArgumentException $e){$marketError=$e->getMessage();}
             catch(\Throwable){$marketError='No se pudo confirmar la versión de los acuerdos. Actualiza antes de continuar.';}
             if($view==='markets'){

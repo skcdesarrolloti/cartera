@@ -360,6 +360,8 @@ document.addEventListener('DOMContentLoaded',()=>{
        })
        add(panel,'h4',key==='Captacion'?'Propietarios que ofrecen un inmueble':audience)
        add(panel,'p',key==='Captacion'?'Cada caso es una oferta de inmueble para captación o recaptación en arriendo o venta. Una persona puede aportar varios casos. En el 5.1.2 la clasificamos como futuro propietario de la cartera cuando se confirma que ofrece un inmueble y no tiene contrato vigente con SuCasa. Este resumen no distingue la vigencia contractual. Si un vecino le recomendó SuCasa, el propietario aporta la oferta y el vecino es quien recomienda. «Referido» identifica el origen, sin acreditar quién recomendó.':key==='Venta'?'Personas interesadas en comprar. Compare los casos por medio de origen y las ventas vinculadas a esos casos.':'Personas interesadas en arrendar. Compare las búsquedas por medio de origen y las entregas vinculadas a esas búsquedas.')
+       if(Number.isFinite(v.total.casos)&&Number.isFinite(v.total.con_origen)&&v.total.casos>v.total.con_origen)
+         add(panel,'p',n(v.total.casos-v.total.con_origen)+' casos sin origen. Verificar el primer contacto con Comercial antes de reasignar inversión.','growth-alerts')
        add(panel,'p',n(v.total.casos)+' casos · '+n(v.total.con_origen)+' con origen · '+n(v.total.por_primer_contacto)+' por primer contacto')
        const unit=key==='Captacion'?'Captaciones':key==='Venta'?'Ventas':'Entregas'
        const report=add(panel,'div')

@@ -41,7 +41,7 @@ $weekly18=CompetitionNeeds::settings($pilotBoard,$line);
 $light18=Goals18::lights($pilotBoard,$year,$line);
 $can18=!empty($manager)&&!empty($actor);
 $tabs18=['commercial'=>'1.8.1 Metas comerciales y de Mercadeo','program'=>'1.8.2 Metas por programa y canal','limits'=>'1.8.3 Límites, tolerancias y semáforos','weights'=>'1.8.4 Ponderaciones y criterios de priorización','history'=>'1.8.5 Historial de modificaciones y aprobaciones'];
-$sections18=['lights'=>'Semáforos del 1.6','alerts'=>'Alertas y plazos','weekly'=>'Cupos y pesos del 4.7'];
+$sections18=['lights'=>'Semáforos de cumplimiento','alerts'=>'Alertas y plazos','weekly'=>'Cupos y pesos del 4.7'];
 ?>
 <nav class="goal-nav" aria-label="Configuraciones"><?php foreach($tabs18 as $key18=>$name18): ?>
 <button type="button" data-show18="<?= $key18 ?>"><?= $name18 ?></button>
@@ -126,8 +126,8 @@ if($keyLog18==='programs16'){[$idLog18,$moLog18]=explode(' ',$pathLog18);$pathLo
 <input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="block18" value="<?= $type18 ?>">
 <fieldset style="border:0;padding:0" <?= $can18?'':'disabled' ?>>
 <?php if($type18==='lights'): ?>
-<h3>Programas y redes · <?= $sales?'Ventas':'Arriendos' ?> · <?= $year ?></h3>
-<p>Se aplica a los meses de esta vigencia, incluidos los ya evaluados. No cambia las metas ni los puntos de Compensación. Los descartes del 1.7 tienen su propio criterio.</p>
+<h3>Cumplimiento de metas · <?= $sales?'Ventas':'Arriendos' ?> · <?= $year ?></h3>
+<p>El mismo umbral se usa en el presupuesto de 1.4.1, la valoración de 1.5, los programas de 1.6 y sus resúmenes en los demás módulos. Se aplica a los meses de esta vigencia, incluidos los ya evaluados. No cambia las metas ni los puntos de Compensación. Los descartes del 1.7 tienen su propio criterio.</p>
 <input type="hidden" name="fields18[version]" value="<?= (int)$light18['version'] ?>">
 <label>Amarillo desde este porcentaje de cumplimiento<input id="amber18" type="number" name="fields18[amber]" required min="1" max="99" value="<?= (int)$light18['amber'] ?>"></label>
 <p class="light18" id="hint18"></p>

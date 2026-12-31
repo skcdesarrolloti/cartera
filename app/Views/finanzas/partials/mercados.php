@@ -1,5 +1,6 @@
 <?php
 use App\Services\AdvisorReview as Review;
+require __DIR__.'/gestion_resultados.php';
 if(!empty($portalOnly)){require __DIR__.'/mercados_portales.php';return;}
 if(!empty($demandOnly)){require __DIR__.'/mercados_demanda.php';return;}
 $portfolio=$marketData['offer']['portfolio']??null;
@@ -62,6 +63,21 @@ require __DIR__.'/oferta_objetivo.php';
 <?php endif ?>
 <?php require __DIR__.'/mercados_automatizaciones.php'; ?>
 <section id="seguimiento"><h2>Plan y seguimiento · <?= $h($periodLabel) ?></h2>
+<?php if(empty($marketError)&&!empty($mayUpdate)):
+$dueMonth=$m?:($cut?:1);
+$duePeriod=$year*100+$dueMonth;
+$dueToday=(new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota')))->format('Y-m-d'); ?>
+<h3>Compromisos de empresa · estado actual por mes de vencimiento</h3>
+<p>Objetivo operativo de cero tareas vencidas. Revise las pendientes antes de abrir una nueva. El estado es el de hoy, incluso al consultar otro año.</p>
+<div class="scroll"><table><thead><tr><th>Vencimiento</th><th>Con evidencia de cierre</th><th>Abiertos</th><th>Brecha · vencidos</th></tr></thead><tbody>
+<?php foreach(['Mes '.$dueMonth=>$duePeriod,'Desde enero'=>$year*100+1] as $dueTitle=>$fromDue):
+$dueRows=array_filter($annualTasks??$marketRows??[],static fn($r)=>$r['periodo']>=$fromDue&&$r['periodo']<=$duePeriod);
+$openDue=array_filter($dueRows,static fn($r)=>$r['estado']!=='Cumplido');
+$lateDue=count(array_filter($openDue,static fn($r)=>$r['plazo']<$dueToday)); ?>
+<tr><td><?= $dueTitle ?></td><td><?= count($dueRows)-count($openDue) ?> / <?= count($dueRows) ?></td><td><?= count($openDue) ?></td><td><span class="gr-pill <?= !$dueRows?'':($lateDue?'bad16':($openDue?'warn16':'ok16')) ?>"><?= !$dueRows?'Sin base':($lateDue?'Intervenir · '.$lateDue:($openDue?'En plazo · 0':'Cumple · 0')) ?></span></td></tr>
+<?php endforeach ?></tbody></table></div>
+<a class="btn" href="#acuerdos">Revisar responsables y actualizar avances</a>
+<?php endif ?>
 <a class="btn" href="<?= $h($to('markets').'&focus=demand#acciones-mercadeo') ?>">Acciones de Mercadeo</a>
 <a class="btn" href="?view=markets&amp;focus=review&amp;year=<?= $year ?>&amp;periodo=<?= $m ?>#revision-mercadeo">Resultados y valoración de Mercadeo</a>
 <p>Revisa los compromisos vigentes antes de registrar una nueva solicitud.<?= $year===2026?' El plan de mercadeo se consulta en 2027.':'' ?></p></section>

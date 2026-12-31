@@ -33,10 +33,10 @@ function total(list){
  return valid.length?fmt(sum(valid.map(r=>r.points)))+' de '+sum(valid.map(r=>r.weight))+' puntos evaluables':'Sin puntaje'
 }
 function cells(r){
- const label=r.rate==null?r.reason:fmt(r.rate,'%')
- const color=r.rate==null?'#536578':r.rate>=100?'#006d65':'#914800'
- const detail=r.points==null?'':'<br><small>'+fmt(r.points)+' pts · Falta '+fmt(Math.max(0,r.target-r.actual),r.unit==='%'?'':r.unit)+(r.unit==='%'?' pp':'')+'</small>'
- return [fmt(r.target,r.unit)+(r.provisional?' *':''),fmt(r.actual,r.unit)+(r.base?'<br><small>'+r.base+'</small>':''),'<strong style="color:'+color+'">'+label+'</strong>'+detail]
+ const label=r.rate==null?r.reason:(r.rate>=100?'Cumple':r.rate>=amber15?'En riesgo':'Intervenir')+' · '+fmt(r.rate,'%')
+ const color=r.rate==null?'':r.rate>=100?'ok16':r.rate>=amber15?'warn16':'bad16'
+ const detail=r.points==null?'':'<br><small>'+fmt(r.points)+' pts · '+(r.actual>r.target?'Supera por ':'Faltan ')+fmt(Math.abs(r.target-r.actual),r.unit==='%'?'':r.unit)+(r.unit==='%'?' pp':'')+'</small>'
+ return [fmt(r.target,r.unit)+(r.provisional?' *':''),fmt(r.actual,r.unit)+(r.base?'<br><small>'+r.base+'</small>':''),'<strong class="gr-pill '+color+'">'+label+'</strong>'+detail]
 }
 function render15(){
  const m=Number(el('month15').value),a=score(m,false),b=score(m,true)
@@ -45,7 +45,7 @@ function render15(){
  const gaps=a.map((r,i)=>r.points==null&&m<=cut?missing[i]:null).filter(Boolean)
  el('score15').innerHTML='<p><b>'+months[m]+' · '+total(a)+'</b> &nbsp; Acumulado desde enero · '+total(b)+'</p>'+
  (gaps.length?'<div class="growth-alerts"><b>Evaluación parcial · '+gaps.length+' de '+a.length+' indicadores sin puntaje mensual</b><p>Los puntos pendientes no son incumplimientos. Revise las causas en la tabla antes de evaluar al equipo.</p></div>':'')+
- table(['Indicador','Peso','Meta mes','Real mes','Cumpl. mes','Meta acum.','Real acum.','Cumpl. acum.'],a.map((r,i)=>[r.name+(r.rate==null&&m<=cut?'<br><small>'+missing[i]+'</small>':r.rate!=null&&r.rate<100?'<br><small>'+actions[i]+'</small>':''),r.weight,...cells(r),...cells(b[i])]))+
+ table(['Indicador','Peso','Meta mes','Real mes','Cumpl. mes','Meta acum.','Real acum.','Cumpl. acum.'],a.map((r,i)=>[r.name+(r.rate==null&&m<=cut?'<br><small>'+missing[i]+'</small>':(r.rate!=null&&r.rate<100||b[i].rate!=null&&b[i].rate<100)?'<br><small>'+actions[i]+'</small>':''),r.weight,...cells(r),...cells(b[i])]))+
  (b.some(r=>r.provisional)?'<p>* Propuesta pendiente de aprobación. La meta de tareas usa el año anterior cuando falta presupuesto.</p>':'')
  const history=range(m,true).map(n=>score(n,false))
  el('track15').innerHTML=table(['Indicador','Meses cumplidos','Meses evaluables','Constancia'],a.map((r,i)=>{

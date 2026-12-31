@@ -1,28 +1,9 @@
-function roll16(series,pct,amber=80){
- const n=series.length,known=series.filter(x=>x.actual!=null),base=known.reduce((a,x)=>a+x.base,0)
- const valid=known.length===n,hasGoal=series.every(x=>x.goal>0||(pct&&x.base===0))
- const goal=hasGoal?(pct?valid&&base?series.reduce((a,x)=>a+x.goal*x.base,0)/base:series.every(x=>x.goal===series[0].goal)?series[0].goal:null:series.reduce((a,x)=>a+x.goal,0)):null
- const actual=valid&&(!pct||base)?known.reduce((a,x)=>a+x.actual,0)*(pct?100/base:1):null
- const ratio=actual!=null&&goal>0?actual/goal:null
- const future=series.some(x=>x.future),partial=series.some(x=>x.partial)
- const label=future?'Por iniciar':!valid?n===1?'Sin dato':known.length+' de '+n+' meses':actual==null?'Sin base':!goal?'Sin meta':partial?'En curso':ratio>=1?'Cumple':ratio>=amber/100?'En riesgo':'Intervenir'
- const color={'Cumple':'ok16','En riesgo':'warn16','Intervenir':'bad16'}[label]||''
- return {actual,goal,label,color,reference:series.some(x=>x.reference&&x.goal),ratio}
-}
 const by=id=>document.getElementById(id),panel=by('programs16'),list=by('list16'),month=by('period16'),notice=by('notice16'),refresh=by('refresh16')
 const tabs=['todos16','promocion16','canales16','inventario16','demanda16','retoma16']
 const add=(p,tag,text='',cls='')=>{const e=document.createElement(tag);e.textContent=text;e.className=cls;p.append(e);return e}
 const button=(p,label,fn)=>{const b=add(p,'button',label);b.type='button';b.onclick=fn;return b}
 const fmt=(n,u)=>n==null?'—':(u==='COP'?'$ ':'')+n.toLocaleString('es-CO',{maximumFractionDigits:2})+(u==='%'?' %':'')
 let group=0,d=null,open='',busy=false,external={},edited=false
-const period=m=>year+'-'+String(m).padStart(2,'0')
-const record=(id,m)=>d.rows[id]?.[m]||{}
-function point(id,m){
- const r=record(id,m),auto=external[id]?.[m]||d.auto[id]?.[m]
- const goal=r.goal??(id==='social'?d.social[m]||null:d.monthly?.[m]?.[id]??d.defaults[id]??null)
- const future=period(m)>d.today.slice(0,7)
- return {goal,reference:r.goal==null,actual:future?null:auto?auto[0]:r.actual??null,base:auto?auto[1]:r.base??null,source:auto?.[2]||(r.actual!=null?'Con soporte':'Pendiente'),future,partial:!future&&m>cut,auto}
-}
 function draw(){
  if(!d)return
  document.querySelectorAll('[data-line16]').forEach(a=>{const u=new URL(a.href);u.searchParams.set('month',month.value);a.href=u.href})
@@ -52,13 +33,14 @@ function draw(){
    if(!i&&u==='%'&&x.actual!=null)add(c,'small',x.actual+' de '+x.base+' casos')
    else add(c,'div')
    add(c,'span',v.label+(v.ratio==null?'':' · '+fmt(100*v.ratio,'%')), 'flag16 '+v.color)
+   if(v.color)add(c,'small',distance1(v.actual,v.goal,u))
   }
   const who=add(row,'div',r.owner||owner)
   add(who,'small',r.due?(r.due<d.today?'Plazo vencido · ':'Plazo ')+r.due:r.owner?'Asignado':'Sugerido')
   const box=add(row,'div')
   const b=button(box,open===id?'Cerrar':d.token?'Ver y editar':'Ver detalle',()=>{if(!allow())return;open=open===id?'':id;draw();if(open)list.querySelector('.edit16')?.scrollIntoView({block:'nearest'})})
   b.setAttribute('aria-expanded',String(open===id));b.setAttribute('aria-label',b.textContent+' · '+name)
-  add(box,'small',r.action||(!current.color?'Revisar base y meta':current.color==='ok16'?'Mantener seguimiento':action))
+  add(box,'small',r.action||(!current.color?'Revisar base y meta':current.color==='ok16'&&acc.color==='ok16'?'Mantener seguimiento':action))
   if(open===id)editor(id,m,r,x,description,owner,action,u)
  }
  notice.textContent=count+' programas · '+red+' para intervenir · '+amber+' en riesgo · '+grey+' sin evaluar · '+(count-red-amber-grey)+' cumplen'
@@ -121,38 +103,6 @@ function editor(id,m,r,x,description,owner,action,u){
    open='';lock(false);draw();notice.textContent='Mes guardado · '+notice.textContent
   }catch(err){status.textContent=err.message;for(const f of form.elements)f.disabled=false}
  }
-}
-async function request(params,options={}){
- const url=location.pathname+'?'+new URLSearchParams({view:'markets',year,line,...params})
- for(let step=0;step<20;step++){
-  const res=await (window.marketFetch||fetch)(url,{cache:'no-store',...options})
-  const data=await res.json()
-  if(!res.ok)throw Error(data.message||'Consulta no disponible')
-  if(!data.step)return data
- }
- throw Error('Consulta incompleta')
-}
-
-async function sources(m,force){
- const put=(id,v)=>{external[id]??={};external[id][m]=v}
- const valid=v=>Number.isSafeInteger(v)&&v>=0
- const results=await Promise.allSettled([
-  request({marketSync:'cierres',month:m,force:force?1:0}).then(r=>{
-   const c=r.items?.cierres?.[line]
-   if(!c||r.failed?.length)throw Error()
-   const rec=c.recuperacion_mercadeo
-   if(rec&&Number.isFinite(Number(rec.ingreso_cop)))put('income',[Number(rec.ingreso_cop),null,'Recaudos conciliados'])
-   const events=[c.cierres,c.postergaciones]
-   if(events.every(e=>e?.estado==='conciliado'&&valid(e.total)&&valid(e.cumplen)&&valid(e.no_cumplen)&&e.por_comprobar===0&&e.cumplen+e.no_cumplen===e.total))
-    put('close',[events[0].cumplen+events[1].cumplen,events[0].total+events[1].total,'Reportes · 2.3'])
-  }),
-  request({focus:'demand',summary21:1,month:0,historyYear:year,from21:m,to21:m}).then(r=>{
-   const q=r.quality
-   if(q&&valid(q.total)&&q.total===r.summary?.counts?.[0]&&(q.pct!=null||!q.total)&&valid(q.complete)&&q.complete<=q.total)
-    put('quality',[q.complete,q.total,'Calidad · 2.1'])
-  })
- ])
- return results.some(r=>r.status==='rejected')
 }
 async function load(force=false){
  if(busy||!allowed||!allow())return

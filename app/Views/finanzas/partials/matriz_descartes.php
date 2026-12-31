@@ -21,5 +21,5 @@
 <p><small>Cada celda muestra descartes / solicitudes y su porcentaje. ✓ Cumple el máximo mensual · ↑ Lo supera · Gris con menos de 10 solicitudes · — Sin solicitudes · S/D Sin dato conciliado · * Mes parcial. El total del portal incluye a todos los responsables.</small></p>
 <details><summary>Cómo interpretar la constancia</summary>
 <p>Si cumple en 8 de 10 meses evaluables, su constancia es 80 %. El verde empieza en la meta superior, el amarillo en la inferior y el rojo queda por debajo. Sin meses evaluables no se asigna color. Revise siempre la cantidad de meses antes de comparar personas.</p>
-<p>El mes observado determina el año completo de la matriz. Cambie el año de las metas para probar otro escenario. La consulta en línea usa Reportes mes a mes y conserva el corte histórico. Los descartes requieren revisar el motivo antes de atribuir una falla al responsable.</p></details>
+<p>La matriz llega al mes observado. El mes parcial es informativo y se excluye del acumulado y la constancia. La brecha indica el exceso o margen frente al máximo en puntos porcentuales. Cambie el año de las metas para probar otro escenario. La consulta en línea usa Reportes mes a mes y conserva el corte histórico. Los descartes requieren revisar el motivo antes de atribuir una falla al responsable.</p></details>
 </section>

@@ -48,6 +48,6 @@ const programs=<?= json_encode(\App\Services\Programs16::LIST,JSON_UNESCAPED_UNI
  year=<?= (int)$year ?>,cut=<?= (int)$cut ?>,line=<?= json_encode($line) ?>,allowed=<?= json_encode(!empty($mayUpdate)&&empty($personalLine)) ?>;
 const light162=<?= (int)\App\Services\Goals18::lights($pilotBoard??[],$year,$line)['amber'] ?>/100;
 const plan162=<?= json_encode($year>=2027?($plan454[$line]??null):null,JSON_HEX_TAG) ?>,guide162=<?= json_encode($channels454,JSON_HEX_TAG) ?>;
-<?php readfile(__DIR__.'/programas16.js'); readfile(__DIR__.'/redes162.js'); ?>
+<?php readfile(__DIR__.'/resultados_core.js'); readfile(__DIR__.'/programas16.js'); readfile(__DIR__.'/redes162.js'); ?>
 })()
 </script>

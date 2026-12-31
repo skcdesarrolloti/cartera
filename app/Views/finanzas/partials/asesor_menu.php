@@ -272,6 +272,7 @@ main>.advisor-menu{overflow:visible}
      document.querySelectorAll('main > section[id]').forEach(el=>{
        el.hidden=(aliases[el.id]||el.id)!==panel||(el.id==='automatizaciones')!==auto;
      });
+     window.dispatchEvent(new CustomEvent('market-panel',{detail:auto?'automatizaciones':panel}));
    }
  };
  document.addEventListener('DOMContentLoaded',mark);
