@@ -85,7 +85,10 @@
    const subset=rows.filter(r=>tab===0?pending(r):tab===1?last(r):has(r,'recover'));
    const displayed=subset.filter(r=>!filter.value||({new:!last(r),visit:r.priority===1,sample:r.sample,action:last(r)?.siguiente,due:due(r),alert:['recover','conflict'].includes(last(r)?.resultado)})[filter.value]);
    const limit=data.limit;
-   summ.textContent=displayed.length+' de '+subset.length+' visibles · '+subset.filter(r=>due(r)).length+' vencidos · '+subset.filter(r=>r.priority===1).length+' visitas · Plazo '+limit+' h hábiles · Atención > '+limit/2+' h · Prioritario > '+limit*.75+' h'+(!displayed.length?' · Sin casos visibles para esta selección':'');
+   const unknown=subset.filter(r=>r.outcome.hours==null).length;
+   const late=subset.filter(r=>due(r)).length;
+   const overdue=unknown?(late?late+' vencidos confirmados · ':'')+unknown+' sin hora verificable':late+' vencidos';
+   summ.textContent=displayed.length+' de '+subset.length+' visibles · '+overdue+' · '+subset.filter(r=>r.priority===1).length+' visitas · Plazo '+limit+' h hábiles · Atención > '+limit/2+' h · Prioritario > '+limit*.75+' h'+(!displayed.length?' · Sin casos visibles para esta selección':'');
    displayed.sort((a,b)=>Number(!!due(b))-Number(!!due(a))||a.priority-b.priority||(b.outcome.hours??-1)-(a.outcome.hours??-1)||b.id-a.id);
    for(const r of displayed){
      const tr=el(body,'tr',''),button=el(el(tr,'td',''),'button','Revisar #'+r.id);
