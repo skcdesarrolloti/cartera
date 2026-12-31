@@ -140,6 +140,9 @@ if($keyLog18==='programs16'){[$idLog18,$moLog18]=explode(' ',$pathLog18);$pathLo
 <label style="display:block;margin-bottom:12px"><?= $h($title17) ?> · <?= $key17==='hoursAudit'?'Máximo en horas hábiles':'Mínimo (%)' ?>
 <input type="number" required min="1" max="<?= $key17==='hoursAudit'?720:100 ?>" name="fields18[<?= $key17 ?>]" value="<?= (int)$light18[$key17] ?>"><br><small><?= $h($help17) ?></small></label>
 <?php endforeach ?>
+<h4>Consultores · Calidad de los descartes auditados</h4>
+<label>Peso simulado del incentivo variable (%) <input type="number" name="fields18[auditWeight]" required min="0" max="100" value="<?= (int)$light18['auditWeight'] ?>"></label>
+<p>Propuesta de prueba del 5 %. Con 9 casos favorables y 1 falla confirmada se conservaría 99,5 % del incentivo. Para elegir el peso, revise la muestra y evite penalizar el mismo caso en otra variable. No modifica pagos.</p>
 <h4>1.7 y 2.1.5 · Descartes por consultor · Todos los medios</h4>
 <label>Descartes justificados · Mínimo mensual (%)<input name="fields18[justified17]" type="number" min="1" max="100" required value="<?= (int)$light18['justified17'] ?>"></label>
 <label>Solicitudes de visita descartadas sin revisión de Supervisión · Máximo mensual (%)<input name="fields18[unreviewed17]" type="number" min="0" max="100" required value="<?= (int)$light18['unreviewed17'] ?>"></label>

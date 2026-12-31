@@ -28,10 +28,16 @@ final class DiscardReviews
         if((string)count($history)!==$fields['version'])throw new \RuntimeException('Recargue el historial.');
         [$result,$ref,$next]=\App\Services\DiscardAudit17::validate($case,$fields,$actor,$name,
             $history?end($history)['resultado']:null,$now->format('Y-m-d'));
-        $q=$this->db->prepare('INSERT INTO finanzas_revision_descarte
+        $answers=new AuditReplies($this->db,$this->area);
+        $this->db->begin_transaction();
+        try{
+            $q=$this->db->prepare('INSERT INTO finanzas_revision_descarte
             (area_id,periodo,linea,llamada,version,supervisor,fecha,resultado,soporte,siguiente,permiso)
             VALUES (?,?,?,?,?,?,?,?,?,?,?)');
-        if(!$q->execute([$this->area,$month,$line,$case['id'],count($history)+1,$actor,$now->format('Y-m-d H:i:s'),
+            if(!$q->execute([$this->area,$month,$line,$case['id'],count($history)+1,$actor,$now->format('Y-m-d H:i:s'),
             $result,$ref,$next,(int)($fields['authorized']==='1')]))throw new \RuntimeException();
+            $answers->record($month,$line,$case,count($history)+1,$result,$actor,$now->format('Y-m-d H:i:s'));
+            $this->db->commit();
+        }catch(\Throwable $e){$this->db->rollback();throw $e;}
     }
 }

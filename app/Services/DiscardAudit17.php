@@ -49,7 +49,7 @@ final class DiscardAudit17
             $cause=trim((string)($r['causa']??''));
             $visit=($r['solicita_visita']??null)===true;
             $live[$id]=['id'=>$id,'date'=>substr($r['fecha'],0,10),'owner'=>$r['nombre_funcionario']??'Sin asignar',
-                'author'=>(int)($r['id_autor_descarte']??0),'employee'=>(int)($r['id_empleado']??0),'code'=>$r['codigo_inmueble']??'',
+                'author'=>filter_var($r['id_autor_descarte']??0,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]])?:0,'employee'=>(int)($r['id_empleado']??0),'code'=>$r['codigo_inmueble']??'',
                 'signal'=>$visit?'Solicitud de visita':'Descarte','cause'=>$cause?:'Sin causa registrada',
                 'unsupported'=>!$cause||empty($r['con_soporte']),
                 'classified'=>is_bool($r['solicita_visita']??null)&&is_bool($r['con_soporte']??null)&&

@@ -186,6 +186,47 @@ final class AdvisorReviewController
         }
         $m=(int)$r->query('month',$r->query('periodo',0));
         if($r->query('month')===null&&$r->query('periodo')===null&&in_array($view,['month','markets'],true))$m=StrategicObjectivesService::closedMonth($year);
+        if($r->query('replies17')==='1'){
+            header('Cache-Control: private, no-store');
+            header('Content-Type: application/json; charset=utf-8');
+            $reviewer17=$manager&&!$personalLine;
+            if($actor<1||(!$reviewer17&&!$personalLine)||$line!==$r->query('line')||$id<0||
+                $year<2024||$year>2099||$m<0||$m>12||!in_array($r->method(),['GET','POST'],true)){
+                http_response_code(403);return;
+            }
+            $token=$_SESSION['advisor_review_csrf']??=bin2hex(random_bytes(32));
+            $posting=$r->method()==='POST';
+            if($posting&&(!is_string($r->post('csrf'))||!hash_equals($token,$r->post('csrf')))){
+                http_response_code(403);return;
+            }
+            session_write_close();
+            try{
+                new \App\Repositories\DiscardReviews($db,$area);
+                $store=new \App\Repositories\AuditReplies($db,$area);
+                $scope17=$reviewer17?$id:$actor;
+                $cases=$store->read($year,$m,$line,$scope17);
+                if($posting){
+                    $key=$r->post('key','');
+                    $items=$cases[$key]??[];
+                    $row=end($items);
+                    if(!$row||(string)$row['paso']!==$r->post('step',''))throw new \DomainException('El caso cambió. Actualice la consulta.');
+                    $store->decide($row+['linea'=>$line],$reviewer17,$actor,$r->post('action',''),trim($r->post('note','')),trim($r->post('proof','')));
+                    $cases=$store->read($year,$m,$line,$scope17);
+                }
+                $weight=\App\Services\Goals18::lights((new \App\Repositories\PromotionBoard($db,$area))->read(),$year,$line)['auditWeight'];
+                $score=static fn($month)=>\App\Repositories\AuditReplies::score($cases,$month,$weight);
+                $scores=$m?['Mes'=>$score($m),'Acumulado'=>$score(0)]:['Año'=>$score(0)];
+                if(!$reviewer17){
+                    foreach($cases as &$events)foreach($events as &$entry){
+                        unset($entry['actor'],$entry['resultado']);
+                    }
+                    unset($entry,$events);
+                }
+                echo json_encode(compact('cases','scores','token')+['manager'=>$reviewer17,'team'=>!$scope17],JSON_THROW_ON_ERROR);
+            }catch(\DomainException $e){http_response_code(422);echo json_encode(['error'=>$e->getMessage()]);}
+            catch(\Throwable){http_response_code(409);echo json_encode(['error'=>'Actualice antes de volver a intentar.']);}
+            return;
+        }
         if($r->query('audit17')==='1'){
             header('Cache-Control: private, no-store');
             header('Content-Type: application/json; charset=utf-8');

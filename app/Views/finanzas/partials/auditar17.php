@@ -26,6 +26,7 @@
 <div class="team17" style="overflow:auto" hidden><table><thead><tr><th>Responsable registrado</th><th>Casos</th><th>Por gestionar</th><th>Verificados</th><th>Desvirtuados / verificados</th><th>Recuperables</th><th>Reasignados</th><th>Negocios recuperados</th></tr></thead><tbody></tbody></table></div>
 <p>Desvirtuados sobre verificaciones con respuesta del cliente. Una contradicción requiere investigación y soporte. Negocios recuperados cuenta cierres confirmados por tarea, una vez por negocio. Los dos indicadores son informativos. El cuadro mensual y acumulado corresponde a toda la operación.</p>
 <div class="case17" hidden></div>
+<?php require __DIR__.'/respuestas17.php'; ?>
 <?php require __DIR__.'/avance_auditoria17.php'; ?>
 <script>
 (()=>{

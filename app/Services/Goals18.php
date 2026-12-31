@@ -10,7 +10,7 @@ final class Goals18
     public static function stamp(array $rules):string{return hash('sha256',json_encode(PromotionWatch::rules($rules)));}
     public static function lights(array $data,int $year,string $line):array
     {
-        return ($data['lights18'][$year][$line]??['amber'=>80,'version'=>0])+['follow21'=>100,'talk21'=>70,'budget21'=>90,'justified17'=>100,'unreviewed17'=>0]+array_map(static fn($rule)=>$rule[0],SupervisionGoals17::RULES);
+        return ($data['lights18'][$year][$line]??['amber'=>80,'version'=>0])+['auditWeight'=>5,'follow21'=>100,'talk21'=>70,'budget21'=>90,'justified17'=>100,'unreviewed17'=>0]+array_map(static fn($rule)=>$rule[0],SupervisionGoals17::RULES);
     }
     public static function revise(array $data,int $year,string $line,array $fields,int $actor):array
     {
@@ -18,7 +18,9 @@ final class Goals18
         $record=self::lights($data,$year,$line);
         $amber=filter_var($fields['amber']??null,FILTER_VALIDATE_INT);
         $goal=filter_var($fields['follow21']??$record['follow21'],FILTER_VALIDATE_INT);
-        $stages=[];
+        $weight=filter_var($fields['auditWeight']??$record['auditWeight'],FILTER_VALIDATE_INT);
+        if($weight===false||$weight<0||$weight>100)throw new \InvalidArgumentException();
+        $stages=['auditWeight'=>$weight];
         foreach(SupervisionGoals17::RULES as $field=>$rule){
             $value=filter_var($fields[$field]??$record[$field],FILTER_VALIDATE_INT);
             if($value<1||$value>($field==='hoursAudit'?720:100))throw new \InvalidArgumentException();
@@ -46,6 +48,7 @@ final class Goals18
             $hours=$field==='hoursAudit';
             $add('Supervisión · Auditoría de descartes',$label,$hours?'≤':'≥',$l[$field],$hours?'h hábiles':'%','lights',isset($d['lights18'][$y][$op][$field])?'Guardada':'Propuesta','','',$help);
         }
+        $add('Consultores · Auditorías','Peso simulado sobre el incentivo variable','=', $l['auditWeight'],'%','lights',isset($d['lights18'][$y][$op]['auditWeight'])?'Guardada':'Propuesta','','','Solo decisiones con explicación y evidencia. No liquida pagos.');
         $add('1.7 y 2.1.5 · Todos los medios','Descartes justificados','≥',$l['justified17'],'%','lights',$state($l),'','','Descartes con causa, soporte y aprobación exigible sobre descartes evaluables.');
         $add('1.7 y 2.1.5 · Todos los medios','Solicitudes de visita descartadas sin revisión de Supervisión','≤',$l['unreviewed17'],'%','lights',$state($l),'','','Visitas descartadas sin revisión documentada sobre solicitudes de visita descartadas.');
         $add('2.1.5 Calidad de la información','Gestión de solicitudes pendientes de confirmación','≥',$l['follow21'],'%','lights',$state($l),'','','Solicitudes por confirmar con intento humano documentado en el mes ÷ solicitudes por confirmar del mes × 100.');

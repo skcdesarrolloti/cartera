@@ -69,6 +69,7 @@ if($workArea==='month'){
         $timingLink=!empty($teamTiming)?'#tiempos-equipo':$to('month').'&timing=1#tiempos-equipo';
     $tabs['Resultados']=$view==='annual'?$to('month'):'#resumen';
     if(!$sales)$tabs[$id?'9 KPI y conversiones':'Conversiones del equipo']=$view==='annual'?$to('month','#kpi'):'#kpi';
+    if(!empty($personalLine)||!empty($manager))$tabs[!empty($personalLine)?'Mis auditorías':'Auditorías']=($view==='month'&&!isset($qualityKpi)&&!isset($listingQuality))?'#auditorias17':$to('month','#auditorias17');
     $tabs['Demanda y atención']=$demand($sales?'alertas':'inmuebles');
     if(isset($timingLink))$tabs['Atención del equipo']=$timingLink;
     if(!$sales){

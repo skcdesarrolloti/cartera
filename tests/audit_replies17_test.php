@@ -1,0 +1,55 @@
+<?php
+require __DIR__.'/../app/autoload.php';
+use App\Repositories\{AuditReplies as A,DiscardReviews};
+use App\Services\Goals18;
+function verify17($ok){if(!$ok)throw new Exception('Falla '.debug_backtrace()[0]['line']);}
+function reject17($fn){try{$fn();}catch(DomainException $ex){return;}throw new Exception('Acción indebida');}
+$note='Se comprobó el seguimiento en Comercial';
+$proof='CRM-77';
+$row=['accion'=>'request','autor'=>88,'resultado'=>'conflict'];
+$validate=fn($r,$m,$actor,$action)=>A::validate($r,$m,$actor,$action,$note,$proof);
+$validate($row,false,88,'reply');
+reject17(fn()=>$validate($row,false,87,'reply'));
+reject17(fn()=>$validate($row,true,89,'fault'));
+$row['accion']='reply';
+reject17(fn()=>$validate($row,true,88,'clear'));
+reject17(fn()=>$validate($row,true,89,'fault'));
+$row['resultado']='overturned';
+$validate($row,true,89,'fault');
+$cases=array_fill(0,9,[['periodo'=>'2027-01','accion'=>'clear']]);
+$cases[]=[['periodo'=>'2027-02','accion'=>'fault']];
+verify17(A::score($cases,0,5)['factor']==99.5&&A::score($cases,1,5)['quality']==100);
+$cases[9][]=['periodo'=>'2027-02','accion'=>'return'];
+verify17(A::score($cases,0,5)['factor']===null);
+verify17(A::score([],0,5)['quality']===null);
+$g=Goals18::revise([],2027,'venta',['amber'=>80,'version'=>'0','auditWeight'=>0],2);
+verify17(Goals18::lights($g,2027,'venta')['auditWeight']===0&&Goals18::lights($g,2027,'arriendo')['auditWeight']===5);
+echo "OK controles y simulación\n";
+if(getenv('SKC_TEMP_TEST_DB')!=='audit17_isolated')return;
+$db=new mysqli('127.0.0.1','root',getenv('SKC_TEMP_PASS'),'',43837);
+$db->query('CREATE DATABASE audit17_isolated');
+$db->select_db('audit17_isolated');
+$db->set_charset('utf8mb4');
+$reviews=new DiscardReviews($db,90);
+$answers=new A($db,90);
+$case=['id'=>452,'author'=>88,'employee'=>43,'owner'=>'Prueba','priority'=>1,'allowed'=>true,'cause'=>'Causa'];
+$fields=['version'=>'0','authorized'=>'1','independent'=>'1','ref'=>$proof,'result'=>'conflict','next'=>'2027-02-12'];
+$now=new DateTimeImmutable('2027-02-10');
+$append=fn($f)=>$reviews->append('2027-02','venta',$case,$f,99,'Auditor',$now);
+$append($fields);
+$read=fn()=>$answers->read(2027,2,'venta',88)['2027-02-452'];
+verify17(count($read())===1&&!$answers->read(2027,2,'venta',43)&&!$answers->read(2027,2,'arriendo',88));
+$append(['result'=>'overturned','version'=>'1']+$fields);
+$decide=function($m,$id,$action)use($answers,$read,$note,$proof){
+    $all=$read();
+    $answers->decide(end($all)+['linea'=>'venta'],$m,$id,$action,$note,$proof);
+};
+$decide(false,88,'reply');
+$decide(true,99,'fault');
+verify17(A::score([$read()],2,5)['factor']==95);
+$decide(true,99,'return');
+verify17(A::score([$read()],2,5)['factor']===null);
+$decide(false,88,'reply');
+$decide(true,99,'clear');
+verify17(A::score([$read()],2,5)['factor']==100);
+echo "OK ciclo SQL\n";
