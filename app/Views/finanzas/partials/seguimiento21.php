@@ -43,23 +43,27 @@ $super21=!empty($supervision);
    const all=rows.flatMap(g=>g.tasks), totals=stats(all);
    element(box,'p',month.selectedOptions[0].text+' '+year+' · '+(open?'Provisional':'Consultado')+' · '+cut+' Bogotá');
    if(!all.length){element(box,'p','Sin solicitudes en esta selección · Sin base para evaluar.');return}
+   const checkSource=groups.some(g=>g.tasks.some(t=>t.contact))&&!groups.some(g=>g.tasks.some(t=>t.contact&&t.talk));
    const missing=all.filter(t=>t.contact==='').length, waiting=all.filter(t=>t.contact&&t.talk==='').length;
-   const alert=element(box,'p',all.length+' búsquedas · '+missing+' sin intento registrado · '+waiting+' intentos sin respuesta efectiva registrada · '+totals[2][2]+' presupuestos por verificar entre las conversaciones');
+   const alert=element(box,'p',all.length+' búsquedas · '+missing+' sin intento registrado · '+waiting+' intentos sin respuesta efectiva registrada · '+all.filter(t=>t.direct).length+' con monto directo · '+all.filter(t=>t.budget==='yes').length+' con presupuesto conciliado en la ficha');
    alert.style.cssText='padding:10px;font-weight:bold;background:'+(missing?'#ffebe8':waiting||totals.some(a=>a[2])?'#fff3cd':'#ddf5ee');
+   if(checkSource)element(box,'p','Revisar con Ingeniería y Supervisión. No hay respuestas efectivas posteriores al intento acreditadas en toda la línea del mes. Se suspende la calificación de conversaciones hasta validar la cobertura de Reportes. Los montos de las fichas se muestran aparte.');
    const wrap=element(box,'div','');wrap.style.overflowX='auto';
    const table=element(wrap,'table',''),header=element(element(table,'thead',''),'tr','');
    const titles=['Intento','Conversación efectiva','Presupuesto confirmado'];
-   for(const s of ['Consultor y tareas','Perfil parcial',...titles.map((s,i)=>s+' · '+goals[i]+' %')])element(header,'th',s);
+   for(const s of ['Consultor y tareas','Perfil parcial','Montos directos',...titles.map((s,i)=>s+' · '+goals[i]+' %')])element(header,'th',s);
    const body=element(table,'tbody','');
    function cells(row,tasks){
      element(row,'td',tasks.filter(t=>t.partial).length);
+     element(row,'td',tasks.filter(t=>t.direct).length);
      const values=stats(tasks);values.forEach(([n,base,unknown],i)=>{
        const goal=goals[i], val=100*n/base, evaluate=pending===(i===0)&&!values.slice(0,i).some(a=>a[2]);
-       const tag=!base?'Sin base':unknown?unknown+' por verificar':!evaluate?'Referencia':val>=goal?'Cumple':(val>=goal*amber/100?'Atención':'Intervenir')+' · Faltan '+(Math.ceil(base*goal/100)-n);
-       const cell=element(row,'td',!base?'Sin base':n+' de '+base+(unknown?'':' · '+pct(val)));
+       const verify=i===1&&checkSource;
+       const tag=!base?'Sin base':verify?'Verificar fuente':unknown?unknown+' por verificar':!evaluate?'Referencia':val>=goal?'Cumple':(val>=goal*amber/100?'Atención':'Intervenir')+' · Faltan '+(Math.ceil(base*goal/100)-n);
+       const cell=element(row,'td',!base?'Sin base':n+' de '+base+(unknown||verify?'':' · '+pct(val)));
        cell.style.whiteSpace='normal';
        if(base)element(cell,'div',tag);
-       cell.style.backgroundColor=!base||unknown||!evaluate?'#edf2f6':val>=goal?'#ddf5ee':val>=goal*amber/100?'#fff3cd':'#ffebe8';
+       cell.style.backgroundColor=!base||verify||unknown||!evaluate?'#edf2f6':val>=goal?'#ddf5ee':val>=goal*amber/100?'#fff3cd':'#ffebe8';
      });
    }
    const total=element(body,'tr','');element(total,'th','Equipo');cells(total,all);
