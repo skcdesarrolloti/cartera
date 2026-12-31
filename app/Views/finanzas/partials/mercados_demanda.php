@@ -54,6 +54,7 @@ $labels=['direct'=>'Declarado','note'=>'Inferido','ad'=>'Observado','missing'=>'
 ?>
 <div data-part="cruce" hidden><?php require __DIR__.'/mercados_perfiles_barrio.php'; ?></div>
 <div data-part="calidad" hidden>
+<?php if(!empty($manager)&&empty($personalLine))require __DIR__.'/seguimiento21.php'; ?>
 <div data-report-market="fichas"></div>
 <p class="muted">Reportes Gerenciales · Consulta del <?= (new DateTimeImmutable('now',new DateTimeZone('America/Bogota')))->format('d/m/Y H:i') ?> en Bogotá. Detalle de la línea seleccionada en meses cerrados.</p>
 <?php $levels=$search['levels'];$physicalTotal=$levels['complete']+$levels['partial']; ?>
@@ -95,7 +96,7 @@ foreach($search['crosses'] as $item21)$dist21[$item21[$key21][1]]+=$item21['coun
 </div>
 <?php else: ?>
 <?php foreach(['cruce','calidad'] as $panel21): ?>
-<div data-part="<?= $panel21 ?>" hidden><p><?= !$closed?'El período aún no tiene cierre. El detalle se habilita al cerrar el mes. Consulta el avance provisional en Histórico y evolución.':'Sin búsquedas verificables para el período y tipo de negocio seleccionados.' ?></p></div>
+<div data-part="<?= $panel21 ?>" hidden><?php if($panel21==='calidad'&&!empty($manager)&&empty($personalLine))require __DIR__.'/seguimiento21.php'; ?><p><?= !$closed?'El período aún no tiene cierre. El detalle se habilita al cerrar el mes. Consulta el avance provisional en Histórico y evolución.':'Sin búsquedas verificables para el período y tipo de negocio seleccionados.' ?></p></div>
 <?php endforeach; endif ?>
 <script>
 (()=>{

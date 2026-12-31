@@ -56,6 +56,22 @@ final class MarketSearchAudit
         return self::time($row['hitos'][$field]??null);
     }
 
+    public static function contact21(array $row,?array $events,string $month):?string
+    {
+        $start=self::time($row['creada']??null);
+        if(!$start)return null;
+        $times=array_values($events??[]);
+        if($hit=self::hit($row,'primer_intento_humano'))$times[]=$hit;
+        sort($times);
+        $zone=new \DateTimeZone('America/Bogota');
+        foreach($times as $time){
+            if($time<$start||$time>time())continue;
+            $date=(new \DateTimeImmutable('@'.$time))->setTimezone($zone);
+            if($date->format('Y-m')===$month)return $date->format('d/m H:i');
+        }
+        return $events===null?null:'';
+    }
+
     private static function listed(array $cross,array $supply,string $date):string
     {
         $type=DistrictCoverage::key($cross['type'][0]);

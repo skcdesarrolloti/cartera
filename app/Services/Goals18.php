@@ -10,15 +10,17 @@ final class Goals18
     public static function stamp(array $rules):string{return hash('sha256',json_encode(PromotionWatch::rules($rules)));}
     public static function lights(array $data,int $year,string $line):array
     {
-        return $data['lights18'][$year][$line]??['amber'=>80,'version'=>0];
+        return ($data['lights18'][$year][$line]??['amber'=>80,'version'=>0])+['follow21'=>100];
     }
     public static function revise(array $data,int $year,string $line,array $fields,int $actor):array
     {
         if($actor<=0||$year<2027||!in_array($line,['arriendo','venta'],true))throw new \InvalidArgumentException();
         $record=self::lights($data,$year,$line);
         $amber=filter_var($fields['amber']??null,FILTER_VALIDATE_INT);
+        $goal=filter_var($fields['follow21']??$record['follow21'],FILTER_VALIDATE_INT);
+        if($goal<1||$goal>100)throw new \InvalidArgumentException();
         if($amber<1||$amber>99||($fields['version']??null)!==(string)$record['version'])throw new \InvalidArgumentException();
-        $data['lights18'][$year][$line]=['amber'=>$amber,'actor'=>$actor,'version'=>$record['version']+1,'updated'=>date('c')];
+        $data['lights18'][$year][$line]=['amber'=>$amber,'follow21'=>$goal,'actor'=>$actor,'version'=>$record['version']+1,'updated'=>date('c')];
         return $data;
     }
     public static function catalog(array $d,int $y,string $op,int $month,bool $editing=false):array
@@ -29,6 +31,7 @@ final class Goals18
         };
         $state=static fn($r)=>empty($r['version'])?'Propuesta':'Guardada';
         $l=self::lights($d,$y,$op);
+        $add('2.1.5 Calidad de la información','Gestión de solicitudes pendientes de confirmación','≥',$l['follow21'],'%','lights',$state($l),'','','Solicitudes por confirmar con intento humano documentado en el mes ÷ solicitudes por confirmar del mes × 100.');
         $add('1.6 Programas','Inicio del amarillo · cumplimiento','≥',$l['amber'],'%','lights',$state($l));
         $add('1.6 Programas','Inicio del verde · cumplimiento','≥',100,'%','lights','Regla');
         $add('Plan y seguimiento','Compromisos vencidos de empresa','≤',0,'tareas','lights','Regla','','','Tareas abiertas después del plazo. Las que siguen dentro del plazo se muestran en seguimiento.');

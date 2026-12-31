@@ -55,7 +55,7 @@ $sections18=['lights'=>'Semáforos de cumplimiento','alerts'=>'Alertas y plazos'
 <p data-note18="program">Compare los once programas con la meta mensual. Los objetivos anuales de redes se distribuyen en 1.6. Los controles conjuntos se cuentan una sola vez. Para campañas de arriendo use el mínimo como hito inicial y el objetivo como referencia de cierre.</p>
 <p data-note18="limits">La visita se gestiona desde la primera cotización. El umbral de alerta compartido es <?= (int)($pilotBoard['rules']['quoteLimit']??1) ?>. El hito de Proppit del 85 % mide avance inicial y no da cumplimiento al límite anual. Verifique que aumenten las visitas realizadas.</p>
 <p data-note18="weights">La selección mensual de barrios del 1.4.3 es independiente de los perfiles semanales del 4.7. Cuando falte evidencia, compruebe el peso disponible antes de decidir.</p>
-<button class="btn" type="button" data-note18="limits" data-show18="lights">Editar semáforo de programas</button>
+<button class="btn" type="button" data-note18="limits" data-show18="lights">Semáforos y meta de confirmación 2.1.5</button>
 <button class="btn" type="button" data-note18="limits" data-show18="alerts">Editar alertas y plazos</button>
 <button class="btn" type="button" data-note18="weights" data-show18="weekly">Editar cupos y pesos del 4.7</button>
 </div>
@@ -131,6 +131,9 @@ if($keyLog18==='programs16'){[$idLog18,$moLog18]=explode(' ',$pathLog18);$pathLo
 <input type="hidden" name="fields18[version]" value="<?= (int)$light18['version'] ?>">
 <label>Amarillo desde este porcentaje de cumplimiento<input id="amber18" type="number" name="fields18[amber]" required min="1" max="99" value="<?= (int)$light18['amber'] ?>"></label>
 <p class="light18" id="hint18"></p>
+<label>2.1.5 · Gestión de solicitudes pendientes de confirmación · Mínimo mensual (%)
+<input type="number" required name="fields18[follow21]" min="1" max="100" value="<?= (int)$light18['follow21'] ?>"></label>
+<p>La meta inicial del 100 % busca que cada solicitud por confirmar reciba atención humana. Divida las solicitudes con intento documentado en el mes entre el total por confirmar y multiplique por 100. El cliente puede no responder. Supervisión ve cada caso sin soporte, incluso si se alcanza la meta.</p>
 <?php elseif($type18==='alerts'): ?>
 <h3>Alertas de promoción · Todo el equipo y ambas operaciones</h3>
 <p>Estos límites activan revisiones. La gestión de visita se exige desde la primera cotización. El umbral de alerta agrupa casos para supervisión. Los plazos compartidos se aplican en la próxima revisión del inventario.</p>

@@ -186,6 +186,29 @@ final class AdvisorReviewController
         }
         $m=(int)$r->query('month',$r->query('periodo',0));
         if($r->query('month')===null&&$r->query('periodo')===null&&in_array($view,['month','markets'],true))$m=StrategicObjectivesService::closedMonth($year);
+        if($r->query('follow21')==='1'){
+            header('Cache-Control: private, no-store');
+            header('Content-Type: application/json; charset=utf-8');
+            if(!$manager||$personalLine||(!$supervision&&$view!=='markets')||$r->method()!=='GET'){
+                http_response_code(403);return;
+            }
+            $today=new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota'));
+            $month=sprintf('%04d-%02d',$year,$m);
+            if($year<2025||$m<1||$m>12||$month>$today->format('Y-m')||$r->query('line')!==$line){
+                http_response_code(422);return;
+            }
+            try{
+                if(session_status()===PHP_SESSION_ACTIVE)session_write_close();
+                $board21=(new \App\Repositories\PromotionBoard($db,$area))->read();
+                $config21=\App\Services\Goals18::lights($board21,$year,$line);
+                $report21=\App\Services\MarketDemandProfile::load($year,$m,$m,$sales,summaryOnly:true,follow21:true);
+                $groups=$report21['search']['pending21']??null;
+                if(!is_array($groups)){http_response_code(503);return;}
+                echo json_encode(['groups'=>$groups,'goal'=>$config21['follow21'],'amber'=>$config21['amber'],
+                    'open'=>$month===$today->format('Y-m'),'cut'=>$today->format('d/m/Y H:i')],JSON_THROW_ON_ERROR);
+            }catch(\Throwable $e){http_response_code(503);}
+            return;
+        }
         if($r->query('programs16')==='1'){
             header('Cache-Control: private, no-store');
             header('Content-Type: application/json; charset=utf-8');
