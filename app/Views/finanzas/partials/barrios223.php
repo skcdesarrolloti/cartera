@@ -1,5 +1,7 @@
 <div id="district223" hidden>
 <h3>2.2.3.5 Medios por barrio · <?= $h($label) ?> · <?= $h($range) ?></h3>
+<?php require __DIR__.'/matriz223.php'; ?>
+<div id="historic223">
 <p>¿Qué medio atrae más búsquedas y cuál registra más <?= $sales?'búsquedas con venta':'búsquedas con entrega' ?>? Selecciona un barrio para comparar todos los medios y comprobar la evidencia.</p>
 <p id="base223"></p>
 <details><summary>Cómo interpretarlo y qué verificar</summary>
@@ -14,6 +16,7 @@
 <?php foreach([$year-1,$year] as $yr223): ?><th>Total <?= $yr223 ?></th><th>Más búsquedas <?= $yr223 ?></th><th>Más con negocio <?= $yr223 ?></th><?php endforeach ?>
 </tr></thead><tbody id="leaders223"></tbody></table></div>
 <div id="detail223"></div>
+</div>
 <p>Valida las alternativas cotizables en 2.2.2.6 antes de promover. La ejecución se gestiona en <a href="#acciones-mercadeo">Acciones de Mercadeo</a>.</p>
 </div>
 <script>
@@ -60,12 +63,13 @@
    for(const row of details(k)){const tr=rows.insertRow();for(const v of row)tr.insertCell().textContent=v}
  }
  pick.onchange=order.onchange=render;
- root.querySelector('#export223').onclick=()=>{
+ function download223(rows,filename){
    const quote=v=>'"'+String(v).replace(/^(?=\s*[=+@-])/,"'").replaceAll('"','""')+'"';
-   const text=[cols,...(pick.value?[pick.value]:keys).flatMap(details)].map(row=>row.map(quote).join(';')).join('\r\n');
-   const a=document.createElement('a');a.download='Medios-<?= $line ?>-<?= $year ?>-<?= (int)$m ?>.csv';
+   const text=rows.map(row=>row.map(quote).join(';')).join('\r\n');
+   const a=document.createElement('a');a.download=filename+'-<?= $line ?>.csv';
    a.href=URL.createObjectURL(new Blob(['\uFEFF',text],{type:'text/csv;charset=utf-8'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
  };
+ root.querySelector('#export223').onclick=()=>download223([cols,...(pick.value?[pick.value]:keys).flatMap(details)],'Medios-<?= $year ?>-<?= (int)$m ?>');
  function show(mode,save){
    root.querySelector('#district223').hidden=mode!=='district';root.querySelector('#summary223').hidden=mode==='district';
    for(const b of root.querySelectorAll('[data-channel223]')){
@@ -79,5 +83,11 @@
  }
  for(const b of root.querySelectorAll('[data-channel223]'))b.onclick=()=>show(b.dataset.channel223,true);
  show(new URL(location.href).searchParams.get('media223')==='district'?'district':'summary',false);
+<?php if($year===2026&&!$m): ?>
+ const sale223=<?= $sales?'true':'false' ?>;
+ <?php require __DIR__.'/matriz223.js'; ?>
+ <?php require __DIR__.'/matriz223_ui.js'; ?>
+ setupMatrix223();
+<?php endif ?>
 })();
 </script>

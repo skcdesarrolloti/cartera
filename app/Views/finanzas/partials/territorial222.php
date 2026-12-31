@@ -8,6 +8,7 @@
 <p>Se necesita el histórico mensual de 2026. <a href="?view=markets&amp;focus=demand&amp;trend=1&amp;line=<?= $line ?>&amp;year=2026&amp;month=0&amp;tab22=geo&amp;geo222=ahead#comportamiento">Consultar la base anual de 2026</a></p>
 <?php else: ?>
 <p>Elige el inicio en 2.2.1. Los plazos son acumulados y se superponen. Selecciona uno para ver la distribución sugerida por barrio.</p>
+<button type="button" class="btn" id="goMatrix223">2.2.3.5 · Matriz barrio × medio · T1 2027</button>
 <label>Horizonte <select id="days222"><option value="30">30 días</option><option value="60">60 días</option><option value="90" selected>90 días</option></select></label>
 <details><summary>Cómo se estima y qué verificar</summary>
 <p>Se toma la brecha del 2.2.1 y se ponderan las búsquedas de los mismos meses de 2026 según los días incluidos. Para este escenario se consideran barrios con al menos <?= $sales?2:8 ?> búsquedas ponderadas con tipo, excluyendo Turbaco y las zonas múltiples o indeterminadas. Se usa el tipo principal y los que reúnen al menos cinco búsquedas y el 20 % del barrio. Validar las zonas de influencia y la ubicación inferida por anuncio.</p>
@@ -25,6 +26,7 @@
  const root=document.getElementById('trend-geo'),ahead=document.getElementById('ahead221');
  const box=root.querySelector('#cross222'),status=box.querySelector('p'),bar=box.querySelector('progress'),out=box.querySelector('div'),retry=box.querySelector('button'),days=root.querySelector('#days222');
  const segments=<?= json_encode($segments222,JSON_HEX_TAG|JSON_INVALID_UTF8_SUBSTITUTE) ?>;
+ const projection=(start,d,gap)=>distribute222(segments,forecast.data.zones,start,d,gap,<?= $sales?2:8 ?>);
  const cut=<?= (int)$cut ?>;
  let mode,forecast,loading=false;
  function error(message){out.replaceChildren();bar.hidden=true;retry.hidden=false;status.textContent=message}
@@ -48,7 +50,7 @@
      if(!r||r.outside){status.textContent='Este plazo excede 2027. Elige un plazo menor o cambia el inicio en 2.2.1.';return}
      if(+r.until.slice(5,7)>cut){status.textContent='Faltan meses cerrados de 2026 para distribuir esta ventana.';return}
      if(r.gap==null)return error('Falta histórico o meta de búsquedas en 2.2.1.');
-     const dist=distribute222(segments,stock,start,d,r.gap,<?= $sales?2:8 ?>);
+     const dist=start==='2027-01-01'&&d===90&&forecast.dist?forecast.dist:projection(start,d,r.gap);
      values=dist.rows;
      status.textContent=start+' a '+r.until+' · '+r.gap+' búsquedas adicionales · '+values.reduce((n,s)=>n+(s.ready>=3?s.extra:0),0)+' con oferta · '+values.reduce((n,s)=>n+(s.ready<3?s.extra:0),0)+' condicionadas · '+dist.pending+' sin asignar · Oferta al '+date+'<?= $sales?' · Ventas provisionales':'' ?>';
    }else{
@@ -71,7 +73,15 @@
  ahead?.addEventListener('forecastLoading',()=>{forecast=null;loading=true;render()});
  ahead?.addEventListener('stockReady',e=>{forecast=e.detail;render()});
  ahead?.addEventListener('forecastFailed',()=>{loading=false;error('Consulta incompleta. Vuelve a intentar.')});
- ahead?.addEventListener('forecast',e=>{loading=false;forecast=e.detail;render()});
+ ahead?.addEventListener('forecast',e=>{
+   loading=false;forecast=e.detail;
+   if(days){
+     const {data,quarter}=forecast,gap=quarter?.gap;
+     forecast.dist=cut>=3&&data.inventory&&data.zones&&Number.isInteger(gap)?projection('2027-01-01',90,gap):null;
+     ahead.dispatchEvent(new CustomEvent('quarter223',{detail:{dist:forecast.dist,date:data.inventory?.date,gap}}));
+   }
+   render();
+ });
  retry.onclick=()=>ahead.querySelector('form').requestSubmit();
  days?.addEventListener('change',render);
 })();

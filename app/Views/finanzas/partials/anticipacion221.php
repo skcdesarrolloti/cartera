@@ -46,7 +46,9 @@ $start221=$year===2027&&$m?sprintf('2027-%02d-01',$m):max('2027-01-01',min('2027
    if(!data||!form.checkValidity())return;
    const stock=data.inventory;
    const rows=planAhead221(form.elements[0].value,history,data.plans,form.elements[1].valueAsNumber,stock?.ready);
-   root.dispatchEvent(new CustomEvent('forecast',{detail:{rows,data,start:form.elements[0].value}}));
+   const start=form.elements[0].value;
+   const quarter=(start==='2027-01-01'?rows:planAhead221('2027-01-01',history,data.plans,form.elements[1].valueAsNumber,stock?.ready)).find(r=>r.horizon===90);
+   root.dispatchEvent(new CustomEvent('forecast',{detail:{rows,data,start,quarter}}));
    if(rows.every(r=>r.outside)){status.textContent='Quedan menos de 30 días del plan. Elija una fecha anterior.';return}
    status.textContent=stock?'Oferta al '+date(stock.date)+' · '+fmt(stock.ready)+' cotizables · '+fmt(stock.renew)+' por renovar · '+fmt(stock.check)+' por verificar.':'Oferta pendiente de consulta.';
    add(out,'p','Inmuebles con referido verificado en 2026 · '+(data.referred??'Cruce pendiente en 5.3.1'));
