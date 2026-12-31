@@ -30,7 +30,7 @@ uasort($by232,static fn($a,$b)=>$b['quote']<=>$a['quote']?:array_sum($b)<=>array
 <div class="scroll23"><table><thead><tr><th>Tareas en Comercial</th><th>Última tarea</th><th>Responsable</th><th>Actividad</th><th>Medio</th><th>Barrio / alternativas</th><th>Tipo</th><th>Fuente del motivo</th></tr></thead><tbody id="cases232"></tbody></table></div>
 <script>
 (()=>{
- const data=<?= json_encode($records232,JSON_HEX_TAG|JSON_INVALID_UTF8_SUBSTITUTE) ?>,labels=<?= json_encode($groups232) ?>
+ const data=<?= json_encode($records232,JSON_HEX_TAG|JSON_INVALID_UTF8_SUBSTITUTE) ?>,labels=<?= json_encode($groups232) ?>;
  const [owner,group,month,body,count]=['owner','group','month','cases','count'].map(k=>document.getElementById(k+'232'))
  function render(){
    body.replaceChildren()
