@@ -61,6 +61,7 @@ final class GoalEditor18
         match($type){
             'discard'=>$repo->discardGoal($year,$line,(int)$id,(float)$fields['rate'],$actor,$version,$fields),
             'recovery234'=>$repo->recoveryGoals234($year,$line,$fields,$actor,$version),
+            'lead243'=>$repo->leadershipWeights($year,$line,$fields,$actor,$version),
             'pilot24'=>$repo->pilotGoals($year,$line,$fields,$actor,$version),
             'social454'=>$repo->socialGoals($year,$line,$fields,$actor,$version),
             'goals313'=>$repo->availabilityGoals($year,$line,$fields,$actor,$version,$keepScale),
@@ -79,6 +80,7 @@ final class GoalEditor18
         [$origin,$title,$sign,$value,$unit,$target,$state,$set,$field,$help]=$row;
         $type=explode('.',$set)[0];
         $why=match($type){
+            'lead243'=>'Distribuya 100 % entre los cinco criterios. Priorice la demanda para ampliar cobertura o la velocidad para reducir tiempos. El margen simulado es una hipótesis. Si falta un dato, su peso queda pendiente. Se usa el año del mes que se va a planificar.',
             'recovery234'=>'Ajuste el primer ciclo de la línea según el volumen revisable y la capacidad de visitas. La antigüedad por sí sola no confirma interés.',
             'program'=>'Use el volumen que el responsable puede atender en el mes. Deje el valor vacío para volver a la referencia del programa. La ejecución y los soportes siguen en 1.6.',
             'goals313'=>match($field){

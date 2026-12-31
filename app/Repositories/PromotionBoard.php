@@ -173,6 +173,23 @@ final class PromotionBoard
         });
     }
 
+    public function leadershipWeights(int $year,string $line,array $input,int $actor,int $version):void
+    {
+        if($actor<1||$year<2027||$year>2100||!in_array($line,['arriendo','venta'],true))throw new \InvalidArgumentException();
+        $values=[];
+        foreach(\App\Services\Goals18::LEAD243 as $key=>$_){
+            $raw=$input[$key]??'';
+            if(!is_numeric($raw)||$raw<0||$raw>100||round((float)$raw,2)!==(float)$raw)throw new \InvalidArgumentException();
+            $values[$key]=(float)$raw;
+        }
+        if(round(array_sum($values),2)!==100.0)throw new \InvalidArgumentException();
+        $this->change(function($data)use($year,$line,$values,$actor,$version){
+            if(($data['lead243'][$year][$line]['version']??0)!==$version)throw new \DomainException();
+            $data['lead243'][$year][$line]=['values'=>$values,'version'=>$version+1,'actor'=>$actor,'updated'=>date('c')];
+            return $data;
+        });
+    }
+
     public function priorityGoals(int $year,string $line,array $input,int $actor,int $version):void
     {
         if($actor<=0||$year!==2027)throw new \InvalidArgumentException();

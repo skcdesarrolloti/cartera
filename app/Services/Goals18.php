@@ -5,6 +5,8 @@ use App\Repositories\PromotionBoard;
 
 final class Goals18
 {
+    public const LEAD243=['demand'=>30,'profit'=>25,'speed'=>20,'gap'=>15,'leader'=>10];
+    public const LABEL243=['demand'=>'Demanda registrada','profit'=>'Rentabilidad estimada','speed'=>'Velocidad de colocación','gap'=>'Insuficiencia de inventario','leader'=>'Proximidad al líder externo'];
     public const WEIGHTS=['demand'=>'Demanda registrada','gap'=>'Insuficiencia de oferta','loss'=>'Pérdidas por falta de oferta','competition'=>'Competencia','value'=>'Valor por m²','speed'=>'Velocidad de colocación','strategy'=>'Interés estratégico'];
     public const SIGNS=['quick'=>'<','many'=>'≥','high'=>'≥','review'=>'≥','agree'=>'≥','quiet'=>'≥','quoteLimit'=>'≥','notice'=>'≤','sla'=>'≤'];
     public static function stamp(array $rules):string{return hash('sha256',json_encode(PromotionWatch::rules($rules)));}
@@ -131,6 +133,11 @@ final class Goals18
             }
         }
         Registry18::extend($add,$y,$op);
+        if($y>=2027){
+            $record=$d['lead243'][$y][$op]??[];
+            foreach(self::LABEL243 as $key=>$title)
+                $add('2.4.3.5 Liderazgo rentable',$title,'Peso',$record['values'][$key]??self::LEAD243[$key],'%','weights',$state($record),'lead243',$key);
+        }
         return $out;
     }
 }

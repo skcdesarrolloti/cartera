@@ -39,7 +39,7 @@ final class Registry18
     public const SOURCES=[
         'lights18'=>'Semáforos','priority47'=>'4.7 Prioridades','rules'=>'Alertas compartidas',
         'goals313'=>'Disponibilidad','mix31'=>'Composición','rotation317'=>'Rotación','value314'=>'Valor',
-        'priorityGoals'=>'Perfiles','pilot24'=>'Campañas','recovery234'=>'Recuperación 2.3.4.4','social454'=>'Redes','advisorQuality'=>'Calidad',
+        'lead243'=>'Liderazgo rentable 2.4.3.5','priorityGoals'=>'Perfiles','pilot24'=>'Campañas','recovery234'=>'Recuperación 2.3.4.4','social454'=>'Redes','advisorQuality'=>'Calidad',
         'territory42'=>'Penetración','discardGoal'=>'Descartes','programs16'=>'Programas','approval18'=>'Revisión aprobada'
     ];
     public static function audit(array $before,array $after):array

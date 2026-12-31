@@ -57,6 +57,14 @@ foreach(['arriendo'=>[100,30,60,7],'venta'=>[100,40,60,1]] as $line=>$expected){
     $rows=Goals18::catalog($repo->read(),2027,$line,1,true);
     $pilot=array_values(array_filter($rows,static fn($row)=>$row[7]==='recovery234'));
     if(array_column($pilot,3)!=$expected||array_column($pilot,6)!==['Guardada','Propuesta','Propuesta','Propuesta'])throw new RuntimeException('Metas del primer ciclo');
+    $sets=GoalEditor18::groups($repo->read(),2027,$line,1,$rows);
+    $index=array_keys($sets['lead243']['items']);
+    $update=['set'=>'lead243','version'=>'1','items'=>[$index[0]=>'35']];
+    try{GoalEditor18::save($repo,2027,$line,1,1,$update);throw new RuntimeException('Pesos > 100');}
+    catch(InvalidArgumentException){}
+    $update['items'][$index[1]]='20';
+    GoalEditor18::save($repo,2027,$line,1,1,$update);
+    if($repo->read()['lead243'][2027][$line]['values']['profit']!=20)throw new RuntimeException();
     $ids=array_keys(GoalEditor18::groups($repo->read(),2027,$line,1,$rows)['recovery234']['items']);
     foreach([1=>'101',3=>'1.5'] as $k=>$invalid){
         try{GoalEditor18::save($repo,2027,$line,1,1,['set'=>'recovery234','version'=>'1','items'=>[$ids[$k]=>$invalid]]);throw new RuntimeException('Meta fuera de rango');}

@@ -10,6 +10,8 @@
    'Recreo':'El Recreo','Plazuela':'La Plazuela','Rodeo':'El Rodeo','Delicias':'Las Delicias'
  }))
  const unresolved=new Set(['Sin Precisar','Por conciliar','Arjona; Bolivar','Clemencia','Santa Marta','Santa Rosa','Santa Rosa De Lima','Ambere','El Cobrero','Manga Y Pie De La Popa','Norte','Sur','Norte Cartagena'])
+ const district41=name=>unresolved.has(name)?'Ubicación por validar':(aliases.get(name)||name)
+ window.districtSKC41=district41
  const cut=el('cut41'),zone=el('zone41'),type=el('type41'),firm=el('firm41'),table=el('table41')
  let cuts=[],tab=1,op=new URLSearchParams(location.search).get('line')==='venta'?1:0,loading=false
  const line=()=>op?'Venta':'Arriendo', date=x=>x.split('-').reverse().join('/')
@@ -1928,7 +1930,7 @@
      if(!response.ok)throw Error()
      const data=await response.json()
      if(!Array.isArray(data)||!data.length)throw Error()
-     for(const c of data)for(const r of c.rows)r[3]=unresolved.has(r[3])?'Ubicación por validar':(aliases.get(r[3])||r[3])
+     for(const c of data)for(const r of c.rows)r[3]=district41(r[3])
    cuts=data.sort((a,b)=>b.date.localeCompare(a.date))
      el('readStatus41').textContent='Consulta '+new Date().toLocaleString('es-CO',{timeZone:'America/Bogota'})+' Bogotá · Lee cortes publicados en Financiera. La consulta no descarga nuevos anuncios.'
      cut.value='0'

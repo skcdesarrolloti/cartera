@@ -3,9 +3,11 @@ $month243=(int)($m?:$cut);
 $date243=sprintf('%04d-%02d',$year,$month243);
 $next243=$month243%12+1;
 $plan243=$year+(int)($month243===12);
+$record243=$pilotBoard['lead243'][$plan243][$line]??[];
+$weights243=$record243['values']??\App\Services\Goals18::LEAD243;
 $nav243=['intro'=>'Generalidades','capture'=>'Captación prioritaria','demand'=>'Generación de demanda','test'=>'Mercados por descubrir','leader'=>'Liderazgo rentable','top'=>'Priorización mensual'];
 ?>
-<section id="expansion243" hidden data-month="<?= $date243 ?>" data-line="<?= $line ?>">
+<section id="expansion243" hidden data-weights="<?= $h(json_encode($weights243)) ?>" data-firms="<?= $h(json_encode(array_column(\App\Services\CompetitionClose::SOURCES,0))) ?>"  data-month="<?= $date243 ?>" data-line="<?= $line ?>">
 <style>
 #expansion243 [hidden]{display:none!important}
 #expansion243 nav{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:12px 0}
@@ -32,8 +34,8 @@ $nav243=['intro'=>'Generalidades','capture'=>'Captación prioritaria','demand'=>
 <div id="intro243" hidden class="explain243">
 <b>¿Conviene buscar propietarios, atraer clientes o explorar otro mercado?</b>
 <p>Elija un mes cerrado en el encabezado. Todo el año toma solo el último mes cerrado. Cada fila combina barrio y tipo. Se cuenta una búsqueda una vez por combinación aceptada. Evite sumar las filas porque una persona puede admitir alternativas.</p>
-<p>La prioridad propone tres segmentos para captar, uno para promover inventario y uno para explorar. Si faltan candidatos, se completan hasta cinco con los demás grupos, primero captación, luego promoción y exploración. Nunca se inventan segmentos. Las fichas inciertas que cambian de grupo quedan pendientes de verificación.</p>
-<p>Captación se ordena por búsquedas por disponible, usando uno como divisor si no hay oferta. Promoción se ordena por disponibles por búsqueda, con el mismo criterio para cero. Exploración se ordena por búsquedas. Desempatan las solicitudes directas, las búsquedas de un único barrio y el nombre. Los cierres y el liderazgo sirven para validar la inversión.</p>
+<p>Se ordenan hasta cinco segmentos por línea con los puntos sustentados del mes. Captar, promover, explorar o defender describe la necesidad. La oferta incierta que puede cambiar la decisión exige verificación previa. La selección es para análisis y no autoriza gastos.</p>
+<p>2.4.3.5 y 2.4.3.6 comparten el cálculo. Sin evidencia suficiente, la prioridad es provisional. La simulación permite probar un escenario y se pierde al recargar o cambiar de línea.</p>
 <p>Los límites de oferta y búsquedas se comparten con 2.4.1.2. La lista se recalcula al consultar. El tipo, el barrio y la disponibilidad deben confirmarse en Comercial.</p>
 </div>
 <?php if(!$closed||!$potential24||substr($potential24['date']??'',0,7)!==$date243): ?>
@@ -42,12 +44,34 @@ $nav243=['intro'=>'Generalidades','capture'=>'Captación prioritaria','demand'=>
 <?php else: ?>
 <div id="result243">
 <p id="status243" class="explain243" role="status"></p>
+<div id="rank243" hidden>
+<p id="feedback243" role="status"></p>
+<p><b>Pesos de <?= $plan243 ?> · <?= !isset($pilotBoard)?'Sin conexión a metas, valores de referencia':($record243?'Guardados':'Propuesta') ?></b> ·
+<?= $h(implode(' · ',array_map(fn($k)=>\App\Services\Goals18::LABEL243[$k].' '.$weights243[$k].' %',array_keys($weights243)))) ?></p>
+<details><summary>Academia AIIM · Cómo se eligen los cinco segmentos</summary>
+<p>Se compara cada barrio y tipo con la misma línea del mes cerrado. Demanda divide búsquedas por el máximo observado. Insuficiencia mide la proporción de búsquedas que excede la oferta, con mínimo cero. Es una señal de presión, una ficha puede atender varias búsquedas. Proximidad divide disponibles por fichas del líder, hasta 100 %.</p>
+<p>Velocidad divide la mediana de días de la línea más uno por esa cantidad más los días medianos del segmento. Exige tres tiempos propios. Rentabilidad usa la contribución simulada sobre ingreso, entre cero y 100 %. Un resultado en equilibrio o negativo aparta el segmento de los cinco para revisar costos.</p>
+<p>Se suman los puntos acreditados sin redistribuir pesos ausentes. Por ejemplo, 35 de 45 evaluables deja 55 puntos pendientes. Desempatan las solicitudes directas, las de barrio único y el nombre. Se excluyen disponibilidades que puedan cambiar el grupo. Las fichas externas son una muestra. Un guion indica falta de datos.</p>
+</details>
+<form id="sim243" hidden class="explain243">
+<strong id="title243"></strong>
+<div style="display:flex;flex-wrap:wrap;gap:12px;margin:10px 0">
+<?php foreach(['qty'=>'Negocios previstos',...($line==='venta'?['fee'=>'Comisión propia por venta COP']:['canon'=>'Canon mensual COP','rate'=>'Administración %','months'=>'Meses cobrados en el año']),'cost'=>'Costo directo por negocio COP','spend'=>'Captación y promoción anual COP'] as $input243=>$caption): ?>
+<label><?= $caption ?><br><input style="padding:7px;width:145px" name="<?= $input243 ?>" required type="number" min="<?= $input243==='qty'?1:0 ?>" step="<?= in_array($input243,['qty','months'])?1:'0.01' ?>" <?= $input243==='months'?'max="12"':($input243==='rate'?'max="100"':'') ?>></label>
+<?php endforeach ?>
+</div>
+<output aria-live="polite"></output>
+<p><?= $line==='venta'?'Use la comisión que recibe SuCasa.':'El canon sugerido es la mediana de cierres propios del mes. Indique la tarifa y meses efectivos de cobro por contrato.' ?> Reste el costo por cierre y multiplique por negocios previstos. Descuente una sola vez la inversión anual, como en 1.4.3. Ingrese cero solo si corresponde.</p>
+<button class="btn" type="submit">Aplicar al escenario</button> <button class="btn" type="button" id="reset243">Quitar escenario</button> <button class="btn" type="button" id="close243">Cerrar</button>
+</form>
+</div>
 <div class="scroll243"><table><thead id="heads243"></thead><tbody id="rows243"></tbody></table></div>
 <p id="proof243" data-report-market="negocios" aria-live="polite">Consultando cierres del 2.4.2…</p>
 <small>Oferta de SuCasa al <?= $h($potential24['date']) ?>. <?= $potential24['partial']?'Cobertura histórica parcial. ':'' ?>Las notas y los anuncios son indicios. El diagnóstico no crea campañas ni modifica metas.</small>
 </div>
 <?php endif ?>
 <nav aria-label="Validar oportunidades">
+<a href="?view=markets&amp;focus=review&amp;panel16=1&amp;config18=1&amp;block18=weights&amp;line=<?= $line ?>&amp;year=<?= max(2027,$plan243) ?>&amp;month=<?= $next243 ?>#config18">Ponderaciones en 1.8.4</a> ·
 <a href="#invisible24">Ver presencia</a> · <a href="#demostrado24">Ver cierres</a> ·
 <a href="?view=markets&amp;focus=review&amp;config18=1&amp;block18=program&amp;line=<?= $line ?>&amp;year=<?= max(2027,$plan243) ?>&amp;month=<?= $next243 ?>#config18">Metas en 1.8.2</a> ·
 <a href="?view=markets&amp;focus=demand&amp;trend=1&amp;line=<?= $line ?>&amp;year=<?= (int)$year ?>&amp;month=<?= (int)$m ?>#acciones-mercadeo">Acciones de Mercadeo</a>

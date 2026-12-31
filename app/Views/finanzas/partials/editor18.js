@@ -40,6 +40,7 @@ function openEditor18(b){
   }else{
    id('saveEdit18').textContent='Guardar cambios'
    const selected=Object.keys(group.items).map(Number).filter(k=>{
+    if(set==='lead243')return true
     const f=values18[k][8]
     if(set==='mix31'||set==='value314'||set==='social454')return field.split('.')[0]===f.split('.')[0]
     if(set==='pilot24'&&field.includes('_'))return field.split('_')[0]===f.split('_')[0]
@@ -51,14 +52,14 @@ function openEditor18(b){
     const [,name,criterion,value,u,,, ,f]=values18[k]
     const label=document.createElement('label'),input=document.createElement('input')
     label.textContent=name+' · '+criterion+' '+u
-    input.type='number';input.name='fields18[items]['+k+']';input.min='0';input.step='any'
+    input.type='number';input.name='fields18[items]['+k+']';input.min='0';input.step=set==='lead243'?'0.01':'any'
     input.required=!monthly&&!(set==='pilot24'&&['cost','uplift'].includes(f))
     if(u==='%'||u==='% relativo'||u==='% sobre líder')input.max=100
     if(monthly){input.value=group.override??'';input.placeholder=value==null?'Sin meta':'Ref. '+value}
     else input.value=value??''
     label.append(input);box.append(label)
    }
-   if(set==='mix31'){
+   if(set==='mix31'||set==='lead243'){
     const total=document.createElement('p'),inputs=[...box.querySelectorAll('input')]
     function sum(){
      const n=inputs.reduce((a,x)=>a+Math.round(x.value*100),0)
