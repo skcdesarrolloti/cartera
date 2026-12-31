@@ -34,6 +34,11 @@ El semáforo de fichas completas evalúa la calidad del registro por separado.</
 <?php else: ?>Contraste la cobertura y amplíe el período antes de concluir que los clientes no regresan.<?php endif ?>
 La frecuencia por sí sola no demuestra fidelidad, pérdida ni cierre.</p>
 <?php if(isset($profile['recurring'])&&\App\Services\MarketRecurring::allowed($_SESSION['cartera_auth']??[])): ?>
+<div id="roster224">
+<h3>Clientes recurrentes · <?= $sales?'Ventas':'Arriendos' ?> · Solo Gerencia</h3>
+<p>Compare lo solicitado antes y ahora. Abra el historial para ver todas las búsquedas y consultar al cliente en Comercial. Los códigos de caso solo sirven dentro de este corte y la API de Demanda omite nombres y teléfonos.</p>
+<div class="scroll" style="max-height:410px"><table><thead><tr><th>Cliente del corte</th><th>Primera búsqueda</th><th>Última búsqueda</th><th>Resultado más reciente</th></tr></thead><tbody></tbody></table></div>
+</div>
 <div id="memory224">
 <h3>Historial de <?= $sales?'ventas':'arriendos' ?> · <?= $h($range) ?> <?= (int)$year ?> · Solo Gerencia</h3>
 <p>Busque una tarea de Comercial para reconstruir la atención. Cada caso reúne búsquedas distintas de la misma persona en esta línea y período. El código del caso cambia entre consultas. Para ver retornos de otros meses seleccione todo el año.</p>
@@ -48,6 +53,9 @@ La frecuencia por sí sola no demuestra fidelidad, pérdida ni cierre.</p>
 <?php if($allowLive224): ?><p><small>Para ver el mes actual, consulte primero «Incluir el mes en curso» en 2.2.4.3 y cambie el corte aquí.</small></p><?php endif ?>
 <div data-cards224></div>
 <style>
+#roster224 td{white-space:normal;text-align:left;min-width:145px;vertical-align:top}
+#roster224 th{position:sticky;top:0;text-align:left}
+#roster224 small{display:block}
 #memory224 article{padding:14px;border:1px solid #d4e1ea;border-radius:9px;margin:12px 0;overflow-wrap:anywhere}
 #memory224 h4{margin:0 0 8px;color:#00665f}
 #memory224 article p{margin:5px 0}
@@ -57,7 +65,7 @@ La frecuencia por sí sola no demuestra fidelidad, pérdida ni cierre.</p>
 <details id="recurrentes-gerencia"><summary>Solo Gerencia · Revisar <?= count($profile['recurring']) ?> búsquedas recurrentes</summary>
 <p>El número de caso solo agrupa búsquedas de este corte. El código identifica el anuncio consultado. Una cotización adicional no acredita que el cliente haya pedido ese inmueble. El resultado de la búsqueda puede diferir del estado de su última tarea.</p>
 <p>La ficha refleja la última tarea. Las cotizaciones incluyen el anuncio solicitado si también se cotizó. Las visitas son registros de tareas. El motivo de cierre orienta la revisión y por sí solo no explica el regreso.</p>
-<div class="scroll"><table><thead><tr><th>Caso</th><th>Inicio en el período</th><th>Tareas</th><th>Consultado</th><th>Otros cotizados</th><th>Resultado</th><th>Última tarea</th><th>Perfil registrado</th><th>Referencias cotizadas</th><th>Visitas registradas</th><th>Motivo de cierre y fuente</th></tr></thead><tbody>
+<div class="scroll"><table><thead><tr><th>Caso</th><th>Inicio en el período</th><th>Tareas</th><th>Consultado</th><th>Otros cotizados</th><th>Resultado</th><th>Última tarea</th><th>Perfil registrado</th><th>Referencias cotizadas</th><th>Visitas registradas</th><th>Motivo de cierre y fuente</th><th>Requisitos registrados</th><th>Responsables por tarea</th><th>Primer medio</th></tr></thead><tbody>
 <?php foreach($profile['recurring'] as $caseRow): ?><tr><?php foreach($caseRow as $cell): ?><td><?= $h((string)$cell) ?></td><?php endforeach ?></tr><?php endforeach ?>
 </tbody></table></div>
 <p>Contrastar el número de tarea en Llamadas para verificar la marca de comisionista. La recurrencia por sí sola no demuestra intermediación.</p>

@@ -57,6 +57,19 @@ $jsonPivot=static fn($data)=>json_encode($data,JSON_HEX_TAG|JSON_UNESCAPED_UNICO
 </div>
 <p role="status" id="cross-status"></p>
 <?php endif ?>
+<?php if(!empty($auditPivot)): ?>
+<label>2.2.6 · ¿Qué quiere comparar?
+<select id="audit-quick">
+<option value="">Personalizar filas y columnas</option>
+<option value="month,outcome" selected>Mes y resultado</option>
+<option value="area,outcome">Barrio y resultado</option>
+<option value="medium,outcome">Medio y resultado</option>
+<option value="type,outcome">Tipo de inmueble y resultado</option>
+<option value="budget,outcome">Presupuesto y resultado</option>
+<option value="area,type">Barrio y tipo de inmueble</option>
+</select></label>
+<p>Elija «Todas» en Grupo de búsquedas para comparar resultados. Para estudiar un solo grupo, selecciónelo y cruce barrio con tipo. En 2.3.2 compruebe los motivos antes de atribuir una pérdida al consultor o al canal.</p>
+<?php endif ?>
 <div class="pivot-controls" data-axes>
 <?php foreach(['row'=>'Filas','col'=>'Columnas'] as $axis=>$caption):?>
 <label><?= $caption ?><select id="<?= $prefix ?>-<?= $axis ?>">
@@ -241,6 +254,16 @@ $jsonPivot=static fn($data)=>json_encode($data,JSON_HEX_TAG|JSON_UNESCAPED_UNICO
    }
    axes=[row.value,col.value];
    render();
+ }
+ if(!extended){
+   const quick=el('quick')
+   quick.onchange=()=>{if(quick.value)[row.value,col.value]=quick.value.split(',')}
+   const sync=()=>{
+     const value=row.value+','+col.value
+     quick.value=Array.from(quick.options).some(o=>o.value===value)?value:''
+   }
+   el('panel').addEventListener('change',()=>queueMicrotask(sync))
+   for(const id of ['swap','reset'])el(id).addEventListener('click',()=>queueMicrotask(sync))
  }
  el('panel').addEventListener('change',e=>{if(e.target!==el('year'))update(e)});
  el('detail').addEventListener('toggle',render);

@@ -1208,7 +1208,7 @@ final class AdvisorReviewController
             $canRoutes241=$mayUpdate&&!$personalLine&&\App\Services\MarketPortals::allowed('fachadas',\App\Services\MarketPortals::canInspect($auth));
             $withRoutes241=$canRoutes241&&$r->query('routes241')==='1';
             $annual22=$cut&&!$m&&!$withRoutes241&&isset($previousTrend)&&$r->method()==='GET';
-            $key22=ReportReadSteps::annualKey([224,$area,$year,$cut,$line,$sales,$mayUpdate,$personalLine,$manager]);
+            $key22=ReportReadSteps::annualKey([225,$area,$year,$cut,$line,$sales,$mayUpdate,$personalLine,$manager]);
             $recent22=$annual22?ReportReadSteps::annualRead($key22,$r->query('consulta')!==null):null;
             if($recent22){
                 [$profile,$previousTrend,$previousBehavior,$trendDeals,$readAt22]=$recent22;

@@ -17,3 +17,10 @@ foreach([true,false] as $sales){
     $v=R::detail($rows,['12'=>['codigo_inmueble'=>'98765','tipo'=>'Casa','barrio'=>'Manga']],$sales);
     if(!str_contains($v[1][7],$sales?'250.000.000':'2.000.000')||$v[1][8]!=='#98765 Casa Manga'||$v[1][9]!==1||$v[1][10]!=='Precio · Cliente'||$v[0][9]!=='—')throw new Exception('Perfil y oferta por línea');
 }
+$rows[2]['responsable']=['nombre'=>'Consultor Prueba'];
+$rows[2]['medio_primer_contacto']='Referido';
+$rows[2]['demanda']+=['habitaciones'=>2,'forma_pago'=>'Contado','estratos_aceptados'=>[3,4]];
+foreach([false,true] as $sales){
+    $detail=R::detail($rows,[],$sales)[1];
+    if(!str_contains($detail[11],'Habitaciones 2')||str_contains($detail[11],'Contado')!==$sales||$detail[12]!=='#3 Consultor Prueba'||$detail[13]!=='Referido')throw new Exception('Contexto por cliente y línea');
+}

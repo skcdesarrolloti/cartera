@@ -61,6 +61,18 @@ final class MarketDemandAttributes
         return (int)$v==$v?(string)(int)$v:null;
     }
 
+    public static function requested(array $d,bool $sales):string
+    {
+        $parts=[];
+        foreach(self::fields($sales) as $key=>$title){
+            if(in_array($key,['canon_minimo','precio_compra_minimo'],true)&&strtoupper($d['moneda']??'COP')!=='COP')continue;
+            $values=[];
+            self::collect($values,$key,$d[$key]??null);
+            if($values)$parts[]=$title.' '.implode(', ',$values);
+        }
+        return implode(' · ',$parts)?:'Sin requisitos adicionales registrados';
+    }
+
     private static function collect(array &$bucket,string $field,mixed $value):void
     {
         foreach(is_array($value)?$value:[$value] as $v){

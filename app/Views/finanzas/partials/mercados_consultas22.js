@@ -89,11 +89,24 @@ if(memory){
      h.textContent=(i?'Regreso '+i:'Primera búsqueda del corte')+' · '+r[1]+' · Tareas '+r[2]
      article.append(h)
      field(article,'Necesidad registrada',r[7])
+     if(r[11])field(article,'Requisitos',r[11])
+     if(r[12])field(article,'Responsables',r[12])
+     if(r[13])field(article,'Primer medio',r[13])
      field(article,'Anuncio consultado',r[3])
      field(article,'Inmuebles cotizados',r[8])
      field(article,'Visitas registradas',r[9]==='—'?'Sin evidencia suficiente':r[9])
      field(article,'Resultado',r[5]+' · Última tarea '+r[6])
      if(r[5]!=='Negocio')field(article,'Motivo y fuente',r[10]==='—'?'Sin confirmar':r[10])
+     for(const id of r[2].split(/,\s*/)){
+       if(!/^[1-9]\d*$/.test(id))continue
+       const link=document.createElement('a')
+       link.href='https://sucasainmobiliaria.com.co/dashboard-comercial/public/index.php?tab=todas&ticket_id='+id+'&abrir_tarea='+id
+       link.textContent='Ver cliente en Comercial · Tarea #'+id
+       link.target='_blank'
+       link.rel='noopener'
+       link.style.display='block'
+       article.append(link)
+     }
      cards.append(article)
    })
  }
@@ -125,6 +138,35 @@ if(memory){
  picker.onchange=draw
  source.onchange=load
  load()
+ const roster=root.querySelector('#roster224')
+ const overview=roster.closest('[id="trend-clients-1"]')
+ if(overview&&groups.size){
+   overview.prepend(roster)
+   for(const [id,rows] of groups){
+     const tr=roster.querySelector('tbody').insertRow()
+     const button=document.createElement('button')
+     button.type='button'
+     button.textContent=id+' · Ver historial'
+     button.onclick=()=>{
+       if(source.value!=='closed'){source.value='closed';load()}
+       task.value=''
+       filter()
+       picker.value=id
+       draw()
+       root.querySelector('[aria-controls="memory224"]').click()
+       picker.focus({preventScroll:true})
+     }
+     tr.insertCell().append(button)
+     for(const r of [rows[0],rows.at(-1)]){
+       const cell=tr.insertCell(),ref=document.createElement('small')
+       cell.textContent=r[1]+' · '+r[7]
+       ref.textContent='Consultó '+r[3]
+       cell.append(ref)
+     }
+     const last=rows.at(-1)
+     tr.insertCell().textContent=last[5]+(last[5]==='Negocio'?'':' · '+last[10])
+   }
+ }else roster.hidden=true
  const current=root.querySelector('#current224')
  if(current)new MutationObserver(()=>{
    const ready=!!current.querySelector('table')

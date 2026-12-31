@@ -68,6 +68,13 @@ final class MarketRecurring
                 $visits=array_filter(array_column($chain,'visits224'),'is_numeric');
                 [, $cause,$source]=MarketUnmet::classification($last,MarketDemandTrend::outcome($chain,$last,$sales));
                 $why=$cause==='silent'?'Sin respuesta':(MarketUnmet::CAUSES[$cause]??'Sin confirmar');
+                $owners=$origins=[];
+                foreach($chain as $task){
+                    $owner=trim((string)($task['responsable']['nombre']??''));
+                    if(preg_match('/^[\pL ._-]{2,90}$/uD',$owner))$owners[]='#'.(int)$task['id'].' '.$owner;
+                    $origin=trim((string)($task['medio_primer_contacto']??''));
+                    if($origin!=='')$origins[$origin]=true;
+                }
                 $result[]=['C'.str_pad((string)$case,2,'0',STR_PAD_LEFT),substr($chain[0]['creada'],0,10),
                     implode(', ',array_map('intval',array_column($chain,'id'))),
                     $refs?implode(' · ',$refs):trim($type.' · Sin referencia',' ·'),
@@ -75,7 +82,10 @@ final class MarketRecurring
                     ($type?:'Tipo pendiente').' · '.($areas?implode(', ',array_keys($areas)):'Barrio pendiente').' · '.$budget,
                     $offer?implode(' · ',$offer):'Sin referencias cotizadas',
                     count($visits)===count($chain)?array_sum($visits):'—',
-                    $status==='negocio'?'—':$why.' · '.$source];
+                    $status==='negocio'?'—':$why.' · '.$source,
+                    MarketDemandAttributes::requested($d,$sales),
+                    $owners?implode(' · ',$owners):'Sin responsable registrado',
+                    count($origins)===1?array_key_first($origins):(count($origins)>1?'Por conciliar':'Sin medio inicial registrado')];
             }
         }
         return $result;
