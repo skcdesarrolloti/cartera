@@ -19,7 +19,7 @@ $qualityLink=static fn(string $op,int $person)=>'?'.http_build_query(['view'=>'m
 <?php else: ?>
 <?php if($qualityNotice==='saved'&&$qualityRecord): ?><p role="status">Metas guardadas.</p><?php elseif($qualityNotice==='failed'): ?><p class="warn">No se guardaron los cambios. Revise los valores y la versión vigente.</p><?php endif ?>
 <p><b><?= $qualityRecord?'Versión guardada '.(int)$qualityRecord['version']:'Propuesta inicial · sin guardar' ?></b> · Un mínimo se cumple al igualarlo o superarlo. Un máximo se cumple al quedar en el límite o por debajo.</p>
-<?php if($editQuality): ?>
+<?php if(empty($mayUpdate)&&$editQuality): ?>
 <form method="post" action="<?= $h($qualityLink($line,$id)) ?>">
 <input type="hidden" name="csrf" value="<?= $h($csrf) ?>">
 <input type="hidden" name="qualityLine" value="<?= $h($line) ?>">
@@ -29,9 +29,9 @@ $qualityLink=static fn(string $op,int $person)=>'?'.http_build_query(['view'=>'m
 <?php foreach(AdvisorQualityGoals::RULES as $key=>[$name,$formula,$direction,$unit,$default]):
 $value=$qualityRecord['values'][$key]??$default; ?>
 <tr><td><?= $h($name) ?></td><td class="wrap"><?= $h($formula) ?></td><td><?= $direction ?></td><td>
-<?php if($editQuality): ?><input type="number" style="width:87px;padding:6px" required step="0.01" min="<?= $unit==='%'?'0':'0.01' ?>" max="<?= $unit==='%'?100:8760 ?>" name="qualityGoals[<?= $key ?>]" aria-label="<?= $h($name.' · '.$line.' ('.$unit.')') ?>" value="<?= (float)$value ?>"><?php else: ?><?= (float)$value ?><?php endif ?> <?= $unit ?></td><td><?php if($key==='budget'): ?><span id="budgetResult47"><?= isset($qualityRecord['values'][$key])?'Por consultar':'Meta propuesta' ?></span><?php else: ?>Pendiente de API<?php endif ?></td></tr>
+<?php if(empty($mayUpdate)&&$editQuality): ?><input type="number" style="width:87px;padding:6px" required step="0.01" min="<?= $unit==='%'?'0':'0.01' ?>" max="<?= $unit==='%'?100:8760 ?>" name="qualityGoals[<?= $key ?>]" aria-label="<?= $h($name.' · '.$line.' ('.$unit.')') ?>" value="<?= (float)$value ?>"><?php else: ?><?= (float)$value ?><?php endif ?> <?= $unit ?></td><td><?php if($key==='budget'): ?><span id="budgetResult47"><?= isset($qualityRecord['values'][$key])?'Por consultar':'Meta propuesta' ?></span><?php else: ?>Pendiente de API<?php endif ?></td></tr>
 <?php endforeach ?></tbody></table></div>
-<?php if($editQuality): ?><button type="submit">Guardar metas de <?= $sales?'Ventas':'Arriendos' ?> · 2027</button></form><?php endif ?>
+<?php if(empty($mayUpdate)&&$editQuality): ?><button type="submit">Guardar metas de <?= $sales?'Ventas':'Arriendos' ?> · 2027</button></form><?php endif ?>
 <div style="margin:16px 0">
 <h3>Registro del presupuesto en Llamadas · 4.7</h3>
 <?php if(!isset($qualityRecord['values']['budget'])): ?><p>Meta propuesta del 95 % para esta línea. Pendiente de guardar por Gerencia.</p><?php endif ?>

@@ -1075,7 +1075,7 @@
      const t=plan.business
      el('business162').textContent='LinkedIn · Primer trimestre · '+(t.posts??'—')+' publicaciones/mes · '+(t.talks??'—')+' conversaciones calificadas y '+(t.meetings??'—')+' reuniones en el trimestre.'
    }
-   el('edit454').href='?view=markets&focus=review&panel16=1&year='+plan.year+'&month=0&line='+mode+'&scope='+mode+'#kpi454'
+   el('edit454').href='?view=markets&focus=review&panel16=1&year='+plan.year+'&month=0&line='+mode+'&scope='+mode+'&config18=1&block18=program#config18'
  }
  let socialTab=0,request454=0
  const lessons454=[

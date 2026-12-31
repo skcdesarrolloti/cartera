@@ -82,7 +82,7 @@ final class Registry18
             }
             foreach(PortalReview::MEDIA as $i=>$portal)
                 $add('1.7 Seguimiento',$portal.' · Hito T1 sin cambiar el límite anual','≤',DiscardGoals::FIRST[$op][$i],'%','limits','Propuesta');
-            foreach(self::SOCIAL as $name=>$items)foreach($items as [$n,$kind,$unit])
+            foreach(self::SOCIAL as $name=>$items)if($name!=='LinkedIn')foreach($items as [$n,$kind,$unit])
                 $add('4.5.4 Frecuencia',$name.' · '.$kind,'≥',$n,$unit,'program','Propuesta');
             $base=array_sum(array_column(self::AREAS,1));
             foreach([['Base a revisar',$base,'fichas'],['Cobertura mínima',95,'%'],['Ritmo diario',ceil($base/self::DAYS),'fichas'],['Efectividad',85,'%']] as [$title,$n,$unit])

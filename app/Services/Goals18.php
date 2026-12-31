@@ -21,11 +21,11 @@ final class Goals18
         $data['lights18'][$year][$line]=['amber'=>$amber,'actor'=>$actor,'version'=>$record['version']+1,'updated'=>date('c')];
         return $data;
     }
-    public static function catalog(array $d,int $y,string $op,int $month):array
+    public static function catalog(array $d,int $y,string $op,int $month,bool $editing=false):array
     {
         $out=[];
-        $add=static function($group,$name,$sign,$value,$unit,$target,$status='Referencia')use(&$out){
-            $out[]=[$group,$name,$sign,$value,$unit,$target,$value===null?'Pendiente':$status];
+        $add=static function($group,$name,$sign,$value,$unit,$target,$status='Referencia',$set='',$field='',$help='')use(&$out,$editing){
+            $out[]=[$group,$name,$sign,$value,$unit,$target,$value===null?'Pendiente':$status,...($editing?[$set,$field,$help]:[])];
         };
         $state=static fn($r)=>empty($r['version'])?'Propuesta':'Guardada';
         $l=self::lights($d,$y,$op);
@@ -34,54 +34,54 @@ final class Goals18
         $p=Programs16::report($d,$y,$op);
         foreach(Programs16::LIST as $id=>[$g,$title,$unit]){
             $v=$p['rows'][$id][$month]['goal']??null;
-            $add('1.6 Programas',$title.' · mes '.$month,'≥',$v??($id==='social'?($p['social'][$month]??null):($p['monthly'][$month][$id]??$p['defaults'][$id]??null)),$unit==='n'?'unid.':$unit,'todos16',$v===null?'Referencia':'Guardada');
+            $add('1.6 Programas',$title.' · mes '.$month,'≥',$v??($id==='social'?($p['social'][$month]??null):($p['monthly'][$month][$id]??$p['defaults'][$id]??null)),$unit==='n'?'unid.':$unit,'todos16',$v===null?'Referencia':'Guardada','program.'.$id,'goal',Programs16::LIST[$id][4]);
         }
         $social=$d['social454'][$y][$op]??[];
         foreach($social['values']??SocialGoals454::values($y,$op) as $name=>$row)
-            foreach(SocialGoals454::FIELDS as $k=>$label)$add('1.6.2 Redes',$name.' · '.$label,'≥',$row[$k]?:null,in_array($k,['quality','conversion'])?'%':'al año','kpi454',$state($social));
+            foreach(SocialGoals454::FIELDS as $k=>$label)$add('1.6.2 Redes',$name.' · '.$label,'≥',$row[$k]??null,in_array($k,['quality','conversion'])?'%':'al año','kpi454',$state($social),'social454',$name.'.'.$k);
         foreach($social['business']??SocialGoals454::business($y) as $k=>$v)
-            $add('1.6.2 Redes','LinkedIn · '.SocialGoals454::BUSINESS[$k],'≥',$v,'T1','kpi454',isset($social['business'])?$state($social):'Propuesta');
+            $add('1.6.2 Redes','LinkedIn · '.SocialGoals454::BUSINESS[$k],'≥',$v,$k==='posts'?'al mes':'T1','kpi454',isset($social['business'])?$state($social):'Propuesta','social454','LinkedIn.'.$k);
         $g=$d['goals313'][$y][$op]??[];
         $values=($g['values']??[])+InventoryAvailability::period($op,$y,$month);
         foreach(InventoryAvailability::RULES+InventoryAvailability::OWNER_RULES+InventoryAvailability::QUALITY_RULES+PromotionWatch::PREVENTION as $key=>$rule)
-            $add('1.6.3 Disponibilidad y prevención',$rule[0],'≥',$values[$key],'%','kpi313',$state($g));
+            $add('1.6.3 Disponibilidad y prevención',$rule[0],'≥',$values[$key],'%','kpi313',isset($g['values'][$key])?$state($g):'Propuesta','goals313',$key,isset(PromotionWatch::PREVENTION[$key])?$rule[3].' '.$rule[2]:$rule[2].' '.$rule[1]);
         if($y===2027){
             $mix=$d['mix31'][$y][$op]??[];
             $mixValues=$mix['values']??InventoryMix::proposal($op,$month);
             foreach(InventoryMix::GROUPS as $k=>$labels)foreach($labels as $i=>$label)
-                $add('1.6.3 Composición',($k==='stratum'?'Estrato de vivienda · ':'').$label,'Objetivo',$mixValues[$k][$i],'%','objetivos163',$state($mix));
+                $add('1.6.3 Composición',($k==='stratum'?'Estrato de vivienda · ':'').$label,'Objetivo',$mixValues[$k][$i],'%','objetivos163',$state($mix),'mix31',$k.'.'.$i);
             $val=$d['value314'][$y][$op]??[];
             foreach($val['values']??InventoryValue::proposal($op) as $key=>$numbers)foreach($numbers as $i=>$n)
-                $add('1.6.3 Valor',implode(' · ',InventoryValue::SEGMENTS[$key]).' · '.InventoryValue::METRICS[$i],$i===3?'≤':'Objetivo',$n,$i===3?'%':'COP','objetivos163',$state($val));
+                $add('1.6.3 Valor',implode(' · ',InventoryValue::SEGMENTS[$key]).' · '.InventoryValue::METRICS[$i],$i===3?'≤':'Objetivo',$n,$i===3?'%':'COP','objetivos163',$state($val),'value314',$key.'.'.$i);
             $rot=$d['rotation317'][$y][$op]??[];
             foreach(['speed'=>'Reducir plazo medio de salida','reduce'=>'Reducir proporción envejecida'] as $k=>$name)
-                $add('1.6.3 Rotación',$name,'≥',$rot['values'][$k]??($k==='speed'?10:20),'% relativo','objetivos163',$state($rot));
+                $add('1.6.3 Rotación',$name,'≥',$rot['values'][$k]??($k==='speed'?10:20),'% relativo','objetivos163',$state($rot),'rotation317',$k);
             $pri=$d['priorityGoals'][$y][$op]??[];
             foreach($pri['values']??InventoryPriorities::goals($op) as $key=>$n){
                 [$profile,$metric]=explode('_',$key);
                 $name=match($profile){'office'=>'Oficinas','warehouse'=>'Bodegas',default=>InventoryPriorities::ACTIONS[$profile][1]};
-                $add('1.6.3 Perfiles',$name,$metric==='days'?'≤':'≥',$n,['days'=>'días','count'=>'cotizables','rate'=>'COP/m²'][$metric],'kpi314',$state($pri));
+                $add('1.6.3 Perfiles',$name,$metric==='days'?'≤':'≥',$n,['days'=>'días','count'=>'cotizables','rate'=>'COP/m²'][$metric],'kpi314',$state($pri),'priorityGoals',$key);
             }
             foreach(AdvisorQualityGoals::RULES as $k=>[$label,,$sense,$unit,$default]){
                 $a=$d['advisorQuality'][2027][$op]??[];
-                $add('Consultores · Calidad',$label,$sense==='Máximo'?'≤':'≥',$a['values'][$k]??$default,$unit,'consultores',$state($a));
+                $add('Consultores · Calidad',$label,$sense==='Máximo'?'≤':'≥',$a['values'][$k]??$default,$unit,'consultores',$state($a),'advisorQuality',$k,AdvisorQualityGoals::RULES[$k][1]);
             }
         }
         $territory=PromotionBoard::territoryRates($d,$y,$op);
         foreach(['small'=>'Hasta 30 referencias','medium'=>'31 a 100 referencias','large'=>'Más de 100 referencias','close'=>'Cierres propios por 100 cotizables en 12 meses'] as $k=>$label)
-            $add('1.4.3 Penetración',$label,'≥',$territory['values'][$k],$k==='close'?'%':'% sobre líder','objetivos163',$state($territory));
+            $add('1.4.3 Penetración',$label,'≥',$territory['values'][$k],$k==='close'?'%':'% sobre líder','objetivos163',$state($territory),'territory42',$k);
         $pilot=$d['pilot24'][$y][$op]??[];
         $v=($pilot['values']??[])+MarketPilot::goals($op);
         foreach(MarketPilot::FIELDS as $k=>[$label])if(array_key_exists($k,$v))
-            $add('1.6.4 Campañas',$label,match($k){'cost'=>'≤','days'=>'Duración',default=>'≥'},$v[$k],'','pilot24',$state($pilot));
+            $add('1.6.4 Campañas',$label,match($k){'cost'=>'≤','days'=>'Duración',default=>'≥'},$v[$k],'','pilot24',$state($pilot),'pilot24',$k);
         if($op==='arriendo')foreach(MarketPilot::LEASE_TARGETS as $k=>[$label])foreach([1=>'Mínimo',2=>'Objetivo',3=>'Superior'] as $j=>$level)
-            $add('1.6.4 Campañas',$label.' · '.$level,str_starts_with($k,'days')?'≤':'≥',$v[$k.'_'.$j],'','pilot24',$state($pilot));
+            $add('1.6.4 Campañas',$label.' · '.$level,str_starts_with($k,'days')?'≤':'≥',$v[$k.'_'.$j],'','pilot24',$state($pilot),'pilot24',$k.'_'.$j);
         foreach(MarketUnmet::CONTROLS as $i=>[$name,$goal])$add('1.6.5 Cierres',$name,$i===2?'≤':'≥',(float)filter_var($goal,FILTER_SANITIZE_NUMBER_INT),'%','control23','Regla');
         foreach(PortalReview::MEDIA as $i=>$name){
             $disc=DiscardGoals::get($d['discardGoal'][$y][$op][$i]??[],$op,$y,$i);
             foreach(DiscardGoals::RULES as $key=>[$label,$sense,$unit])
-                $add('1.7 Descartes',$name.' · '.$label,$sense==='Máximo'?'≤':'≥',$disc['values'][$key],$unit,'kpi-descartes',$state($disc));
-            foreach(['green'=>'verde','amber'=>'amarillo'] as $key=>$color)$add('1.7 Descartes',$name.' · Constancia '.$color,'≥',$disc['values'][$key],'%','kpi-descartes',$state($disc));
+                $add('1.7 Descartes',$name.' · '.$label,$sense==='Máximo'?'≤':'≥',$disc['values'][$key],$unit,'kpi-descartes',$state($disc),'discard.'.$i,$key,DiscardGoals::RULES[$key][3]??'Meses que cumplen el límite de descarte ÷ meses evaluables × 100.');
+            foreach(['green'=>'verde','amber'=>'amarillo'] as $key=>$color)$add('1.7 Descartes',$name.' · Constancia '.$color,'≥',$disc['values'][$key],'%','kpi-descartes',$state($disc),'discard.'.$i,$key,DiscardGoals::RULES[$key][3]??'Meses que cumplen el límite de descarte ÷ meses evaluables × 100.');
         }
         $cfg=CompetitionNeeds::settings($d,$op);
         $add('4.7 Prioridades','Perfiles por semana','Cupo',$cfg['capacity'],'perfiles','weekly',$state($cfg));

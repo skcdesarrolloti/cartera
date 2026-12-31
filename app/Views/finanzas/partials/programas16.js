@@ -83,10 +83,9 @@ function editor(id,m,r,x,description,owner,action,u){
   return el
  }
  const goal=field('goal','Meta del mes '+(u==='n'?'(cantidad)':u),'number',r.goal)
- if(id==='social'&&year>=2027){
+ if(year>=2027){
   goal.readOnly=true
-  add(form,'p','La referencia se edita en las metas de redes del 1.6.2. Si existe una excepción mensual anterior, puede quitarla para recuperar la referencia.')
-  if(r.goal!=null)button(form,'Volver al plan por red',()=>{goal.value='';lock(true)})
+  add(form,'p','La meta se configura en 1.8.2. Registre aquí la ejecución y la gestión del mes.')
  }
  if(x.goal)goal.placeholder='Ref. '+x.goal
  if(u==='%'){goal.max='100';goal.min='0.01';goal.step='0.01'}else goal.min='1'

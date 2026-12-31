@@ -4,7 +4,7 @@ use App\Services\InventoryAvailability as AvailabilityFor314;
 $priorityLink=static fn($score,$op,$id)=>$link313($score?'review':'demand',$op,$id);
 $priorityRecord=$pilotBoard['priorityGoals'][2027][$line]??[];
 $priorityGoals=$priorityRecord['values']??Profiles314::goals($line);
-$priorityCanEdit=isset($pilotBoard)&&!empty($manager)&&!empty($actor)&&!empty($mayUpdate)&&empty($personalLine);
+$priorityCanEdit=false;
 ?>
 <details id="<?= $score313?'kpi314':'acciones314' ?>" style="scroll-margin-top:var(--bar-height,180px)">
 <summary>3.1.4 · Seis prioridades de valor y rotación · <?= $sales?'Ventas':'Arriendos' ?> · 2027</summary>
@@ -23,7 +23,7 @@ $priorityCanEdit=isset($pilotBoard)&&!empty($manager)&&!empty($actor)&&!empty($m
 <?php elseif(!$sales&&$keyP==='local'): ?>Separar canon y administración y comparar locales del mismo sector.
 <?php endif;endif ?></td><td class="wrap"><?= $measureP ?></td></tr>
 <?php endforeach ?></tbody></table></div>
-<a href="<?= $h($priorityLink(true,$line,'kpi314')) ?>">Ver KPI y editar metas de las seis prioridades</a>
+<a href="<?= $h($priorityLink(true,$line,'kpi314')) ?>">Ver resultados de las seis prioridades</a>
 <?php elseif(!isset($pilotBoard)): ?><p class="warn">No se pudo consultar el registro de indicadores. Vuelva a cargar la página.</p>
 <?php else:
 $cutsP=array_filter($pilotBoard['priorityCuts']??[],static fn($cutP,$keyP)=>str_starts_with($keyP,$m?sprintf('2027-%02d',$m):'2027-')&&isset($cutP['results'][$line]),ARRAY_FILTER_USE_BOTH);
@@ -49,7 +49,7 @@ $fmtP=static fn($v,$metric)=>$v===null?'—':($metric==='rate'?'$ ':'').number_f
 if($profileP==='restore'):
 $backP=AvailabilityFor314::results($pilotBoard['ledger313'][substr($cutP['date']??'',0,7)][$line]??[])['restore'];
 ?>
-<tr><td><?= $titleP ?></td><td>Recuperación mensual</td><td><?= $sales?268:8 ?> vencidos</td><td>≥ <?= $h((string)$goals313['restore']) ?> %</td><td><?= $backP[1]?$backP[0].' / '.$backP[1]:'Sin base' ?></td><td><a href="#kpi313">Editar en 3.1.3</a></td></tr>
+<tr><td><?= $titleP ?></td><td>Recuperación mensual</td><td><?= $sales?268:8 ?> vencidos</td><td>≥ <?= $h((string)$goals313['restore']) ?> %</td><td><?= $backP[1]?$backP[0].' / '.$backP[1]:'Sin base' ?></td><td>Meta en 1.8.1</td></tr>
 <?php continue;endif;
 foreach($profileP==='office'?['office'=>'Oficinas','warehouse'=>'Bodegas']:[$profileP=>$titleP] as $codeP=>$labelP):
 $baseP=Profiles314::BASE[$line][$codeP];

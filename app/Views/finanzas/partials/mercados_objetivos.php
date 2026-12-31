@@ -106,9 +106,9 @@ if(isset($db,$area)&&$year>=2027){
 <a href="?view=markets&amp;focus=promotion&amp;year=<?= $year ?>&amp;month=<?= $m ?>&amp;line=<?= $line ?>">Abrir revisión diaria</a></details>
 </div>
 <div data-panel16 id="canales16" hidden>
-<?php if($year<2027): ?><p>Histórico sin metas retroactivas. <a href="?view=markets&amp;focus=review&amp;panel16=1&amp;year=2027&amp;line=<?= $line ?>&amp;month=1#kpi454">Revisar metas de 2027</a></p><?php endif ?>
+<?php if($year<2027): ?><p>Histórico sin metas retroactivas. <a href="?view=markets&amp;focus=review&amp;panel16=1&amp;year=2027&amp;line=<?= $line ?>&amp;month=1&amp;config18=1&amp;block18=program#config18">Revisar metas de 2027</a></p><?php endif ?>
 <p>Mercadeo · Compare contactos con captaciones y negocios atribuibles. Si hay alcance sin respuesta, revise el mensaje y pruebe una invitación concreta. El Club PPH tiene un plan específico de 2027.</p>
-<?php if($year>=2027)require __DIR__.'/metas_sociales454.php'; ?>
+<p id="kpi454">Los objetivos anuales por red y el piloto de LinkedIn se configuran en 1.8.2.</p>
 <?php if($year===2027): ?>
 <details id="kpi-club" style="scroll-margin-top:var(--bar-height,180px)">
 <summary>Club PPH · Actualización de 221 fichas · Cuatro indicadores del área</summary>
@@ -117,7 +117,7 @@ if(isset($db,$area)&&$year>=2027){
 <?php endif ?>
 </div>
 <div data-panel16 id="inventario16" hidden>
-<?php if(!empty($mayUpdate)&&empty($personalLine)):require __DIR__.'/objetivos163.php';endif ?>
+<p id="objetivos163">Metas de inventario en 1.8.1 y márgenes de penetración en 1.8.4.</p>
 <p>Mercadeo y Comercial · Identifiquen las fichas vencidas o sin gestión. Confirmen disponibilidad con el propietario antes de ofrecerlas de nuevo.</p>
 <?php if($year>=2027){require __DIR__.'/mercados_vigencia313.php';if($year313===2027)require __DIR__.'/mercados_prioridades314.php';} ?>
 </div>

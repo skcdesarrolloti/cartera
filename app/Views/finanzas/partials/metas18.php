@@ -1,6 +1,7 @@
 <?php
 use App\Services\Goals18;
 use App\Services\Registry18;
+use App\Services\GoalEditor18;
 use App\Services\PromotionWatch;
 use App\Services\CompetitionNeeds;
 $month18=$m?:max(1,$cut);
@@ -20,6 +21,11 @@ $block18=(string)$r->query('block18','');
 #config18 .scroll{max-height:55vh}
 #config18 th{position:sticky;top:0;background:#e7f2f7;z-index:1}
 #config18 button{cursor:pointer}
+#config18 #edit18{padding:16px;background:#f1f8f7;border:1px solid #b1d8d4;border-radius:10px;margin:12px 0;scroll-margin-top:calc(var(--bar-height,180px) + 8px)}
+#config18 #edit18 h3{margin:0 0 8px}
+#config18 #edit18 .cards18 label{background:white}
+#config18 #edit18 .cards18 label:first-child{border-left:4px solid #007971}
+#config18 .tools18{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 #config18 [hidden]{display:none!important}
 </style>
 <h2>1.8 Configuración de metas · <?= (int)$year ?></h2>
@@ -29,6 +35,8 @@ $block18=(string)$r->query('block18','');
 <?php if(!isset($pilotBoard)): ?><p role="alert">No fue posible leer las metas guardadas. Actualice antes de editar.</p>
 <?php else:
 $rows18=Goals18::catalog($pilotBoard,$year,$line,$month18);
+$editRows18=Goals18::catalog($pilotBoard,$year,$line,$month18,true);
+$sets18=GoalEditor18::groups($pilotBoard,$year,$line,$month18,$editRows18);
 $weekly18=CompetitionNeeds::settings($pilotBoard,$line);
 $light18=Goals18::lights($pilotBoard,$year,$line);
 $can18=!empty($manager)&&!empty($actor);
@@ -42,10 +50,10 @@ $sections18=['lights'=>'Semáforos del 1.6','alerts'=>'Alertas y plazos','weekly
 <?php elseif($r->query('status18')==='failed'): ?><p role="alert">No se guardaron los cambios. Revise los límites, la suma de los pesos y la versión vigente.</p><?php endif ?>
 <section data-box18="list">
 <div class="light18">
-<b><?= $sales?'Ventas':'Arriendos' ?> · <?= sprintf('%02d/%04d',$month18,$year) ?></b> · Se respeta la meta guardada. Los valores de referencia se consultan en su fuente.
+<b><?= $sales?'Ventas':'Arriendos' ?> · <?= sprintf('%02d/%04d',$month18,$year) ?></b> · Se respeta la meta guardada. Abra una fila para ver cómo se calcula y ajustar su meta aquí. Las reglas fijas son de consulta.
 <p data-note18="commercial">Revise el inventario antes de captar. <?php if($year===2027): ?><?= $sales?'Disponibilidad trimestral de referencia del 65, 70, 75 y 80 %. Locales en venta, 6 % del inventario.':'Disponibilidad del 97 %. Apartamentos por trimestre, 40, 43, 45 y 47 %. La participación de oficinas se ajusta para conservar el 100 %.' ?><?php endif ?></p>
 <p data-note18="program">Compare los once programas con la meta mensual. Los objetivos anuales de redes se distribuyen en 1.6. Los controles conjuntos se cuentan una sola vez. Para campañas de arriendo use el mínimo como hito inicial y el objetivo como referencia de cierre.</p>
-<p data-note18="limits">La gestión de visita se exige desde la primera cotización. El umbral de alerta compartido es <?= (int)($pilotBoard['rules']['quoteLimit']??1) ?>. El hito de Proppit del 85 % mide avance inicial y no da cumplimiento al límite anual. Verifique que aumenten las visitas realizadas.</p>
+<p data-note18="limits">La visita se gestiona desde la primera cotización. El umbral de alerta compartido es <?= (int)($pilotBoard['rules']['quoteLimit']??1) ?>. El hito de Proppit del 85 % mide avance inicial y no da cumplimiento al límite anual. Verifique que aumenten las visitas realizadas.</p>
 <p data-note18="weights">La selección mensual de barrios del 1.4.3 es independiente de los perfiles semanales del 4.7. Cuando falte evidencia, compruebe el peso disponible antes de decidir.</p>
 <button class="btn" type="button" data-note18="limits" data-show18="lights">Editar semáforo de programas</button>
 <button class="btn" type="button" data-note18="limits" data-show18="alerts">Editar alertas y plazos</button>
@@ -62,25 +70,27 @@ $sections18=['lights'=>'Semáforos del 1.6','alerts'=>'Alertas y plazos','weekly
 <button type="button" id="clear18" class="btn">Limpiar</button>
 </div>
 <p id="count18" role="status"></p>
+<section id="edit18" hidden aria-labelledby="titleEdit18">
+<h3 id="titleEdit18" tabindex="-1"></h3>
+<p id="guide18"></p><p id="scope18"></p>
+<form method="post" action="<?= $h($path18($line)) ?>" id="form18">
+<input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="block18" value="edit">
+<input type="hidden" name="fields18[version]" id="versionEdit18"><input type="hidden" name="fields18[set]" id="set18">
+<div id="items18" class="cards18"></div>
+<div class="tools18"><button class="btn" id="saveEdit18" type="submit">Guardar cambios</button>
+<button class="btn" id="back18" type="button">Volver al listado</button></div>
+</form></section>
 <div class="scroll"><table style="width:100%"><thead><tr><th>Origen</th><th>Indicador</th><th>Criterio y valor</th><th>Estado</th><th>Configuración</th></tr></thead><tbody id="body18">
-<?php foreach($rows18 as [$group18,$title18,$sign18,$val18,$unit18,$to18,$state18]):
+<?php foreach($rows18 as $index18=>[$group18,$title18,$sign18,$val18,$unit18,$to18,$state18]):
 $display18=$val18===null?'Por definir':rtrim(rtrim(number_format((float)$val18,2,',','.'),'0'),',').' '.$unit18;
 ?>
 <tr data-category="<?= Registry18::section([$group18,$title18,$sign18,$val18,$unit18,$to18]) ?>" data-number="<?= $h((string)$val18) ?>" data-unit="<?= $h($unit18) ?>" data-sign="<?= $h($sign18) ?>"><td><?= $h($group18) ?></td><td><?= $h($title18) ?></td><td><b><?= $h($sign18.' '.$display18) ?></b></td><td><?= $h($state18) ?></td>
-<td><?php if(in_array($to18,['annual','method','program','limits'],true)): ?><?php if($to18==='annual'||$to18==='method'): ?><a href="<?= $h($to18==='method'?$path18($line,'plan14',['panel16'=>0]):$path18($line,str_starts_with($group18,'1.3')?'presupuesto-portales':'objetivos-mercadeo',['focus'=>'growth','panel16'=>0])) ?>">Ver origen</a><?php else: ?><?= $state18==='Propuesta'?'Plan de referencia':'Consulta' ?><?php endif ?>
-<?php elseif(isset($sections18[$to18])): ?><button type="button" class="btn" data-show18="<?= $to18 ?>">Abrir</button>
-<?php else:
-$href18=match($to18){
- 'kpi-descartes'=>$path18($line,$to18,['panel16'=>0]),
- 'consultores'=>$path18($line,'kpi-calidad',['view'=>'month','qualityInfo'=>1,'kpiInfo'=>1,'advisor'=>0]),
- default=>$path18($line,$to18)};
-?><a href="<?= $h($href18) ?>"><?= $state18==='Regla'?'Consultar':'Ver metas' ?></a><?php endif ?></td></tr>
+<td><button class="btn" type="button" data-open18="<?= $index18 ?>" aria-controls="edit18" aria-expanded="false"><?= $can18&&($editRows18[$index18][7]!==''||isset($sections18[$to18])&&$state18!=='Regla')?'Configurar':'Cómo se calcula' ?></button></td></tr>
 <?php endforeach ?></tbody></table></div>
 <p>Los once programas muestran la meta del mes elegido. Las metas anuales y los pilotos indican su propio período. Seleccione otra operación para buscar sus valores. Una propuesta aún requiere confirmación. El cero puede ser un máximo obligatorio.</p>
 <details><summary>¿Cómo se interpreta la composición del inventario?</summary>
 <p>En Ventas, la propuesta inicial de locales es 6 de cada 100 fichas. Si representan 4 %, faltan dos puntos porcentuales frente a esa mezcla. Una diferencia de hasta 2 puntos queda en verde, hasta 5 en amarillo y más de 5 en rojo. Cada grupo de composición debe sumar 100 %.</p></details>
-<details><summary>Presupuesto, cumplimiento y valoración del cargo</summary>
-<p>El presupuesto mensual se consulta en <a href="<?= $h($path18($line,'control14',['panel16'=>0])) ?>">1.4.1 Presupuesto y ejecución</a>. La <a href="<?= $h($path18($line,'gestion-metas',['panel16'=>0,'panel15'=>1])) ?>">valoración del 1.5</a> utiliza los umbrales del perfil de Compensación. Esas fuentes conservan su propia aprobación. Las simulaciones de costos y los escenarios temporales no son metas aprobadas.</p></details>
+<p>Presupuesto y Compensación conservan su aprobación independiente. Los escenarios de simulación no cuentan como metas.</p>
 </section>
 <section data-box18="history" hidden>
 <?php $stampReview18=Registry18::stamp($rows18);
@@ -145,8 +155,13 @@ if($keyLog18==='programs16'){[$idLog18,$moLog18]=explode(' ',$pathLog18);$pathLo
 <script>
 (()=>{
 const root=document.getElementById('config18'),id=k=>root.querySelector('#'+k)
+const values18=<?= json_encode($editRows18,JSON_HEX_TAG|JSON_THROW_ON_ERROR) ?>,
+ guides18=<?= json_encode(array_map([GoalEditor18::class,'guide'],$editRows18),JSON_HEX_TAG|JSON_THROW_ON_ERROR) ?>,
+ sets18=<?= json_encode($sets18,JSON_HEX_TAG|JSON_THROW_ON_ERROR) ?>,
+ canEdit18=<?= json_encode($can18) ?>, context18=<?= json_encode(($sales?'Ventas':'Arriendos').' · '.$year) ?>;
+<?php require __DIR__.'/editor18.js' ?>
 let category='commercial'
-function show(k){
+function show(k){\n closeEditor18(false)
  category=({weekly:'weights',alerts:'limits',lights:'limits',approve:'history'})[k]||k
  const box=['weekly','alerts','lights'].includes(k)?k:category==='history'?'history':'list'
  root.querySelectorAll('[data-box18]').forEach(x=>x.hidden=x.dataset.box18!==box)
@@ -169,10 +184,10 @@ function filter(){
  }
  id('count18').textContent=(term||group.value||sign.value?'Todas las secciones · ':'Esta sección · ')+n+(n===1?' indicador visible · ':' indicadores visibles · ')+id('body18').rows.length+' en esta operación'
 }
-q.oninput=group.onchange=sign.onchange=filter
-id('clear18').onclick=()=>{q.value=group.value=sign.value='';filter()}
+q.oninput=group.onchange=sign.onchange=()=>{closeEditor18(false);filter()}
+id('clear18').onclick=()=>{closeEditor18(false);q.value=group.value=sign.value='';filter()}
 show(<?= json_encode(array_key_exists($block18,$tabs18+$sections18+['approve'=>''])?$block18:'commercial') ?>)
-function refresh(){
+restore18()\nfunction refresh(){
  const a=id('amber18').value
  id('hint18').textContent='Rojo por debajo de '+a+' % · Amarillo desde '+a+' % y por debajo del 100 % · Verde desde el 100 % · Gris sin base evaluable.'
  const weights=[...root.querySelectorAll('[data-weight18]')],sum=weights.reduce((s,x)=>s+Math.round(100*x.value),0)

@@ -203,6 +203,7 @@ final class AdvisorReviewController
                         if(!is_string($v))throw new \InvalidArgumentException('Formato inválido.');
                         $input[$k]=$v;
                     }
+                    if($year>=2027)$input['goal']=(string)($board->read()['programs16'][$year][$line][$input['id']][(int)$input['month']]['goal']??'');
                     $board->save16($year,$line,$input,$actor,$today);
                 }
                 echo json_encode(\App\Services\Programs16::report($board->read(),$year,$line)+['token'=>$edit?$token:null,'today'=>$today],JSON_THROW_ON_ERROR);
@@ -677,11 +678,12 @@ final class AdvisorReviewController
         if($show18&&$r->method()==='POST'&&$r->post('block18')!==null){
             if(!$manager||!$actor||!hash_equals($csrf,(string)$r->post('csrf',''))){http_response_code(403);return;}
             $block=(string)$r->post('block18');
-            if(!in_array($block,['alerts','weekly','lights','approve'],true)){http_response_code(422);return;}
+            if(!in_array($block,['alerts','weekly','lights','approve','edit'],true)){http_response_code(422);return;}
             try{
                 $repo18=new \App\Repositories\PromotionBoard($db,$area);
                 $input18=(array)$r->post('fields18',[]);
-                if($block==='approve')$repo18->approve18($year,$line,$m,$actor,(string)$r->post('stamp18',''));
+                if($block==='edit')\App\Services\GoalEditor18::save($repo18,$year,$line,$m,$actor,$input18);
+                elseif($block==='approve')$repo18->approve18($year,$line,$m,$actor,(string)$r->post('stamp18',''));
                 elseif($block==='weekly')$repo18->priorities47($line,$input18,$actor);
                 elseif($block==='alerts')$repo18->configure($input18,$actor,(string)$r->post('stamp18',''));
                 else $repo18->lights18($year,$line,$input18,$actor);

@@ -42,7 +42,7 @@ $score24=!empty($reviewOnly);
 <?php endif ?>
 <p>Propuestas para validar con el histórico de enero a noviembre de 2026. Sin pauta activada. Medir visitas y negocios a 30, 60 y 90 días desde cada oportunidad.</p>
 <?php else: ?><p>Barrios de este año pendientes de selección.</p><?php endif ?>
-<a href="<?= $h($pilotLink('review',$line,'pilot24')) ?>">Ver y editar metas del piloto →</a>
+<a href="<?= $h($pilotLink('review',$line,'pilot24')) ?>">Consultar indicadores del piloto</a>
 <?php else: ?>
 <nav aria-label="KPI por línea"><?php foreach(['arriendo'=>'Arriendos','venta'=>'Ventas'] as $op24=>$name24): ?>
 <a class="btn <?= $line===$op24?'active':'' ?>" href="<?= $h($pilotLink('review',$op24,'pilot24')) ?>"><?= $name24 ?></a>
@@ -63,19 +63,7 @@ $score24=!empty($reviewOnly);
 <?php if(!$sales): ?>
 <p><b>Control de valor</b> · Aumento de la mediana del canon contratado por m² frente al mismo período del año anterior, por tipo, estrato y amoblamiento. Meta <?= isset($pilotGoals['uplift'])?$goal24('uplift').' %':'por definir' ?>. Pendiente de vincular los contratos y las áreas del cierre.</p>
 <?php endif ?>
-<?php $edit24=!empty($manager)&&!empty($actor); if($edit24): ?>
-<form method="post" action="<?= $h($pilotLink('review',$line,'pilot24')) ?>">
-<input type="hidden" name="csrf" value="<?= $h($csrf) ?>"><input type="hidden" name="pilotVersion" value="<?= $pilotVersion ?>">
-<h3>Editar metas de <?= $pilotName ?> · <?= $pilotYear ?></h3>
-<p>Aplica a todas las campañas piloto de esta línea en el año. Los campos opcionales vacíos quedan por definir.</p>
-<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:12px">
-<?php foreach(array_intersect_key($pilotGoals,MarketPilot::FIELDS) as $field24=>$value24):
-[$label24,$default24,$max24]=MarketPilot::FIELDS[$field24];
-$step24=in_array($field24,['efficacy','conversion','uplift'],true)?'0.01':'1'; ?>
-<label><?= $h($label24) ?><?= $default24===null?' · opcional':'' ?><input style="display:block;width:100%" type="number" name="pilot24[<?= $field24 ?>]" value="<?= $h((string)$value24) ?>" min="<?= $step24 ?>" max="<?= $max24 ?>" step="<?= $step24 ?>" <?= $default24===null?'':'required' ?>></label>
-<?php endforeach ?>
-</div>
-<?php endif ?>
+<?php $edit24=false; ?>
 <?php if(!$sales): ?>
 <h3>Potencial demostrado · apartamentos para vivienda · <?= $pilotYear ?></h3>
 <p>Propuesta inicial basada en enero a noviembre de 2026. La participación suma los estratos 5 y 6 sobre todas las entregas residenciales de apartamentos. El 2.4 presenta cada estrato separado. En días, menor es mejor. Medición automática pendiente de la API.</p>

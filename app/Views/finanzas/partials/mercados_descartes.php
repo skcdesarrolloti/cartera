@@ -3,7 +3,7 @@ $ppRows=json_decode(file_get_contents(dirname(__DIR__,3).'/Data/proppit-2026-12-
 ?>
 <details id="discard-review">
 <summary>Descartes por consultor · seguimiento mensual y metas</summary>
-<p>Seleccione el portal y el mes. La meta anual se aplica a cada mes de la operación elegida. El histórico de Comercial y la consulta actual a Reportes se presentan por separado.</p>
+<p>Configure los límites en 1.8.3. Seleccione el portal y el mes. La meta anual se aplica a cada mes de la operación elegida. El histórico de Comercial y la consulta actual a Reportes se presentan por separado.</p>
 <div class="pr-inputs">
 <label>Portal<select><option value="2">Proppit</option><option value="0">Finca Raíz</option><option value="1">Ciencuadras</option></select></label>
 <label>Mes de revisión<input type="month" min="2024-01" max="<?= $nowPortal ?>" value="<?= $nowPortal ?>"></label>
@@ -12,7 +12,7 @@ $ppRows=json_decode(file_get_contents(dirname(__DIR__,3).'/Data/proppit-2026-12-
 <div class="pr-inputs" style="margin-top:10px">
 <label>Año de meta<input type="number" min="2024" max="2100" value="<?= max(2027,(int)$nowPortal) ?>"></label>
 <label>Descarte máximo (%)<input type="number" min="0" max="100" step="0.01" disabled></label>
-<button type="button" class="btn" disabled>Guardar meta</button>
+<button type="button" class="btn" hidden disabled>Guardar meta</button>
 <small role="status"></small>
 </div>
 <p>Descarte = solicitudes clasificadas sin tarea ÷ recibidas. Con menos de 10 solicitudes se muestra base pequeña. Meta de documentación del motivo <span data-evidence>por consultar</span>. Exigir causa y evidencia antes de cerrar. Evite crear tareas innecesarias para mejorar la tasa.</p>
@@ -67,7 +67,7 @@ async function goals(post=false){
   const res=await (window.marketFetch || fetch)(url('goal'),post?{method:'POST',body:new URLSearchParams({csrf:prev.token,line,rate:rate.value,version:prev.version})}:{cache:'no-store'});
   if(!res.ok)throw Error();
   const data=await res.json();if(id!==seq)return;
-  goal=data;box.querySelector('[data-evidence]').textContent=data.values.evidence+' %';rate.value=data.rate;rate.disabled=save.disabled=!data.token;msg.textContent=data.version?'Meta guardada':'Propuesta inicial sin guardar';
+  goal=data;box.querySelector('[data-evidence]').textContent=data.values.evidence+' %';rate.value=data.rate;rate.disabled=save.disabled=true;msg.textContent=data.version?'Meta guardada':'Propuesta inicial sin guardar';
  }catch{if(id!==seq)return;rate.value='';msg.textContent='Meta pendiente. Actualice antes de reintentar.'}
  render();
 }

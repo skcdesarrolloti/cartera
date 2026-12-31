@@ -66,9 +66,9 @@ $dcMonth=$m?sprintf('%04d-%02d',$year,$m):min($dcNow,sprintf('%04d-12',$year));
  }
  function show(data){
   current=data;dirty=false;
-  for(const el of inputs){el.value=data.values[el.dataset.goal];el.disabled=!data.token}
-  save.hidden=!data.token;save.disabled=true;
-  status.textContent=(data.complete?'Metas guardadas · versión '+data.version:data.version?'Límite guardado. Los demás controles son propuestas.':'Propuesta inicial sin guardar')+' · '+op.selectedOptions[0].text+' · '+portal.selectedOptions[0].text+' · '+year.value;
+  for(const el of inputs){el.value=data.values[el.dataset.goal];el.disabled=true}
+  save.hidden=true;save.disabled=true;
+  status.textContent=(data.complete?'Metas guardadas · versión '+data.version:data.version?'Límite guardado. Los demás controles son propuestas.':'Propuesta inicial · configuración en 1.8.3')+' · '+op.selectedOptions[0].text+' · '+portal.selectedOptions[0].text+' · '+year.value;
   if(metrics)paint();renderMatrix();
  }
  async function load(){

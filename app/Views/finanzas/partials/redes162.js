@@ -36,7 +36,7 @@ async function show162(){
   const [aim,rent,sale,freq]=guide162[name]
   add(zone162,'p',aim+'. '+(line==='venta'?sale:rent)+' · '+(i===4?'Piloto empresarial del primer trimestre':freq)+'.')
  }
- if(by('kpi454'))button(zone162,'Revisar metas por red · '+year,()=>{by('kpi454').open=true;by('kpi454').scrollIntoView({block:'center'})})
+
  const status=add(zone162,'p','Consultando el mes y el acumulado…')
  const wrap=add(zone162,'div','','scroll')
  wrap.style.overflowX='auto'

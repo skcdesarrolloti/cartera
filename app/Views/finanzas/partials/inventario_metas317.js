@@ -136,7 +136,7 @@ function draw317(){
  }
  if(overview){
   const a=add('a','Consultar KPI de disponibilidad, comunicación y calidad comercial')
-  a.href='?view=markets&focus=review&year=2027&month=0&line='+op+'&scope='+op+'#kpi313'
+  a.href='?view=markets&focus=review&year=2027&month=0&line='+op+'&scope='+op+'&panel16=1&config18=1#config18'
  }
 }
 

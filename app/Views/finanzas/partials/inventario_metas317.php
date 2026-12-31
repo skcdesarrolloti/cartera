@@ -27,7 +27,7 @@ $pages317=[
 <div id="stock-report317"></div>
 <div data-page317="5" hidden class="stock-box"><h4>Plazos de salida por tipo</h4><div id="stock-deadlines"></div></div>
 <div data-page317="7" hidden class="stock-box">
-<p>Metas de inventario · Consulta por operación. <a href="?view=markets&amp;focus=review&amp;panel16=1&amp;line=<?= $line ?>&amp;year=<?= max(2027,$year) ?>#objetivos163">Editar en 1.6.3 Inventario</a></p>
+<p>Metas de inventario · Consulta por operación. <a href="?view=markets&amp;focus=review&amp;panel16=1&amp;line=<?= $line ?>&amp;year=<?= max(2027,$year) ?>&amp;config18=1#config18">Configurar en 1.8.1</a></p>
 <?php if(($rNotice317=$rotationNotice??'')!==''): ?><p role="status"><?= $rNotice317==='territory'?'Metas de penetración guardadas.':($rNotice317==='saved'?'Metas de rotación guardadas.':'No se pudo guardar. Verifique porcentajes y versión.') ?></p><?php endif ?>
 <?php if(!isset($rotationRecords)): ?><p class="warn">No se pudieron leer las metas de rotación.</p><?php endif ?>
 <?php require __DIR__.'/meta163_rotacion.php'; ?>
