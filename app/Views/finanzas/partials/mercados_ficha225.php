@@ -8,8 +8,22 @@
 <button type="reset" class="btn">Limpiar</button>
 </form>
 <p><small>Elige un código del listado o consulta cualquier ficha identificada en la operación y el período, incluso con menos de dos búsquedas.</small></p>
+<style>
+#dialog225{width:min(720px,94vw);max-height:85vh;padding:0;border:0;border-radius:12px;color:#183957;overscroll-behavior:contain}
+#dialog225::backdrop{background:#102f4966}
+#dialog225 .head225{position:sticky;top:0;background:white;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 16px;border-bottom:1px solid #d4e1ea}
+#dialog225 #result225{padding:14px}
+#card225 strong{display:block;margin-top:8px}
+#card225 strong:first-child{margin-top:0}
+</style>
+<dialog id="dialog225" aria-labelledby="title225">
+<div class="head225"><strong id="title225">Consulta del inmueble</strong>
+<button type="button" id="close225" autofocus>Cerrar ficha</button></div>
+</dialog>
+<div id="result225">
 <div id="card225" role="status" hidden style="padding:14px;background:#edf6f7;border-radius:8px"></div>
 <p id="go225" hidden><a href="#oferta-ficha">3.4 Ver diagnóstico, vitrina y comparables de esta ficha</a></p>
+</div>
 <button type="button" class="btn" id="copy225" hidden>Copiar resumen para el informe</button>
 <span role="status" id="msg225"></span>
 </section>
@@ -74,7 +88,36 @@
    add('small','Las búsquedas no equivalen a personas, visitas ni cierres. La motivación del cliente requiere confirmación.')
    go.hidden=supply;copy.hidden=!supply
  }
+ const dialog=root.querySelector('#dialog225'),result=root.querySelector('#result225')
+ const close=root.querySelector('#close225'),title=root.querySelector('#title225')
+ let origin=null
+ function dismiss(restore=true){
+   if(!dialog.open)return
+   dialog.close()
+   dialog.after(result)
+   if(restore){
+     clear()
+     input.value=''
+     origin?.focus({preventScroll:true})
+   }
+   origin=null
+ }
+ function consult(code,trigger){
+   show(code)
+   if(location.hash==='#oferta-ficha')return
+   origin=trigger
+   title.textContent=go.hidden?'Consulta del inmueble':'Inmueble #'+input.value
+   dialog.append(result)
+   dialog.showModal()
+   dialog.scrollTop=0
+ }
+ close.onclick=()=>dismiss()
+ dialog.oncancel=e=>{e.preventDefault();dismiss()}
+ go.querySelector('a').addEventListener('click',e=>{
+   if(!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey)dismiss(false)
+ })
  function switchView(){
+   dismiss(false)
    const supply=location.hash==='#oferta-ficha',box=document.getElementById('lookup225')
    const target=document.getElementById(supply?'offerLookup':'home225')
    if(!target||box.parentElement===target)return
@@ -85,12 +128,12 @@
  }
  document.addEventListener('DOMContentLoaded',switchView)
  window.addEventListener('hashchange',switchView)
- form.onsubmit=e=>{e.preventDefault();show(input.value.trim())}
+ form.onsubmit=e=>{e.preventDefault();consult(input.value.trim(),input)}
  form.onreset=clear
  input.oninput=clear
  root.addEventListener('click',e=>{
    const button=e.target.closest('[data-code225]')
-   if(button){show(button.dataset.code225);card.scrollIntoView({block:'center'})}
+   if(button)consult(button.dataset.code225,button)
  })
  copy.onclick=async()=>{
    try{await navigator.clipboard.writeText(card.innerText);msg.textContent=' Resumen copiado.'}
