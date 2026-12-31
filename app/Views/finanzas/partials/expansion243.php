@@ -87,7 +87,7 @@ $nav243=['intro'=>'Generalidades','capture'=>'Captación prioritaria','demand'=>
 <a href="?view=markets&amp;focus=review&amp;panel16=1&amp;config18=1&amp;block18=weights&amp;line=<?= $line ?>&amp;year=<?= max(2027,$plan243) ?>&amp;month=<?= $next243 ?>#config18">Ponderaciones en 1.8.4</a> ·
 <a href="#invisible24">Ver presencia</a> · <a href="#demostrado24">Ver cierres</a> ·
 <a href="?view=markets&amp;focus=review&amp;config18=1&amp;block18=program&amp;line=<?= $line ?>&amp;year=<?= max(2027,$plan243) ?>&amp;month=<?= $next243 ?>#config18">Metas en 1.8.2</a> ·
-<a href="?view=markets&amp;focus=demand&amp;actions=expansion&amp;line=<?= $line ?>&amp;year=<?= $plan243 ?>&amp;month=<?= $next243 ?>#acciones-mercadeo">Campañas en Acciones de Mercadeo</a>
+<a href="?view=markets&amp;focus=demand&amp;trend=1&amp;actions=expansion&amp;line=<?= $line ?>&amp;year=<?= $plan243 ?>&amp;month=<?= $next243 ?>#acciones-mercadeo">Campañas en Acciones de Mercadeo</a>
 </nav>
 <script>
 (()=>{
