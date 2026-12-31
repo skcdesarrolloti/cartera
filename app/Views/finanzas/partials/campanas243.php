@@ -19,7 +19,7 @@ $periodPlan243=$year>=2027&&$m?sprintf('%04d-%02d',$year,$m):max('2027-01',$nowP
 <script>
 (()=>{
  const box=document.getElementById('expansion-plan'),month=box.querySelector('input'),status=box.querySelector('p'),list=box.querySelector('.batches')
- const lines={arriendo:'Arriendos',venta:'Ventas'},manager=<?= !empty($manager)?'true':'false' ?>
+ const lines={arriendo:'Arriendos',venta:'Ventas'},manager=<?= !empty($manager)?'true':'false' ?>;
  let line='<?= $line ?>',seq=0
  const add=(parent,tag,text)=>{const el=document.createElement(tag);el.textContent=text;parent.append(el);return el}
  async function load(extra={}){
