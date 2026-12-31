@@ -345,6 +345,9 @@ main>.advisor-menu{overflow:visible}
        if(location.hash==='#comportamiento'){
          const tab=document.createElement('input');tab.type='hidden';tab.name='tab22';
          tab.value=document.querySelector('[data-trend][aria-pressed=true]')?.dataset.trend||'history';form.append(tab);
+         if(tab.value==='media'&&document.querySelector('[data-channel223="district"][aria-pressed="true"]')){
+           const district=document.createElement('input');district.type='hidden';district.name='media223';district.value='district';form.append(district);
+         }
          if(tab.value==='geo'){
            const geo=document.createElement('input');geo.type='hidden';geo.name='geo222';
            geo.value=document.querySelector('[data-geo222][aria-pressed=true]')?.dataset.geo222||'context';form.append(geo);

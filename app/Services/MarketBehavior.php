@@ -5,9 +5,9 @@ namespace App\Services;
 final class MarketBehavior
 {
     /** Only aggregates leave the server. One chain per eligible search. */
-    public static function summarize(array $chains,array $index,bool $sales=false,array $labels=[]):array
+    public static function summarize(array $chains,array $index,bool $sales=false,array $labels=[],array $places=[]):array
     {
-        $visitedSearches=$socialVisits=$reasons=$dates=$originsByRef=$exclusive=$wins=$people=$refs=$media=$byZone=[];
+        $channelsByZone=$visitedSearches=$socialVisits=$reasons=$dates=$originsByRef=$exclusive=$wins=$people=$refs=$media=$byZone=[];
         $identified=$first=$linked=$withAds=$repeated=0;
         foreach($chains as $searchId=>$chain){
             $clients=$origins=$ads=[];
@@ -40,7 +40,21 @@ final class MarketBehavior
             $media[$source]??=['first'=>0,'task'=>0];
             $media[$source][count($origins)===1?'first':'task']++;
             $wins[$source]??=['first'=>0,'task'=>0];
-            if(MarketDemandTrend::outcome($chain,[],$sales)==='won')$wins[$source][count($origins)===1?'first':'task']++;
+            $won=MarketDemandTrend::outcome($chain,[],$sales)==='won';
+            if($won)$wins[$source][count($origins)===1?'first':'task']++;
+            if(isset($places[$searchId])){
+                [$place,$evidence]=$places[$searchId];
+                $zoneKey=DistrictCoverage::key($place);
+                $channelsByZone[$zoneKey]??=['name'=>$place,'channels'=>[]];
+                $cell=&$channelsByZone[$zoneKey]['channels'][$source];
+                $cell??=['n'=>0,'won'=>0,'first'=>0,'firstWon'=>0,'ad'=>0,'note'=>0];
+                $cell['n']++;
+                $cell['won']+=(int)$won;
+                $cell['first']+=(int)(count($origins)===1);
+                $cell['firstWon']+=(int)($won&&count($origins)===1);
+                if(in_array($evidence,['note','ad'],true))$cell[$evidence]++;
+                unset($cell);
+            }
             foreach($chain as $task){
                 if(!array_key_exists('socialVisits',$task))continue;
                 if(is_numeric($task['socialVisits'])&&$task['socialVisits']>0)$visitedSearches[$source][$searchId]=true;
@@ -131,7 +145,7 @@ final class MarketBehavior
             ];
         }
         $visitedSearches=array_map('count',$visitedSearches);
-        return compact('visitedSearches','lookup','concentration','clients','repeated','identified','first','media','wins','socialVisits','withAds','linked','list')+['people'=>count($people),'properties'=>count($refs)];
+        return compact('channelsByZone','visitedSearches','lookup','concentration','clients','repeated','identified','first','media','wins','socialVisits','withAds','linked','list')+['people'=>count($people),'properties'=>count($refs)];
     }
 
     public static function searchLabel(array $row,string $outcome):string

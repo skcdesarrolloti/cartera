@@ -64,6 +64,12 @@
 [data-report-market] .scroll{max-height:340px;overflow:auto}
 [data-report-market] svg{background:#fff;display:block;width:100%;height:400px}
 [data-report-market] path:hover{fill:#fcba47}
+#geo222-map .area-layout{display:grid;grid-template-columns:minmax(260px,1fr) minmax(290px,1fr);gap:18px;align-items:start;margin:12px 0}
+#geo222-map .area-layout svg{height:480px;border:1px solid #d1e2e9;border-radius:10px;background:#f4f9fc}
+#geo222-map .area-layout button{cursor:pointer;background:white;border:1px solid #c2dce6;border-radius:6px;color:#13486a;padding:7px}
+#geo222-map .area-layout button[aria-pressed=true]{background:#006961;color:white}
+#geo222-map .district-card{background:#eaf6f4;border-left:4px solid #00766c;padding:12px;margin:8px 0}
+@media(max-width:820px){#geo222-map .area-layout{grid-template-columns:1fr}#geo222-map .area-layout svg{height:330px}}
 </style>
 <script>
 document.addEventListener('DOMContentLoaded',()=>{
@@ -158,7 +164,9 @@ document.addEventListener('DOMContentLoaded',()=>{
    const scale=['#e1e8ed','#95d9d1','#289997','#075576']
    const total=Object.values(counts||{}).reduce((a,b)=>a+b,0)
    const mapped=new Map(),resolved=new Set(),controls=[],features=[]
-   let result,options
+   const interactive=!!root.closest('#geo222-map')&&counts
+   const sources=new Map()
+   let result,options,showList
    if(counts){
      const official=new Map(),aliases=new Map(),matched=[]
      for(const [name,,names=[]] of item.rows){
@@ -175,6 +183,7 @@ document.addEventListener('DOMContentLoaded',()=>{
        const target=official.has(source)?source:candidates?.size===1?[...candidates][0]:null
        if(!target)continue
        resolved.add(original)
+       if(interactive){if(!sources.has(target))sources.set(target,[]);sources.get(target).push(source)}
        mapped.set(target,(mapped.get(target)||0)+n)
        if(target!==source)matched.push(original+' → '+official.get(target)+' ('+txt(n)+')')
      }
@@ -220,6 +229,77 @@ document.addEventListener('DOMContentLoaded',()=>{
      svg.append(path)
    }
    root.append(svg);add(root,'small',item.source)
+   if(interactive){
+     const layout=add(root,'div');layout.className='area-layout'
+     const side=add(layout,'div'),canvas=add(layout,'div')
+     const input=add(side,'input');input.type='search';input.placeholder='Buscar barrio o zona';input.setAttribute('aria-label',input.placeholder);input.style.width='100%'
+     const card=add(side,'div');card.className='district-card';card.setAttribute('aria-live','polite')
+     const countLine=add(side,'small')
+     side.append(options);options.style.maxHeight='320px'
+     const reset=add(canvas,'button','Ver todas las zonas del rango');reset.type='button'
+     canvas.append(label,svg)
+     root.insertBefore(layout,layout.previousElementSibling)
+     const ahead=document.getElementById('ahead221')
+     let stock,chosen='',list=[],band=4
+     function detail(){
+       card.replaceChildren()
+       if(!chosen){card.textContent='Selecciona un barrio para ver su participación y consultar la oferta de SuCasa.';return}
+       const [name,n]=chosen
+       add(card,'strong',name+' · '+txt(n)+(n===1?' búsqueda':' búsquedas')+' · '+(100*n/total).toLocaleString('es-CO',{maximumFractionDigits:1})+' %')
+       if(!ahead)return
+       const zones=band===0?[key(name)]:sources.get(key(name))||[]
+       if(!stock?.inventory||!stock.zones){
+         const ask=add(card,'button','Consultar unidades de SuCasa');ask.type='button';ask.style.display='block'
+         ask.onclick=()=>{ask.textContent='Consultando oferta…';ask.disabled=true;ahead.dispatchEvent(new Event('requestForecast'))}
+         return
+       }
+       let available=0,renew=0
+       const types=[]
+       for(const [profile,values] of Object.entries(stock.zones)){
+         const [zone,kind]=profile.split('|')
+         if(!zones.includes(zone)&&zone!==key(name))continue
+         available+=values.ready||0;renew+=values.renew||0
+         if(values.ready)types.push(kind+' '+values.ready)
+       }
+       add(card,'p','SuCasa al '+stock.inventory.date+' · '+available+' cotizables · '+renew+' por renovar')
+       add(card,'small',types.join(' · ')||'Sin unidades cotizables bajo estos nombres. Verifica equivalencias.')
+     }
+     function receive(e){if(!root.isConnected)return;stock=e.detail.data;detail()}
+     ahead?.addEventListener('stockReady',receive)
+     ahead?.addEventListener('forecast',receive)
+     ahead?.addEventListener('forecastFailed',()=>{if(root.isConnected){detail();add(card,'small','Oferta pendiente. Intenta de nuevo.')}})
+     function select(name,zoom){
+       chosen=list.find(r=>key(r[0])===key(name))||''
+       const pts=[]
+       for(const f of features){
+         const on=chosen&&key(f.name)===key(name)
+         f.path.setAttribute('fill',on?'#f6ad40':scale[f.band])
+         if(on)pts.push(...f.pts)
+       }
+       if(zoom&&pts.length)fit(pts)
+       for(const b of options.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.zone===name))
+       detail()
+     }
+     function draw(){
+       options.replaceChildren()
+       const filtered=list.filter(([name])=>key(name).includes(key(input.value)))
+       countLine.textContent=filtered.length+' zonas · Búsquedas en orden descendente'
+       for(const [name,n] of filtered){
+         const b=add(options,'button',name);b.type='button';b.dataset.zone=name
+         b.style.cssText='display:flex;justify-content:space-between;width:100%;margin:3px 0;align-items:center'
+         b.setAttribute('aria-pressed',String(chosen?.[0]===name))
+         add(b,'strong',n)
+         b.onclick=()=>select(name,true)
+       }
+     }
+     for(const f of features)if(f.count){
+       f.path.onclick=()=>{select(f.name,false);label.textContent=f.path.getAttribute('aria-label')}
+       f.path.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f.path.onclick()}}
+     }
+     input.oninput=draw
+     reset.onclick=()=>filter(band)
+     showList=(rows,i)=>{list=rows;band=i;input.value='';draw();select('',false);reset.hidden=i===0}
+   }
    const ranges=['unmatched','lt1','1to3','gte3','all']
    function filter(i,save=false){
      const links=document.querySelectorAll('#coverage222,#comportamiento nav a[href*="trend=1"]')
@@ -250,7 +330,8 @@ document.addEventListener('DOMContentLoaded',()=>{
      list.sort((a,b)=>b[1]-a[1])
      const n=list.reduce((sum,r)=>sum+r[1],0)
      result.textContent=(i===0?'Pendientes de ubicación':i===4?'Todas las zonas ubicadas':controls[i].textContent)+' · '+list.length+(list.length===1?' zona · ':' zonas · ')+txt(n)+(n===1?(facade?' aviso':' búsqueda'):' '+unit)
-     if(i!==4)for(const [name,value] of list){
+     if(showList)showList(list,i)
+     else if(i!==4)for(const [name,value] of list){
        const entry=add(options,'span',name+' ('+txt(value)+')')
        entry.style.cssText='display:inline-block;background:#eff5fa;padding:4px 8px;margin:2px;border-radius:4px'
      }

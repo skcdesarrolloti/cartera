@@ -27,6 +27,11 @@ $signal223=static function($old,$now){
 };
 $sum223=static fn($rows)=>array_map(static fn($i)=>array_sum(array_column($rows,$i)),[0,1,2]);
 ?>
+<nav aria-label="Detalle de medios" style="flex-wrap:wrap;gap:8px">
+<button type="button" class="btn active" data-channel223="summary" aria-pressed="true">Resumen por medio</button>
+<button type="button" class="btn" data-channel223="district" aria-pressed="false">2.2.3.5 Medios por barrio</button>
+</nav>
+<div id="summary223">
 <p><strong>Más búsquedas</strong> · <?= $h($leader223($now223,0)) ?> &nbsp; <strong>Más búsquedas con negocio</strong> · <?= $h($leader223($now223,1)) ?></p>
 <p>Primer contacto identificado en <?= $number($behavior['first']) ?> de <?= $number($search['count']) ?> búsquedas<?= $prev223?' y en '.$number($prev223['first']).' de '.$number($sum223($old223)[0]).' en '.($year-1):'. Comparación anterior pendiente' ?>. Cuando falta, se usa provisionalmente la primera tarea del período. Los orígenes contradictorios quedan por conciliar.</p>
 <p><small>▲ Verde · aumentó &nbsp; ● Amarillo · igual &nbsp; ▼ Rojo · disminuyó. Sin base indica que el año anterior registró cero. El guion indica falta de comparación. Los colores describen volumen, sin valorar rentabilidad.</small></p>
@@ -45,3 +50,6 @@ $b223=$src223===null?$sum223($now223):($now223[$src223]??[0,0,0]); ?>
 <tr><td><?= $h((string)$source) ?></td><td><?= $number($counts['first']) ?></td><td><?= $number($counts['task']) ?></td><td><?= $number(array_sum($counts)) ?></td><td><?= $shareOf(array_sum($counts),$search['count']) ?></td></tr>
 <?php endforeach ?></tbody></table></div>
 <p>La tabla dinámica usa el medio de la última tarea para analizar la gestión. Puede diferir del origen.</p></details>
+
+</div>
+<?php require __DIR__.'/barrios223.php'; ?>

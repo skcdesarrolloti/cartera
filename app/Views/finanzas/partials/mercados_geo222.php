@@ -75,7 +75,7 @@ $geoPending=!$closed?'El período aún no tiene cierre.':(($search['count']??nul
 <?php endif ?>
 </div>
 <div id="geo222-map" data-panel222 hidden>
-<p>El mapa usa únicamente búsquedas con una zona. Las alternativas se conservan en Concentración histórica. Selecciona un rango para filtrar el mapa. Sin coincidencia muestra las zonas que faltan por ubicar.</p>
+<p>El mapa usa únicamente búsquedas con una zona. Las alternativas se conservan en Concentración histórica. Selecciona el nombre de un barrio en la lista para ampliarlo y consultar sus unidades cotizables. El color mide búsquedas del período. La oferta corresponde al corte actual. Sin coincidencia muestra las zonas que faltan por ubicar.</p>
 <p><a id="coverage222" class="btn" target="_blank" rel="noopener noreferrer" href="https://sucasainmobiliaria.com.co/dashboard-comercial/public/index.php?<?= $h(http_build_query(['tab'=>'mapa_barrios','line'=>$line,'year'=>(int)$year,'month'=>(int)$m,'month_to'=>(int)($m?:$cut)])) ?>">Abrir Mapa de cobertura en Comercial ↗</a></p>
 <p><small>Acceso temporal en otra pestaña. Aquí se conservan la operación, el período y el rango de demanda. Comercial muestra el inventario actual con sus propios filtros.</small></p>
 <?php if($map222): ?>

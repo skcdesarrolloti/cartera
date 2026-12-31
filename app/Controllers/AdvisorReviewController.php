@@ -1189,7 +1189,7 @@ final class AdvisorReviewController
             $canRoutes241=$mayUpdate&&!$personalLine&&\App\Services\MarketPortals::allowed('fachadas',\App\Services\MarketPortals::canInspect($auth));
             $withRoutes241=$canRoutes241&&$r->query('routes241')==='1';
             $annual22=$cut&&!$m&&!$withRoutes241&&isset($previousTrend)&&$r->method()==='GET';
-            $key22=ReportReadSteps::annualKey([$area,$year,$cut,$line,$sales,$mayUpdate,$personalLine,$manager]);
+            $key22=ReportReadSteps::annualKey([223,$area,$year,$cut,$line,$sales,$mayUpdate,$personalLine,$manager]);
             $recent22=$annual22?ReportReadSteps::annualRead($key22,$r->query('consulta')!==null):null;
             if($recent22){
                 [$profile,$previousTrend,$previousBehavior,$trendDeals,$readAt22]=$recent22;
@@ -1202,7 +1202,7 @@ final class AdvisorReviewController
                     try{$trendDeals=\App\Services\MarketDemandTrend::deals($year,$sales);}
                     catch(\Throwable){$trendDeals=[];}
                     try{
-                        $prior=\App\Services\MarketDemandProfile::load($year-1,$m?:1,$m?:$cut,$sales,true);
+                        $prior=\App\Services\MarketDemandProfile::load($year-1,$m?:1,$m?:$cut,$sales,true,byDistrict:true);
                         $previousBehavior=$prior['search']['behavior']??[];
                         $previousTrend=\App\Services\MarketDemandTrend::summarize($prior['search']??[],$year-1,$m?:1,$m?:$cut);
                     }catch(\Throwable){error_log('Comparación interanual de demanda pendiente');}
