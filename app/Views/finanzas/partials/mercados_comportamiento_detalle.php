@@ -33,13 +33,49 @@ El semáforo de fichas completas evalúa la calidad del registro por separado.</
 <?php if($back224): ?>Solicite a Supervisión revisar el resultado de la primera búsqueda y el motivo de la siguiente. Si la necesidad sigue vigente, compruebe <?= $sales?'precio máximo y forma de pago':'canon máximo y fecha de mudanza' ?>, barrio y disponibilidad antes de proponer seguimiento en Acciones de Mercadeo. Si se duplicó el registro, solicite su corrección.
 <?php else: ?>Contraste la cobertura y amplíe el período antes de concluir que los clientes no regresan.<?php endif ?>
 La frecuencia por sí sola no demuestra fidelidad, pérdida ni cierre.</p>
-<?php if(!empty($profile['recurring'])&&!$sales&&\App\Services\MarketRecurring::allowed($_SESSION['cartera_auth']??[])): ?>
+<?php if(isset($profile['recurring'])&&\App\Services\MarketRecurring::allowed($_SESSION['cartera_auth']??[])): ?>
 <details id="recurrentes-gerencia"><summary>Solo Gerencia · Revisar <?= count($profile['recurring']) ?> búsquedas recurrentes</summary>
 <p>El número de caso solo agrupa búsquedas de este corte. El código identifica el anuncio consultado. Una cotización adicional no acredita que el cliente haya pedido ese inmueble. El resultado de la búsqueda puede diferir del estado de su última tarea.</p>
-<div class="scroll"><table><thead><tr><th>Caso</th><th>Inicio en el período</th><th>Tareas</th><th>Consultado</th><th>Otros cotizados</th><th>Resultado</th><th>Última tarea</th></tr></thead><tbody>
+<p>La ficha refleja la última tarea. Las cotizaciones incluyen el anuncio solicitado si también se cotizó. Las visitas son registros de tareas. El motivo de cierre orienta la revisión y por sí solo no explica el regreso.</p>
+<div class="scroll"><table><thead><tr><th>Caso</th><th>Inicio en el período</th><th>Tareas</th><th>Consultado</th><th>Otros cotizados</th><th>Resultado</th><th>Última tarea</th><th>Perfil registrado</th><th>Referencias cotizadas</th><th>Visitas registradas</th><th>Motivo de cierre y fuente</th></tr></thead><tbody>
 <?php foreach($profile['recurring'] as $caseRow): ?><tr><?php foreach($caseRow as $cell): ?><td><?= $h((string)$cell) ?></td><?php endforeach ?></tr><?php endforeach ?>
 </tbody></table></div>
 <p>Contrastar el número de tarea en Llamadas para verificar la marca de comisionista. La recurrencia por sí sola no demuestra intermediación.</p>
+<?php if(!$m&&(int)$year===(int)(new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota')))->format('Y')): ?>
+<button type="button" id="live224">Incluir el mes en curso · Vista provisional</button>
+<p id="notice224" role="status"></p><div class="scroll" id="current224"></div>
+<script>
+(()=>{
+ const btn=document.getElementById('live224'),note=document.getElementById('notice224'),box=document.getElementById('current224')
+ btn.onclick=async()=>{
+   btn.disabled=true;box.replaceChildren()
+   const url=location.pathname+'?'+new URLSearchParams({view:'markets',focus:'demand',year:<?= (int)$year ?>,line:<?= json_encode($line) ?>,month:0,current224:1})
+   try{
+    for(let step=1;step<=18;step++){
+      note.textContent='Consultando el año con el mes en curso · Etapa '+step
+      const response=await (window.marketFetch||fetch)(url,{cache:'no-store'})
+      if(!response.ok)throw Error()
+      const data=await response.json()
+      if(data.step)continue
+      const t=data.totals
+      note.textContent='Provisional al '+data.date+' · '+t.repeated+' recurrentes de '+t.people+' personas · '+t.identified+' de '+data.count+' búsquedas identificadas · '+data.rows.length+' búsquedas del grupo. Compare por tarea. Esta vista incluye el corte anterior y no se suma.'
+      const table=document.createElement('table')
+      table.append(document.querySelector('#recurrentes-gerencia thead').cloneNode(true))
+      const body=table.createTBody()
+      for(const row of data.rows){
+       const tr=body.insertRow()
+       for(const cell of row)tr.insertCell().textContent=cell
+      }
+      box.append(table)
+      return
+    }
+    throw Error()
+   }catch{note.textContent='Consulta provisional pendiente. Se conserva el corte cerrado.'}
+   finally{btn.disabled=false}
+ }
+})()
+</script>
+<?php endif ?>
 </details>
 <?php endif ?>
 <?php else:?><p class="warn">Pendiente de API · No se recibió una clave anónima utilizable para vincular búsquedas de una misma persona. La recurrencia se desconoce.</p><?php endif ?>

@@ -84,7 +84,8 @@ final class MarketDemandProfile
                 if($volumeOnly&&$byDistrict){
                     $rows[$id]['demanda']=array_intersect_key($row['demanda']??[],array_flip(['barrios_aceptados','barrios_pedidos','preferencia_barrio','barrio_inmueble_consultado','extraidos_de_texto']));
                 }
-                if($audit)$rows[$id]+=array_intersect_key($row,array_flip(['id','id_cliente_anonimo','medio_primer_contacto']));
+                if($recurring)$rows[$id]['visits224']=$row['conteos']['visitas']??null;
+                if($audit||$recurring)$rows[$id]+=array_intersect_key($row,array_flip(['id','id_cliente_anonimo','medio_primer_contacto']));
                 if(!$volumeOnly){
                     $rows[$id]['responsable']=array_intersect_key($row['responsable']??[],['id_empleado'=>1,'nombre'=>1]);
                 }
@@ -101,9 +102,9 @@ final class MarketDemandProfile
             $queries=['detail'=>['cursor'=>$cursor]+$detail];
         }while(true);
         unset($page);
-        $profile=$volumeOnly?self::comparisonVolume($rows,$sales,$byDistrict?sprintf('%04d-%02d',$year,$to):null):self::profile($rows,$sales,sprintf('%04d-%02d',$year,$to),$index,$audit?$supply:null,$balance47,$partialReview,$follow21);
+        $profile=$volumeOnly?self::comparisonVolume($rows,$sales,$byDistrict?sprintf('%04d-%02d',$year,$to):null):self::profile($rows,$sales,sprintf('%04d-%02d',$year,$to),$index,($audit||$recurring)?$supply:null,$balance47,$partialReview,$follow21);
         if($profile && ($unique===null || $profile['count']===(int)$unique)){
-            if($audit&&$recurring&&!$sales)$result['recurring']=MarketRecurring::detail($rows,$index??[]);
+            if($recurring)$result['recurring']=MarketRecurring::detail($rows,$index??[],$sales);
             if($balance47&&!$sales)$profile['audit42']=['tasks'=>count($rows),'calls'=>$result['calls42']??null,'fields'=>$profile['fields42']];
             $result['search']=$profile;
             if(!empty($presence24))$result['potential']=MarketPotential::join($presence24,$profile);

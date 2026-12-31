@@ -9,3 +9,11 @@ if(count($v)!==2||$v[0][3]!=='#98765'||$v[0][4]!==1||str_contains(json_encode($v
 $rows[0]['id_cliente_anonimo']='otro';
 if(R::detail($rows,[]))throw new Exception('Identidad ambigua');
 echo "OK recurrentes\n";
+$rows[0]['id_cliente_anonimo']='secreto';
+$rows[2]['demanda']+=['tipo_inmueble'=>'Casa','barrios_pedidos'=>['Manga'],'precio_compra_maximo'=>250000000,'canon_tope'=>2000000];
+$rows[2]['visits224']=1;
+$rows[2]['cierre']=['causa_confirmada_cliente'=>'precio'];
+foreach([true,false] as $sales){
+    $v=R::detail($rows,['12'=>['codigo_inmueble'=>'98765','tipo'=>'Casa','barrio'=>'Manga']],$sales);
+    if(!str_contains($v[1][7],$sales?'250.000.000':'2.000.000')||$v[1][8]!=='#98765 Casa Manga'||$v[1][9]!==1||$v[1][10]!=='Precio · Cliente'||$v[0][9]!=='—')throw new Exception('Perfil y oferta por línea');
+}

@@ -1148,6 +1148,25 @@ final class AdvisorReviewController
             return;
         }
         if($demandOnly){
+            if($r->query('current224')==='1'){
+                header('Cache-Control: private, no-store');
+                header('Content-Type: application/json; charset=utf-8');
+                $now224=new \DateTimeImmutable('now',new \DateTimeZone('America/Bogota'));
+                if(!$mayUpdate||$personalLine||!\App\Services\MarketRecurring::allowed($auth)||$r->method()!=='GET'){
+                    http_response_code(403);echo '{}';return;
+                }
+                if($year!==(int)$now224->format('Y')||$m){http_response_code(400);echo '{}';return;}
+                ReportReadSteps::begin($area,true);
+                try{
+                    $current=\App\Services\MarketDemandProfile::load($year,1,(int)$now224->format('n'),$sales,summaryOnly:true,recurring:true);
+                }catch(\Throwable){$current=[];}
+                ReportReadSteps::finish();
+                if(!isset($current['recurring'],$current['search']['behavior']['people'])){http_response_code(503);echo '{}';return;}
+                echo json_encode(['date'=>$now224->format('d/m/Y'),'rows'=>$current['recurring'],
+                    'totals'=>array_intersect_key($current['search']['behavior'],array_flip(['people','repeated','identified'])),
+                    'count'=>$current['search']['count']],JSON_INVALID_UTF8_SUBSTITUTE);
+                return;
+            }
             if($r->query('summary21')==='1'){
                 header('Cache-Control: private, no-store');
                 header('Content-Type: application/json; charset=utf-8');
@@ -1189,7 +1208,7 @@ final class AdvisorReviewController
             $canRoutes241=$mayUpdate&&!$personalLine&&\App\Services\MarketPortals::allowed('fachadas',\App\Services\MarketPortals::canInspect($auth));
             $withRoutes241=$canRoutes241&&$r->query('routes241')==='1';
             $annual22=$cut&&!$m&&!$withRoutes241&&isset($previousTrend)&&$r->method()==='GET';
-            $key22=ReportReadSteps::annualKey([223,$area,$year,$cut,$line,$sales,$mayUpdate,$personalLine,$manager]);
+            $key22=ReportReadSteps::annualKey([224,$area,$year,$cut,$line,$sales,$mayUpdate,$personalLine,$manager]);
             $recent22=$annual22?ReportReadSteps::annualRead($key22,$r->query('consulta')!==null):null;
             if($recent22){
                 [$profile,$previousTrend,$previousBehavior,$trendDeals,$readAt22]=$recent22;

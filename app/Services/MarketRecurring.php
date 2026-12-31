@@ -9,12 +9,12 @@ final class MarketRecurring
         return in_array(mb_strtolower(trim($auth['cargo']??'')),['gerencia','gerencia general','gerente general'],true);
     }
 
-    public static function detail(array $rows,array $index):array
+    public static function detail(array $rows,array $index,bool $sales=false):array
     {
         $chains=$people=$result=[];
         foreach($rows as $task){
             if(($task['estado']['grupo']??'')==='excluida')continue;
-            $chains[$task['id_busqueda']][]=$task;
+            $chains[trim((string)$task['id_busqueda'])][]=$task;
         }
         foreach($chains as $chain){
             $tokens=[];
@@ -51,10 +51,31 @@ final class MarketRecurring
                 if(!preg_match('/^[\pL _-]{1,35}$/uD',(string)$state))$state='—';
                 $type=$last['demanda']['tipo_inmueble']??'';
                 if(!preg_match('/^[\pL -]{1,30}$/uD',(string)$type))$type='';
+                $d=$last['demanda']??[];
+                $areas=[];
+                foreach(($d['barrios_aceptados']??[])?:($d['barrios_pedidos']??[]) as $area){
+                    $name=trim((string)(is_array($area)?($area['barrio']??''):$area));
+                    if(preg_match('/^[\pL0-9 ._-]{1,60}$/uD',$name))$areas[$name]=true;
+                }
+                $max=$d[$sales?'precio_compra_maximo':'canon_tope']??null;
+                $budget=is_numeric($max)&&$max>0&&strtoupper($d['moneda']??'COP')==='COP'&&($sales||empty($d['canon_tope_descartado']))
+                    ?'$'.number_format((float)$max,0,',','.'):'Sin tope registrado';
+                $offer=[];
+                foreach(array_keys($quoted) as $ref){
+                    $u=$index[$ref]??[];
+                    $offer[]=trim((isset($u['codigo_inmueble'])?'#'.$u['codigo_inmueble']:'Sin código').' '.($u['tipo']??'').' '.($u['barrio']??''));
+                }
+                $visits=array_filter(array_column($chain,'visits224'),'is_numeric');
+                [, $cause,$source]=MarketUnmet::classification($last,MarketDemandTrend::outcome($chain,$last,$sales));
+                $why=$cause==='silent'?'Sin respuesta':(MarketUnmet::CAUSES[$cause]??'Sin confirmar');
                 $result[]=['C'.str_pad((string)$case,2,'0',STR_PAD_LEFT),substr($chain[0]['creada'],0,10),
                     implode(', ',array_map('intval',array_column($chain,'id'))),
                     $refs?implode(' · ',$refs):trim($type.' · Sin referencia',' ·'),
-                    count(array_diff_key($quoted,$refs)),$label,$state];
+                    count(array_diff_key($quoted,$refs)),$label,$state,
+                    ($type?:'Tipo pendiente').' · '.($areas?implode(', ',array_keys($areas)):'Barrio pendiente').' · '.$budget,
+                    $offer?implode(' · ',$offer):'Sin referencias cotizadas',
+                    count($visits)===count($chain)?array_sum($visits):'—',
+                    $status==='negocio'?'—':$why.' · '.$source];
             }
         }
         return $result;
