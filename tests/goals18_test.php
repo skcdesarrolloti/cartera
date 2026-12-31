@@ -14,6 +14,9 @@ foreach([2027,2028] as $year)foreach(['arriendo','venta'] as $line){
  assert18(count($rows18)>90);
  assert18(!str_contains($html,'>Ver metas</a>')&&!str_contains($html,'>Ver origen</a>'));
  assert18(count($sets18)>=17);
+ assert18(preg_match('~<script>(.*?)</script>~s',$html,$script)===1);
+ $check=proc_open(['node','--check','-'],[['pipe','r'],STDOUT,STDERR],$pipes);
+ fwrite($pipes[0],$script[1]);fclose($pipes[0]);assert18(proc_close($check)===0);
  assert18(count(array_filter($rows18,fn($row)=>str_contains($row[1],'LinkedIn · Publicaciones')))==1);
  if($year===2027)assert18(count(array_filter($rows18,fn($row)=>$row[1]==='TikTok · Captaciones exclusivas'&&$row[3]===0))===1);
  $local=array_filter($rows18,fn($i)=>$i[1]==='Local'&&$i[3]===6);

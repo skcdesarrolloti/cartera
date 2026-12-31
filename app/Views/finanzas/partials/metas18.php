@@ -161,7 +161,8 @@ const values18=<?= json_encode($editRows18,JSON_HEX_TAG|JSON_THROW_ON_ERROR) ?>,
  canEdit18=<?= json_encode($can18) ?>, context18=<?= json_encode(($sales?'Ventas':'Arriendos').' · '.$year) ?>;
 <?php require __DIR__.'/editor18.js' ?>
 let category='commercial'
-function show(k){\n closeEditor18(false)
+function show(k){
+ closeEditor18(false)
  category=({weekly:'weights',alerts:'limits',lights:'limits',approve:'history'})[k]||k
  const box=['weekly','alerts','lights'].includes(k)?k:category==='history'?'history':'list'
  root.querySelectorAll('[data-box18]').forEach(x=>x.hidden=x.dataset.box18!==box)
@@ -187,7 +188,8 @@ function filter(){
 q.oninput=group.onchange=sign.onchange=()=>{closeEditor18(false);filter()}
 id('clear18').onclick=()=>{closeEditor18(false);q.value=group.value=sign.value='';filter()}
 show(<?= json_encode(array_key_exists($block18,$tabs18+$sections18+['approve'=>''])?$block18:'commercial') ?>)
-restore18()\nfunction refresh(){
+restore18()
+function refresh(){
  const a=id('amber18').value
  id('hint18').textContent='Rojo por debajo de '+a+' % · Amarillo desde '+a+' % y por debajo del 100 % · Verde desde el 100 % · Gris sin base evaluable.'
  const weights=[...root.querySelectorAll('[data-weight18]')],sum=weights.reduce((s,x)=>s+Math.round(100*x.value),0)
