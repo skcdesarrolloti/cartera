@@ -20,9 +20,10 @@ final class Expansion243
 
     public static function demand(string $end,bool $sales,bool $prior=false):array
     {
-        $signals=$zones=[];
+        $signals=$zones=[];$count=0;
         foreach(self::ranges($end,3) as $year=>[$from,$to]){
             $data=MarketDemandProfile::load($year,$from,$to,$sales,throughToday:true,searchOnly:$prior);
+            $count+=$data['search']['count']??0;
             if($prior){
                 // La oferta de hace un año no es un requisito para comparar búsquedas.
                 $search=$data['search']??null;
@@ -36,8 +37,8 @@ final class Expansion243
             foreach($p['zones'] as $z)$zones[$z['key']]=['key'=>$z['key'],'name'=>$z['name']];
             foreach($p['signals'] as $s)$signals[]=array_intersect_key($s,array_flip(['zones','single','n','source','month','type']));
         }
-        if($prior)return ['zones'=>array_values($zones),'signals'=>$signals,'date'=>$end];
-        return ['zones'=>array_values($zones),'signals'=>$signals,'date'=>$p['date'],'partial'=>$p['partial'],
+        if($prior)return ['count'=>$count,'zones'=>array_values($zones),'signals'=>$signals,'date'=>$end];
+        return ['count'=>$count,'zones'=>array_values($zones),'signals'=>$signals,'date'=>$p['date'],'partial'=>$p['partial'],
             'units'=>array_map(static fn($u)=>array_intersect_key($u,array_flip(['zone','type','available'])),$p['units'])];
     }
 

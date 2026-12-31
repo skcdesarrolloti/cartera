@@ -253,7 +253,7 @@ async function refresh243(){
    }
    q243('dates').textContent='Demanda desde '+offset243(month,2)+' · Oferta al '+now.date+(now.partial?' (parcial)':'')+
     ' · Cierres desde '+offset243(month,11)+' · '+(confirmed?deals.rows.length+' propios confirmados'+(missing?' · Conciliación pendiente':''):'Sin cierres conciliados')+
-    (previous?'':' · Comparativo interanual pendiente')
+    ' · Búsquedas de la línea '+now.count+(prior?.date?' frente a '+prior.count+' un año antes'+(previous?'':' · Sin desglose comparable de barrio y tipo'):' · Comparativo pendiente de respuesta')
    current=now
    paint()
  }catch{
