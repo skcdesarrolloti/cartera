@@ -16,7 +16,7 @@ $total14=static function($key,$field,$end)use($monthly14){
 <?php if(!$monthly14): ?>
 <p class="warn">No se pudo cargar el presupuesto. Actualice el informe.</p>
 <?php else: ?>
-<p><?= $limit14?'Acumulado de enero a '.mb_strtolower($months[$limit14]).'.':'Aún no hay meses cerrados.' ?> Cada celda muestra <b>presupuesto / ejecución</b>. El porcentaje compara la ejecución con el presupuesto y la brecha indica cuánto falta o sobra.</p>
+<p><?= $limit14?'Acumulado de enero a '.mb_strtolower($months[$limit14]).'.':'Aún no hay meses cerrados.' ?> Al consultar todo el año se destaca primero el último mes cerrado después del acumulado. Cada celda muestra <b>presupuesto / ejecución</b>. El porcentaje compara la ejecución con el presupuesto y la brecha indica cuánto falta o sobra.</p>
 <small>El guion indica dato pendiente. Los meses abiertos conservan su presupuesto y quedan fuera del cumplimiento. Los totales requieren todos los meses del período.</small>
 <?php if($year>=2027)require __DIR__.'/mercados_referencias14.php'; ?>
 <?php if($year>=2027): ?>
@@ -33,7 +33,7 @@ $total14=static function($key,$field,$end)use($monthly14){
 <div class="scroll"><table class="growth-board"><thead><tr><th>Mes</th>
 <?php foreach($keys14 as $key14): ?><th><?= $h([25=>'Negocios registrados',26=>'Ventas (COP)'][$key14]??\App\Services\CompanyResults14::LABELS[$key14]) ?></th><?php endforeach ?>
 </tr></thead><tbody>
-<?php foreach(array_merge($limit14?[0]:[],$m?[$m]:range(1,12),[13]) as $i14):
+<?php foreach(array_merge($limit14?[0]:[],$m?[$m]:($limit14?array_merge([$limit14],array_diff(range(1,12),[$limit14])):range(1,12)),[13]) as $i14):
 $annual14=$i14===13;
 $closed14=!$annual14&&$i14<=$cut; ?>
 <tr <?= !$i14||$annual14?'style="background:#eaf4f6;font-weight:600"':'' ?>><td><?= $annual14?'Presupuesto anual':($i14?$h($months[$i14]):'Acumulado al corte') ?><?= $i14&&!$closed14&&!$annual14?'<small>Por cerrar</small>':'' ?></td>

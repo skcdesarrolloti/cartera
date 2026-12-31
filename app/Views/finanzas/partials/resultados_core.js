@@ -28,20 +28,20 @@ async function request(params,options={}){
  throw Error('Consulta incompleta')
 }
 
-async function sources(m,force){
+async function sources(m,force,scope='both'){
  const put=(id,v)=>{external[id]??={};external[id][m]=v}
  const valid=v=>Number.isSafeInteger(v)&&v>=0
  const results=await Promise.allSettled([
-  request({marketSync:'cierres',month:m,force:force?1:0}).then(r=>{
+  scope==='quality'?null:request({marketSync:'cierres',month:m,force:force?1:0}).then(r=>{
    const c=r.items?.cierres?.[line]
    if(!c||r.failed?.length)throw Error()
    const rec=c.recuperacion_mercadeo
-   if(rec&&Number.isFinite(Number(rec.ingreso_cop)))put('income',[Number(rec.ingreso_cop),null,'Recaudos conciliados'])
+   if(rec&&rec.ingreso_cop!=null&&rec.ingreso_cop!==''&&Number.isFinite(Number(rec.ingreso_cop)))put('income',[Number(rec.ingreso_cop),null,'Recaudos conciliados'])
    const events=[c.cierres,c.postergaciones]
    if(events.every(e=>e?.estado==='conciliado'&&valid(e.total)&&valid(e.cumplen)&&valid(e.no_cumplen)&&e.por_comprobar===0&&e.cumplen+e.no_cumplen===e.total))
     put('close',[events[0].cumplen+events[1].cumplen,events[0].total+events[1].total,'Reportes · 2.3'])
   }),
-  request({focus:'demand',summary21:1,month:0,historyYear:year,from21:m,to21:m}).then(r=>{
+  scope==='close'?null:request({focus:'demand',summary21:1,month:0,historyYear:year,from21:m,to21:m}).then(r=>{
    const q=r.quality
    if(q&&valid(q.total)&&q.total===r.summary?.counts?.[0]&&(q.pct!=null||!q.total)&&valid(q.complete)&&q.complete<=q.total)
     put('quality',[q.complete,q.total,'Calidad · 2.1'])

@@ -30,7 +30,7 @@ let active='',competition=initial,serial=0,context='',key='',origin='',line=init
 const put=(p,tag,text,cls='')=>{const a=document.createElement(tag);a.textContent=text;a.className=cls;p.append(a);return a}
 function prepare(text,owner=''){
  form.hidden=false
- if(!field('action').value){field('action').value=text;field('owner').value=owner}
+ if(!field('action').value||field('action').value===field('action').dataset.suggested){field('action').value=text;field('action').dataset.suggested=text;field('owner').value=owner}
  field('action').focus()
 }
 q('[data-gr-add]').onclick=()=>prepare(panels[active][2])
@@ -41,7 +41,7 @@ q('[data-gr-copy]')?.addEventListener('click',()=>{
  a.href=URL.createObjectURL(new Blob([[context,field('action').value,field('owner').value,field('due').value].join('\n')],{type:'text/plain;charset=utf-8'}))
  a.download='Accion-'+origin+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 })
-function draw(api,d,ids){
+function draw(api,d,ids,pending=0){
  out.replaceChildren()
  const rows=ids.map(id=>{
   const [,name,u,owner,desc,action]=programs[id],values=Array.from({length:month},(_,i)=>api.point(id,i+1))
@@ -49,7 +49,11 @@ function draw(api,d,ids){
   const risk=Math.max(...pair.map(v=>({bad16:3,warn16:2,ok16:0}[v.color]??1)))
   return {id,name,u,owner,desc,action,pair,risk}
  }).sort((a,b)=>b.risk-a.risk)
+ const empty=rows.filter(r=>r.pair.every(v=>!v.color&&v.actual==null))
+ let detail
  for(const {id,name,u,owner,desc,action,pair,risk} of rows){
+  const compact=!pending&&empty.length>1&&pair.every(v=>!v.color&&v.actual==null)
+  if(compact)continue
   const row=put(out,'div','','gr-item'),title=put(row,'div','')
   put(title,'strong',name)
   put(title,'small',d.rows[id]?.[month]?.owner||owner)
@@ -59,17 +63,31 @@ function draw(api,d,ids){
    const c=put(row,'div',''),label=i?'Acumulado':'Mes'
    put(c,'small',label+' · real / meta')
    put(c,'b',fmt(v.actual,u)+' / '+fmt(v.goal,u)+(v.reference&&v.goal?' *':''))
+   if(pending&&(i||pending>=month)){put(c,'small','Consultando…');return}
    const distance=v.color?api.distance1(v.actual,v.goal,u):''
    put(put(c,'div',''),'span',v.label+(distance?' · '+distance:''),'gr-pill '+v.color)
    if(v.color!=='ok16')gap+=label+' · '+(distance||v.label)+'. '
   })
-  const c=put(row,'div',''),text=risk>1?action:risk?'Verificar la base, la meta y el cierre del período.':'Mantener seguimiento.'
+  const c=put(row,'div',''),text=pending?'Verificando la ejecución…':risk>1?action:risk?'Verificar la base, la meta y el cierre del período.':'Mantener seguimiento.'
   put(c,'small',d.rows[id]?.[month]?.action||text)
+  if(pending)continue
   const b=put(c,'button',d.rows[id]?.[month]?.action?'Consultar gestión': 'Preparar acción','btn')
   b.type='button'
   b.onclick=()=>{if(d.rows[id]?.[month]?.action)location.assign('?'+new URLSearchParams({view:'markets',focus:'review',panel16:1,year,month,line})+'#programas-metas')
     else prepare(name+'. '+gap+text,d.rows[id]?.[month]?.owner||owner)}
  }
+ if(!pending&&empty.length>1){
+  detail=put(out,'details','')
+  put(detail,'summary','Sin evaluación · '+empty.map(r=>r.name).join(' · '))
+  for(const r of empty){
+   const [a,b]=r.pair
+   put(detail,'small',r.name+' · '+r.owner+' · Mes '+a.label+' / meta '+fmt(a.goal,r.u)+' · Acumulado '+b.label+' / meta '+fmt(b.goal,r.u))
+   put(detail,'small',r.desc)
+   const check=put(detail,'button','Revisar '+r.name,'btn');check.type='button'
+   check.onclick=()=>prepare('Verificar soporte mensual de '+r.name+'. '+r.desc,r.owner)
+  }
+ }
+ if(empty.length===rows.length&&!pending)return
  put(out,'small','* Referencia del 1.8. Verde desde el 100 % de la meta, amarillo desde el '+d.amber+' %, rojo por debajo. Gris sin evaluación. Las tasas ponderan las bases mensuales. pp = puntos porcentuales.')
 }
 async function refresh(){
@@ -107,14 +125,18 @@ async function refresh(){
   }
   const entry=cache.get(line),{api,seen}=entry,d=await entry.promise
   if(turn!==serial)return
-  draw(api,d,ids)
-  if(ids.some(k=>['quality','close','income'].includes(k))){
-   const msg=put(out,'small','Consultando cierres mensuales…')
+  const scope=ids.includes('quality')?'quality':'close'
+  const count=ids.some(k=>['quality','close','income'].includes(k))?Math.min(month,cut):0
+  draw(api,d,ids,count)
+  if(count){
+   let msg=put(out,'small','Consultando cierres mensuales…')
    let failed=false
    for(let i=Math.min(cut,month);i>=1;i--){
-    if(!seen.has(i))seen.set(i,api.sources(i,false))
-    if(await seen.get(i)){seen.delete(i);failed=true}
+    const code=scope+i
+    if(!seen.has(code))seen.set(code,api.sources(i,false,scope))
+    if(await seen.get(code)){seen.delete(code);failed=true}
     if(turn!==serial)return
+    if(i===count&&i>1){draw(api,d,ids,i-1);msg=put(out,'small','')}
     msg.textContent='Verificando meses pendientes · '+(i-1)
    }
    draw(api,d,ids)

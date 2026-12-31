@@ -37,6 +37,7 @@ $matrix=[
 ?>
 <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
 <h2 style="margin:0">1.1 Crecimiento y fortalecimiento comercial · <?= $h($goalPeriod) ?></h2>
+<a class="btn" href="?<?= $h(http_build_query(['view'=>'markets','focus'=>'review','year'=>$year,'month'=>$m,'line'=>$line??'arriendo','scope'=>$scope])) ?>#control14">Comparar mes y acumulado · 1.4.1</a>
 
 </div>
 <nav aria-label="Presupuesto por línea" style="display:flex;gap:8px;flex-wrap:wrap;margin:16px 0">

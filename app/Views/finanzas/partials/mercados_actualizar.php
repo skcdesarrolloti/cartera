@@ -276,7 +276,8 @@ document.addEventListener('DOMContentLoaded',()=>{
    if(!loss&&(!count(row.no_cumplen)||!count(row.por_comprobar)||n+row.no_cumplen+row.por_comprobar!==base))return 'Por conciliar'
    const detail=n+' de '+base+' · '+(100*n/base).toLocaleString('es-CO',{maximumFractionDigits:2})+' %'
    if(row.por_comprobar||row.estado!=='conciliado')return detail+' · Provisional'
-   return detail+(loss?n*100<=5*base?' · Cumple':' · Revisar':n===base?' · Cumple':' · Revisar')
+   const limit=loss?5:100,remaining=loss?limit-100*n/base:100*n/base-limit
+   return detail+' · '+(remaining===0?'En meta':(remaining>0?'Margen ':loss?'Exceso ':'Faltan ')+Math.abs(remaining).toLocaleString('es-CO',{maximumFractionDigits:2})+' pp')+(remaining>=0?' · Cumple':' · Revisar')
  }
  function show(root,k,result){
    const [y,m,op]=initial,topic=op==='venta'?'Venta':'Arriendo'
@@ -312,7 +313,7 @@ document.addEventListener('DOMContentLoaded',()=>{
      for(const cell of root.querySelectorAll('[data-metric16]')){
        const value=readControl16(result,cell.dataset.op16,Number(cell.dataset.metric16))
        cell.textContent=value
-       cell.style.color=value.endsWith('Cumple')?'#006d65':value.endsWith('Revisar')?'#994100':'#405e73'
+       const badge=document.createElement('span');badge.className='gr-pill '+(value.endsWith('Cumple')?'ok16':value.endsWith('Revisar')?'bad16':'');badge.textContent=value;cell.replaceChildren(badge)
      }
      return
    }
@@ -439,7 +440,7 @@ document.addEventListener('DOMContentLoaded',()=>{
      summary.append(' · Control operativo de Reportes')
      add(box,'p','Este control de cierres usa una consulta distinta del resumen de búsquedas únicas. Los resultados aún están por conciliar. Para contar oportunidades perdidas use 2.3.1.2 y para evaluar sus motivos use 2.3.1.3.')
      if(c.sin_causa_sustentada!=null)add(box,'p','Pérdidas sin causa sustentada según el control operativo · '+n(c.sin_causa_sustentada))
-     table(box,['Control','Total','Cumplen','Por comprobar','Estado'],[['Cierres con motivo',a.total,a.cumplen,a.por_comprobar,a.estado],['Postergaciones con fecha',b.total,b.cumplen,b.por_comprobar,b.estado]])
+     table(box,['Control','Total','Cumplen','Por comprobar','Estado','Brecha frente al control'],[['Cierres con motivo',a.total,a.cumplen,a.por_comprobar,a.estado,readControl16(result,op,0)],['Postergaciones con fecha',b.total,b.cumplen,b.por_comprobar,b.estado,readControl16(result,op,1)]])
      add(box,'p','Separa la fecha acordada de la pausa interna justificada. Un intento sin respuesta no acredita acuerdo. La causa se confirma con el cliente o, para el aseguramiento, con la aseguradora. Las hipótesis quedan por verificar.')
    }
    if(k==='negocios'){

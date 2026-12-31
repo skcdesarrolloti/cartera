@@ -1777,6 +1777,14 @@
    const base=data.filter(filtered),shown=base.filter(selected)
    const summary=el('summary41')
    summary.textContent=line()+' · '+date(current.date)+' · '+(general?fmt(data.length)+' referencias observadas':fmt(shown.length)+' de '+fmt(base.length)+(base.length===1?' referencia · ':' referencias · ')+fmt(shown.filter(r=>r[6]&&r[7]).length)+' con precio y área')+' · Cobertura parcial del mercado.'
+   if(tab===1&&!timeline41&&data.length){
+     const observed=new Set(data.map(r=>r[0]))
+     const missing=firms.filter((_,i)=>!observed.has(i))
+     const signal=document.createElement('span')
+     signal.className='gr-pill '+(missing.length?'warn16':'ok16')
+     signal.textContent=(firms.length-missing.length)+' de '+firms.length+' firmas con referencias en la línea · '+(missing.length?'Validar fuentes de '+missing.join(', '):'Todas representadas')
+     summary.append(document.createElement('br'),signal)
+   }
    if(general)return
    if(timeline41){
      summary.textContent=line()+' · '+history.length+' meses disponibles hasta '+date(current.date)+' · Cobertura parcial'
