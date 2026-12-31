@@ -5,7 +5,7 @@ $super21=!empty($supervision);
 ?>
 <?php if($super21)require __DIR__.'/preventive.php'; ?>
 <?php if($super21)require __DIR__.'/auditar17.php'; ?>
-<div class="follow21" style="border:1px solid #cadde8;padding:14px;border-radius:9px;margin:12px 0">
+<div <?= $super21?'id="presupuestos-supervision" data-daily="presupuestos-supervision" hidden':'' ?> class="follow21" style="border:1px solid #cadde8;padding:14px;border-radius:9px;margin:12px 0">
 <h3>2.1.5 · Contacto y confirmación de presupuesto · <?= $super21?'Alertas de Supervisión':'Gestión por consultor' ?></h3>
 <?php if($year>(int)$now21->format('Y')||$year<2025): ?>
 <p>Sin período consultable para este año.</p>
@@ -16,7 +16,7 @@ $super21=!empty($supervision);
 <?php endfor ?></select></label>
 <label>Solicitudes <select class="scope21"><option value="pending">Pendientes de confirmación</option><option value="all">Todas las búsquedas del mes</option></select></label>
 <button type="button" class="btn">Actualizar seguimiento</button>
-<?php foreach($super21?['arriendo','venta']:[$line] as $op21): ?>
+<?php foreach([$line] as $op21): ?>
 <div data-op="<?= $op21 ?>"><h4><?= $op21==='venta'?'Ventas':'Arriendos' ?></h4><div aria-live="polite"></div></div>
 <?php endforeach ?>
 <details><summary>Cómo interpretar y gestionar las alertas</summary>
@@ -100,7 +100,7 @@ $super21=!empty($supervision);
  }
  month.onchange=load;root.querySelector('button').onclick=load;
  <?php if($super21): ?>
- load();
+ root.addEventListener('showdaily',()=>load(),{once:true});
  const timer=setInterval(()=>{if(!root.isConnected)clearInterval(timer);else if(!document.hidden&&root.getClientRects().length)load()},900000);
  <?php else: ?>
  const panel=root.closest('[data-part]');

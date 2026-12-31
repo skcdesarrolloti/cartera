@@ -1,4 +1,4 @@
-<div id="auditar17" style="border:1px solid #bedcd9;border-radius:10px;padding:14px;margin:12px 0">
+<div id="auditar17" hidden data-daily="auditar17" style="border:1px solid #bedcd9;border-radius:10px;padding:14px;margin:12px 0">
 <h3>Auditoría automática y recuperación de oportunidades</h3>
 <p>Revise primero las visitas y las solicitudes sin causa. Consulte el historial original y confirme la vigencia y el permiso de contacto antes de llamar.</p>
 <style>
@@ -183,7 +183,7 @@
  }
  owner.onchange=filter.onchange=render;
  line.onchange=month.onchange=get('.reload').onclick=()=>{owner.value=filter.value='';load()};
- load();
+ root.addEventListener('showdaily',()=>load(),{once:true});
 })();
 </script>
 </div>

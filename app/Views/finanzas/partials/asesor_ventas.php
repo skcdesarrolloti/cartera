@@ -8,7 +8,7 @@ if($hasResults)foreach($salesReport['byCode'] as $code=>$row){
 }
 ?>
 <section id="resumen">
-<?php if(!empty($supervision)&&!empty($manager)&&empty($personalLine))require __DIR__.'/seguimiento21.php'; ?>
+<?php if(!empty($supervision)&&!empty($manager)&&empty($personalLine)):?><a class="btn" href="#control-diario">Control diario · Tickets, presupuestos y descartes</a><?php endif ?>
 <h2><?= $supervision?'Revisión de ventas':'Ventas' ?> · <?= $h($team[$id]['name']??'Equipo consolidado') ?> · <?= $h($salesReport['caption']) ?></h2>
 <?php if(!$id):?>
 <nav aria-label="Ver informe individual"><?php foreach($team as $key=>$person):?>

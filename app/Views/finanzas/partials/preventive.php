@@ -1,4 +1,4 @@
-<section id="preventive" style="padding:16px;border:1px solid #cadde8;border-radius:12px;margin:14px 0">
+<section id="preventive" hidden data-daily="preventive" style="padding:16px;border:1px solid #cadde8;border-radius:12px;margin:14px 0">
 <h3>Auditoría preventiva · Tickets en tránsito</h3>
 <p>Para intervenir hoy, consulte <a href="https://sucasainmobiliaria.com.co/dashboard-comercial/public/index.php?tab=seguimiento">Alertas de seguimiento de Comercial</a>. Allí se aplican los plazos por hora, incluidas las tareas de meses anteriores. Registre la gestión en la tarea original.</p>
 <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><label>Operación <select class="operation"><option value="arriendo">Arriendos</option><option value="venta" <?= $sales?'selected':'' ?>>Ventas</option></select></label>
@@ -59,7 +59,8 @@
      render();
    }catch{if(key===serial)info.textContent='Consulta no disponible. Revise Comercial o vuelva a intentar.'}
  }
- op.onchange=month.onchange=q('.refresh').onclick=load;person.onchange=state.onchange=render;load();
+ op.onchange=month.onchange=q('.refresh').onclick=load;person.onchange=state.onchange=render;
+ root.addEventListener('showdaily',()=>load(),{once:true});
 })();
 </script>
 </section>

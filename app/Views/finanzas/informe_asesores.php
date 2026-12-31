@@ -64,6 +64,7 @@ $intelModule=!empty($supervision)?'supervision':$view;
 require __DIR__.'/partials/intelligence_sidebar.php'; ?>
 <main>
 <?php require __DIR__.'/partials/asesor_menu.php'; ?>
+<?php if($supervision&&$view==='month'&&!empty($manager)&&empty($personalLine))require __DIR__.'/partials/supervision_diaria.php'; ?>
 <?php if($view==='month'&&$id&&$m&&($manager||$personalLine)&&!isset($qualityKpi)&&!isset($listingQuality)):
 $diagnosis=$sales?($salesReport['preventive']??[]):($data['preventive']??[]); if($diagnosis):?>
 <section style="padding:14px;border-left:4px solid #007269;background:#f1f8f9">

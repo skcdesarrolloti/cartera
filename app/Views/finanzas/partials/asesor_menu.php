@@ -120,6 +120,7 @@ if($workArea==='month'){
 }else{
     $super=$view==='weekly'?$to('supervision'):'';
     $tabs['Equipo comercial']=$super.($sales?'#resumen':'#equipo');
+    if($supervision&&!empty($manager)&&empty($personalLine))$tabs['Control diario']='#control-diario';
     $tabs['Alertas e intervención']=$demand('alertas');
     if(!$sales&&$id&&$period)$tabs['Evaluación individual']=$super.'#desarrollo';
     if(!$sales||!empty($showRequests))$tabs['Reuniones y compromisos']=$super.(!$sales&&!empty($canReview)&&isset($data['development']['questions'])?'#reunion':'#solicitudes');
@@ -221,6 +222,20 @@ main>.advisor-menu{overflow:visible}
      portales:'mercado-canales',cupos:'mercado-canales',automatizaciones:'seguimiento',necesidades:'seguimiento',acuerdos:'seguimiento',solicitudes:'seguimiento'
    });
    if(document.getElementById('relacionamiento')&&key==='mercado-canales')aliases[key]='relacionamiento';
+   const daily=document.getElementById('control-diario');
+   if(daily){
+     const active=key==='control-diario'||Array.from(daily.querySelectorAll('[data-daily]')).some(n=>n.dataset.daily===key);
+     daily.hidden=!active;
+     document.body.classList.toggle('daily-review',active);
+     if(active){
+       aliases[key]='control-diario';
+       for(const a of daily.querySelectorAll('nav a'))a.hash==='#'+key?a.setAttribute('aria-current','location'):a.removeAttribute('aria-current');
+       for(const pane of daily.querySelectorAll('[data-daily]')){
+         pane.hidden=pane.dataset.daily!==key;
+         if(!pane.hidden)pane.dispatchEvent(new Event('showdaily'));
+       }
+     }
+   }
    const goalRoot=document.getElementById(key)?.closest('.market-goals');
    const mapped=goalRoot?.id||aliases[key]||key;
    if(key==='acciones322'&&document.getElementById('acciones315'))document.getElementById('acciones315').open=true;
@@ -259,6 +274,7 @@ main>.advisor-menu{overflow:visible}
    if(<?= json_encode($supervision&&!$sales) ?>){
      const meeting=panel==='reunion'||panel==='solicitudes';
      for(const section of document.querySelectorAll('main > section[id]')){
+       if(section.id==='control-diario')continue;
        if(section.id==='compromisos-mes'){section.hidden=panel!=='compromisos-mes';continue;}
        section.hidden=section.id==='equipo'?panel!=='equipo':section.id==='desarrollo'?panel!=='desarrollo'&&panel!=='reunion':!meeting;
      }
@@ -299,7 +315,7 @@ main>.advisor-menu{overflow:visible}
    next.search=new URLSearchParams({view:'<?= $workArea ?>',line:fields.line.value,year:year.value,month:fields.periodo.value,advisor});
    if(fields.qualityInfo){next.searchParams.set('qualityInfo','1');next.hash='calidad-informacion'}
    if(fields.kpiInfo){next.searchParams.set('kpiInfo','1');next.hash='kpi-calidad'}
-   if(['#resumen','#solicitudes'].includes(location.hash))next.hash=location.hash;
+   if(['#resumen','#solicitudes','#preventive','#control-diario','#auditar17','#presupuestos-supervision'].includes(location.hash))next.hash=location.hash;
    location.assign(next);
  });
  const refreshWeeks=()=>{
@@ -317,6 +333,7 @@ main>.advisor-menu{overflow:visible}
  year.addEventListener('change',refreshWeeks);
  fields.periodo.addEventListener('change',refreshWeeks);
  form.addEventListener('submit',()=>{
+   if(document.body.classList.contains('daily-review'))form.action=location.pathname+location.hash;
 
    if(<?= json_encode($view==='markets') ?>&&document.getElementById(location.hash.slice(1))?.matches('main > section')){
      if(location.hash==='#insatisfecha'){
