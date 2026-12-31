@@ -29,16 +29,14 @@ $geoPending=!$closed?'El período aún no tiene cierre.':(($search['count']??nul
 ?>
 <style>
 #trend-geo [hidden]{display:none!important}
-#trend-geo [data-geo222]{border:1px solid #c0d9e1;background:white;color:#13486a;padding:8px 12px;border-radius:7px}
-#trend-geo [data-geo222][aria-pressed=true]{background:#104e78;color:white}
 #trend-geo .geo-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:12px;margin:14px 0}
 #trend-geo .geo-facts div{background:#eff6fa;border-radius:8px;padding:14px;line-height:1.5}
 #trend-geo .geo-facts strong{display:block;color:#006961;margin-bottom:5px}
 #trend-geo .scroll{max-height:480px;overflow:auto}
 #trend-geo .geo-bar{display:block;height:5px;background:#07847a;border-radius:5px;margin-top:5px}
 </style>
-<h3>2.2.2 · Concentración geográfica · <?= $h($label) ?> · <?= $h($range) ?> <?= $year ?></h3>
-<nav aria-label="Detalle del 2.2.2" style="flex-wrap:wrap;gap:6px">
+<h3 class="trend-heading">2.2.2 · Concentración geográfica · <?= $h($label) ?> · <?= $h($range) ?> <?= $year ?></h3>
+<nav aria-label="Detalle del 2.2.2" class="trend-detail">
 <?php $index222=0;foreach($geoTabs as $code222=>$caption222): ?>
 <button type="button" data-geo222="<?= $code222 ?>" aria-controls="geo222-<?= $code222 ?>" aria-pressed="<?= $code222==='context'?'true':'false' ?>">2.2.2.<?= ++$index222 ?> <?= $caption222 ?></button>
 <?php endforeach ?>

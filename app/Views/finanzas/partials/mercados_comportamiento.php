@@ -6,16 +6,20 @@ $trend=$closed&&$search?\App\Services\MarketDemandTrend::summarize($search,$year
 $annualUrl='?'.http_build_query(['view'=>'markets','focus'=>'demand','trend'=>1,'line'=>$line,'year'=>$year,'month'=>0]).'#comportamiento';
 ?>
 <section id="comportamiento" hidden>
+<h2 class="trend-heading">2.2 Comportamiento de la demanda</h2>
+<div class="trend-tools">
 <nav aria-label="Operación del histórico">
 <?php foreach(['arriendo'=>'Arriendos','venta'=>'Ventas'] as $key=>$name):?>
 <a class="btn <?= $line===$key?'active':'' ?>" <?= $line===$key?'aria-current="page"':'' ?> href="?<?= $h(http_build_query(['view'=>'markets','focus'=>'demand','trend'=>1,'line'=>$key,'year'=>$year,'month'=>$m])) ?>#comportamiento"><?= $name ?></a>
 <?php endforeach ?>
+<strong><?= $h($range) ?> <?= $year ?></strong>
 <a href="?view=markets&amp;focus=growth&amp;scope=<?= $line ?>&amp;line=<?= $line ?>&amp;year=<?= $year ?>&amp;month=<?= $m ?>#objetivos-mercadeo">Metas en 1.1</a>
 <?php if($m):?><a href="<?= $h($annualUrl) ?>">Ver todo el año</a><?php endif ?>
 </nav>
-<h2>2.2 Comportamiento de la demanda · <?= $label ?> · <?= $h($range) ?> <?= $year ?></h2>
-
-<?php if(isset($readAt22)): ?><p>Consulta reutilizada de esta sesión · hace <?= max(0,time()-$readAt22) ?> segundos. «Actualizar todo» consulta las fuentes de nuevo.</p><?php endif ?>
+<details id="trend-quality" hidden>
+<summary>Calidad de la demanda <span data-quality-status></span></summary>
+</details>
+</div>
 <?php if(!$closed): ?>
 <nav class="warn">Sin cierre para <?= $h($range) ?> de <?= $year ?>. Para planear, consulta el histórico de <?= $label ?>. El botón cambia el año y conserva la consulta.
 <a class="btn" href="?<?= $h(http_build_query($refQuery+['trend'=>1])) ?>#comportamiento">Ver <?= $h($refLabel) ?> <?= $refYear ?></a></nav>
@@ -25,10 +29,31 @@ $panels=['history'=>'2.2.1 Evolución y estacionalidad','geo'=>'2.2.2 Concentrac
 $questions=['history'=>'¿Qué meses crecen o caen frente al año anterior?','geo'=>'¿Dónde se concentra la demanda?','media'=>'¿Qué medios originan búsquedas?','clients'=>'¿Cuántos clientes realizan varias búsquedas?','listings'=>'¿Qué inmuebles reciben consultas de distintas búsquedas?','pivot'=>'¿Cómo se relacionan las características y los resultados?'];
 ?>
 <style>
-#comportamiento [data-trend]{background:#edf4f8;color:#184777;border:0;padding:8px 12px}
+#comportamiento .trend-heading{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+#comportamiento .trend-tools{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+#comportamiento .trend-tools>nav{align-items:center;font-size:14px;gap:6px}
+#comportamiento .trend-tools>nav strong{margin-inline:8px}
+#comportamiento .trend-tools>nav .btn{padding:6px 12px;font-size:14px}
+#trend-quality{margin:0;padding:0;background:transparent;border:0;font-size:14px}
+#trend-quality[open]{width:100%}
+#trend-quality summary{cursor:pointer;color:#24506b}
+#trend-quality .gr-pill{margin:2px 0 2px 5px;font-weight:600}
+#trend-quality .gr-head label,#trend-quality[open] summary span{display:none}
+#comportamiento .trend-tabs{gap:5px;align-items:stretch;margin:0 0 12px}
+#comportamiento [data-trend]{flex:1 1 auto;font-size:14px;font-weight:600;background:#edf4f8;color:#184777;border:0;padding:9px 8px}
 #comportamiento [data-trend][aria-pressed=true]{background:#006d66;color:white}
+#comportamiento .trend-detail{align-items:stretch;gap:4px 8px;border-bottom:1px solid #d7e4eb;margin:0 0 18px}
+#comportamiento .trend-detail button{font-size:13px;font-weight:500;background:white;color:#385571;border:0;border-bottom:3px solid transparent;border-radius:0;padding:8px 5px}
+#comportamiento .trend-detail button[aria-pressed=true]{color:#00665f;border-bottom-color:#007b71;font-weight:700}
+#comportamiento :is(.trend-detail,.trend-tabs) button[aria-pressed=false]:hover{background:#e3f4f2;color:#005c57}
+#comportamiento button:focus-visible{outline:2px solid #145b91;outline-offset:2px}
+#comportamiento [data-panel222]>h4:first-child{font-size:1.1rem;margin:0 0 8px}
+@media(max-width:760px){
+ #comportamiento :is(.trend-tabs,.trend-detail){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr))}
+ #comportamiento :is(.trend-tabs,.trend-detail) button{white-space:normal;text-align:left}
+}
 </style>
-<nav aria-label="Consultas del 2.2" style="gap:6px;flex-wrap:wrap">
+<nav aria-label="Consultas del 2.2" class="trend-tabs">
 <?php foreach($panels as $key=>$caption):?>
 <button type="button" data-trend="<?= $key ?>" aria-controls="trend-<?= $key ?>" aria-pressed="<?= $key===array_key_first($panels)?'true':'false' ?>"><?= $caption ?></button>
 <?php endforeach ?></nav>
@@ -105,6 +130,7 @@ $changeLabel=static fn($a,$b)=>$a?($b>$a?'+':'').number_format(100*($b-$a)/$a,1,
 <?php else:?><p>Actualiza el 2.2 para cargar el detalle de resultados.</p><?php endif ?>
 </div>
 <?php endif ?>
+<?php if(isset($readAt22)): ?><p><small>Consulta reutilizada de esta sesión · hace <?= max(0,time()-$readAt22) ?> segundos. «Actualizar todo» consulta las fuentes de nuevo.</small></p><?php endif ?>
 <div data-report-market="seguimiento" hidden></div>
 <script>
 (()=>{

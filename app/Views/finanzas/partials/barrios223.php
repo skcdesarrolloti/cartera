@@ -1,5 +1,5 @@
 <div id="district223" hidden>
-<h3>2.2.3.5 Medios por barrio · <?= $h($label) ?> · <?= $h($range) ?></h3>
+<h3 class="trend-heading">2.2.3.5 Medios por barrio · <?= $h($label) ?> · <?= $h($range) ?></h3>
 <?php require __DIR__.'/matriz223.php'; ?>
 <div id="historic223">
 <p>¿Qué medio atrae más búsquedas y cuál registra más <?= $sales?'búsquedas con venta':'búsquedas con entrega' ?>? Selecciona un barrio para comparar todos los medios y comprobar la evidencia.</p>

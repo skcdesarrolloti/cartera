@@ -165,6 +165,16 @@ main>.advisor-menu{overflow:visible}
 <?php endforeach ?>
 <?php endif ?>
 <?php if($view==='markets'):?>
+<style>
+.advisor-menu #market-loading:not(.busy){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0;padding:0}
+.advisor-menu .report-nav:not([data-group]){gap:2px 14px;margin-top:12px}
+.advisor-menu .report-nav:not([data-group]) a{font-size:16px;font-weight:700;color:#274866}
+.advisor-menu .report-nav:not([data-group]) a:is(:hover,[aria-current]){color:#00655e;background:#e5f6f3}
+.advisor-menu .report-nav[data-group]:not([hidden]){background:#f3f7fa;padding:6px;gap:5px}
+.advisor-menu .report-nav[data-group] a{font-size:15px}
+.advisor-menu #menu-potencial a{font-size:14px}
+@media(max-width:950px),(max-height:640px){main>.advisor-menu{position:static}main [id]{scroll-margin-top:10px}}
+</style>
 <nav id="market-links" style="display:flex;flex-wrap:wrap;gap:6px 18px;padding:10px 4px;font-size:.9rem">
 <?php if(!empty($canDiagnose)&&empty($portalOnly)):?><span data-tab="mercado-canales" hidden><a href="#portales">Diagnóstico de portales</a> · <a href="#cupos">Cupos</a></span><?php endif ?>
 <span data-tab="seguimiento" id="seguimiento-tabs" hidden><a class="btn" href="#seguimiento">Plan y compromisos</a> <a class="btn" href="#automatizaciones">Automatizaciones</a></span>

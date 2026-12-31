@@ -59,6 +59,16 @@ function draw(api,d,ids,pending=0){
   const risk=Math.max(...pair.map(v=>({bad16:3,warn16:2,ok16:0}[v.color]??1)))
   return {id,name,u,owner,desc,action,pair,risk}
  }).sort((a,b)=>b.risk-a.risk)
+ if(active==='comportamiento'){
+   const status=root.parentElement.querySelector('[data-quality-status]')
+   if(status){
+     status.replaceChildren()
+     rows[0].pair.forEach((v,i)=>{
+       const waiting=pending&&(i||pending>=month)
+       put(status,'span',(i?'Acumulado':'Mes')+' · '+(waiting?'Consultando…':v.label+' '+fmt(v.actual,rows[0].u)),'gr-pill '+(waiting?'':v.color))
+     })
+   }
+ }
  const empty=rows.filter(r=>r.pair.every(v=>!v.color&&v.actual==null))
  let detail
  for(const {id,name,u,owner,desc,action,pair,risk} of rows){
@@ -107,7 +117,7 @@ async function refresh(){
  const dc=id==='kpi-descartes'?holder.querySelector('[data-month]')?.value:null
  const y=dc?+dc.slice(0,4):year
  const n=dc?+dc.slice(5):id==='gestion-metas'?+holder.querySelector('#month15')?.value||1:selected||cut||1
- const ln=['gestion-metas','relacionamiento','mercado-canales','acciones-mercadeo'].includes(id)?initial:id==='competition-scope'?competition:id==='kpi-descartes'?holder.querySelector('[data-op]')?.value||initial:op.value
+ const ln=['comportamiento','gestion-metas','relacionamiento','mercado-canales','acciones-mercadeo'].includes(id)?initial:id==='competition-scope'?competition:id==='kpi-descartes'?holder.querySelector('[data-op]')?.value||initial:op.value
  const next=[id,ln,n,y].join('/')
  if(next===key&&holder?.contains(root))return
  if(key&&!form.hidden)drafts.set(key,['action','owner','due'].map(k=>field(k).value))
@@ -116,7 +126,7 @@ async function refresh(){
  if(!choice)return
  q('[data-gr-add]').textContent=id==='comportamiento'?'Ir a Acciones de Mercadeo':'Preparar acción'
  active=id;line=ln;month=n;origin=choice[0]
- op.value=line;op.disabled=['competition-scope','kpi-descartes','gestion-metas','relacionamiento','mercado-canales','acciones-mercadeo'].includes(id)
+ op.value=line;op.disabled=['comportamiento','competition-scope','kpi-descartes','gestion-metas','relacionamiento','mercado-canales','acciones-mercadeo'].includes(id)
  const date=String(month).padStart(2,'0')+'/'+y
  context=origin+' · '+op.selectedOptions[0]?.text+' · '+date
  form.reset();form.hidden=!drafts.has(key)
@@ -125,7 +135,15 @@ async function refresh(){
  form.action=location.pathname+'?'+new URLSearchParams({view:'markets',focus:'demand',year:y<2026?year:y,month,line})
  q('[data-gr-context]').textContent=context+' · Se registra en el mes de vencimiento.'
  q('[data-gr-info]').textContent=choice[2]+' '+(choice[1]?'Indicadores relacionados de SuCasa · '+date+' · línea independiente de los filtros de detalle.':'Acción para '+date+'.')
- holder.prepend(root);out.replaceChildren()
+ const quality=id==='comportamiento'&&holder.querySelector('#trend-quality')
+ const status=quality&&quality.querySelector('[data-quality-status]')
+ if(quality){
+   quality.hidden=false
+   quality.append(root)
+   status.textContent=' · Consultando…'
+   q('[data-gr-info]').textContent=choice[2]+' '+date+' · '+op.selectedOptions[0].text
+ }else holder.prepend(root)
+ out.replaceChildren()
  if(!choice[1])return
  const ids=choice[1].split(' ')
  put(out,'small','Consultando resultados…')
@@ -151,9 +169,10 @@ async function refresh(){
     msg.textContent='Verificando meses pendientes · '+(i-1)
    }
    draw(api,d,ids)
+   if(failed&&status)status.append(' · Consulta parcial')
    if(failed)put(out,'small','Consulta parcial. Verifique los soportes antes de intervenir.')
   }
- }catch{if(turn===serial){cache.delete(line);out.textContent='Consulta pendiente. Use Actualizar todo para reintentar.'}}
+ }catch{if(turn===serial){cache.delete(line);if(status)status.textContent=' · Consulta pendiente';out.textContent='Consulta pendiente. Use Actualizar todo para reintentar.'}}
 }
 op.value=initial
 let frame
