@@ -50,7 +50,7 @@ if(scenario){
       return
     }
     const expected=byCount?Number(units.value):base*Number(rate.value)/100
-    const text=fmt233(expected)+' negocios sobre '+base+' pérdidas · '+fmt233(100*expected/base)+' % de recuperación. '
+    const text=fmt233(expected)+(expected===1?' negocio sobre ':' negocios sobre ')+base+(base===1?' pérdida · ':' pérdidas · ')+fmt233(100*expected/base)+' % de recuperación. '
     if([fee,months,rights].some(f=>f&&(!f.value||!f.validity.valid))){
       result.textContent=text+'Complete los supuestos de ingreso.';return
     }
