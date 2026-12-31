@@ -192,8 +192,11 @@ const hints=[
  p.append(c);(i?document.getElementById('value24'):getRoot).append(p);th.append(' ',b)
 }))
 render()
+document.addEventListener('DOMContentLoaded',()=>{
+ <?php require __DIR__.'/expansion243.js'; ?>
+})
 })()
 </script>
 <?php endif ?>
 </section>
-<?php require __DIR__.'/mercados_demostrado.php'; ?>
+<?php require __DIR__.'/mercados_demostrado.php'; require __DIR__.'/expansion243.php'; ?>

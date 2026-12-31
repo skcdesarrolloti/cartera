@@ -102,7 +102,8 @@ if($workArea==='month'){
         ]],
         'potencial'=>['Demanda invisible y potencial',[
             '2.4.1 Demanda invisible'=>$path24.'#invisible24',
-            '2.4.2 Potencial comercial demostrado'=>$path24.'#demostrado24'
+            '2.4.2 Potencial comercial demostrado'=>$path24.'#demostrado24',
+            '2.4.3 Oportunidades de expansión comercial'=>$path24.'#expansion243'
         ]],
         'oferta'=>['Oferta',[
             '3.1 Caracterización y gestión del inventario'=>$tabs['3. Oferta'],
@@ -262,7 +263,7 @@ main>.advisor-menu{overflow:visible}
    const matched=local.find(a=>a.hash==='#'+mapped)||local.find(a=>a.hash==='#'+key)||(key==='acuerdos'&&local.find(a=>a.hash==='#solicitudes'))||local.find(a=>a.id!=='open-competition')||sub.firstElementChild;
    const detail=<?= json_encode(!empty($demandOnly)) ?>&&['oferta-segmentos','oferta-ficha'].includes(key)&&document.getElementById(key);
    const panel=detail?key:matched?.hash.slice(1);
-   const potential=['invisible24','demostrado24'].includes(panel);
+   const potential=['invisible24','demostrado24','expansion243'].includes(panel);
    const demand=potential||['caracterizacion','comportamiento','insatisfecha'].includes(panel);
    const supply=detail||['inventario','objetivo-oferta','origenes','valor-oferta'].includes(panel);
    showGroups(supply?'oferta':demand?'demanda':'',potential);

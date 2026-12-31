@@ -62,6 +62,7 @@ main .aiim-icon:hover{background:#103d5a;color:white}
  '2.2.5':['¿Qué anuncios atraen a más interesados?','Cuente búsquedas distintas vinculadas al anuncio consultado. Una misma búsqueda puede incluir varios inmuebles.','Si hay interés sin cierre, contraste precio, vigencia y visitas realizadas en Comercial y 3.4.'],
  '2.2.6':['¿Qué segmento explica el resultado?','Elija una variable en filas y otra en columnas. Lea primero los totales y los casos sin dato.','Cambie un filtro por vez y compruebe la base antes de generalizar.'],
  '2.3':['¿Qué necesidades quedaron sin resolver?','Separe pérdida, postergación y caso abierto. Verifique la fecha de retoma y el motivo documentado.','Lleve a Supervisión los casos sin gestión y revise alternativas vigentes antes de reactivar.'],
+ '2.4.3':['¿Qué cinco segmentos merecen atención el próximo mes?','Compare por barrio y tipo las búsquedas del mes cerrado con la oferta disponible al cierre. Una misma búsqueda puede aceptar varias alternativas.','Confirme necesidad y presupuesto. Contraste cierres y competencia antes de pasar a Acciones de Mercadeo.'],
  '2.4':['¿Qué oportunidad queda fuera de las consultas habituales?','Distinga hipótesis de demanda potencial y negocios efectivamente observados.','Contraste la oportunidad con cierres comparables y pruebe una campaña medible antes de ampliar.'],
  '3':['¿Qué oferta podemos presentar?','Compare la ficha vigente con la necesidad confirmada y distinga inventario total de oferta disponible.','Revise la disponibilidad con el responsable antes de recomendar el inmueble.'],
  '3.1':['¿Qué parte del inventario se puede cotizar?','Verifique vigencia, precio, autorización y estado de la ficha. Las fichas mixtas pueden figurar en ambas líneas.','Identifique pendientes de renovación y confirme disponibilidad antes de promover.'],
@@ -87,6 +88,13 @@ main .aiim-icon:hover{background:#103d5a;color:white}
  'Plan y seguimiento':['¿Qué sigue pendiente?','Revise fecha acordada, avance, responsable y evidencia de aceptación.','Resuelva bloqueos en la reunión de seguimiento y cierre solo después de comprobar el resultado.']
  }
  const tips={
+ '2.4.3':'La lista se recalcula al consultar el corte. Arriendos y ventas tienen listas independientes.',
+ '2.4.3.1':'Use el período del encabezado para reproducir un cierre anterior. Todo el año usa el último mes cerrado, sin sumar inventarios mensuales.',
+ '2.4.3.2':'Confirme barrio, tipo y presupuesto. Antes de captar revise vencidos, retiros recuperables y referidos. Una búsqueda no equivale a una unidad faltante.',
+ '2.4.3.3':'Revise precio, disponibilidad y exposición de los inmuebles antes de pagar por más contactos. Compare visitas y negocios posteriores.',
+ '2.4.3.4':'Una señal débil justifica una prueba de interés. Compare con otra zona similar y descarte publicaciones ficticias.',
+ '2.4.3.5':'Contraste cierres propios, días en vitrina y fichas del líder. El valor pactado no acredita margen. Valide ingresos y costos antes de invertir.',
+ '2.4.3.6':'Lea el motivo de cada posición. Compruebe los indicios de notas y anuncios con Comercial. Las acciones se gestionan en Mercadeo y las metas en 1.8.',
  '2.3.4.4':'Filtre por gestión y antigüedad. Abra el historial del segmento y contraste la necesidad, las visitas y el motivo de pérdida en Comercial. Valide vigencia y permiso antes de pasar a Acciones de Mercadeo.',
  '2.3.2.4':'Cada búsqueda sin causa clara se asigna al responsable de la última tarea. Revise primero cotizaciones sin visita y confirme vigencia en casos con visita. La revisión no determina culpabilidad.',
  '2.2.1.1':'Compare búsquedas y negocios ejecutados en los mismos meses de ambos años. Pueden proceder de búsquedas de meses diferentes.',

@@ -88,6 +88,7 @@
 <a href="#insatisfecha">Ver el 2.3</a>
 <a href="#invisible24">2.4.1 Demanda invisible</a>
 <a href="#demostrado24">2.4.2 Potencial demostrado</a>
+<a href="#expansion243">2.4.3 Expansión comercial</a>
 <a href="<?= $h($to('markets','#acuerdos')) ?>">Seguimiento de compromisos</a>
 </nav>
 

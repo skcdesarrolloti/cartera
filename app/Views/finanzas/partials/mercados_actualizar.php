@@ -381,7 +381,7 @@ document.addEventListener('DOMContentLoaded',()=>{
      root.dispatchEvent(new CustomEvent('networkReport',{detail:result}))
      return
    }
-   if(k==='negocios'&&root.id==='closed242'){
+   if(k==='negocios'&&['closed242','proof243'].includes(root.id)){
      root.dispatchEvent(new CustomEvent('deals242',{detail:{item:all.negocios?.[op],future:result.future,time:result.time}}))
      return
    }
