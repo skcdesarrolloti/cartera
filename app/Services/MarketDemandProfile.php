@@ -69,6 +69,7 @@ final class MarketDemandProfile
                 if(!$id || isset($rows[$id]) || ($row['tema']??'')!==$topic ||
                     $date<sprintf('%04d-%02d',$year,$from) || $date>sprintf('%04d-%02d',$year,$to))return $result;
                 $rows[$id]=array_intersect_key($row,array_flip(['creada','id_busqueda','estado','cierre','controles','resultado_busqueda']));
+                if($partialReview)$rows[$id]['id']=$id;
                 if($summaryOnly&&!$volumeOnly){
                     $rows[$id]['facadeCounts']=array_intersect_key($row['conteos']??[],array_flip(['cotizaciones','inmuebles_cotizados','visitas']));
                     $rows[$id]['facadeFirst']=$row['medio_primer_contacto']??null;
@@ -379,6 +380,7 @@ final class MarketDemandProfile
             $levels[$cross['level']]++;
             if($partialReview && $cross['level']==='partial'){
                 [$state21,$cause21,$source21]=MarketUnmet::classification($lossRow,$result);
+                if($cause21==='silent')[$cause21,$source21]=['pendiente','Sin confirmar'];
                 $owner21=trim((string)($row['responsable']['nombre']??''))?:'Sin asignar';
                 $review21[$owner21][]=[
                     'task'=>(int)($row['id']??0),'date'=>substr($row['creada'],0,10),
