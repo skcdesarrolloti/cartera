@@ -72,6 +72,7 @@ $goalHref=($localGoal?'':'?'.http_build_query($goalQuery)).'#'.$goalPos;
    if(panel&&key===panel.id)requestAnimationFrame(()=>section.scrollIntoView())
   }
   if(selected==='kpi-descartes')target.open=true;
+  window.dispatchEvent(new Event('market-panel'));
   if((!single||!location.hash||location.hash==='#'+single)&&target&&section.contains(target)&&section.querySelector('[aria-current][data-goal-link]')?.dataset.goalLink===key){
    requestAnimationFrame(()=>section.scrollIntoView());
   }

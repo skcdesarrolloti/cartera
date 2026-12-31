@@ -12,7 +12,7 @@
 .gr-pill.ok16{background:#d6f5eb;color:#075646}
 @media(max-width:850px){#gestion-resultados .gr-item{grid-template-columns:1fr 1fr}}
 </style>
-<aside hidden id="gestion-resultados" aria-label="Seguimiento gerencial">
+<div hidden role="region" id="gestion-resultados" aria-label="Seguimiento gerencial">
 <div class="gr-head"><strong>Gestión del período</strong><label>Línea de seguimiento
 <select data-gr-line><option value="arriendo">Arriendos</option><option value="venta">Ventas</option></select></label>
 <button type="button" class="btn" data-gr-add>Preparar acción</button></div>
@@ -33,7 +33,7 @@
 <?php endif ?>
 <button type="button" data-gr-close>Cancelar</button></div><small data-gr-context></small>
 </form>
-</aside>
+</div>
 <script>
 (()=>{
 const programs=<?= json_encode(\App\Services\Programs16::LIST,JSON_HEX_TAG) ?>,year=<?= (int)$year ?>,cut=<?= (int)($cut??\App\Services\StrategicObjectivesService::closedMonth($year)) ?>,selected=<?= (int)$m ?>,initial=<?= json_encode($line??'arriendo') ?>;

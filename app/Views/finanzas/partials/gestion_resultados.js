@@ -145,7 +145,8 @@ async function refresh(){
  }catch{if(turn===serial){cache.delete(line);out.textContent='Consulta pendiente. Use Actualizar todo para reintentar.'}}
 }
 op.value=initial
-const schedule=()=>queueMicrotask(refresh)
+let frame
+const schedule=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(refresh)}
 window.addEventListener('market-panel',schedule)
 window.addEventListener('market-competition',e=>{competition=e.detail;schedule()})
 window.addEventListener('hashchange',schedule)
