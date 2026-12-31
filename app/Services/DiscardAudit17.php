@@ -7,6 +7,7 @@ final class DiscardAudit17
     public const RESULTS=[
         'recover'=>'Cliente sigue interesado · Recuperar',
         'conflict'=>'Cliente contradice el descarte · Investigar',
+        'investigated'=>'Contradicción investigada · Adjuntar referencia',
         'confirmed'=>'Cliente confirma la causa registrada',
         'resolved'=>'Cliente ya resolvió su necesidad',
         'retry'=>'Sin respuesta · Reintentar',
@@ -49,6 +50,11 @@ final class DiscardAudit17
             $live[$id]=['id'=>$id,'date'=>substr($r['fecha'],0,10),'owner'=>$r['nombre_funcionario']??'Sin asignar',
                 'author'=>(int)($r['id_autor_descarte']??0),'employee'=>(int)($r['id_empleado']??0),'code'=>$r['codigo_inmueble']??'',
                 'signal'=>$visit?'Solicitud de visita':'Descarte','cause'=>$cause?:'Sin causa registrada',
+                'unsupported'=>!$cause||empty($r['con_soporte']),
+                'classified'=>is_bool($r['solicita_visita']??null)&&is_bool($r['con_soporte']??null)&&
+                    ($visit||!$cause||!$r['con_soporte']||($r['justificado']??false)===true),
+                'eligible'=>!$visit&&$cause&&!empty($r['con_soporte'])&&($r['justificado']??false)===true,
+                'discardedAt'=>$r['fecha_descarte']??null,
                 'priority'=>$visit?1:(!$cause||empty($r['con_soporte'])?2:3),
                 'allowed'=>is_bool($r['contacto_autorizado']??null)?$r['contacto_autorizado']:null];
         }
@@ -72,8 +78,10 @@ final class DiscardAudit17
         if(!isset(self::RESULTS[$result])||($input['independent']??'')!=='1')throw new \InvalidArgumentException('Confirme la revisión independiente.');
         if(!preg_match('/^[\p{L}\d#_.\/ -]{3,60}$/uD',$ref)||preg_match('/\d{10,}/',$ref))
             throw new \InvalidArgumentException('Indique una referencia interna de soporte, sin datos de contacto.');
-        if($result==='assigned'){
-            if(!in_array($prior,['recover','conflict'],true)||!preg_match('/^[1-9]\d{0,8}$/D',$ref))
+        if($result==='investigated'){
+            if($prior!=='conflict')throw new \InvalidArgumentException('Registre primero la contradicción.');
+        }elseif($result==='assigned'){
+            if(!in_array($prior,['recover'],true)||!preg_match('/^[1-9]\d{0,8}$/D',$ref))
                 throw new \InvalidArgumentException('Indique el número de tarea de recuperación.');
         }elseif($result!=='blocked'&&($case['allowed']===false||$prior==='blocked'||($input['authorized']??'')!=='1'))
             throw new \InvalidArgumentException('Verifique primero la autorización de contacto.');

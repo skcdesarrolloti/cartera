@@ -206,8 +206,33 @@ final class AdvisorReviewController
                     'ligero'=>1,'include_advanced'=>0];
                 try{$raw=\App\Services\AdvisorReview::readSeries(['audit'=>$query])['audit']['data']??[];}
                 catch(\Throwable){$raw=[];}
+                $goals=\App\Services\Goals18::lights((new \App\Repositories\PromotionBoard($db,$area))->read(),$year,$line);
                 $list=\App\Services\DiscardAudit17::cases($month,$line,$raw);
+                $sample=\App\Services\SupervisionGoals17::sample($list,$month,$line,$goals['sampleAudit']);
+                foreach($sample as $key=>$_)$list['rows'][$key]['sample']=true;
                 $repo=new \App\Repositories\DiscardReviews($db,$area);
+                if(!$post&&$r->query('score17')==='1'){
+                    $months=[];$queries=[];
+                    for($num=1;$num<$m;$num++){
+                        $queries[sprintf('%04d-%02d',$year,$num)]=['month_from'=>$num,'month_to'=>$num]+$query;
+                    }
+                    foreach(array_chunk($queries,4,true) as $part){
+                        try{$results=\App\Services\AdvisorReview::readSeries($part);}
+                        catch(\Throwable){$results=[];}
+                        foreach($part as $period=>$_){
+                            $prior=\App\Services\DiscardAudit17::cases($period,$line,$results[$period]['data']??[]);
+                            $months[]=\App\Services\SupervisionGoals17::measure($prior,$repo->read($period,$line),$period,$line,$goals,$now,$month);
+                        }
+                    }
+                    $current=\App\Services\SupervisionGoals17::measure($list,$repo->read($month,$line),$month,$line,$goals,$now);
+                    $months[]=$current;
+                    echo json_encode(['month'=>\App\Services\SupervisionGoals17::combine([$current],$goals),
+                        'year'=>\App\Services\SupervisionGoals17::combine($months,$goals),
+                        'complete'=>count(array_filter($months,fn($v)=>$v['complete'])),
+                        'coverage'=>array_column(array_filter($months,fn($v)=>!$v['complete']),'period'),
+                        'amber'=>$goals['amber'],'open'=>$month===$now->format('Y-m')],JSON_THROW_ON_ERROR);
+                    return;
+                }
                 if($post){
                     $fields=[];
                     foreach(['id','version','result','ref','next','authorized','independent'] as $field){

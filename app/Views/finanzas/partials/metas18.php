@@ -55,10 +55,13 @@ $sections18=['lights'=>'Semáforos de cumplimiento','alerts'=>'Alertas y plazos'
 <p data-note18="program">Compare los once programas con la meta mensual. Los objetivos anuales de redes se distribuyen en 1.6. Los controles conjuntos se cuentan una sola vez. Para campañas de arriendo use el mínimo como hito inicial y el objetivo como referencia de cierre.</p>
 <p data-note18="limits">La visita se gestiona desde la primera cotización. El umbral de alerta compartido es <?= (int)($pilotBoard['rules']['quoteLimit']??1) ?>. El hito de Proppit del 85 % mide avance inicial y no da cumplimiento al límite anual. Verifique que aumenten las visitas realizadas.</p>
 <p data-note18="weights">La selección mensual de barrios del 1.4.3 es independiente de los perfiles semanales del 4.7. Cuando falte evidencia, compruebe el peso disponible antes de decidir.</p>
-<button class="btn" type="button" data-note18="limits" data-show18="lights">Semáforos, descartes y contacto · 1.7 y 2.1.5</button>
+<button class="btn" type="button" data-note18="limits" data-show18="lights">Auditoría de Supervisión, semáforos y contacto</button>
 <button class="btn" type="button" data-note18="limits" data-show18="alerts">Editar alertas y plazos</button>
 <button class="btn" type="button" data-note18="weights" data-show18="weekly">Editar cupos y pesos del 4.7</button>
 </div>
+<?php if(!empty($manager)&&!empty($actor)): ?>
+<div data-note18="limits"><?php $auditStatic17=true;require __DIR__.'/avance_auditoria17.php';unset($auditStatic17); ?></div>
+<?php endif ?>
 <p>Elija el mes en el encabezado. Al consultar todo el año, el catálogo usa el último mes cerrado o enero si todavía no hay cierre. Buscar o filtrar incluye las cuatro secciones de esta operación.</p>
 <p class="light18"><b>≥ Mínimo</b> · Cumple si iguala o supera la meta. &nbsp; <b>≤ Máximo</b> · Cumple si no excede el límite. &nbsp; <b>Objetivo</b> · Se mide la distancia frente al valor deseado. En alertas el signo indica cuándo intervenir.</p>
 <div class="fields18">
@@ -131,6 +134,12 @@ if($keyLog18==='programs16'){[$idLog18,$moLog18]=explode(' ',$pathLog18);$pathLo
 <input type="hidden" name="fields18[version]" value="<?= (int)$light18['version'] ?>">
 <label>Amarillo desde este porcentaje de cumplimiento<input id="amber18" type="number" name="fields18[amber]" required min="1" max="99" value="<?= (int)$light18['amber'] ?>"></label>
 <p class="light18" id="hint18"></p>
+<h4>Auditoría de Supervisión · Metas mensuales de la operación</h4>
+<p>Exija revisión completa de las visitas y los casos sin soporte. Use la muestra para comprobar el resto. Estas metas se aplican a todos los meses del año elegido.</p>
+<?php foreach(\App\Services\SupervisionGoals17::RULES as $key17=>[$default17,$title17,$help17]): ?>
+<label style="display:block;margin-bottom:12px"><?= $h($title17) ?> · <?= $key17==='hoursAudit'?'Máximo en horas hábiles':'Mínimo (%)' ?>
+<input type="number" required min="1" max="<?= $key17==='hoursAudit'?720:100 ?>" name="fields18[<?= $key17 ?>]" value="<?= (int)$light18[$key17] ?>"><br><small><?= $h($help17) ?></small></label>
+<?php endforeach ?>
 <h4>1.7 y 2.1.5 · Descartes por consultor · Todos los medios</h4>
 <label>Descartes justificados · Mínimo mensual (%)<input name="fields18[justified17]" type="number" min="1" max="100" required value="<?= (int)$light18['justified17'] ?>"></label>
 <label>Solicitudes de visita descartadas sin revisión de Supervisión · Máximo mensual (%)<input name="fields18[unreviewed17]" type="number" min="0" max="100" required value="<?= (int)$light18['unreviewed17'] ?>"></label>
